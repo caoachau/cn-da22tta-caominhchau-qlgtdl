@@ -4,6 +4,7 @@ export function createBookingOperations(c) {
   const rows=async(sql,values=[]) => (await execute(sql,values))[0];
   const first=async(sql,values=[]) => (await rows(sql,values))[0]??null;
   return {
+    openChange:bookingId=>first("SELECT id FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CHANGE' AND (status='OPEN' OR (status='PROPOSED' AND initial_hold_deadline>UTC_TIMESTAMP(6))) LIMIT 1",[bookingId]),
     cancellations:(bookingId,lock=true)=>rows(`SELECT * FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CANCEL' ORDER BY id${lock?' FOR UPDATE':''}`,[bookingId]),
     async createCancellation(row,actor,reason,at,code){
       const [r]=await execute(`INSERT INTO schedule_requests (household_id,customer_user_id,request_code,message,preferences,request_kind,booking_id,created_by,base_reservation_set_id,created_at)

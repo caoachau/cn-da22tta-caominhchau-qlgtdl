@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data.dart' show money;
 import '../widgets.dart' show Panel, Photo, green, gray;
 import 'api.dart';
+import 'requests.dart';
+import 'information.dart';
 import 'common.dart';
 import 'definitions.dart';
 import 'media.dart';
@@ -360,6 +362,26 @@ class _HouseholdHomeState extends State<HouseholdHome> {
                   onChanged: () => setState(load),
                 ),
                 if (widget.api.isHousehold) ...[
+                  if (!archived && data['publishedProfile'] != null)
+                    InformationConfirmation(
+                      api: widget.api,
+                      type: 'HOUSEHOLD',
+                      id: '${object(data['household'])['id']}',
+                    ),
+                  ListTile(
+                    leading: const Icon(Icons.inbox_outlined),
+                    title: const Text('Yêu cầu của khách'),
+                    subtitle: const Text(
+                      'Hỏi dịch vụ, hỏi lịch riêng và yêu cầu liên quan booking',
+                    ),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            CustomerRequestsPage(api: widget.api, host: true),
+                      ),
+                    ),
+                  ),
                   const Divider(height: 36),
                   const Text(
                     'Quản lý hoạt động',
@@ -1023,6 +1045,16 @@ class _ResourceDetailState extends State<ResourceDetail> {
                       if (busy) const LinearProgressIndicator(),
                       const SizedBox(height: 12),
                       ContentSummary(profile: profile, kind: widget.kind.root),
+                      if (!archived &&
+                          published.isNotEmpty &&
+                          widget.kind != ResourceKind.place)
+                        InformationConfirmation(
+                          api: widget.api,
+                          type: widget.kind == ResourceKind.room
+                              ? 'ROOM'
+                              : 'SERVICE',
+                          id: '${root['id']}',
+                        ),
                       if (widget.kind != ResourceKind.place) ...[
                         const SizedBox(height: 12),
                         OutlinedButton.icon(

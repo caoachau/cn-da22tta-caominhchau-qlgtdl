@@ -23,6 +23,14 @@ const profileFields = [
 ];
 const householdFields = [
   ...profileFields,
+  FieldSpec(
+    'details.aliases',
+    'Tên gọi khác (mỗi dòng một tên)',
+    kind: InputKind.lines,
+    maxItems: 12,
+    itemLength: 200,
+    maxLength: 2412,
+  ),
   FieldSpec('details.address', 'Địa chỉ', maxLength: 500),
   FieldSpec('details.locality', 'Địa phương', maxLength: 200),
   FieldSpec(

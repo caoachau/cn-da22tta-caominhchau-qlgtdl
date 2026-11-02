@@ -33,6 +33,7 @@ export function createBookingQueries(c){
     histories:id=>rows("SELECT from_status,to_status,actor_type,reason,created_at FROM activity_events WHERE booking_id=? AND event_type='BOOKING_STATUS' ORDER BY id",[id]),
     expired:householdId=>rows("SELECT * FROM bookings WHERE household_id=? AND status='PENDING' AND hold_expires_at<=UTC_TIMESTAMP(6) ORDER BY id FOR UPDATE",[householdId]),
     pendingCount:async customerId=>Number((await first("SELECT COUNT(*) total FROM bookings WHERE customer_user_id=? AND status='PENDING' AND hold_expires_at>UTC_TIMESTAMP(6)",[customerId])).total),
+    proposalHoldCount:async customerId=>Number((await first("SELECT COUNT(*) total FROM booking_proposals p JOIN schedule_requests r ON r.id=p.request_id WHERE r.customer_user_id=? AND p.status='SENT' AND p.expires_at>UTC_TIMESTAMP(6)",[customerId])).total),
     expiryTargets:()=>rows("SELECT b.id booking_id,b.household_id,b.customer_user_id,h.owner_user_id FROM bookings b JOIN households h ON h.id=b.household_id WHERE b.status='PENDING' AND b.hold_expires_at<=UTC_TIMESTAMP(6) ORDER BY b.household_id,b.id LIMIT 100"),
     async transition(row,status,reason,at){
       const terminal=!['PENDING','CONFIRMED'].includes(status);

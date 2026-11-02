@@ -6,7 +6,7 @@ export function householdOpenApi({ reference, jsonResponse, successSchema }) {
   const referenceFields = { revisionId:reference('DatabaseId'), version };
   const details = {
     type:'object', additionalProperties:false, required:['introductionSections'],
-    properties:{ address:text(500), locality:text(200), contactPhone:{ type:'string', minLength:8, maxLength:32, pattern:'^\\+?[0-9 ()-]+$' },
+    properties:{ aliases:{type:'array',maxItems:12,items:text(200)},address:text(500), locality:text(200), contactPhone:{ type:'string', minLength:8, maxLength:32, pattern:'^\\+?[0-9 ()-]+$' },
       zaloContact:text(200), introductionSections:{ type:'array', maxItems:20, items:{ type:'object', additionalProperties:false,
         required:['heading','text'], properties:{ heading:text(150), text:text(4000) } } } },
   };

@@ -30,6 +30,9 @@ import {createCalendarRepository} from '../../src/calendar/repository.js';
 import {createCalendarService} from '../../src/calendar/service.js';
 import {createBookingRepository} from '../../src/bookings/repository.js';
 import {createBookingService} from '../../src/bookings/service.js';
+import {createCustomerRepository} from '../../src/customers/repository.js';
+import {createCustomerService} from '../../src/customers/service.js';
+import {createCustomerRequestService} from '../../src/customers/requests.js';
 import {createLogger} from '../../src/shared/logger.js';
 
 if(process.env.NODE_ENV!=='test')throw new Error('UI acceptance server requires NODE_ENV=test');
@@ -43,9 +46,12 @@ try {
   const authService=createAuthService({repository:authRepository,options:authOptions({JWT_SECRET:randomBytes(48).toString('base64url')})});
   mediaDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'ctp-ui-media-'));
   const serviceService=createServiceService({repository:createServiceRepository(access)}),roomService=createRoomService({repository:createRoomRepository(access)});
+  const catalogService=createCatalogService({repository:createCatalogRepository(access)});
   const app=createApp({authService,logger:createLogger({env:{LOG_LEVEL:'silent'}}),allowedOrigins:['http://127.0.0.1:5177','http://localhost:5177','http://127.0.0.1:5005'],
     contentService:createContentService({repository:createContentRepository(access),storage:createImageStorage({NODE_ENV:'test',MEDIA_STORAGE_DIR:mediaDirectory})}),
-    householdService:createHouseholdService({repository:createHouseholdRepository(access)}),catalogService:createCatalogService({repository:createCatalogRepository(access)}),
+    householdService:createHouseholdService({repository:createHouseholdRepository(access)}),catalogService,
+    customerService:createCustomerService({repository:createCustomerRepository(access),serviceService,roomService,catalogService}),
+    customerRequestService:createCustomerRequestService({database:access,serviceService}),
     bookingService:createBookingService({repository:createBookingRepository(access)}),calendarService:createCalendarService({repository:createCalendarRepository(access),serviceService,roomService}),serviceService,roomService});
   const root=path.resolve(fileURLToPath(new URL('../../../.cache/ui-e2e/mobile/',import.meta.url)));
   const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.wasm':'application/wasm','.ttf':'font/ttf','.otf':'font/otf','.png':'image/png','.jpg':'image/jpeg','.css':'text/css'};

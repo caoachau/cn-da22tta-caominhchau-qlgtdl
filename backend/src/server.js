@@ -20,6 +20,9 @@ import { createCalendarRepository } from './calendar/repository.js';
 import { createCalendarService } from './calendar/service.js';
 import { createBookingRepository } from './bookings/repository.js';
 import { createBookingService,startBookingExpiry } from './bookings/service.js';
+import { createCustomerRepository } from './customers/repository.js';
+import { createCustomerService } from './customers/service.js';
+import { createCustomerRequestService } from './customers/requests.js';
 
 const port = Number(process.env.PORT ?? '5000');
 let database;
@@ -44,13 +47,15 @@ try {
   const contentService = createContentService({ repository: createContentRepository(database), storage: createImageStorage() });
   const calendarService = createCalendarService({repository:createCalendarRepository(database),serviceService,roomService});
   const bookingService=createBookingService({repository:createBookingRepository(database)});
-  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, trustProxy: options.trustProxy });
+  const customerService = createCustomerService({repository:createCustomerRepository(database),serviceService,roomService,catalogService});
+  const customerRequestService = createCustomerRequestService({database,serviceService});
+  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, trustProxy: options.trustProxy });
   server = await new Promise((resolve, reject) => {
     const listener = app.listen(port, '0.0.0.0', () => resolve(listener));
     listener.once('error', reject);
   });
   logger.info({ event: 'server_started', port }, 'API listening');
-  stopBookingExpiry=startBookingExpiry(bookingService,logger);
+  stopBookingExpiry=startBookingExpiry({expireHolds:async()=>{await bookingService.expireHolds();await customerRequestService.expireHolds();}},logger);
 } catch (error) {
   logger.error({ event: 'startup_failed', code: error instanceof AuthConfigError ? error.code : databaseErrorCode(error) }, 'Startup failed');
   try {

@@ -1,7 +1,11 @@
 import { createCatalogQueries } from '../catalog/repository.js';
 
 const live = `i.released_at IS NULL AND i.ends_at>UTC_TIMESTAMP(6) AND rs.released_at IS NULL
-  AND (rs.status='COMMITTED' OR (rs.status='HELD' AND rs.expires_at>UTC_TIMESTAMP(6)))`;
+  AND (rs.status='COMMITTED' OR (rs.status='HELD' AND rs.expires_at>UTC_TIMESTAMP(6)))
+  AND NOT (rs.purpose='RESCHEDULE' AND rs.status='HELD' AND EXISTS (
+    SELECT 1 FROM booking_items original WHERE original.id=i.source_item_id AND original.reservation_set_id=rs.base_set_id
+    AND original.released_at IS NULL AND original.starts_at=i.starts_at AND original.ends_at=i.ends_at
+    AND original.room_id<=>i.room_id AND original.slot_id<=>i.slot_id))`;
 const limit = input => {
   if (!Number.isInteger(input.page)||input.page<1||input.page>100000||!Number.isInteger(input.pageSize)||input.pageSize<1||input.pageSize>100) throw new TypeError('Invalid pagination');
   return `LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`;
@@ -23,15 +27,15 @@ export function createCalendarQueries(c) {
     assignments: slotId => rows('SELECT * FROM slot_resource_assignments WHERE slot_id=? ORDER BY resource_id FOR UPDATE',[slotId]),
     rules: slotId => rows(`SELECT r.*,o.offer_id FROM slot_offer_resource_rules r JOIN slot_offers o ON o.id=r.slot_offer_id
       WHERE r.slot_id=? ORDER BY r.assignment_id,o.offer_id FOR UPDATE`,[slotId]),
-    readyPlace: (placeId,householdId) => first(`SELECT p.id FROM places p JOIN content_revisions cr ON cr.id=p.published_revision_id AND cr.place_id=p.id AND cr.status='APPROVED'
+    readyPlace: (placeId,householdId) => first(`SELECT p.id,cr.title,cr.details FROM places p JOIN content_revisions cr ON cr.id=p.published_revision_id AND cr.place_id=p.id AND cr.status='APPROVED'
       WHERE p.id=? AND p.household_id=? AND p.archived_at IS NULL AND p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' FOR UPDATE`,[placeId,householdId]),
-    async liveItems({slotId,roomId}) {
+    async liveItems({slotId,roomId,excludeSetIds=[]}) {
       return rows(`SELECT i.id,i.offer_id,i.slot_id,i.participant_count,i.quantity,i.is_exclusive,i.starts_at,i.ends_at
         FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
-        WHERE i.${slotId?'slot_id':'room_id'}=? AND ${live} ORDER BY i.id FOR UPDATE`,[slotId??roomId]);
+        WHERE i.${slotId?'slot_id':'room_id'}=? AND ${live} ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY i.id FOR UPDATE`,[slotId??roomId,...excludeSetIds]);
     },
-    usages: slotId => rows(`SELECT u.assignment_id,u.quantity FROM item_resource_usages u JOIN booking_items i ON i.id=u.item_id AND i.household_id=u.household_id
-      JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id WHERE u.slot_id=? AND ${live} ORDER BY u.id FOR UPDATE`,[slotId]),
+    usages: (slotId,{excludeSetIds=[]}={}) => rows(`SELECT u.assignment_id,u.quantity FROM item_resource_usages u JOIN booking_items i ON i.id=u.item_id AND i.household_id=u.household_id
+      JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id WHERE u.slot_id=? AND ${live} ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY u.id FOR UPDATE`,[slotId,...excludeSetIds]),
     async resourceIntervals(resourceId,{excludeSlotId=null,excludeBlockId=null}={}) {
       const allocations = await rows(`SELECT a.quantity,DATE_SUB(s.starts_at,INTERVAL a.preparation_minutes MINUTE) starts_at,
         DATE_ADD(s.ends_at,INTERVAL a.cleanup_minutes MINUTE) ends_at FROM slot_resource_assignments a JOIN service_slots s ON s.id=a.slot_id AND s.household_id=a.household_id

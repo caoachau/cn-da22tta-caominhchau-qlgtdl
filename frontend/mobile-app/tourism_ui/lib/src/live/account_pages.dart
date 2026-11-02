@@ -820,11 +820,16 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
                     () => _openBookings(context, widget.api, host: true),
                   ),
                   _CategoryShortcut(
-                    'Tin nhắn',
-                    Icons.chat_bubble_outline,
+                    'Yêu cầu của khách',
+                    Icons.inbox_outlined,
                     const Color(0xFF3E8FFF),
                     Colors.white,
-                    () => featureAlert(context, MissingFeature.messages),
+                    widget.api.isHousehold
+                        ? () => _push(
+                            context,
+                            CustomerRequestsPage(api: widget.api, host: true),
+                          )
+                        : profile,
                   ),
                   _CategoryShortcut(
                     'Cập nhật thông tin',

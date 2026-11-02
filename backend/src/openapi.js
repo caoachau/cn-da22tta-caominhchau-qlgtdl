@@ -7,6 +7,8 @@ import { roomsOpenApi } from './rooms/openapi.js';
 import { contentOpenApi } from './content/openapi.js';
 import { calendarOpenApi } from './calendar/openapi.js';
 import { bookingsOpenApi } from './bookings/openapi.js';
+import { customersOpenApi } from './customers/openapi.js';
+import { customerRequestsOpenApi } from './customers/requests-openapi.js';
 
 const reference = (name) => ({ $ref: `#/components/schemas/${name}` });
 const requestIdHeader = {
@@ -33,8 +35,10 @@ const rooms = roomsOpenApi({ reference, jsonResponse, successSchema });
 const content = contentOpenApi({ reference, jsonResponse, successSchema });
 const calendar = calendarOpenApi({ reference, jsonResponse, successSchema });
 const bookings = bookingsOpenApi({ reference,jsonResponse,successSchema });
+const customers = customersOpenApi({reference,jsonResponse,successSchema});
+const customerRequests = customerRequestsOpenApi({reference,jsonResponse,successSchema});
 const businessPaths = {};
-for (const module of [auth, households, catalog, services, rooms, content, calendar, bookings]) {
+for (const module of [auth, households, catalog, services, rooms, content, calendar, bookings, customers, customerRequests]) {
   for (const [path, operations] of Object.entries(module.paths)) businessPaths[path] = { ...businessPaths[path], ...operations };
 }
 
@@ -50,6 +54,8 @@ export const openApiDocument = {
   },
   servers: [{ url: '/', description: 'Same origin as the API, including Render' }],
   tags: [
+    { name: 'Customer requests', description: 'Customer questions, private schedule inquiries and support; household responses and administrator complaint resolution' },
+    { name: 'Customer experience', description: 'Public household identity, information confirmation and group estimates; estimates never reserve capacity' },
     { name: 'System', description: 'Process and database readiness checks' },
     { name: 'Authentication', description: 'CUSTOMER signup; CUSTOMER, HOUSEHOLD and ADMIN sessions' },
     { name: 'Administration', description: 'Platform account administration; requires the current ADMIN role' },
@@ -114,6 +120,8 @@ export const openApiDocument = {
       ...content.schemas,
       ...calendar.schemas,
       ...bookings.schemas,
+      ...customers.schemas,
+      ...customerRequests.schemas,
       ResponseMeta: {
         type: 'object',
         required: ['requestId'],

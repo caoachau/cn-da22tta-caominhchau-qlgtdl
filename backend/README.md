@@ -1,5 +1,7 @@
 # Backend API
 
+Luồng khách, dự toán, yêu cầu/phương án, đổi lịch, phản ánh và phục hồi sau lỗi mạng: xem [CUSTOMERS.md](CUSTOMERS.md). Dùng chung các quy tắc booking hiện có, có mô tả giới hạn triển khai và hướng dẫn kiểm thử.
+
 Booking nhiều phòng/dịch vụ, AvailabilityService, giữ chỗ/hết hạn, sổ thu/hoàn và review: xem [BOOKINGS.md](BOOKINGS.md). Flutter và React Admin dùng chung API; tận dụng schema hiện tại, không cần migration mới.
 
 Quản lý khung giờ, sức chứa, tài nguyên, lịch chặn và khả dụng công khai: xem [CALENDAR.md](CALENDAR.md). Các endpoint mới được tích hợp trong Swagger và dùng schema hiện có.

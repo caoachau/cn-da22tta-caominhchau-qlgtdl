@@ -354,9 +354,9 @@ class _BottomNavigation extends StatelessWidget {
         children: [
           for (final (i, item) in const [
             (Icons.explore_outlined, 'Khám phá'),
-            (Icons.favorite_border, 'Yêu thích'),
-            (Icons.event_available_outlined, 'Đặt chỗ'),
-            (Icons.chat_bubble_outline, 'Tin nhắn'),
+            (Icons.favorite_border, 'Đã lưu'),
+            (Icons.event_available_outlined, 'Chuyến đi'),
+            (Icons.chat_bubble_outline, 'Yêu cầu'),
             (Icons.person_outline, 'Cá nhân'),
           ].indexed)
             Expanded(
@@ -495,51 +495,24 @@ class _ListingPhoto extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     children: [
       if (item.kind == PublicKind.place)
-        Photo(
-          image ?? item.image,
-          height: height,
-          width: double.infinity,
-          label: 'Ảnh minh họa du lịch cộng đồng',
-        )
+        _NoPublicPhoto(height: height)
       else
         PublicCover(
           api: api,
           endpoint: '/public/${item.kind.path}/${item.id}/images',
           height: height,
-          fallback: Photo(
-            image ?? item.image,
-            height: height,
-            width: double.infinity,
-            label: 'Ảnh minh họa du lịch cộng đồng',
-          ),
+          fallback: _NoPublicPhoto(height: height),
         ),
-      Positioned(
-        left: 8,
-        bottom: 8,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .5),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: const Text(
-            'Hình ảnh giới thiệu',
-            style: TextStyle(color: Colors.white, fontSize: 8),
-          ),
-        ),
-      ),
       if (favorite)
         Positioned(
           right: 4,
           top: 2,
-          child: IconButton(
-            tooltip: 'Lưu yêu thích',
-            onPressed: () => featureAlert(context, MissingFeature.favorites),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: .92),
-              minimumSize: const Size(36, 36),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
             ),
-            icon: const Icon(Icons.favorite_border, size: 19, color: uiMuted),
+            child: _SavedButton(api: api, type: item.kind.path, id: item.id),
           ),
         ),
     ],

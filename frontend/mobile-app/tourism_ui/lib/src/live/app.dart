@@ -16,12 +16,17 @@ import 'media.dart';
 import 'calendar.dart';
 import 'public_calendar.dart';
 import 'bookings.dart';
+import 'customer_support.dart';
+import 'requests.dart';
+
+import 'package:url_launcher/url_launcher.dart';
 
 part 'reference_widgets.dart';
 part 'discovery_pages.dart';
 part 'detail_booking_pages.dart';
 part 'account_pages.dart';
 part 'map_page.dart';
+part 'customer_pages.dart';
 
 class ConnectedTourismApp extends StatefulWidget {
   const ConnectedTourismApp({
@@ -43,6 +48,7 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
   void initState() {
     super.initState();
     if (api.restoring) api.restore();
+    api.saved.load().catchError((Object _) {});
   }
 
   @override
@@ -56,6 +62,14 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
     title: 'Du lịch cộng đồng',
     debugShowCheckedModeBanner: false,
     theme: referenceTheme(),
+    onGenerateRoute: (settings) {
+      final target = parsePublicPath(settings.name ?? '');
+      if (target == null) return null;
+      return MaterialPageRoute(
+        settings: settings,
+        builder: (_) => _publicTargetPage(api, target['type']!, target['id']!),
+      );
+    },
     locale: const Locale('vi'),
     supportedLocales: const [Locale('vi')],
     localizationsDelegates: const [
@@ -120,17 +134,9 @@ class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
   }
 
   Future<void> select(int value) async {
-    if (value == 2 && !widget.api.signedIn) {
+    if ((value == 2 || value == 3) && !widget.api.signedIn) {
       await openAuthentication(context, widget.api);
       if (!widget.api.signedIn) return;
-    }
-    if (value == 1 || value == 3) {
-      if (!mounted) return;
-      await featureAlert(context, switch (value) {
-        1 => MissingFeature.favorites,
-        _ => MissingFeature.messages,
-      });
-      return;
     }
     if (widget.api.signedIn) {
       try {
@@ -152,6 +158,11 @@ class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
       child: Padding(
         padding: EdgeInsets.only(top: kIsWeb ? 16 : 0),
         child: switch (tab) {
+          1 => SavedCatalogPage(api: widget.api),
+          3 => CustomerRequestsPage(
+            key: ValueKey(widget.api.epoch),
+            api: widget.api,
+          ),
           2 => BookingListPage(
             key: ValueKey(widget.api.epoch),
             api: widget.api,

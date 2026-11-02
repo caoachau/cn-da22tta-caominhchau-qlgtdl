@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 
 import '../data.dart' show money;
 import 'api.dart';
+import 'requests.dart';
+import 'proposals.dart';
+import 'recovery.dart';
 import 'common.dart';
 import 'calendar.dart';
 
@@ -615,7 +618,7 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage> {
                       Text(
                         '${object(item['snapshot'])['title']} · ${money(item['totalVnd'] as int)}\n${calendarTime(item['startsAt'])} → ${calendarTime(item['endsAt'])}',
                       ),
-                      _BookingConditions(snapshot: object(item['snapshot'])),
+                      BookingConditions(snapshot: object(item['snapshot'])),
                       for (final addon in records(item['addons']))
                         Text(
                           '${addon['name']} ×${addon['quantity']} · ${money(addon['amount_vnd'] as int)}',
@@ -765,6 +768,23 @@ class _BookingNotificationsPageState extends State<BookingNotificationsPage> {
             ),
           ),
         );
+      } else if (navigation['screen'] == 'request' ||
+          navigation['screen'] == 'complaint') {
+        final complaint = navigation['screen'] == 'complaint';
+        final target = navigation[complaint ? 'complaintId' : 'requestId'];
+        if (target != null) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => CustomerRequestDetail(
+                api: widget.api,
+                id: target.toString(),
+                host: navigation['audience'] == 'host',
+                complaint: complaint,
+              ),
+            ),
+          );
+        }
       } else {
         await showDialog<void>(
           context: context,
@@ -915,6 +935,17 @@ class _BookingListPageState extends State<BookingListPage> {
       appBar: AppBar(
         title: Text(widget.host ? 'Đơn đặt của hộ' : 'Chuyến đi của tôi'),
         actions: [
+          if (!widget.host)
+            IconButton(
+              tooltip: 'Kiểm tra thao tác chưa rõ kết quả',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OperationRecoveryPage(api: widget.api),
+                ),
+              ),
+              icon: const Icon(Icons.restore),
+            ),
           IconButton(
             tooltip: 'Thông báo',
             onPressed: () => Navigator.push(
@@ -1510,7 +1541,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                               Text(
                                 '${item['participants']} khách · ${item['quantity']} ${label(item['pricingType'])} · ${money(item['totalVnd'] as int)}',
                               ),
-                              _BookingConditions(
+                              BookingConditions(
                                 snapshot: object(item['snapshot']),
                               ),
                               for (final addon in records(item['addons']))
@@ -1548,6 +1579,20 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                           ),
                         ],
                       ),
+                    if (!widget.host && can('requestChange'))
+                      OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                await requestBookingChange(
+                                  context,
+                                  widget.api,
+                                  b,
+                                );
+                                if (mounted) load();
+                              },
+                        child: const Text('Đề nghị đổi ngày / giờ'),
+                      ),
                     if ((pending || confirmed) &&
                         future &&
                         !cancelPending &&
@@ -1574,13 +1619,27 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                         onPressed: busy ? null : () => transition('complete'),
                         child: const Text('Hoàn thành phục vụ'),
                       ),
+                    if (!widget.host)
+                      TextButton.icon(
+                        onPressed: () => sendCustomerComplaint(
+                          context,
+                          widget.api,
+                          householdId: '${b['householdId']}',
+                          bookingId: widget.id,
+                          subject: 'Hỗ trợ booking ${b['code']}',
+                        ),
+                        icon: const Icon(Icons.support_agent),
+                        label: const Text('Cần hỗ trợ / Báo vấn đề'),
+                      ),
                     const Divider(height: 32),
                     Text(
-                      'Sổ tiền',
+                      widget.host
+                          ? 'Sổ tiền'
+                          : 'Thu và hoàn tiền do hộ ghi nhận',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(
-                      'Đã thu: ${money(summary['receivedVnd'] as int)}\nĐã hoàn: ${money(summary['refundedVnd'] as int)}\nĐang giữ: ${money(summary['netReceivedVnd'] as int)}\nCòn phải thu: ${money(summary['balanceDueVnd'] as int)}\nCòn phải hoàn: ${money(summary['refundDueVnd'] as int)}',
+                      'Hộ đã ghi nhận thu: ${money(summary['receivedVnd'] as int)}\nHộ đã ghi nhận hoàn: ${money(summary['refundedVnd'] as int)}\nĐang giữ: ${money(summary['netReceivedVnd'] as int)}\nCòn phải thu: ${money(summary['balanceDueVnd'] as int)}\nCòn phải hoàn theo thỏa thuận: ${money(summary['refundDueVnd'] as int)}',
                     ),
                     if (widget.host &&
                         ![
@@ -1673,18 +1732,32 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
   );
 }
 
-class _BookingConditions extends StatelessWidget {
-  const _BookingConditions({required this.snapshot});
+class BookingConditions extends StatelessWidget {
+  const BookingConditions({super.key, required this.snapshot});
   final Json snapshot;
   @override
   Widget build(BuildContext context) {
     final offer = object(snapshot['offer']),
         profile = object(snapshot['profile']),
         terms = object(offer['terms'] ?? profile['terms']),
-        details = object(profile['details']);
+        details = object(profile['details']),
+        arrival = object(snapshot['arrival']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (arrival.isNotEmpty) ...[
+          const Text(
+            'Thông tin điểm hẹn tại lúc chốt phương án',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          if (arrival['title'] != null) Text('${arrival['title']}'),
+          if (arrival['address'] != null)
+            SelectableText('${arrival['address']}'),
+          if (arrival['directions'] != null)
+            SelectableText('${arrival['directions']}'),
+          if (arrival['contactPhone'] != null)
+            SelectableText('Liên hệ: ${arrival['contactPhone']}'),
+        ],
         if (offer['name'] != null)
           Text('${offer['name']} · ${label(offer['participationMode'])}'),
         if (terms['scopeDescription'] != null)

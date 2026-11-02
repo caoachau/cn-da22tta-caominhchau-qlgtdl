@@ -112,6 +112,12 @@ class _PublicCatalogState extends State<PublicCatalog> {
         ),
         const SizedBox(height: 6),
         _SearchEntry(onTap: search),
+        TextButton.icon(
+          onPressed: () =>
+              _push(context, PublicHouseholdsPage(api: widget.api)),
+          icon: const Icon(Icons.cottage_outlined),
+          label: const Text('Tìm hộ dân theo tên và địa phương'),
+        ),
         const SizedBox(height: 16),
         ClipRRect(
           borderRadius: BorderRadius.circular(17),
@@ -727,11 +733,7 @@ class _SearchResultsState extends State<SearchResults> {
     floatingActionButton: FloatingActionButton.extended(
       backgroundColor: uiGreen,
       foregroundColor: Colors.white,
-      onPressed: () => featureAlert(
-        context,
-        MissingFeature.map,
-        preview: () => _push(context, _ReferenceMap(api: widget.api)),
-      ),
+      onPressed: () => _push(context, _ReferenceMap(api: widget.api)),
       icon: const Icon(Icons.map_outlined, size: 19),
       label: const Text('Bản đồ', style: TextStyle(fontSize: 12)),
     ),

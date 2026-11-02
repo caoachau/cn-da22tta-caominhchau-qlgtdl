@@ -25,6 +25,7 @@ function queries(connection) {
       WHERE cr.id=? AND cr.content_type='HOUSEHOLD' AND cr.submitted_at IS NOT NULL AND cr.status<>'DRAFT'`, [revisionId]),
     async createRevision(householdId, version, profile, userId) {
       const details = {
+        ...(profile.details.aliases ? { aliases: [...new Set(profile.details.aliases)] } : {}),
         ...(profile.details.address ? { address: profile.details.address } : {}),
         ...(profile.details.locality ? { locality: profile.details.locality } : {}),
         ...(profile.details.contactPhone ? { contact_phone: profile.details.contactPhone } : {}),

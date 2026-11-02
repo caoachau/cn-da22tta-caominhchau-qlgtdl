@@ -23,7 +23,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const entry=obj({id,bookingId:id,householdId:id,type:choice(['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT','OTHER_INCOME','EXPENSE']),amountVnd:{type:'integer'},
     paymentMethod:nullableText,receiptPurpose:nullableText,agreementId:nilId,reversesEntryId:nilId,occurredAt:date,note:text,externalReference:nullableText,createdAt:date});
   const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token});
-  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
+  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
     history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry};
   const paged=item=>obj({items:arr(item),total:{type:'integer',minimum:0},page:integer,pageSize:{...integer,maximum:100}});
   const schemas={

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tourism_ui/src/live/api.dart';
 import 'package:tourism_ui/src/live/bookings.dart';
 import 'package:tourism_ui/src/live/common.dart';
@@ -65,6 +66,7 @@ Future<TourismApi> apiWith(
   Future<http.Response> Function(http.Request) handler, {
   String role = 'CUSTOMER',
 }) async {
+  SharedPreferences.setMockInitialValues({});
   final api = TourismApi(
     baseUrl: 'http://127.0.0.1/api/v1',
     vault: Vault(),

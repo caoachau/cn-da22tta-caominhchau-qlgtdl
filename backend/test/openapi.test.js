@@ -11,6 +11,8 @@ import { ERROR_DEFINITIONS } from '../src/shared/errors.js';
 import { createLogger } from '../src/shared/logger.js';
 import { validate } from '../src/shared/validation.js';
 import { bookingsOpenApi } from '../src/bookings/openapi.js';
+import { customersOpenApi } from '../src/customers/openapi.js';
+import { customerRequestsOpenApi } from '../src/customers/requests-openapi.js';
 
 const logger = createLogger({ env: { LOG_LEVEL: 'silent' } });
 let server;
@@ -79,6 +81,8 @@ test('OpenAPI is valid with resolved references and documents implemented system
       `/api/v1/households/me/calendar/${path}`,`/api/v1/households/me/calendar/${path}/{${key}}`]),
     '/api/v1/public/services/{serviceId}/slots','/api/v1/public/rooms/{roomId}/availability',
     ...Object.keys(bookingsOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),
+    ...Object.keys(customersOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),
+    ...Object.keys(customerRequestsOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),
   ].sort());
   assert.deepEqual(document.paths['/api/v1/auth/me'].get.security, [{ BearerAuth: [] }]);
   assert.deepEqual(document.paths['/api/v1/admin/users/{userId}/status'].patch.security, [{ BearerAuth: [] }]);

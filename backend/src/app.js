@@ -15,6 +15,8 @@ import { createOwnedRoomRouter,createRoomReviewRouter,createPublicRoomRouter } f
 import { createContentRouter } from './content/router.js';
 import { createCalendarRouter, createPublicCalendarRouter } from './calendar/router.js';
 import { createBookingRouter } from './bookings/router.js';
+import { createCustomerRouter } from './customers/router.js';
+import { createCustomerRequestRouter } from './customers/requests.js';
 
 export function createApp({
   checkDatabase,
@@ -30,6 +32,8 @@ export function createApp({
   contentService,
   calendarService,
   bookingService,
+  customerService,
+  customerRequestService,
   trustProxy = 0,
 } = {}) {
   const app = express();
@@ -74,6 +78,8 @@ export function createApp({
     }));
   }
   if (contentService && authService) app.use('/api/v1', createContentRouter(contentService, authService));
+  if (customerService) app.use('/api/v1', createCustomerRouter(customerService, authService));
+  if (customerRequestService && authService) app.use('/api/v1',createCustomerRequestRouter(customerRequestService,authService));
   if (bookingService && authService) app.use('/api/v1',createBookingRouter(bookingService,authService));
   if (calendarService) {
     app.use('/api/v1/public',createPublicCalendarRouter(calendarService));

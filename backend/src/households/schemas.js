@@ -5,6 +5,7 @@ const text = (max) => z.string().trim().min(1).max(max);
 const phone = z.string().trim().min(8).max(32).regex(/^\+?[0-9 ()-]+$/);
 const section = z.strictObject({ heading: text(150), text: text(4000) });
 const details = z.strictObject({
+  aliases: z.array(text(200)).max(12).optional(),
   address: text(500).optional(), locality: text(200).optional(), contactPhone: phone.optional(),
   zaloContact: text(200).optional(), introductionSections: z.array(section).max(20).default([]),
 });

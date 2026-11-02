@@ -65,6 +65,7 @@ export function createBookingService({repository,availabilityService=createAvail
       }else{
         if(future&&!await tx.hasServiceActivity(row.current_reservation_set_id)){
           if(customer)allowedActions.push('requestCancellation');
+          if(customer&&row.status==='CONFIRMED'&&!await tx.openChange(row.id))allowedActions.push('requestChange');
           if(owner)allowedActions.push('cancel');
         }
         if(owner&&row.status==='PENDING'&&+at<+row.hold_expires_at){
@@ -74,7 +75,7 @@ export function createBookingService({repository,availabilityService=createAvail
         if(owner&&row.status==='CONFIRMED'&&+at>=+row.last_ends_at)allowedActions.push('complete');
       }
     }
-    return {booking,allowedActions,cancellations:cancellations.map(cancellationOf),serverNow:iso(at),items:(await tx.bookingItems(row.current_reservation_set_id)).map(itemOf),entries:entries.map(entryOf),review:review?reviewOf(review):null,
+    return {booking,allowedActions,cancellations:cancellations.map(cancellationOf),serverNow:iso(at),items:(await tx.bookingItems(row.current_reservation_set_id)).map(itemOf),entries:entries.filter(e=>!customer||owner||['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT'].includes(e.entry_type)).map(e=>{const dto=entryOf(e);return customer&&!owner?{...dto,note:'Hộ ghi nhận giao dịch; liên hệ hộ nếu cần đối chiếu.',externalReference:null}:dto;}),review:review?reviewOf(review):null,
       terms:json(row.terms_snapshot)?.contract??{},history:(await tx.histories(row.id)).map(h=>({from:h.from_status,to:h.to_status,actorType:h.actor_type,reason:h.reason,createdAt:iso(h.created_at)}))};
   }
   async function scope(tx,auth,adminOnly=false,audience='host'){
@@ -114,7 +115,7 @@ export function createBookingService({repository,availabilityService=createAvail
         if(String(existing.customer_user_id)!==state.actor.id||json(existing.terms_snapshot)?.requestDigest!==requestDigest)throw new AppError('IDEMPOTENCY_CONFLICT');
         await expire(tx,existing,state.at);return {...await detail(tx,await tx.booking(existing.id,state.household.id),state),replayed:true};
       }
-      if(await tx.pendingCount(state.actor.id)>=5)throw new AppError('HOLD_LIMIT');
+      if(await tx.pendingCount(state.actor.id)+await tx.proposalHoldCount(state.actor.id)>=5)throw new AppError('HOLD_LIMIT');
       const quote=await availabilityService.quote(tx,state.household,input,state.at);
       if(quote.token!==input.expectedQuoteToken)throw new AppError('QUOTE_CHANGED');
       const window=holdWindow(state.at,quote.firstStartsAt);
@@ -193,6 +194,7 @@ export function createBookingService({repository,availabilityService=createAvail
         evidence:JSON.stringify({idempotencyKey:input.idempotencyKey,requestDigest})};
       validateBalances([...entries,{...data,id:'new'}],Number(state.row.total_vnd));
       const entryId=await tx.createEntry(data);await audit(tx,state,'FINANCIAL_ENTRY_RECORDED',requestId,null,{entryId,type:input.type,amountVnd:input.amountVnd},input.note,'FINANCIAL_ENTRY',entryId);
+      await notify(tx,state.row,`financial:${entryId}:RECORDED`,'BOOKING_MONEY_UPDATED','Hộ đã ghi nhận khoản tiền','Mở booking để xem khoản thu, thỏa thuận hoàn hoặc khoản đã hoàn.');
       const after=await detail(tx,state.row,state);return {...after,entry:after.entries.find(e=>e.id===entryId),replayed:false};
     });},
     async reverseEntry(auth,bookingId,entryId,input,requestId){parse(databaseIdSchema,entryId);input=parse(schemas.reversal,input);return repository.transaction(async tx=>{
@@ -208,6 +210,7 @@ export function createBookingService({repository,availabilityService=createAvail
         evidence:JSON.stringify({idempotencyKey:input.idempotencyKey,requestDigest})};
       validateBalances([...entries,data],Number(state.row.total_vnd));const id=await tx.createEntry(data);
       await audit(tx,state,'FINANCIAL_ENTRY_REVERSED',requestId,{entryId},{reversalId:id},input.note,'FINANCIAL_ENTRY',id);
+      await notify(tx,state.row,`financial:${id}:REVERSED`,'BOOKING_MONEY_UPDATED','Hộ đã điều chỉnh khoản tiền','Mở booking để đối chiếu chứng từ và số tiền hiện tại.');
       const after=await detail(tx,state.row,state);return {...after,entry:after.entries.find(e=>e.id===id),replayed:false};
     });},
     async ledger(auth,input,{adminOnly=false}={}){input=query(schemas.ledgerList,input);return repository.transaction(async tx=>{

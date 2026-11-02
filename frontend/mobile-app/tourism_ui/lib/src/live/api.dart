@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+import 'customer_support.dart';
+import 'operation_journal.dart';
+
 typedef Json = Map<String, dynamic>;
 Json object(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
@@ -126,13 +129,20 @@ class DeviceRefreshVault implements RefreshVault {
 }
 
 class TourismApi extends ChangeNotifier {
-  TourismApi({http.Client? client, RefreshVault? vault, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _vault = vault ?? DeviceRefreshVault(),
-      baseUrl = baseUrl ?? configuredBaseUrl();
+  final operations = OperationJournal();
+  TourismApi({
+    http.Client? client,
+    RefreshVault? vault,
+    String? baseUrl,
+    SavedCatalog? saved,
+  }) : _client = client ?? http.Client(),
+       saved = saved ?? SavedCatalog(),
+       _vault = vault ?? DeviceRefreshVault(),
+       baseUrl = baseUrl ?? configuredBaseUrl();
   final http.Client _client;
   final RefreshVault _vault;
   final String baseUrl;
+  final SavedCatalog saved;
   Json? user;
   String? _accessToken, _refreshToken;
   Future<void>? _refreshing;
@@ -372,6 +382,17 @@ class TourismApi extends ChangeNotifier {
     if (authenticated && _accessToken == null) {
       throw const ApiFailure('UNAUTHENTICATED');
     }
+    final actorId = user?['id']?.toString();
+    final operation =
+        authenticated && method == 'POST' && body?['idempotencyKey'] is String
+        ? OperationJournal.reference(path, body!['idempotencyKey'] as String)
+        : null;
+    if (operation != null && actorId != null) {
+      await operations.update(baseUrl, actorId, operation);
+      if (generation != _epoch || _disposed) {
+        throw const ApiFailure('SESSION_CHANGED');
+      }
+    }
     try {
       Json data;
       try {
@@ -401,8 +422,32 @@ class TourismApi extends ChangeNotifier {
       if (authenticated && generation != _epoch) {
         throw const ApiFailure('SESSION_CHANGED');
       }
+      if (operation != null && actorId != null) {
+        await operations.update(baseUrl, actorId, operation, remove: true);
+      }
       return data;
     } on ApiFailure catch (error) {
+      if (operation != null &&
+          actorId != null &&
+          const [
+            'INVALID_REQUEST',
+            'VALIDATION_ERROR',
+            'QUOTE_CHANGED',
+            'AVAILABILITY_CONFLICT',
+            'HOLD_EXPIRED',
+            'HOLD_LIMIT',
+            'HOLD_WINDOW_TOO_SHORT',
+            'STALE_VERSION',
+            'INVALID_STATE',
+            'FORBIDDEN',
+            'NOT_FOUND',
+            'RATE_LIMITED',
+            'FINANCIAL_CONFLICT',
+            'CANCELLATION_PENDING',
+            'SERVICE_ALREADY_STARTED',
+          ].contains(error.code)) {
+        await operations.update(baseUrl, actorId, operation, remove: true);
+      }
       if (authenticated &&
           generation == _epoch &&
           ['UNAUTHENTICATED', 'ACCOUNT_BLOCKED'].contains(error.code)) {
@@ -482,6 +527,7 @@ class TourismApi extends ChangeNotifier {
 
   @override
   void dispose() {
+    saved.dispose();
     _disposed = true;
     _epoch++;
     _client.close();

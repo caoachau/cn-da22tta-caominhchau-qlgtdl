@@ -110,7 +110,7 @@ test('Flutter registers a customer, submits a household and room, then shows the
   await back(page,'Không gian hộ dân');
   await page.getByRole('button',{name:'Khám phá',exact:true}).click();await page.getByRole('button',{name:'Lưu trú',exact:true}).click();
   await page.getByRole('button',{name:/Xem chi tiết Phòng Flutter hướng vườn/}).click({position:{x:70,y:220}});
-  await expect(page.getByRole('button',{name:'Đặt ngay',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Chọn lịch',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Lịch trống và sức chứa',exact:true}).click();
   const checkout=new Date(Date.parse(`${tomorrow}T00:00:00Z`)+86400000).toISOString().slice(0,10);
   await fill(page,'Ngày nhận phòng',tomorrow);await fill(page,'Ngày trả phòng',checkout);

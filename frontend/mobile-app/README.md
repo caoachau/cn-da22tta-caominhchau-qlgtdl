@@ -10,6 +10,18 @@ Hồ sơ hộ dân và chi tiết phòng/dịch vụ có quản lý ảnh (JPEG/
 - `flutter_ho`: mở không gian hộ dân; vẫn sử dụng chức năng khách bằng cùng tài khoản.
 - `tourism_ui`: HTTP, quản lý phiên, màn hình và tài nguyên thiết kế dùng chung.
 
+## Bổ sung phía khách ngày 01/11/2026
+
+Năm tab hiện tại: **Khám phá – Đã lưu – Chuyến đi – Yêu cầu – Cá nhân**. Đã có trang hộ/tìm tên khác, ảnh thật hoặc trạng thái chưa có ảnh, liên kết vào đúng nội dung công khai, gọi/Zalo/chỉ đường từ dữ liệu thật, lưu tham chiếu trên thiết bị và dự toán trước chọn lịch. Dự toán không giữ chỗ, hỗ trợ nhiều hộ và sao chép bản tóm tắt; mỗi booking vẫn thuộc một hộ.
+
+Khách hỏi dịch vụ/lịch riêng, nhận/chấp nhận/từ chối phương án, đề nghị đổi ngày/giờ, phản ánh trước hoặc sau chuyến đi. Hộ vào **Yêu cầu của khách** để trả lời, từ chối nhu cầu hoặc lập phương án; khách chỉ có cam kết mới sau khi chấp nhận đúng phiên bản. Lịch cũ giữ nguyên khi đang chờ đổi; hủy vẫn chờ hộ xác nhận. React Admin có mục **Phản ánh**, không giao dịch thay hộ.
+
+Trong Chuyến đi/Yêu cầu, nút **Kiểm tra thao tác chưa rõ kết quả** tra cứu mã lệnh sau khi đóng app/mất phản hồi, theo đúng tài khoản và API. Không lưu nội dung form hoặc token vào nhật ký; không tự gửi lại lệnh khi kết quả UNKNOWN. Chưa khôi phục biểu mẫu chưa gửi. Danh sách Đã lưu là các tham chiếu công khai dùng chung trên thiết bị, chưa đồng bộ tài khoản.
+
+Để chia sẻ từ app mobile, thêm `--dart-define=PUBLIC_APP_URL=https://<ten-mien-web-app>/` khi chạy/build. Flutter web mặc định dùng địa chỉ trang hiện tại. URL dùng hash route nên máy chủ chỉ cần phục vụ app ở đường dẫn gốc; người nhận không phải đăng nhập để mở nội dung công khai.
+
+Chi tiết API, hạn giữ chỗ, phạm vi đổi lịch và các phần còn lại: [CUSTOMERS.md](../../backend/CUSTOMERS.md).
+
 ## Chạy với backend
 
 Từ repo: `npm run dev:backend`. Cấu hình backend theo `backend/.env.example`; Flutter chỉ nhận URL API, không nhận thông tin MySQL.
@@ -42,7 +54,7 @@ Thêm `http://localhost:5174` vào `CORS_ORIGIN` của backend rồi khởi đ�
 
 Admin web tại `frontend/admin-web`: duyệt hộ/điểm/phòng/dịch vụ, quản lý danh mục, khóa/mở tài khoản. Dùng tài khoản ADMIN được cấp nội bộ. Backend kiểm tra role, ownership và khóa tài khoản.
 
-Lịch, tài nguyên và lịch chặn đã có API. Luồng đặt thật hỗ trợ giỏ nhiều phòng/dịch vụ cùng hộ, báo giá từ server, giữ chỗ/hết hạn, xác nhận/từ chối/hủy/hoàn thành, sổ thu/hoàn/điều chỉnh/đảo và review sau hoàn thành. Xem [BOOKINGS.md](../../backend/BOOKINGS.md). Các widget ReferenceBooking/ReferenceCheckout còn lại dành cho kiểm tra bản thiết kế cũ, không được gọi từ nút Đặt ngay của ứng dụng kết nối API.
+Lịch, tài nguyên và lịch chặn đã có API. Luồng đặt thật hỗ trợ giỏ nhiều phòng/dịch vụ cùng hộ, báo giá từ server, giữ chỗ/hết hạn, xác nhận/từ chối/hủy/hoàn thành, sổ thu/hoàn/điều chỉnh/đảo và review sau hoàn thành. Xem [BOOKINGS.md](../../backend/BOOKINGS.md). Các widget ReferenceBooking/ReferenceCheckout còn lại dành cho kiểm tra bản thiết kế cũ, không được gọi từ nút Chọn lịch của ứng dụng kết nối API.
 
 ## Đối chiếu 9 ảnh thiết kế
 
@@ -51,16 +63,16 @@ Giao diện chạy mặc định được dựng bằng widget Flutter theo 9 �
 | Trang | Đã hoạt động | Phần được ghi chú và hiện thông báo khi bấm |
 | --- | --- | --- |
 | Chào mừng | Khám phá, đăng nhập, đăng ký CUSTOMER | — |
-| Trang chủ | Nội dung đã duyệt, giá, nhóm dịch vụ, tìm kiếm, mục Đặt chỗ | Yêu thích, tin nhắn, thông báo |
-| Tìm kiếm | Từ khóa, loại nội dung, bộ lọc API, phân trang | Xếp hạng phổ biến; bản đồ chỉ xem bố cục |
-| Chi tiết | Nội dung/ảnh, tiện nghi/offer, lịch trống, chọn đặt thật, review công khai và liên hệ | Yêu thích và tin nhắn |
-| Bản đồ | Thẻ nội dung công khai, chuyển sang chi tiết/tìm kiếm | Nền và ghim chỉ minh họa; không phải tọa độ thật, không định vị/chỉ đường |
+| Trang chủ | Nội dung đã duyệt, giá, tìm kiếm hộ/tên khác, Đã lưu, Chuyến đi, Yêu cầu, thông báo | Chat trực tiếp |
+| Tìm kiếm | Từ khóa, loại nội dung, bộ lọc API, phân trang | Xếp hạng phổ biến |
+| Chi tiết | Ảnh thật, điều kiện, xác nhận thông tin, lưu/chia sẻ URL, dự toán, hỏi dịch vụ, đặt, review, liên hệ | Chat trực tiếp |
+| Điểm và chỉ đường | Danh sách điểm công khai, mở chỉ đường ngoài từ tọa độ thật | Chưa có bản đồ tích hợp/định vị trong app |
 | Chọn ngày | Phòng theo ngày, slot/offer theo lịch thật, số người/đơn vị/phụ phí | — |
 | Giỏ / đặt chỗ | Nhiều hạng mục, báo giá và điều kiện từ server, giữ chỗ, thử lại an toàn | Chuyển tiền qua ví/thẻ và voucher ngoài MVP |
-| Cá nhân | Tài khoản, chuyến đi, hủy đơn, review đơn hoàn thành, không gian hộ | Sửa hồ sơ cá nhân, yêu thích; số liệu tổng hợp thiếu hiển thị “—” |
-| Tổng quan hộ | Hồ sơ/nội dung, lịch/sức chứa, đơn đặt, sổ tiền và review công khai | Biểu đồ thống kê tổng hợp và tin nhắn |
+| Cá nhân | Tài khoản, chuyến đi, hủy đơn, review đơn hoàn thành, không gian hộ | Sửa hồ sơ cá nhân; số liệu tổng hợp thiếu hiển thị “—” |
+| Tổng quan hộ | Hồ sơ/nội dung, lịch/sức chứa, đơn đặt, sổ tiền và review công khai | Biểu đồ thống kê tổng hợp và chat trực tiếp |
 
-Ảnh tải lên theo phiên bản được dùng ở các gallery; ảnh thiết kế còn dùng làm ảnh minh họa. Không dùng số lượt đặt, sao đánh giá, doanh thu hoặc lịch trống giả. Giá trị booking được server chốt, bao gồm cách tính theo giờ từ thời lượng slot. `MissingFeature` trong `lib/src/live/reference_widgets.dart` dành cho các phần ngoài phạm vi và màn xem thử cũ.
+Gallery và thẻ nội dung chạy thật dùng ảnh đã duyệt; thiếu ảnh hiển thị “Chưa có ảnh thực tế”. Tài nguyên ảnh demo chỉ thuộc màn xem lại thiết kế cũ. Không dùng số lượt đặt, sao đánh giá, doanh thu hoặc lịch trống giả. Giá trị booking được server chốt, bao gồm cách tính theo giờ từ thời lượng slot. `MissingFeature` trong `lib/src/live/reference_widgets.dart` dành cho các phần ngoài phạm vi và màn xem thử cũ.
 
 Android lưu refresh token bằng secure storage và tắt backup app; access token chỉ giữ trong bộ nhớ. Flutter web và Admin giữ phiên trong bộ nhớ, tải lại trang cần đăng nhập lại. Không lưu token trong localStorage, URL hoặc log. Mở lại app/chuyển tab tải user hiện hành.
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tourism_ui/src/live/api.dart';
 import 'package:tourism_ui/src/live/app.dart';
 
@@ -10,6 +11,7 @@ const room = <String, dynamic>{
   'id': '31',
   'title': 'Phòng hướng vườn',
   'householdName': 'Hộ An Bình',
+  'householdId': '1',
   'body': 'Phòng nghỉ trong khu vườn của hộ dân, cung cấp lưu trú theo đêm.',
   'nightlyPriceVnd': 400000,
   'maxGuests': 4,
@@ -25,8 +27,9 @@ const room = <String, dynamic>{
   },
 };
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets(
-    'welcome and unsupported navigation remain usable on a narrow phone',
+    'welcome, saved references and protected requests remain usable on a narrow phone',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -43,16 +46,16 @@ void main() {
       expect(find.text('Khám phá\nViệt Nam thật khác'), findsOneWidget);
       await tester.tap(find.text('Khám phá ngay'));
       await tester.pumpAndSettle();
-      for (final name in ['Yêu thích', 'Tin nhắn']) {
+      await tester.tap(find.text('Đã lưu'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Chưa có mục đã lưu'), findsOneWidget);
+      for (final name in ['Yêu cầu', 'Chuyến đi']) {
         await tester.tap(find.text(name));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Chức năng chưa khả dụng'), findsOneWidget);
-        await tester.tap(find.text('Đã hiểu'));
+        expect(find.widgetWithText(TextFormField, 'Email *'), findsOneWidget);
+        await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Đặt chỗ'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextFormField, 'Email *'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -81,14 +84,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Đặt ngay'));
+      await tester.tap(find.text('Chọn lịch'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextFormField, 'Email *'), findsOneWidget);
       expect(find.text('Thêm phòng vào giỏ'), findsNothing);
       expect(requests.first, 'GET /api/v1/public/rooms/31');
       expect(
         requests.skip(1),
-        everyElement('GET /api/v1/public/rooms/31/images'),
+        everyElement(
+          anyOf(
+            'GET /api/v1/public/rooms/31/images',
+            'GET /api/v1/public/information/ROOM/31',
+          ),
+        ),
       );
       expect(tester.takeException(), isNull);
     },

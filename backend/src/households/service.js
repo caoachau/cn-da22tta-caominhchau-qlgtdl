@@ -26,6 +26,7 @@ const pagination = input => {
 const detailsOf = revision => {
   const details = typeof revision.details === 'string' ? JSON.parse(revision.details) : revision.details;
   return {
+    ...(Array.isArray(details.aliases) ? { aliases: details.aliases.filter(x => typeof x === 'string') } : {}),
     ...(details.address ? { address: details.address } : {}), ...(details.locality ? { locality: details.locality } : {}),
     ...(details.contact_phone ? { contactPhone: details.contact_phone } : {}), ...(details.zalo_contact ? { zaloContact: details.zalo_contact } : {}),
     introductionSections: details.introduction_sections ?? [],

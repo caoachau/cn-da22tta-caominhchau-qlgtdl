@@ -80,32 +80,22 @@ class _PublicDetailState extends State<PublicDetail> {
                                 () => Navigator.pop(context),
                               ),
                               const Spacer(),
-                              _RoundButton(
-                                Icons.favorite_border,
-                                'Lưu yêu thích',
-                                () => featureAlert(
-                                  context,
-                                  MissingFeature.favorites,
-                                ),
+                              _SavedButton(
+                                api: widget.api,
+                                type: widget.kind.path,
+                                id: widget.id,
                               ),
                               const SizedBox(width: 8),
-                              _RoundButton(Icons.ios_share, 'Chia sẻ thông tin', () async {
-                                await Clipboard.setData(
-                                  ClipboardData(
-                                    text:
-                                        '${item.title}\n${item.locality}\n${item.price == null ? 'Liên hệ hộ' : '${money(item.price!)} /${item.unit}'}',
-                                  ),
-                                );
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Đã sao chép thông tin giới thiệu.',
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }),
+                              _RoundButton(
+                                Icons.ios_share,
+                                'Chia sẻ liên kết',
+                                () => _sharePublic(
+                                  context,
+                                  widget.kind.path,
+                                  widget.id,
+                                  item.title,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -170,6 +160,76 @@ class _PublicDetailState extends State<PublicDetail> {
                         ),
                         const SizedBox(height: 18),
                         _Price(item, large: true),
+                        TextButton.icon(
+                          onPressed: () => _push(
+                            context,
+                            PublicHouseholdPage(
+                              api: widget.api,
+                              id: '${item.data['householdId']}',
+                            ),
+                          ),
+                          icon: const Icon(Icons.cottage_outlined),
+                          label: const Text('Xem trang hộ cung cấp'),
+                        ),
+                        if (widget.kind != PublicKind.place) ...[
+                          _PublicInformation(
+                            api: widget.api,
+                            type: widget.kind == PublicKind.room
+                                ? 'ROOM'
+                                : 'SERVICE',
+                            id: widget.id,
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _push(
+                              context,
+                              EstimatePage(
+                                api: widget.api,
+                                references: [
+                                  {'type': widget.kind.path, 'id': widget.id},
+                                ],
+                              ),
+                            ),
+                            icon: const Icon(Icons.calculate_outlined),
+                            label: const Text(
+                              'Tính dự toán trước khi chọn lịch',
+                            ),
+                          ),
+                        ],
+                        if (widget.kind == PublicKind.service) ...[
+                          for (final condition in _strings(
+                            object(
+                              item.data['details'],
+                            )['participationConditions'],
+                          ))
+                            Text('Điều kiện: $condition'),
+                          for (final note in _strings(
+                            object(item.data['details'])['preparationNotes'],
+                          ))
+                            Text('Chuẩn bị: $note'),
+                          if (_strings(
+                            object(
+                              item.data['details'],
+                            )['participationConditions'],
+                          ).isEmpty)
+                            const Text(
+                              'Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi.',
+                            ),
+                          for (final offer in item.offers)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: OfferSummary(offer: offer),
+                            ),
+                        ],
+                        if (widget.kind == PublicKind.room) ...[
+                          for (final rule in _strings(
+                            object(item.data['details'])['houseRules'],
+                          ))
+                            Text('Quy định: $rule'),
+                          for (final term in _strings(
+                            object(item.data['terms'])['excludedItems'],
+                          ))
+                            Text('Chưa gồm: $term'),
+                        ],
                         if (widget.kind != PublicKind.place)
                           PublicCalendarPanel(
                             api: widget.api,
@@ -263,55 +323,6 @@ class _PublicDetailState extends State<PublicDetail> {
                               color: Color(0xFF52617A),
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              for (final (i, image) in [
-                                'bedroom',
-                                'valley',
-                                'woodhouse',
-                              ].indexed) ...[
-                                if (i > 0) const SizedBox(width: 8),
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: () => showDialog<void>(
-                                      context: context,
-                                      builder: (context) => Dialog(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Photo(
-                                              image,
-                                              height: 280,
-                                              width: double.infinity,
-                                            ),
-                                            const Padding(
-                                              padding: EdgeInsets.all(12),
-                                              child: Text(
-                                                'Ảnh minh họa từ bộ thiết kế',
-                                                style: TextStyle(fontSize: 12),
-                                              ),
-                                            ),
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.pop(context),
-                                              child: const Text('Đóng'),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    child: Photo(image, height: 92, radius: 12),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Ảnh minh họa · Ảnh thực tế của hộ sẽ được cập nhật sau.',
-                            style: TextStyle(fontSize: 9, color: uiMuted),
-                          ),
                         ],
                         if (tab == 1) ...[
                           if (item.kind == PublicKind.service)
@@ -376,14 +387,8 @@ class _PublicDetailState extends State<PublicDetail> {
                             Text(item.location['directions'].toString()),
                           const SizedBox(height: 14),
                           OutlinedButton.icon(
-                            onPressed: () => featureAlert(
-                              context,
-                              MissingFeature.map,
-                              preview: () => _push(
-                                context,
-                                _ReferenceMap(api: widget.api, selected: item),
-                              ),
-                            ),
+                            onPressed: () =>
+                                _directions(context, item.location),
                             icon: const Icon(Icons.map_outlined),
                             label: const Text('Xem bản đồ'),
                           ),
@@ -393,8 +398,52 @@ class _PublicDetailState extends State<PublicDetail> {
                             api: widget.api,
                             householdId: item.data['householdId'].toString(),
                           ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () async {
+                                if (!widget.api.signedIn) {
+                                  await openAuthentication(context, widget.api);
+                                }
+                                if (context.mounted && widget.api.signedIn) {
+                                  await sendCustomerQuestion(
+                                    context,
+                                    widget.api,
+                                    householdId: '${item.data['householdId']}',
+                                    serviceId: widget.kind == PublicKind.service
+                                        ? widget.id
+                                        : null,
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.question_answer_outlined),
+                              label: Text(
+                                widget.kind == PublicKind.service
+                                    ? 'Hỏi dịch vụ'
+                                    : 'Hỏi lịch riêng',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                if (!widget.api.signedIn) {
+                                  await openAuthentication(context, widget.api);
+                                }
+                                if (context.mounted && widget.api.signedIn) {
+                                  await sendCustomerComplaint(
+                                    context,
+                                    widget.api,
+                                    householdId: '${item.data['householdId']}',
+                                    subject: 'Thông tin: ${item.title}',
+                                  );
+                                }
+                              },
+                              child: const Text('Báo sai thông tin'),
+                            ),
+                          ],
+                        ),
                         TextButton.icon(
-                          onPressed: () => _contact(context, item),
+                          onPressed: () => _contact(context, widget.api, item),
                           icon: const Icon(Icons.phone_outlined, size: 17),
                           label: const Text('Thông tin liên hệ hộ dân'),
                         ),
@@ -409,21 +458,26 @@ class _PublicDetailState extends State<PublicDetail> {
                 children: [
                   _SmallAction(
                     Icons.chat_bubble_outline,
-                    'Nhắn tin',
-                    () => featureAlert(context, MissingFeature.messages),
+                    'Liên hệ',
+                    () => _contact(context, widget.api, item),
                   ),
                   _SmallAction(
                     Icons.favorite_border,
-                    'Yêu thích',
-                    () => featureAlert(context, MissingFeature.favorites),
+                    'Đã lưu',
+                    () => _toggleSaved(
+                      context,
+                      widget.api,
+                      item.kind.path,
+                      item.id,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _PrimaryButton(
-                      item.kind == PublicKind.place ? 'Liên hệ' : 'Đặt ngay',
+                      item.kind == PublicKind.place ? 'Liên hệ' : 'Chọn lịch',
                       onTap: () async {
                         if (item.kind == PublicKind.place) {
-                          _contact(context, item);
+                          _contact(context, widget.api, item);
                           return;
                         }
                         if (!widget.api.signedIn) {
@@ -509,39 +563,26 @@ class _BottomActions extends StatelessWidget {
   );
 }
 
-Future<void> _contact(BuildContext context, _Listing item) => showDialog<void>(
-  context: context,
-  builder: (context) {
-    final phone = item.location['contactPhone']?.toString();
-    return AlertDialog(
-      title: const Text('Liên hệ hộ dân'),
-      content: Text(
-        phone == null
-            ? 'Hộ chưa công khai số liên hệ.'
-            : '${item.data['householdName'] ?? item.title}\n\n$phone\n\nTrao đổi trực tiếp về lịch và điều kiện phục vụ.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Đóng'),
-        ),
-        if (phone != null)
-          FilledButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: phone));
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Đã sao chép số liên hệ.')),
-                );
-              }
-            },
-            child: const Text('Sao chép số liên hệ'),
+Future<void> _contact(BuildContext context, TourismApi api, _Listing item) =>
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Liên hệ hộ dân'),
+        content: SingleChildScrollView(
+          child: _HouseholdContact(
+            api: api,
+            householdId: '${item.data['householdId']}',
+            location: item.location,
           ),
-      ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
     );
-  },
-);
 
 class ReferenceBooking extends StatefulWidget {
   const ReferenceBooking({
