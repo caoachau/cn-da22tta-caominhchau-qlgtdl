@@ -74,9 +74,9 @@ test('empty installation upgrades to 34 application tables plus history without 
   const name = await baseline();
   const result = await applyMigrations(worker, name, plan, options);
   assert.equal(result.verification.tableCount, 35);
-  assert.equal(result.verification.foreignKeys, 114);
-  assert.equal(result.verification.enforcedChecks, 176);
-  assert.deepEqual(result.history.map((r) => r.status), ['APPLIED','APPLIED','APPLIED','APPLIED']);
+  assert.equal(result.verification.foreignKeys, 117);
+  assert.equal(result.verification.enforcedChecks, 178);
+  assert.deepEqual(result.history.map((r) => r.status), ['APPLIED','APPLIED','APPLIED','APPLIED','APPLIED']);
   for (const t of plan.expected.tables) {
     const [[r]] = await worker.query(`SELECT COUNT(*) n FROM ${t.name}`); assert.equal(Number(r.n), 0);
   }
@@ -105,6 +105,19 @@ test('populated upgrade preserves all old columns, IDs, sessions, quoted prices,
   const replay = await applyMigrations(worker, name, plan);
   assert.equal(replay.pending.length, 0);
   assert.deepEqual(await oldFacts(), facts);
+});
+
+test('review moderation upgrade preserves existing review evidence and queues it for admin approval', async () => {
+  const name=await baseline(),data=await seed();
+  const throughFour={...plan,migrations:plan.migrations.slice(0,4)};
+  throughFour.expected=expectedStructure(throughFour.migrations);
+  await applyMigrations(worker,name,throughFour,options);
+  const id=await insert(worker,'reviews',{household_id:data.hh,booking_id:data.booking,customer_user_id:data.user,rating:2,comment:'Nội dung cũ phải giữ nguyên',hidden_by:data.owner,hidden_at:'2030-10-01 00:00:00',hidden_reason:'Bằng chứng kiểm duyệt cũ'});
+  const [[before]]=await worker.execute('SELECT * FROM reviews WHERE id=?',[id]);
+  await applyMigrations(worker,name,plan,options);
+  const [[after]]=await worker.execute('SELECT * FROM reviews WHERE id=?',[id]);
+  for(const key of Object.keys(before))assert.deepEqual(after[key],before[key],key);
+  assert.equal(after.moderation_status,'PENDING');assert.equal(after.reply_text,null);assert.equal(after.moderation_version,1);
 });
 
 test('inconsistent legacy booking is reported before migration 003 writes; no invented commitments', async () => {

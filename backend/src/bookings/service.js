@@ -14,6 +14,12 @@ const query=(schema,input)=>{try{return schemas.query(schema,input);}catch{throw
 const match=(a,b)=>{if(a!==b)throw new AppError('STALE_VERSION');};
 const page=(items,total,input)=>({items,total,page:input.page,pageSize:input.pageSize});
 const activeOwner=u=>u&&u.role==='HOUSEHOLD'&&u.status==='ACTIVE'&&!u.disabled_at;
+const projectedReview=(row,privileged=false)=>{
+  if(!row)return null;
+  const result=reviewOf(row);
+  if(!privileged&&(row.moderation_status!=='APPROVED'||row.hidden_at||row.reply_status!=='APPROVED'))result.reply=null;
+  return result;
+};
 
 export function createBookingService({repository,availabilityService=createAvailabilityService()}){
   async function context(tx,auth,target,{acquire=false}={}){
@@ -75,7 +81,8 @@ export function createBookingService({repository,availabilityService=createAvail
         if(owner&&row.status==='CONFIRMED'&&+at>=+row.last_ends_at)allowedActions.push('complete');
       }
     }
-    return {booking,allowedActions,cancellations:cancellations.map(cancellationOf),serverNow:iso(at),items:(await tx.bookingItems(row.current_reservation_set_id)).map(itemOf),entries:entries.filter(e=>!customer||owner||['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT'].includes(e.entry_type)).map(e=>{const dto=entryOf(e);return customer&&!owner?{...dto,note:'Hộ ghi nhận giao dịch; liên hệ hộ nếu cần đối chiếu.',externalReference:null}:dto;}),review:review?reviewOf(review):null,
+    const reviewDto=projectedReview(review,owner||state?.actor.role==='ADMIN');
+    return {booking,allowedActions,cancellations:cancellations.map(cancellationOf),serverNow:iso(at),items:(await tx.bookingItems(row.current_reservation_set_id)).map(itemOf),entries:entries.filter(e=>!customer||owner||['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT'].includes(e.entry_type)).map(e=>{const dto=entryOf(e);return customer&&!owner?{...dto,note:'Hộ ghi nhận giao dịch; liên hệ hộ nếu cần đối chiếu.',externalReference:null}:dto;}),review:reviewDto,
       terms:json(row.terms_snapshot)?.contract??{},history:(await tx.histories(row.id)).map(h=>({from:h.from_status,to:h.to_status,actorType:h.actor_type,reason:h.reason,createdAt:iso(h.created_at)}))};
   }
   async function scope(tx,auth,adminOnly=false,audience='host'){
@@ -222,22 +229,45 @@ export function createBookingService({repository,availabilityService=createAvail
       const state=await bookingContext(tx,auth,bookingId);if(!state.customer)throw new AppError('FORBIDDEN');
       if(state.row.status!=='COMPLETED')throw new AppError('INVALID_STATE');
       const existing=await tx.bookingReview(bookingId);
-      if(existing){if(existing.rating!==input.rating||existing.comment!==input.comment)throw new AppError('REVIEW_ALREADY_EXISTS');return {review:reviewOf(existing),replayed:true};}
-      const id=await tx.createReview({household_id:state.household.id,booking_id:bookingId,customer_user_id:state.actor.id,rating:input.rating,comment:input.comment});
+      if(existing){if(existing.rating!==input.rating||existing.comment!==input.comment)throw new AppError('REVIEW_ALREADY_EXISTS');return {review:projectedReview(existing),replayed:true};}
+      const id=await tx.createReview({household_id:state.household.id,booking_id:bookingId,customer_user_id:state.actor.id,rating:input.rating,comment:input.comment,moderation_status:'PENDING'});
       await audit(tx,state,'REVIEW_CREATED',requestId,null,{rating:input.rating},null,'REVIEW',id);
-      return {review:reviewOf(await tx.bookingReview(bookingId)),replayed:false};
+      return {review:projectedReview(await tx.bookingReview(bookingId)),replayed:false};
     });},
-    async reviews(auth,input){input=query(schemas.reviewList,input);return repository.transaction(async tx=>{
-      if(auth)await lockCurrentActor(tx,auth,['ADMIN']);else if(!input.householdId)throw new AppError('INVALID_REQUEST');
+    async reviews(auth,input,{host=false}={}){input=query(schemas.reviewList,input);return repository.transaction(async tx=>{
+      if(auth){
+        const state=await scope(tx,auth,!host);
+        if(host){if(state.actor.role!=='HOUSEHOLD'||!state.filter.householdId)throw new AppError('FORBIDDEN');
+          if(input.householdId&&input.householdId!==state.filter.householdId)throw new AppError('FORBIDDEN');
+          input={...input,householdId:state.filter.householdId};}
+      }else if(!input.householdId)throw new AppError('INVALID_REQUEST');
       const result=await tx.listReviews(input,!auth);
-      const items=result.rows.map(row=>auth?reviewOf(row):{id:String(row.id),rating:row.rating,comment:row.comment,createdAt:iso(row.created_at)});
+      const items=result.rows.map(row=>auth?reviewOf(row):{id:String(row.id),rating:row.rating,comment:row.comment,createdAt:iso(row.created_at),
+        reply:row.reply_status==='APPROVED'?{comment:row.reply_text,createdAt:iso(row.replied_at)}:null});
       return {...page(items,result.total,input),averageRating:result.averageRating};
     });},
-    async moderateReview(auth,reviewId,input,requestId){parse(databaseIdSchema,reviewId);input=parse(schemas.moderate,input);return repository.transaction(async tx=>{
+    async replyReview(auth,reviewId,input,requestId){parse(databaseIdSchema,reviewId);input=parse(schemas.reviewReply,input);return repository.transaction(async tx=>{
+      const target=await tx.reviewTarget(reviewId),state=await context(tx,auth,target);
+      if(state.actor.role!=='HOUSEHOLD'||String(state.household.owner_user_id)!==state.actor.id)throw new AppError('FORBIDDEN');
+      const row=await tx.bookingReview(target.booking_id),before=reviewOf(row);
+      if(row.reply_status==='PENDING'&&row.reply_text===input.comment)return {review:before,replayed:true};
+      match(before.token,input.expectedToken);
+      if(row.moderation_status!=='APPROVED'||row.hidden_at)throw new AppError('INVALID_STATE');
+      await tx.replyReview(reviewId,input.comment,state.actor.id,state.at);
+      const review=reviewOf(await tx.bookingReview(target.booking_id));
+      await audit(tx,state,'REVIEW_REPLY_SUBMITTED',requestId,before,review,null,'REVIEW',reviewId);
+      return {review,replayed:false};
+    });},
+    async moderateReview(auth,reviewId,input,requestId){parse(databaseIdSchema,reviewId);input=parse(schemas.reviewModeration,input);return repository.transaction(async tx=>{
       const target=await tx.reviewTarget(reviewId),state=await context(tx,auth,target);if(state.actor.role!=='ADMIN')throw new AppError('FORBIDDEN');
       const row=await tx.bookingReview(target.booking_id),before=reviewOf(row);match(before.token,input.expectedToken);
-      await tx.moderate(reviewId,input.hidden,state.actor.id,input.reason);const review=reviewOf(await tx.bookingReview(target.booking_id));
-      await audit(tx,state,'REVIEW_MODERATED',requestId,before,review,input.reason,'REVIEW',reviewId);return {review};
+      const part=input.target??'REVIEW',decision=input.decision??(input.hidden?'HIDDEN':'APPROVED');
+      if(part==='REPLY'&&!row.reply_text)throw new AppError('INVALID_STATE');
+      if(part==='REPLY'&&decision==='APPROVED'&&(row.moderation_status!=='APPROVED'||row.hidden_at))throw new AppError('INVALID_STATE');
+      const current=part==='REPLY'?row.reply_status:row.moderation_status;
+      if(current===decision||(decision==='HIDDEN'&&current!=='APPROVED')||(decision==='REJECTED'&&current!=='PENDING'))throw new AppError('INVALID_STATE');
+      await tx.moderate(reviewId,part,decision,state.actor.id,input.reason,state.at);const review=reviewOf(await tx.bookingReview(target.booking_id));
+      await audit(tx,state,part==='REPLY'?'REVIEW_REPLY_MODERATED':'REVIEW_MODERATED',requestId,before,review,input.reason,'REVIEW',reviewId);return {review};
     });},
     async expireHolds(){
       const targets=await repository.transaction(tx=>tx.expiryTargets());let count=0;

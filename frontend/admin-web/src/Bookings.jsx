@@ -1,4 +1,6 @@
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
+import gsap from 'gsap';
+import {useGSAP} from '@gsap/react';
 import {ArrowClockwise} from '@phosphor-icons/react';
 import {useRemote} from './pages.jsx';
 import {Empty,ErrorNotice,Field,Loading,Modal,Pagination,date,money,Offer} from './components.jsx';
@@ -6,25 +8,30 @@ import {Empty,ErrorNotice,Field,Loading,Modal,Pagination,date,money,Offer} from 
 const statuses={CANCEL_REQUESTED:'Chờ xử lý hủy',PENDING:'Chờ hộ xác nhận',CONFIRMED:'Đã xác nhận',REJECTED:'Hộ từ chối',EXPIRED:'Hết hạn',CANCELLED:'Đã hủy',COMPLETED:'Đã hoàn thành',NO_SHOW:'Khách vắng mặt',INTERRUPTED:'Dừng phục vụ'};
 const entries={RECEIPT:'Thu tiền',REFUND:'Thực hoàn',REFUND_AGREEMENT:'Thỏa thuận hoàn',REFUND_ADJUSTMENT:'Điều chỉnh hoàn'};
 const methods={CASH:'Tiền mặt',BANK_TRANSFER:'Chuyển khoản',OTHER:'Khác'};
+const moderationStates={PENDING:'Chờ Admin duyệt',APPROVED:'Đã duyệt',REJECTED:'Từ chối',HIDDEN:'Đang ẩn'};
+gsap.registerPlugin(useGSAP);
 export function Bookings({api,notify}){
+  const scope=useRef(null),[reviewStatus,setReviewStatus]=useState(''),[reviewTarget,setReviewTarget]=useState('REVIEW');
+  useGSAP(()=>{const media=gsap.matchMedia();media.add('(prefers-reduced-motion: no-preference)',()=>{gsap.from('.booking-intro',{opacity:0,y:6,duration:.2});});return()=>media.revert();},{scope});
   const [tab,setTab]=useState('bookings'),[status,setStatus]=useState(''),[household,setHousehold]=useState(''),[filter,setFilter]=useState(''),[page,setPage]=useState(1),[selected,setSelected]=useState(null),[moderating,setModerating]=useState(null);
-  const query={page,pageSize:20,...(filter?{householdId:filter}:{}),...(tab==='bookings'&&status?{status}:{})};
+  const query={page,pageSize:20,...(filter?{householdId:filter}:{}),...(tab==='bookings'&&status?{status}:{}),...(tab==='reviews'?{target:reviewTarget,...(reviewStatus?{moderationStatus:reviewStatus}:{})}:{})};
   const state=useRemote(api,`/admin/${tab}`,query);
-  return <section><header className="page-heading"><div><p className="eyebrow">Vận hành và đối soát</p><h1>Đặt chỗ và sổ tiền</h1><p>Theo dõi booking nhiều hạng mục, khoản thu/hoàn và đánh giá sau chuyến đi.</p></div><button className="secondary" disabled={state.loading} onClick={state.reload}><ArrowClockwise/>Tải lại</button></header>
+  return <section ref={scope}><header className="page-heading booking-intro"><div><p className="eyebrow">Vận hành và đối soát</p><h1>Đặt chỗ và sổ tiền</h1><p>Theo dõi booking nhiều hạng mục, khoản thu/hoàn và kiểm duyệt đánh giá, phản hồi.</p></div><button className="secondary" disabled={state.loading} onClick={state.reload}><ArrowClockwise/>Tải lại</button></header>
     <div className="toolbar"><div className="segmented" role="group" aria-label="Nghiệp vụ đặt chỗ">{[['bookings','Booking'],['financial-entries','Sổ tiền'],['reviews','Đánh giá khách']].map(([value,title])=><button key={value} aria-pressed={tab===value} onClick={()=>{setTab(value);setPage(1);}}>{title}</button>)}</div>
       <form className="inline-filter" onSubmit={e=>{e.preventDefault();setFilter(household);setPage(1);}}><label className="sr-only" htmlFor="booking-household">Mã hộ dân</label><input id="booking-household" placeholder="Lọc theo mã hộ" pattern="[1-9][0-9]{0,19}" value={household} onChange={e=>setHousehold(e.target.value)}/><button className="secondary">Lọc</button></form>
       {tab==='bookings'&&<label>Trạng thái <select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">Tất cả</option>{Object.entries(statuses).map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>}
+      {tab==='reviews'&&<><label>Nội dung kiểm duyệt <select value={reviewTarget} onChange={e=>{setReviewTarget(e.target.value);setPage(1);}}><option value="REVIEW">Đánh giá của khách</option><option value="REPLY">Trả lời của hộ dân</option></select></label><label>Trạng thái kiểm duyệt <select value={reviewStatus} onChange={e=>{setReviewStatus(e.target.value);setPage(1);}}><option value="">Tất cả</option>{Object.entries(moderationStates).map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label></>}
     </div><ErrorNotice error={state.error} onRetry={state.reload}/>{state.loading?<Loading/>:state.data&&<>
       {state.data.items.length===0?<Empty>Chưa có dữ liệu trong bộ lọc này.</Empty>:<div className="table-wrap"><table><thead><tr>{(tab==='bookings'?['Mã đơn / hộ','Khách liên hệ','Trạng thái','Thời gian','Giá trị','']:tab==='financial-entries'?['Chứng từ / hộ','Nội dung','Số tiền','Thời điểm','Hình thức','']:['Đánh giá / hộ','Nội dung','Số sao','Hiển thị','Thời điểm','']).map((h,i)=><th key={i}>{h||<span className="sr-only">Thao tác</span>}</th>)}</tr></thead><tbody>{state.data.items.map(row=><tr key={row.id}>
         {tab==='bookings'?<><td><strong>{row.code}</strong><small>Hộ #{row.householdId}</small></td><td>{row.contact.name}<small>{row.contact.phone}</small></td><td>{statuses[row.displayStatus??row.status]}</td><td>{date(row.firstStartsAt)}<small>đến {date(row.lastEndsAt)}</small></td><td>{money(row.totalVnd)}</td><td><button className="text-button" onClick={()=>setSelected(row.id)}>Xem đơn</button></td></>
           :tab==='financial-entries'?<><td><strong>#{row.id} · {entries[row.type]??row.type}</strong><small>Hộ #{row.householdId}{row.reversesEntryId&&` · Đảo #${row.reversesEntryId}`}</small></td><td>{row.note}{row.agreementId&&<small>Thỏa thuận #{row.agreementId}</small>}</td><td>{money(row.amountVnd)}</td><td>{date(row.occurredAt)}</td><td>{methods[row.paymentMethod]??'Nghĩa vụ chưa chi tiền'}</td><td><button className="text-button" onClick={()=>setSelected(row.bookingId)}>Đơn #{row.bookingId}</button></td></>
-          :<><td>#{row.id}<small>Hộ #{row.householdId} · Đơn #{row.bookingId}</small></td><td className="preserve">{row.comment}</td><td>{row.rating}/5</td><td>{row.hiddenAt?'Đang ẩn':'Công khai'}{row.hiddenReason&&<small>{row.hiddenReason}</small>}</td><td>{date(row.createdAt)}</td><td><button className="text-button" onClick={()=>setModerating(row)}>{row.hiddenAt?'Khôi phục':'Ẩn đánh giá'}</button></td></>}
+          :<><td>#{row.id}<small>Hộ #{row.householdId} · Đơn #{row.bookingId}</small></td><td className="preserve">{row.comment}{row.reply&&<><hr/><strong>Hộ trả lời:</strong><p>{row.reply.comment}</p><small>{moderationStates[row.reply.status]}</small>{row.reply.moderationReason&&<small>{row.reply.moderationReason}</small>}</>}</td><td>{row.rating}/5</td><td>{moderationStates[row.moderationStatus]}{row.moderationReason&&<small>{row.moderationReason}</small>}</td><td>{date(row.createdAt)}</td><td><button className="text-button" onClick={()=>setModerating({review:row,target:'REVIEW'})}>Kiểm duyệt đánh giá</button>{row.reply&&<button className="text-button" onClick={()=>setModerating({review:row,target:'REPLY'})}>Kiểm duyệt trả lời</button>}</td></>}
       </tr>)}</tbody></table></div>}
       {tab==='financial-entries'&&<p className="muted">Thỏa thuận hoàn ghi nghĩa vụ hoàn; thực hoàn ghi khoản chi thực tế. Chứng từ đảo được tính ngược với chứng từ gốc.</p>}
       <Pagination page={page} total={state.data.total} onPage={setPage}/>
     </>}
     {selected&&<BookingDetail api={api} id={selected} onClose={()=>setSelected(null)}/>}
-    {moderating&&<ModerateReview api={api} review={moderating} onClose={()=>setModerating(null)} onSaved={()=>{setModerating(null);state.reload();notify('Đã cập nhật hiển thị đánh giá và lưu lý do.');}}/>}
+    {moderating&&<ModerateReview api={api} review={moderating.review} target={moderating.target} onClose={()=>setModerating(null)} onSaved={()=>{setModerating(null);state.reload();notify('Đã lưu quyết định kiểm duyệt và lý do.');}}/>}
   </section>;
 }
 function BookingDetail({api,id,onClose}){
@@ -38,11 +45,14 @@ function BookingDetail({api,id,onClose}){
     {state.data.entries.map(e=><article className="offer" key={e.id}><strong>#{e.id} · {entries[e.type]??e.type} · {money(e.amountVnd)}</strong><p>{e.note}</p><small>{date(e.occurredAt)} · {methods[e.paymentMethod]??'Không phát sinh tiền'}{e.reversesEntryId&&` · Đảo #${e.reversesEntryId}`}</small></article>)}
     {state.data.cancellations?.length>0&&<><h3>Lịch sử yêu cầu hủy</h3>{state.data.cancellations.map(r=><p key={r.id}>{date(r.createdAt)} · {{OPEN:'Chờ xử lý',ACCEPTED:'Hộ đã xác nhận hủy',WITHDRAWN:'Khách đã rút yêu cầu',CLOSED:'Đã đóng'}[r.status]} · {r.reason}{r.closedAt&&<> · {date(r.closedAt)} · {r.closedReason}</>}</p>)}</>}
     <h3>Lịch sử trạng thái</h3>{state.data.history.map((h,i)=><p key={i}>{date(h.createdAt)} · {statuses[h.to]} · {h.reason}</p>)}
-    {state.data.review&&<><h3>Đánh giá chuyến đi</h3><p>{state.data.review.rating}/5 · {state.data.review.comment}</p><p>{state.data.review.hiddenAt?'Đang ẩn':'Đang công khai'}</p></>}
+    {state.data.review&&<><h3>Đánh giá chuyến đi</h3><p>{state.data.review.rating}/5 · {state.data.review.comment}</p><p>{moderationStates[state.data.review.moderationStatus]}</p>{state.data.review.reply&&<><h4>Trả lời của hộ dân</h4><p>{state.data.review.reply.comment}</p><p>{moderationStates[state.data.review.reply.status]}</p></>}</>}
   </>}</div></Modal>;
 }
-function ModerateReview({api,review,onClose,onSaved}){
+function ModerateReview({api,review,target,onClose,onSaved}){
   const [reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(null);
-  async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError(null);try{await api.request('PATCH',`/admin/reviews/${review.id}`,{body:{expectedToken:review.token,reason:reason.trim(),hidden:!review.hiddenAt}});onSaved();}catch(error){setError(error);}finally{setBusy(false);}}
-  return <Modal title={review.hiddenAt?'Khôi phục đánh giá':'Ẩn đánh giá'} onClose={onClose} busy={busy}><form className="dialog-body form-stack" onSubmit={submit}><p>{review.rating}/5 · {review.comment}</p><ErrorNotice error={error}/><Field label="Lý do kiểm duyệt" name="reason" as="textarea" rows={3} required maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)} disabled={busy}/><button className="primary" disabled={busy}>{busy?'Đang lưu…':'Lưu quyết định'}</button></form></Modal>;
+  const current=target==='REPLY'?review.reply.status:review.moderationStatus;
+  const [decision,setDecision]=useState(current==='APPROVED'?'HIDDEN':'APPROVED');
+  async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setError(null);try{await api.request('PATCH',`/admin/reviews/${review.id}`,{body:{expectedToken:review.token,reason:reason.trim(),target,decision}});onSaved();}catch(error){setError(error);}finally{setBusy(false);}}
+  const blocked=target==='REPLY'&&decision==='APPROVED'&&review.moderationStatus!=='APPROVED';
+  return <Modal title={target==='REPLY'?'Kiểm duyệt trả lời của hộ':'Kiểm duyệt đánh giá của khách'} onClose={onClose} busy={busy}><form className="dialog-body form-stack" onSubmit={submit}><p>{review.rating}/5 · {review.comment}</p>{target==='REPLY'&&<p className="preserve">Hộ trả lời: {review.reply.comment}</p>}<p>Hiện tại: {moderationStates[current]}</p><ErrorNotice error={error}/><Field label="Quyết định" name="decision" as="select" value={decision} onChange={e=>setDecision(e.target.value)} disabled={busy}>{current!=='APPROVED'&&<option value="APPROVED">{current==='PENDING'?'Duyệt công khai':'Khôi phục công khai'}</option>}{current==='PENDING'&&<option value="REJECTED">Từ chối</option>}{current==='APPROVED'&&<option value="HIDDEN">Ẩn nội dung</option>}</Field>{blocked&&<p className="notice">Cần duyệt công khai đánh giá gốc trước khi duyệt câu trả lời.</p>}<Field label="Lý do kiểm duyệt" name="reason" as="textarea" rows={3} required maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)} disabled={busy}/><button className="primary" disabled={busy||blocked||!reason.trim()}>{busy?'Đang lưu…':'Lưu quyết định'}</button></form></Modal>;
 }

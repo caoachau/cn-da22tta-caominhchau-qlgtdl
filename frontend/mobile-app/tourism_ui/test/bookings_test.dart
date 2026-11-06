@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tourism_ui/src/live/api.dart';
 import 'package:tourism_ui/src/live/bookings.dart';
+import 'package:tourism_ui/src/live/app.dart';
 import 'package:tourism_ui/src/live/common.dart';
 
 import 'live_screens_test.dart' show Vault, ok;
@@ -110,6 +111,142 @@ void largeScreen(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets(
+    'household navigation reads incoming orders and requests instead of its customer history',
+    (tester) async {
+      largeScreen(tester);
+      final paths = <String>[];
+      final incoming = {
+        'id': '7',
+        'code': 'BK-INCOMING-CUSTOMER',
+        'status': 'PENDING',
+        'displayStatus': 'PENDING',
+        'totalVnd': 450000,
+        'firstStartsAt': '2035-12-01T07:00:00Z',
+      };
+      final api = await apiWith((r) async {
+        paths.add(r.url.path);
+        if (r.url.path.endsWith('/auth/me')) {
+          return ok({
+            'user': {
+              'id': '1',
+              'role': 'HOUSEHOLD',
+              'status': 'ACTIVE',
+              'displayName': 'Chủ hộ',
+              'email': 'host@example.invalid',
+            },
+          });
+        }
+        if (r.url.path == '/api/v1/households/me') {
+          return ok({
+            'household': {'id': '2', 'approvalStatus': 'APPROVED'},
+            'profile': {'title': 'Hộ An Bình', 'details': {}},
+          });
+        }
+        return ok({
+          'items': r.url.path.endsWith('/households/me/bookings')
+              ? [incoming]
+              : [],
+          'total': r.url.path.endsWith('/households/me/bookings') ? 1 : 0,
+          'page': 1,
+          'pageSize': 20,
+        });
+      }, role: 'HOUSEHOLD');
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(home: LiveShell(api: api, initialHost: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('BK-INCOMING-CUSTOMER'), findsOneWidget);
+      await tapText(tester, 'Yêu cầu');
+      expect(find.text('Yêu cầu của khách'), findsOneWidget);
+      expect(find.text('Trao đổi với hộ'), findsNothing);
+      await tapText(tester, 'Đơn đặt');
+      expect(find.text('BK-INCOMING-CUSTOMER'), findsOneWidget);
+      expect(paths, contains('/api/v1/households/me/schedule-requests'));
+      expect(paths, contains('/api/v1/households/me/bookings'));
+      expect(paths, isNot(contains('/api/v1/schedule-requests')));
+      expect(paths, isNot(contains('/api/v1/bookings')));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'household can switch to the customer interface without changing account permissions',
+    (tester) async {
+      largeScreen(tester);
+      final paths = <String>[];
+      final api = await apiWith((r) async {
+        paths.add(r.url.path);
+        if (r.url.path.endsWith('/auth/me')) {
+          return ok({
+            'user': {
+              'id': '1',
+              'role': 'HOUSEHOLD',
+              'status': 'ACTIVE',
+              'displayName': 'Chủ hộ',
+              'email': 'host@example.invalid',
+            },
+          });
+        }
+        if (r.url.path == '/api/v1/households/me') {
+          return ok({
+            'household': {'id': '2', 'approvalStatus': 'APPROVED'},
+            'profile': {'title': 'Hộ An Bình', 'details': {}},
+          });
+        }
+        return ok({'items': [], 'total': 0, 'page': 1, 'pageSize': 20});
+      }, role: 'HOUSEHOLD');
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(home: LiveShell(api: api, initialHost: true)),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Cá nhân');
+      await tapText(tester, 'Chuyển sang giao diện khách');
+      await tapText(tester, 'Chuyến đi');
+      expect(paths, contains('/api/v1/bookings'));
+      expect(find.text('Chuyến đi của tôi'), findsOneWidget);
+      expect(api.isHousehold, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'new customer orders appear automatically in the household order list',
+    (tester) async {
+      largeScreen(tester);
+      var sent = false;
+      final api = await apiWith(
+        (r) async => ok({
+          'items': sent
+              ? [
+                  {
+                    'id': '7',
+                    'code': 'BK-ARRIVED-WITHOUT-RELOAD',
+                    'status': 'PENDING',
+                    'totalVnd': 450000,
+                    'firstStartsAt': '2035-12-01T07:00:00Z',
+                  },
+                ]
+              : [],
+          'total': sent ? 1 : 0,
+          'page': 1,
+          'pageSize': 20,
+        }),
+        role: 'HOUSEHOLD',
+      );
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(home: BookingListPage(api: api, host: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('BK-ARRIVED-WITHOUT-RELOAD'), findsNothing);
+      sent = true;
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      expect(find.text('BK-ARRIVED-WITHOUT-RELOAD'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets(
     'customer cancellation retries the same command and shows a pending request instead of cancelled',
     (tester) async {
@@ -409,6 +546,95 @@ void main() {
       await tapText(tester, 'Gửi đánh giá');
       expect(posted, {'rating': 5, 'comment': 'Trải nghiệm rất tốt'});
       expect(find.text('Viết đánh giá'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'household submits a review reply and sees its pending moderation state',
+    (tester) async {
+      largeScreen(tester);
+      Json? posted;
+      Json current = {
+        'id': '4',
+        'rating': 5,
+        'comment': 'Khách rất hài lòng',
+        'moderationStatus': 'APPROVED',
+        'token': 'c' * 64,
+        'reply': null,
+      };
+      final api = await apiWith((request) async {
+        if (request.method == 'PUT') {
+          expect(request.url.path, '/api/v1/households/me/reviews/4/reply');
+          posted = object(jsonDecode(request.body));
+          current = {
+            ...current,
+            'reply': {'comment': posted!['comment'], 'status': 'PENDING'},
+          };
+          return ok({'review': current});
+        }
+        expect(request.url.path, '/api/v1/households/me/reviews');
+        return ok({
+          'items': [current],
+          'total': 1,
+        });
+      }, role: 'HOUSEHOLD');
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(home: HouseholdReviewsPage(api: api)),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Trả lời đánh giá');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nội dung trả lời *'),
+        'Cảm ơn quý khách!',
+      );
+      await tapText(tester, 'Gửi Admin duyệt');
+      expect(posted, {
+        'expectedToken': 'c' * 64,
+        'comment': 'Cảm ơn quý khách!',
+      });
+      expect(find.text('Hộ trả lời: Cảm ơn quý khách!'), findsOneWidget);
+      expect(find.text('Chờ Admin duyệt'), findsWidgets);
+      expect(tester.takeException(), isNull);
+      await api.clearSession();
+      await tester.pumpAndSettle();
+      expect(find.text('Hộ trả lời: Cảm ơn quý khách!'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'public reviews display fractional average and approved household replies',
+    (tester) async {
+      final api = await apiWith(
+        (_) async => ok({
+          'averageRating': 4.5,
+          'total': 2,
+          'items': [
+            {
+              'id': '4',
+              'rating': 5,
+              'comment': 'Hài lòng',
+              'createdAt': '2035-12-02T05:00:00Z',
+              'reply': {
+                'comment': 'Hẹn gặp lại!',
+                'createdAt': '2035-12-03T05:00:00Z',
+              },
+            },
+          ],
+        }),
+      );
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PublicReviewsPanel(api: api, householdId: '2'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('4.5/5 · 2 đánh giá của hộ'), findsOneWidget);
+      expect(find.textContaining('Hộ trả lời: Hẹn gặp lại!'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },

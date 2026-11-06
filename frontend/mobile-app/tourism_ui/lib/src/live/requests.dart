@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -194,13 +196,31 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage> {
   int page = 1;
   bool complaints = false;
   late Future<Json> future;
+  Timer? refreshTimer;
+  bool loading = false;
   @override
   void initState() {
     super.initState();
     load();
+    refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted &&
+          !loading &&
+          widget.api.signedIn &&
+          widget.api.epoch == epoch &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        setState(load);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    refreshTimer?.cancel();
+    super.dispose();
   }
 
   void load() {
+    loading = true;
     future = widget.api.request(
       'GET',
       complaints
@@ -209,6 +229,15 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage> {
           ? '/households/me/schedule-requests'
           : '/schedule-requests',
       query: {'page': page, 'pageSize': 20},
+    );
+    final current = future;
+    current.then<void>(
+      (_) {
+        if (identical(current, future)) loading = false;
+      },
+      onError: (Object _, StackTrace _) {
+        if (identical(current, future)) loading = false;
+      },
     );
   }
 
@@ -247,6 +276,21 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage> {
         ),
         body: Column(
           children: [
+            if (widget.host)
+              TextButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BookingListPage(
+                      api: widget.api,
+                      host: true,
+                      initialStatus: 'PENDING',
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.event_available),
+                label: const Text('Xem đơn đặt chờ xác nhận'),
+              ),
             if (!widget.host)
               Padding(
                 padding: const EdgeInsets.all(12),
@@ -279,8 +323,10 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       if (rows.isEmpty)
-                        const EmptyPanel(
-                          'Chưa có yêu cầu. Bạn có thể hỏi dịch vụ từ trang giới thiệu hoặc gửi phản ánh trong booking.',
+                        EmptyPanel(
+                          widget.host
+                              ? 'Chưa có câu hỏi hoặc đề nghị đổi/hủy. Đơn đặt mới nằm trong mục Đơn đặt.'
+                              : 'Chưa có yêu cầu. Bạn có thể hỏi dịch vụ từ trang giới thiệu hoặc gửi phản ánh trong booking.',
                         ),
                       for (final r in rows)
                         ListTile(

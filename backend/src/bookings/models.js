@@ -21,7 +21,9 @@ export const entryOf=e=>({id:String(e.id),bookingId:String(e.booking_id),househo
   paymentMethod:e.payment_method,receiptPurpose:e.receipt_purpose,agreementId:e.agreement_id?String(e.agreement_id):null,reversesEntryId:e.reverses_entry_id?String(e.reverses_entry_id):null,
   occurredAt:iso(e.occurred_at),note:e.note,externalReference:e.external_reference,createdAt:iso(e.created_at)});
 export const reviewOf=r=>{
-  const data={id:String(r.id),bookingId:String(r.booking_id),householdId:String(r.household_id),rating:r.rating,comment:r.comment,hiddenAt:iso(r.hidden_at),hiddenReason:r.hidden_reason,createdAt:iso(r.created_at)};
+  const data={id:String(r.id),bookingId:String(r.booking_id),householdId:String(r.household_id),rating:r.rating,comment:r.comment,hiddenAt:iso(r.hidden_at),hiddenReason:r.hidden_reason,createdAt:iso(r.created_at),
+    moderationStatus:r.moderation_status,moderationReason:r.moderation_reason,moderatedAt:iso(r.moderated_at),version:r.moderation_version,
+    reply:r.reply_text==null?null:{comment:r.reply_text,status:r.reply_status,createdAt:iso(r.replied_at),moderationReason:r.reply_moderation_reason,moderatedAt:iso(r.reply_moderated_at)}};
   return {...data,token:digest(data)};
 };
 export const itemOf=i=>({id:String(i.id),kind:i.kind,roomId:i.room_id?String(i.room_id):null,serviceId:i.service_id?String(i.service_id):null,offerId:i.offer_id?String(i.offer_id):null,

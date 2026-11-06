@@ -22,7 +22,11 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     holdExpiresAt:nilDate,confirmedAt:nilDate,closedAt:nilDate,closedReason:nullableText,createdAt:date,summary,token});
   const entry=obj({id,bookingId:id,householdId:id,type:choice(['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT','OTHER_INCOME','EXPENSE']),amountVnd:{type:'integer'},
     paymentMethod:nullableText,receiptPurpose:nullableText,agreementId:nilId,reversesEntryId:nilId,occurredAt:date,note:text,externalReference:nullableText,createdAt:date});
-  const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token});
+  const moderationStatus=choice(['PENDING','APPROVED','REJECTED','HIDDEN']);
+  const publicReply={...obj({comment:text,createdAt:date}),nullable:true};
+  const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token,
+    moderationStatus,moderationReason:nullableText,moderatedAt:nilDate,version:integer,
+    reply:{...obj({comment:text,status:moderationStatus,createdAt:date,moderationReason:nullableText,moderatedAt:nilDate}),nullable:true}});
   const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
     history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry};
   const paged=item=>obj({items:arr(item),total:{type:'integer',minimum:0},page:integer,pageSize:{...integer,maximum:100}});
@@ -37,9 +41,10 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
       occurredAt:date,note:reason,externalReference:{type:'string',maxLength:150,nullable:true}},['expectedToken','idempotencyKey','type','amountVnd','occurredAt','note']),
     BookingReversal:obj({expectedToken:token,idempotencyKey:key,occurredAt:date,note:reason}),BookingLedger:successSchema(paged(entry)),
     BookingReviewCreate:obj({rating:{type:'integer',minimum:1,maximum:5},comment:{type:'string',minLength:1,maxLength:4000}}),
-    BookingReviewModerate:obj({expectedToken:token,reason,hidden:{type:'boolean'}}),BookingReviewResponse:successSchema(obj({review,replayed:{type:'boolean'}},['review'])),
+    BookingReviewReply:obj({expectedToken:token,comment:{type:'string',minLength:1,maxLength:4000}}),
+    BookingReviewModerate:{oneOf:[obj({expectedToken:token,reason,target:choice(['REVIEW','REPLY']),decision:choice(['APPROVED','REJECTED','HIDDEN'])}),obj({expectedToken:token,reason,hidden:{type:'boolean'}})]},BookingReviewResponse:successSchema(obj({review,replayed:{type:'boolean'}},['review'])),
     BookingReviews:successSchema(obj({...paged(review).properties,averageRating:{type:'number',minimum:1,maximum:5,nullable:true}})),
-    PublicBookingReviews:successSchema(obj({...paged(obj({id,rating:{type:'integer',minimum:1,maximum:5},comment:text,createdAt:date})).properties,averageRating:{type:'number',minimum:1,maximum:5,nullable:true}})),
+    PublicBookingReviews:successSchema(obj({...paged(obj({id,rating:{type:'integer',minimum:1,maximum:5},comment:text,createdAt:date,reply:publicReply})).properties,averageRating:{type:'number',minimum:1,maximum:5,nullable:true}})),
   };
   const paging=['page','pageSize'].map(name=>({name,in:'query',schema:{...integer,maximum:name==='page'?100000:100,default:name==='page'?1:20}}));
   const param=name=>({name,in:'path',required:true,schema:id});
@@ -67,9 +72,12 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries']={post:op('booking-entry','Ghi thu tiền, thỏa thuận hoàn (không phải thực chi) hoặc thực hoàn; chỉ chủ hộ','BookingDetail',{body:'BookingFinancialEntry',parameters:[param('bookingId')],status:201})};
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries/{entryId}/reverse']={post:op('booking-reversal','Đảo dòng thu/hoàn bằng bút toán mới; không xóa lịch sử','BookingDetail',{body:'BookingReversal',parameters:[param('bookingId'),param('entryId')],status:201})};
   for(const base of ['households/me','admin'])paths[`/api/v1/${base}/financial-entries`]={get:op(`booking-ledger-${base.replace('/','-')}`,'Sổ tiền theo quyền, phân trang','BookingLedger',{parameters:[...paging,householdFilter,{name:'bookingId',in:'query',schema:id}]})};
-  paths['/api/v1/bookings/{bookingId}/review']={post:op('booking-review','Khách đánh giá booking đã hoàn thành, tối đa một đánh giá/booking','BookingReviewResponse',{body:'BookingReviewCreate',parameters:[param('bookingId')],status:201})};
-  paths['/api/v1/public/households/{householdId}/reviews']={get:op('public-booking-reviews','Review công khai đã kiểm tra booking; không trả thông tin liên hệ','PublicBookingReviews',{publicRoute:true,parameters:[param('householdId'),...paging]})};
-  paths['/api/v1/admin/reviews']={get:op('admin-booking-reviews','Review và trạng thái ẩn, điểm trung bình','BookingReviews',{parameters:[...paging,householdFilter]})};
-  paths['/api/v1/admin/reviews/{reviewId}']={patch:op('admin-booking-review-moderate','Ẩn hoặc khôi phục review, lưu lý do và audit','BookingReviewResponse',{body:'BookingReviewModerate',parameters:[param('reviewId')]})};
+  const reviewFilters=[{name:'moderationStatus',in:'query',schema:moderationStatus},{name:'target',in:'query',schema:choice(['REVIEW','REPLY'])}];
+  paths['/api/v1/bookings/{bookingId}/review']={post:op('booking-review','Khách đánh giá booking hoàn thành; chờ Admin duyệt trước khi công khai','BookingReviewResponse',{body:'BookingReviewCreate',parameters:[param('bookingId')],status:201})};
+  paths['/api/v1/households/me/reviews']={get:op('host-booking-reviews','Đánh giá thuộc hộ và trạng thái kiểm duyệt của đánh giá, phản hồi','BookingReviews',{parameters:[...paging,householdFilter,...reviewFilters]})};
+  paths['/api/v1/households/me/reviews/{reviewId}/reply']={put:op('host-booking-review-reply','Hộ trả lời đánh giá đã được duyệt; gửi mới hoặc sửa đều chờ Admin duyệt lại','BookingReviewResponse',{body:'BookingReviewReply',parameters:[param('reviewId')]})};
+  paths['/api/v1/public/households/{householdId}/reviews']={get:op('public-booking-reviews','Chỉ đánh giá và phản hồi đã được Admin duyệt; điểm trung bình không tính đánh giá chưa công khai','PublicBookingReviews',{publicRoute:true,parameters:[param('householdId'),...paging,...reviewFilters]})};
+  paths['/api/v1/admin/reviews']={get:op('admin-booking-reviews','Hàng đợi kiểm duyệt đánh giá và phản hồi, lọc theo đối tượng và trạng thái','BookingReviews',{parameters:[...paging,householdFilter,...reviewFilters]})};
+  paths['/api/v1/admin/reviews/{reviewId}']={patch:op('admin-booking-review-moderate','Duyệt, từ chối, ẩn hoặc khôi phục từng đánh giá/phản hồi; bắt buộc lý do, token và audit','BookingReviewResponse',{body:'BookingReviewModerate',parameters:[param('reviewId')]})};
   return {paths,schemas};
 }

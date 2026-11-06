@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -113,7 +114,8 @@ class LiveShell extends StatefulWidget {
 }
 
 class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
-  late int tab = widget.initialHost ? 5 : 0;
+  late bool hostMode = widget.initialHost;
+  int tab = 0;
   @override
   void initState() {
     super.initState();
@@ -134,6 +136,13 @@ class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
   }
 
   Future<void> select(int value) async {
+    if (value == 5) {
+      setState(() {
+        hostMode = true;
+        tab = 0;
+      });
+      return;
+    }
     if ((value == 2 || value == 3) && !widget.api.signedIn) {
       await openAuthentication(context, widget.api);
       if (!widget.api.signedIn) return;
@@ -148,7 +157,19 @@ class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
         }
       }
     }
-    if (mounted) setState(() => tab = value);
+    if (!mounted) return;
+    if (hostMode && (value == 2 || value == 3) && !widget.api.isHousehold) {
+      setState(() => tab = 0);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Hồ sơ hộ cần được duyệt trước khi nhận và xử lý đơn đặt.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => tab = value);
   }
 
   @override
@@ -157,27 +178,53 @@ class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
       bottom: false,
       child: Padding(
         padding: EdgeInsets.only(top: kIsWeb ? 16 : 0),
-        child: switch (tab) {
-          1 => SavedCatalogPage(api: widget.api),
-          3 => CustomerRequestsPage(
-            key: ValueKey(widget.api.epoch),
-            api: widget.api,
-          ),
-          2 => BookingListPage(
-            key: ValueKey(widget.api.epoch),
-            api: widget.api,
-          ),
-          4 => LiveAccount(api: widget.api, openHost: () => select(5)),
-          5 => HouseholdDashboard(
-            key: ValueKey(widget.api.epoch),
-            api: widget.api,
-          ),
-          _ => PublicCatalog(api: widget.api),
-        },
+        child: hostMode
+            ? switch (tab) {
+                1 => Scaffold(
+                  appBar: AppBar(title: const Text('Nội dung và dịch vụ')),
+                  body: HouseholdHome(api: widget.api),
+                ),
+                2 => BookingListPage(
+                  key: ValueKey('host-bookings-${widget.api.epoch}'),
+                  api: widget.api,
+                  host: true,
+                ),
+                3 => CustomerRequestsPage(
+                  key: ValueKey('host-requests-${widget.api.epoch}'),
+                  api: widget.api,
+                  host: true,
+                ),
+                4 => LiveAccount(
+                  api: widget.api,
+                  openHost: () => select(5),
+                  openCustomer: () => setState(() {
+                    hostMode = false;
+                    tab = 0;
+                  }),
+                ),
+                _ => HouseholdDashboard(
+                  key: ValueKey(widget.api.epoch),
+                  api: widget.api,
+                ),
+              }
+            : switch (tab) {
+                1 => SavedCatalogPage(api: widget.api),
+                3 => CustomerRequestsPage(
+                  key: ValueKey(widget.api.epoch),
+                  api: widget.api,
+                ),
+                2 => BookingListPage(
+                  key: ValueKey(widget.api.epoch),
+                  api: widget.api,
+                ),
+                4 => LiveAccount(api: widget.api, openHost: () => select(5)),
+                _ => PublicCatalog(api: widget.api),
+              },
       ),
     ),
     bottomNavigationBar: _BottomNavigation(
-      selected: tab == 5 ? 4 : tab,
+      selected: tab,
+      host: hostMode,
       onSelect: select,
     ),
   );

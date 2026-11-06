@@ -906,14 +906,32 @@ class _BookingListPageState extends State<BookingListPage> {
   late String status = widget.initialStatus ?? '';
   int page = 1;
   Future<Json>? future;
+  Timer? refreshTimer;
+  bool loading = false;
   @override
   void initState() {
     super.initState();
     load();
+    refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted &&
+          !loading &&
+          widget.api.signedIn &&
+          widget.api.epoch == epoch &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        setState(load);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    refreshTimer?.cancel();
+    super.dispose();
   }
 
   void load() {
     if (widget.api.signedIn && widget.api.epoch == epoch) {
+      loading = true;
       future = widget.api.request(
         'GET',
         widget.host ? '/households/me/bookings' : '/bookings',
@@ -921,6 +939,15 @@ class _BookingListPageState extends State<BookingListPage> {
           'page': page,
           'pageSize': 20,
           if (status.isNotEmpty) 'status': status,
+        },
+      );
+      final current = future!;
+      current.then<void>(
+        (_) {
+          if (identical(current, future)) loading = false;
+        },
+        onError: (Object _, StackTrace _) {
+          if (identical(current, future)) loading = false;
         },
       );
     }
@@ -1401,6 +1428,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
         builder: (_) => DataForm(
           api: widget.api,
           title: 'Đánh giá chuyến đi',
+          description: 'Đánh giá sẽ được Admin duyệt trước khi công khai.',
           action: 'Gửi đánh giá',
           fields: const [
             FieldSpec(
@@ -1702,8 +1730,18 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                       ),
                     const Divider(height: 32),
                     if (detail!['review'] != null)
-                      Notice(
-                        '${object(detail!['review'])['rating']}/5 · ${object(detail!['review'])['comment']}${object(detail!['review'])['hiddenAt'] != null ? '\nĐánh giá đang được ẩn để kiểm duyệt.' : ''}',
+                      BookingReviewCard(
+                        review: object(detail!['review']),
+                        onReply: widget.host
+                            ? () async {
+                                await submitReviewReply(
+                                  context,
+                                  widget.api,
+                                  object(detail!['review']),
+                                );
+                                if (mounted) await load();
+                              }
+                            : null,
                       )
                     else if (!widget.host && b['status'] == 'COMPLETED')
                       FilledButton(
@@ -1873,6 +1911,193 @@ class _BookingLedgerPageState extends State<BookingLedgerPage> {
   );
 }
 
+const reviewModerationLabels = {
+  'PENDING': 'Chờ Admin duyệt',
+  'APPROVED': 'Đã duyệt công khai',
+  'REJECTED': 'Admin từ chối',
+  'HIDDEN': 'Admin đã ẩn',
+};
+
+Future<void> submitReviewReply(
+  BuildContext context,
+  TourismApi api,
+  Json review,
+) async {
+  await Navigator.push<Json>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => DataForm(
+        api: api,
+        title: 'Trả lời đánh giá',
+        action: 'Gửi Admin duyệt',
+        description: 'Câu trả lời chỉ công khai sau khi Admin duyệt. Khi sửa, nội dung sẽ chờ duyệt lại.',
+        fields: const [
+          FieldSpec(
+            'comment',
+            'Nội dung trả lời',
+            kind: InputKind.paragraph,
+            required: true,
+            maxLength: 4000,
+          ),
+        ],
+        initial: {'comment': object(review['reply'])['comment'] ?? ''},
+        save: (input) => api.request(
+          'PUT',
+          '/households/me/reviews/${review['id']}/reply',
+          body: {...input, 'expectedToken': review['token']},
+        ),
+      ),
+    ),
+  );
+}
+
+class BookingReviewCard extends StatelessWidget {
+  const BookingReviewCard({super.key, required this.review, this.onReply});
+  final Json review;
+  final VoidCallback? onReply;
+  @override
+  Widget build(BuildContext context) {
+    final reply = object(review['reply']);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${review['rating']}/5 · ${review['comment']}'),
+            Text(
+              reviewModerationLabels[review['moderationStatus']] ??
+                  'Đã gửi đánh giá',
+            ),
+            if (review['moderationReason'] != null)
+              Text('Lý do kiểm duyệt: ${review['moderationReason']}'),
+            if (reply.isNotEmpty) ...[
+              const Divider(),
+              Text('Hộ trả lời: ${reply['comment']}'),
+              Text(reviewModerationLabels[reply['status']] ?? ''),
+              if (reply['moderationReason'] != null)
+                Text('Lý do kiểm duyệt trả lời: ${reply['moderationReason']}'),
+            ],
+            if (onReply != null && review['moderationStatus'] == 'APPROVED')
+              TextButton(
+                onPressed: onReply,
+                child: Text(
+                  reply.isEmpty
+                      ? 'Trả lời đánh giá'
+                      : 'Sửa trả lời và gửi duyệt lại',
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HouseholdReviewsPage extends StatefulWidget {
+  const HouseholdReviewsPage({super.key, required this.api});
+  final TourismApi api;
+  @override
+  State<HouseholdReviewsPage> createState() => _HouseholdReviewsPageState();
+}
+
+class _HouseholdReviewsPageState extends State<HouseholdReviewsPage> {
+  late final epoch = widget.api.epoch;
+  int page = 1;
+  String? status;
+  Future<Json>? future;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void load() {
+    if (widget.api.isHousehold && widget.api.epoch == epoch) {
+      future = widget.api.request(
+        'GET',
+        '/households/me/reviews',
+        query: {'page': page, 'pageSize': 20, 'moderationStatus': ?status},
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _BookingAccess(
+    api: widget.api,
+    epoch: epoch,
+    host: true,
+    page: () => Scaffold(
+      appBar: AppBar(
+        title: const Text('Đánh giá của hộ'),
+        actions: [
+          IconButton(
+            tooltip: 'Tải lại đánh giá',
+            onPressed: () => setState(load),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: FutureBuilder<Json>(
+        future: future,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return ErrorPanel(snapshot.error!, retry: () => setState(load));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Notice(
+                'Admin quản lý cả đánh giá và câu trả lời. Chỉ nội dung đã duyệt được công khai.',
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: status ?? '',
+                decoration: const InputDecoration(
+                  labelText: 'Trạng thái đánh giá',
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Tất cả')),
+                  for (final entry in reviewModerationLabels.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  status = value == '' ? null : value;
+                  page = 1;
+                  load();
+                }),
+              ),
+              if (records(snapshot.data!['items']).isEmpty)
+                const EmptyPanel('Chưa có đánh giá trong bộ lọc này.'),
+              for (final review in records(snapshot.data!['items']))
+                BookingReviewCard(
+                  review: review,
+                  onReply: () async {
+                    await submitReviewReply(context, widget.api, review);
+                    if (mounted && widget.api.epoch == epoch) setState(load);
+                  },
+                ),
+              PageButtons(
+                page: page,
+                total: snapshot.data!['total'] as int,
+                onPage: (value) => setState(() {
+                  page = value;
+                  load();
+                }),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
 class PublicReviewsPanel extends StatefulWidget {
   const PublicReviewsPanel({
     super.key,
@@ -1915,13 +2140,15 @@ class _PublicReviewsPanelState extends State<PublicReviewsPanel> {
           Text(
             s.data!['averageRating'] == null
                 ? 'Chưa có đánh giá'
-                : '${(s.data!['averageRating'] as int).toStringAsFixed(1)}/5 · ${s.data!['total']} đánh giá của hộ',
+                : '${(s.data!['averageRating'] as num).toStringAsFixed(1)}/5 · ${s.data!['total']} đánh giá của hộ',
           ),
           for (final r in records(s.data!['items']))
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${r['rating']}/5 · ${r['comment']}'),
-              subtitle: Text(calendarTime(r['createdAt'])),
+              subtitle: Text(
+                '${calendarTime(r['createdAt'])}${r['reply'] != null ? '\nHộ trả lời: ${object(r['reply'])['comment']}' : ''}',
+              ),
             ),
           if ((s.data!['total'] as int) > 20)
             PageButtons(

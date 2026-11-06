@@ -9,7 +9,7 @@ export function createBookingRouter(service,authService){
   const router=Router();router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
   router.get('/public/households/:householdId/reviews',validate({params:z.strictObject({householdId:id}),query:s.reviewList.omit({householdId:true})}),async(_req,res)=>
     sendSuccess(res,await service.reviews(null,{...res.locals.validated.query,householdId:res.locals.validated.params.householdId})));
-  router.use(['/bookings','/households/me/bookings','/households/me/financial-entries','/admin/bookings','/admin/financial-entries','/admin/reviews','/notifications'],authenticate(authService));
+  router.use(['/bookings','/households/me/bookings','/households/me/financial-entries','/households/me/reviews','/admin/bookings','/admin/financial-entries','/admin/reviews','/notifications'],authenticate(authService));
   const params=z.strictObject({bookingId:id});
   const customers=requireRoles('CUSTOMER','HOUSEHOLD'),hosts=requireRoles('HOUSEHOLD'),admins=requireRoles('ADMIN');
   router.post('/bookings/quote',customers,validate({body:s.cart}),async(_req,res)=>sendSuccess(res,await service.quote(res.locals.auth,res.locals.validated.body)));
@@ -36,6 +36,9 @@ export function createBookingRouter(service,authService){
   router.get('/notifications',validate({query:s.notificationList}),async(_req,res)=>sendSuccess(res,await service.notifications(res.locals.auth,res.locals.validated.query)));
   router.post('/notifications/:notificationId/read',validate({params:z.strictObject({notificationId:id})}),async(_req,res)=>sendSuccess(res,await service.readNotification(res.locals.auth,res.locals.validated.params.notificationId)));
   router.post('/bookings/:bookingId/review',customers,validate({params,body:s.review}),async(_req,res)=>sendSuccess(res,await service.review(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.body,res.locals.requestId),{status:201}));
+  router.get('/households/me/reviews',hosts,validate({query:s.reviewList}),async(_req,res)=>sendSuccess(res,await service.reviews(res.locals.auth,res.locals.validated.query,{host:true})));
+  router.put('/households/me/reviews/:reviewId/reply',hosts,validate({params:z.strictObject({reviewId:id}),body:s.reviewReply}),async(_req,res)=>
+    sendSuccess(res,await service.replyReview(res.locals.auth,res.locals.validated.params.reviewId,res.locals.validated.body,res.locals.requestId)));
   router.post('/households/me/bookings/:bookingId/financial-entries',hosts,validate({params,body:s.entry}),async(_req,res)=>sendSuccess(res,await service.addEntry(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.post('/households/me/bookings/:bookingId/financial-entries/:entryId/reverse',hosts,validate({params:params.extend({entryId:id}),body:s.reversal}),async(_req,res)=>
     sendSuccess(res,await service.reverseEntry(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.params.entryId,res.locals.validated.body,res.locals.requestId),{status:201}));
@@ -43,7 +46,7 @@ export function createBookingRouter(service,authService){
     router.get(`${base}/financial-entries`,guard,validate({query:s.ledgerList}),async(_req,res)=>sendSuccess(res,await service.ledger(res.locals.auth,res.locals.validated.query,{adminOnly})));
   }
   router.get('/admin/reviews',admins,validate({query:s.reviewList}),async(_req,res)=>sendSuccess(res,await service.reviews(res.locals.auth,res.locals.validated.query)));
-  router.patch('/admin/reviews/:reviewId',admins,validate({params:z.strictObject({reviewId:id}),body:s.moderate}),async(_req,res)=>
+  router.patch('/admin/reviews/:reviewId',admins,validate({params:z.strictObject({reviewId:id}),body:s.reviewModeration}),async(_req,res)=>
     sendSuccess(res,await service.moderateReview(res.locals.auth,res.locals.validated.params.reviewId,res.locals.validated.body,res.locals.requestId)));
   return router;
 }

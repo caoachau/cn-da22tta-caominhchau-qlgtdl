@@ -18,9 +18,15 @@ Future<void> _openBookings(
 }
 
 class LiveAccount extends StatefulWidget {
-  const LiveAccount({super.key, required this.api, this.openHost});
+  const LiveAccount({
+    super.key,
+    required this.api,
+    this.openHost,
+    this.openCustomer,
+  });
   final TourismApi api;
   final VoidCallback? openHost;
+  final VoidCallback? openCustomer;
   @override
   State<LiveAccount> createState() => _LiveAccountState();
 }
@@ -60,6 +66,12 @@ class _LiveAccountState extends State<LiveAccount> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          if (widget.openCustomer != null)
+            OutlinedButton.icon(
+              onPressed: widget.openCustomer,
+              icon: const Icon(Icons.travel_explore),
+              label: const Text('Chuyển sang giao diện khách'),
+            ),
           Row(
             children: [
               _InitialAvatar(name, size: 58),
@@ -485,24 +497,39 @@ class HouseholdDashboard extends StatefulWidget {
 class _HouseholdDashboardState extends State<HouseholdDashboard> {
   late Future<Json?> future;
   late int epoch;
+  String? role;
+  Timer? refreshTimer;
+  bool loading = false;
   @override
   void initState() {
     super.initState();
     epoch = widget.api.epoch;
+    role = widget.api.user?['role']?.toString();
     load();
     widget.api.addListener(changed);
+    refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted &&
+          !loading &&
+          widget.api.isHousehold &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        setState(load);
+      }
+    });
   }
 
   @override
   void dispose() {
+    refreshTimer?.cancel();
     widget.api.removeListener(changed);
     super.dispose();
   }
 
   void changed() {
-    if (epoch != widget.api.epoch && mounted) {
+    if ((epoch != widget.api.epoch || role != widget.api.user?['role']) &&
+        mounted) {
       setState(() {
         epoch = widget.api.epoch;
+        role = widget.api.user?['role']?.toString();
         load();
       });
     }
@@ -513,7 +540,29 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
       return null;
     }
     try {
-      return await widget.api.request('GET', '/households/me');
+      final household = await widget.api.request('GET', '/households/me');
+      if (!widget.api.isHousehold) return household;
+      final results = await Future.wait([
+        widget.api.request(
+          'GET',
+          '/households/me/bookings',
+          query: {'page': 1, 'pageSize': 5},
+        ),
+        for (final kind in ResourceKind.values)
+          widget.api.request(
+            'GET',
+            kind.endpoint,
+            query: {'page': 1, 'pageSize': 1},
+          ),
+      ]);
+      return {
+        ...household,
+        'recentBookings': results.first,
+        'managedCounts': {
+          for (final (index, kind) in ResourceKind.values.indexed)
+            kind.name: results[index + 1]['total'],
+        },
+      };
     } on ApiFailure catch (e) {
       if (e.code == 'NOT_FOUND') return null;
       rethrow;
@@ -521,7 +570,17 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
   }
 
   void load() {
+    loading = true;
     future = fetch();
+    final current = future;
+    current.then<void>(
+      (_) {
+        if (identical(current, future)) loading = false;
+      },
+      onError: (Object _, StackTrace _) {
+        if (identical(current, future)) loading = false;
+      },
+    );
   }
 
   Future<void> profile() async {
@@ -605,18 +664,22 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
       );
     }
     return FutureBuilder<Json?>(
+      key: ValueKey(epoch),
       future: future,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return ErrorPanel(snapshot.error!, retry: () => setState(load));
         }
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.data == null) return HouseholdHome(api: widget.api);
         final data = snapshot.data!,
             p = object(data['profile']),
-            h = object(data['household']);
+            h = object(data['household']),
+            recent = object(data['recentBookings']),
+            counts = object(data['managedCounts']);
         final name = p['title']?.toString() ?? 'Hộ gia đình',
             details = object(p['details']);
         return RefreshIndicator(
@@ -699,26 +762,34 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
               for (final row in [
                 [
                   (
-                    'Đơn đặt mới',
+                    'Đơn đặt của hộ',
                     Icons.description_outlined,
                     const Color(0xFF3E8FFF),
+                    recent['total'],
+                    null,
                   ),
                   (
-                    'Lượt khách tháng này',
-                    Icons.shopping_bag_outlined,
+                    'Phòng đang quản lý',
+                    Icons.bed_outlined,
                     const Color(0xFF00C390),
+                    counts['room'],
+                    ResourceKind.room,
                   ),
                 ],
                 [
                   (
-                    'Doanh thu tháng này',
-                    Icons.monetization_on_outlined,
+                    'Dịch vụ đang quản lý',
+                    Icons.explore_outlined,
                     const Color(0xFFFFA000),
+                    counts['service'],
+                    ResourceKind.service,
                   ),
                   (
-                    'Đánh giá trung bình',
-                    Icons.star_rounded,
+                    'Điểm phục vụ',
+                    Icons.place_outlined,
                     const Color(0xFFAE4BFE),
+                    counts['place'],
+                    ResourceKind.place,
                   ),
                 ],
               ])
@@ -732,28 +803,21 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
                           Expanded(
                             child: _Surface(
                               padding: const EdgeInsets.all(13),
-                              onTap: () => stat.$1.startsWith('Đánh')
-                                  ? _push(
-                                      context,
-                                      Scaffold(
-                                        appBar: AppBar(
-                                          title: const Text('Đánh giá của hộ'),
-                                        ),
-                                        body: ListView(
-                                          padding: const EdgeInsets.all(16),
-                                          children: [
-                                            PublicReviewsPanel(
+                              onTap: !widget.api.isHousehold
+                                  ? profile
+                                  : () => stat.$5 == null
+                                        ? _openBookings(
+                                            context,
+                                            widget.api,
+                                            host: true,
+                                          )
+                                        : _push(
+                                            context,
+                                            ResourceList(
                                               api: widget.api,
-                                              householdId: h['id'].toString(),
+                                              kind: stat.$5!,
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    )
-                                  : featureAlert(
-                                      context,
-                                      MissingFeature.statistics,
-                                    ),
+                                          ),
                               child: Row(
                                 children: [
                                   Container(
@@ -774,9 +838,9 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
-                                          '—',
-                                          style: TextStyle(
+                                        Text(
+                                          stat.$4?.toString() ?? '—',
+                                          style: const TextStyle(
                                             fontSize: 22,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -842,83 +906,66 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
               ),
               const SizedBox(height: 24),
               _Surface(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Thống kê doanh thu',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () =>
-                              featureAlert(context, MissingFeature.statistics),
-                          child: const _Pill(
-                            'Tháng này',
-                            icon: Icons.expand_more,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      '— đồng',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: uiGreen,
+                    OutlinedButton.icon(
+                      onPressed: () => _push(
+                        context,
+                        BookingNotificationsPage(api: widget.api),
                       ),
+                      icon: const Icon(Icons.notifications_outlined),
+                      label: const Text('Thông báo'),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Chưa có dữ liệu thu chi',
-                      style: TextStyle(fontSize: 10, color: uiMuted),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          _push(context, BookingLedgerPage(api: widget.api)),
+                      icon: const Icon(Icons.account_balance_wallet_outlined),
+                      label: const Text('Sổ thu–hoàn'),
                     ),
-                    const SizedBox(height: 20),
-                    InkWell(
-                      onTap: () =>
-                          featureAlert(context, MissingFeature.statistics),
-                      child: const SizedBox(
-                        height: 145,
-                        child: CustomPaint(
-                          painter: _EmptyChart(),
-                          child: Center(
-                            child: Text(
-                              'Biểu đồ sẽ hiển thị khi có dữ liệu',
-                              style: TextStyle(fontSize: 10, color: uiMuted),
-                            ),
-                          ),
-                        ),
-                      ),
+                    TextButton.icon(
+                      onPressed: () =>
+                          _push(context, HouseholdReviewsPage(api: widget.api)),
+                      icon: const Icon(Icons.star_outline),
+                      label: const Text('Đánh giá của hộ'),
                     ),
                   ],
                 ),
-              ),
-              const _FeatureNote(
-                'Đơn đặt, thu/hoàn tiền và đánh giá đã dùng API chung. Báo cáo biểu đồ doanh thu tổng hợp chưa triển khai.',
-                feature: MissingFeature.statistics,
               ),
               _Surface(
                 child: Column(
                   children: [
                     _SectionTitle(
-                      'Đơn đặt sắp tới',
+                      'Đơn đặt gần đây',
                       onTap: () =>
                           _openBookings(context, widget.api, host: true),
                     ),
-                    _EmptyTripCard(
-                      title: 'Quản lý đơn đặt',
-                      text: 'Mở danh sách để xác nhận, từ chối và ghi nhận thu/hoàn tiền.',
-                      icon: Icons.event_note_outlined,
-                      onTap: () =>
-                          _openBookings(context, widget.api, host: true),
-                    ),
+                    if (records(recent['items']).isEmpty)
+                      const EmptyPanel(
+                        'Chưa có đơn đặt. Đơn khách gửi sẽ xuất hiện tại đây và trong mục Đơn đặt.',
+                      ),
+                    for (final booking in records(recent['items']))
+                      ListTile(
+                        title: Text('${booking['code']}'),
+                        subtitle: Text(
+                          '${bookingStates[booking['displayStatus'] ?? booking['status']] ?? booking['status']} · ${money((booking['totalVnd'] as num).toInt())}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => BookingDetailPage(
+                                api: widget.api,
+                                id: '${booking['id']}',
+                                host: true,
+                              ),
+                            ),
+                          );
+                          if (mounted) setState(load);
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -951,33 +998,4 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
       },
     );
   }
-}
-
-class _EmptyChart extends CustomPainter {
-  const _EmptyChart();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = uiBorder
-      ..strokeWidth = 1;
-    for (var row = 0; row < 4; row++) {
-      final y = row * (size.height - 20) / 3;
-      for (double x = 0; x < size.width; x += 7) {
-        canvas.drawLine(Offset(x, y), Offset(x + 3, y), paint);
-      }
-    }
-    for (final (i, value) in ['01', '07', '14', '21', '28'].indexed) {
-      final text = TextPainter(
-        text: TextSpan(
-          text: value,
-          style: const TextStyle(fontSize: 8, color: uiMuted),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      text.paint(canvas, Offset(i * (size.width - 20) / 4, size.height - 12));
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

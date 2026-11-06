@@ -71,7 +71,11 @@ Không xóa/sửa chứng từ. Không đảo dòng đảo, không đảo một 
 
 ## Review
 
-Chỉ khách đứng tên booking COMPLETED được gửi một đánh giá tổng thể (1–5 sao, tối đa 4000 ký tự). Gửi lại nội dung giống nhau an toàn; nội dung khác trả `REVIEW_ALREADY_EXISTS`. Hộ không tự đánh giá đơn khách. Admin ẩn/khôi phục bằng token và lý do, lưu audit; không xóa đánh giá. API công khai chỉ trả review còn hiển thị của hộ đủ điều kiện, số lượng và điểm trung bình; không trả booking ID, tài khoản khách, điện thoại, email hoặc lý do kiểm duyệt.
+Chỉ khách đứng tên booking COMPLETED được gửi một đánh giá tổng thể (1–5 sao, tối đa 4000 ký tự). Gửi lại nội dung giống nhau an toàn; nội dung khác trả `REVIEW_ALREADY_EXISTS`. Đánh giá mới ở trạng thái PENDING, chỉ công khai sau khi Admin duyệt APPROVED. Hộ không tự đánh giá đơn khách và chỉ được trả lời đánh giá đã duyệt thuộc hộ mình. Một đánh giá có một câu trả lời; gửi mới hoặc sửa đều đưa câu trả lời về PENDING, không tiếp tục công khai nội dung cũ trong lúc chờ duyệt.
+
+Admin quản lý riêng đánh giá (target REVIEW) và câu trả lời (target REPLY): duyệt/khôi phục APPROVED, từ chối PENDING thành REJECTED, ẩn APPROVED thành HIDDEN; luôn bắt buộc expectedToken và lý do, lưu audit cùng giao dịch. Không sửa nội dung tác giả hoặc xóa lịch sử. Hộ có màn đánh giá riêng xem trạng thái, lý do và gửi lại câu trả lời sau khi sửa. Khách xem trạng thái đánh giá của mình nhưng không được đọc câu trả lời chưa duyệt qua chi tiết booking. API công khai chỉ trả đánh giá APPROVED còn hiển thị của hộ đủ điều kiện và câu trả lời APPROVED; điểm trung bình chỉ tính đánh giá công khai; không trả booking ID, tài khoản khách, điện thoại, email hoặc lý do kiểm duyệt.
+
+Migration `005_review_moderation.sql` bổ sung trạng thái kiểm duyệt và câu trả lời, giữ nguyên nội dung/điểm/lý do ẩn cũ. Tất cả đánh giá đã tồn tại chuyển vào hàng đợi PENDING để Admin kiểm tra trước khi công khai. Cần chạy migration runner trong cửa sổ bảo trì trước khi khởi động backend mới; không sửa checksum các migration 001–004. Chưa áp dụng migration lên DB vận hành trong lượt phát triển này.
 
 ## API và giao diện
 
@@ -87,6 +91,8 @@ Mọi đường dẫn bên dưới có tiền tố `/api/v1`. Hợp đồng đ�
 - `POST /households/me/bookings/:id/financial-entries`; `POST .../financial-entries/:entryId/reverse`.
 - `GET /households/me/financial-entries`.
 - `POST /bookings/:id/review`; `GET /public/households/:householdId/reviews`.
+- `GET /households/me/reviews`; `PUT /households/me/reviews/:reviewId/reply` với `{expectedToken,comment}`.
+- `GET /admin/reviews?target=REVIEW|REPLY&moderationStatus=PENDING|APPROVED|REJECTED|HIDDEN`; `PATCH /admin/reviews/:reviewId` với `{expectedToken,target,decision,reason}`. Body cũ `{expectedToken,hidden,reason}` còn được hỗ trợ cho đánh giá.
 - `GET /admin/bookings`, `GET /admin/bookings/:id`, `GET /admin/financial-entries`, `GET /admin/reviews`, `PATCH /admin/reviews/:reviewId`.
 
 Flutter dùng chung package `tourism_ui` cho app khách và hộ. Trang chi tiết → chọn phòng/ngày hoặc slot/phương thức/phụ phí → thêm nhiều hạng mục cùng hộ → Giỏ đặt chỗ → lấy/chấp nhận báo giá → giữ chỗ → chi tiết/theo dõi/yêu cầu hủy/rút hủy. Hộ có nút xác nhận hủy, thấy lý do và thời điểm yêu cầu; thao tác đã phục vụ/giao tài sản không được xác nhận hủy toàn bộ. Chuông thông báo ở Khám phá và danh sách booking mở thông báo thật, điều hướng theo vai trò của booking. Mục Đặt chỗ hiển thị lịch sử; đơn hoàn thành cho phép viết review. Hộ vào Không gian hộ dân → Lịch đặt/Đơn đặt và sổ tiền để xác nhận, từ chối, hoàn thành, ghi thu/hoàn/điều chỉnh/đảo chứng từ. Tab Đánh giá trên trang chi tiết dùng review thật.

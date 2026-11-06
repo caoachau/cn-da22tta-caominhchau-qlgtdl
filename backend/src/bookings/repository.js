@@ -46,7 +46,10 @@ export function createBookingQueries(c){
       }
     },
     markServed:(setId,actorId,at)=>execute("UPDATE booking_items SET outcome='SERVED',actual_ended_at=ends_at,outcome_recorded_by=?,outcome_recorded_at=? WHERE reservation_set_id=? AND outcome='UNRESOLVED'",[actorId,at,setId]),
-    moderate:(id,hidden,actorId,reason)=>execute('UPDATE reviews SET hidden_at=?,hidden_by=?,hidden_reason=? WHERE id=?',[hidden?new Date():null,hidden?actorId:null,hidden?reason:null,id]),
+    replyReview:(id,comment,actorId,at)=>execute("UPDATE reviews SET reply_text=?,replied_by=?,replied_at=?,reply_status='PENDING',reply_moderation_reason=NULL,reply_moderated_by=NULL,reply_moderated_at=NULL,moderation_version=moderation_version+1 WHERE id=?",[comment,actorId,at,id]),
+    moderate:(id,target,decision,actorId,reason,at)=>target==='REPLY'
+      ?execute('UPDATE reviews SET reply_status=?,reply_moderation_reason=?,reply_moderated_by=?,reply_moderated_at=?,moderation_version=moderation_version+1 WHERE id=?',[decision,reason,actorId,at,id])
+      :execute('UPDATE reviews SET moderation_status=?,moderation_reason=?,moderated_by=?,moderated_at=?,hidden_at=?,hidden_by=?,hidden_reason=?,moderation_version=moderation_version+1 WHERE id=?',[decision,reason,actorId,at,decision==='HIDDEN'?at:null,decision==='HIDDEN'?actorId:null,decision==='HIDDEN'?reason:null,id]),
     async listBookings(scope,input){
       const filters=[],values=[];
       if(scope.householdId){filters.push('household_id=?');values.push(scope.householdId);}
@@ -68,9 +71,11 @@ export function createBookingQueries(c){
     async listReviews(input,publicOnly=false){
       const filters=[],values=[];
       if(input.householdId){filters.push('r.household_id=?');values.push(input.householdId);}
-      if(publicOnly)filters.push("r.hidden_at IS NULL AND b.status='COMPLETED' AND h.approval_status='APPROVED' AND h.visibility='VISIBLE' AND h.archived_at IS NULL AND u.role='HOUSEHOLD' AND u.status='ACTIVE' AND u.disabled_at IS NULL");
+      if(publicOnly)filters.push("r.moderation_status='APPROVED' AND r.hidden_at IS NULL AND b.status='COMPLETED' AND h.approval_status='APPROVED' AND h.visibility='VISIBLE' AND h.archived_at IS NULL AND u.role='HOUSEHOLD' AND u.status='ACTIVE' AND u.disabled_at IS NULL");
+      else if(input.moderationStatus){filters.push(`${input.target==='REPLY'?'r.reply_status':'r.moderation_status'}=?`);values.push(input.moderationStatus);}
+      if(!publicOnly&&input.target==='REPLY')filters.push('r.reply_text IS NOT NULL');
       const from=`FROM reviews r JOIN bookings b ON b.id=r.booking_id JOIN households h ON h.id=r.household_id JOIN users u ON u.id=h.owner_user_id ${filters.length?`WHERE ${filters.join(' AND ')}`:''}`;
-      const count=await first(`SELECT COUNT(*) total,AVG(r.rating) averageRating ${from}`,values);
+      const count=await first(`SELECT COUNT(*) total,AVG(CASE WHEN r.moderation_status='APPROVED' AND r.hidden_at IS NULL THEN r.rating END) averageRating ${from}`,values);
       return {rows:await rows(`SELECT r.* ${from} ORDER BY r.id DESC ${limit(input)}`,values),total:Number(count.total),averageRating:count.averageRating===null?null:Number(count.averageRating)};
     },
   };

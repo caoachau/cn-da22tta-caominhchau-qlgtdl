@@ -180,12 +180,64 @@ test('only booking customer can review completed visits; moderation hides and re
   d=await future.transition(await actor(a.owner),id,'complete',command(d),audit());assert.equal(d.booking.status,'COMPLETED');assert.equal(d.items[0].outcome,'SERVED');
   assert.equal((await request(`/bookings/${id}/review`,{session:other,method:'POST',body:review})).code,'FORBIDDEN');
   let r=await request(`/bookings/${id}/review`,{method:'POST',body:review});assert.equal(r.status,201);let current=r.data.review;
+  assert.equal(current.moderationStatus,'PENDING');
   assert.equal((await request(`/bookings/${id}/review`,{method:'POST',body:{...review,rating:4}})).code,'REVIEW_ALREADY_EXISTS');
-  let list=await request(`/public/households/${a.householdId}/reviews`,{session:null});assert.equal(list.data.total,1);assert.doesNotMatch(JSON.stringify(list.data),/bookingId|customerId|phone|email|hiddenReason/);
+  let list=await request(`/public/households/${a.householdId}/reviews`,{session:null});assert.equal(list.data.total,0);assert.equal(list.data.averageRating,null);
+  assert.equal((await request(`/households/me/reviews/${current.id}/reply`,{session:a.owner,method:'PUT',body:{expectedToken:current.token,comment:'Chưa được trả lời đánh giá chờ duyệt'}})).code,'INVALID_STATE');
+  r=await request(`/admin/reviews/${current.id}`,{session:admin,method:'PATCH',body:{expectedToken:current.token,reason:'Cần kiểm tra thêm thông tin',target:'REVIEW',decision:'REJECTED'}});assert.equal(r.status,200);current=r.data.review;
+  assert.equal((await request(`/public/households/${a.householdId}/reviews`,{session:null,query:{moderationStatus:'REJECTED'}})).data.total,0);
+  r=await request(`/admin/reviews/${current.id}`,{session:admin,method:'PATCH',body:{expectedToken:current.token,reason:'Đã kiểm tra nội dung đánh giá',target:'REVIEW',decision:'APPROVED'}});assert.equal(r.status,200);current=r.data.review;
+  list=await request(`/public/households/${a.householdId}/reviews`,{session:null});assert.equal(list.data.total,1);assert.doesNotMatch(JSON.stringify(list.data),/bookingId|customerId|phone|email|hiddenReason/);
   r=await request(`/admin/reviews/${current.id}`,{session:admin,method:'PATCH',body:{expectedToken:current.token,reason:'Ẩn để kiểm tra phản ánh',hidden:true}});assert.equal(r.status,200);current=r.data.review;
   assert.equal((await request(`/public/households/${a.householdId}/reviews`,{session:null})).data.total,0);
   await request(`/admin/reviews/${current.id}`,{session:admin,method:'PATCH',body:{expectedToken:current.token,reason:'Đã kiểm tra, khôi phục',hidden:false}});
   assert.equal((await request(`/public/households/${a.householdId}/reviews`,{session:null})).data.total,1);
+});
+
+test('household replies require separate admin approval; edits, rejection and hiding never leak publicly',async()=>{
+  let current=(await request('/households/me/reviews',{session:a.owner})).data.items[0];
+  const path=`/households/me/reviews/${current.id}/reply`,adminPath=`/admin/reviews/${current.id}`;
+  const visible=async()=> (await request(`/public/households/${a.householdId}/reviews`,{session:null})).data;
+  const reply=comment=>({expectedToken:current.token,comment});
+  assert.equal((await request(path,{session:null,method:'PUT',body:reply('Trái phép')})).code,'UNAUTHENTICATED');
+  for(const session of [customer,b.owner,admin])assert.equal((await request(path,{session,method:'PUT',body:reply('Trái phép')})).code,'FORBIDDEN');
+  assert.equal((await request('/households/me/reviews',{session:b.owner,query:{householdId:a.householdId}})).code,'FORBIDDEN');
+  assert.equal((await request(path,{session:a.owner,method:'PUT',body:reply(' ')})).status,422);
+  let r=await request(path,{session:a.owner,method:'PUT',body:reply('Cảm ơn quý khách đã ghé thăm!')});assert.equal(r.status,200);current=r.data.review;
+  assert.equal(current.reply.status,'PENDING');assert.equal((await visible()).items[0].reply,null);
+  assert.equal((await request(`/bookings/${current.bookingId}`)).data.review.reply,null);
+  const customerRetry=await request(`/bookings/${current.bookingId}/review`,{method:'POST',body:{rating:current.rating,comment:current.comment}});
+  assert.equal(customerRetry.data.replayed,true);assert.equal(customerRetry.data.review.reply,null);
+  const retry=await request(path,{session:a.owner,method:'PUT',body:{expectedToken:'a'.repeat(64),comment:current.reply.comment}});assert.equal(retry.data.replayed,true);
+  const queue=await request('/admin/reviews',{session:admin,query:{target:'REPLY',moderationStatus:'PENDING'}});assert.ok(queue.data.items.some(r=>r.id===current.id));
+  async function decide(target,decision,reason='Quản trị đã kiểm tra nội dung'){
+    const result=await request(adminPath,{session:admin,method:'PATCH',body:{expectedToken:current.token,target,decision,reason}});
+    assert.equal(result.status,200,result.code);current=result.data.review;
+  }
+  assert.equal((await request(adminPath,{session:a.owner,method:'PATCH',body:{expectedToken:current.token,target:'REPLY',decision:'APPROVED',reason:'Tự duyệt'}})).code,'FORBIDDEN');
+  assert.equal((await request(adminPath,{session:admin,method:'PATCH',body:{expectedToken:current.token,target:'REPLY',decision:'APPROVED',reason:' '}})).status,422);
+  const stale=current.token;await decide('REPLY','APPROVED');assert.equal((await visible()).items[0].reply.comment,current.reply.comment);
+  assert.equal((await request(path,{session:a.owner,method:'PUT',body:{expectedToken:stale,comment:'Sửa bằng phiên bản cũ'}})).code,'STALE_VERSION');
+  const unchanged=current.reply.comment;
+  r=await request(path,{session:a.owner,method:'PUT',body:reply('Nội dung sửa cần Admin kiểm tra lại')});current=r.data.review;
+  assert.equal(current.reply.status,'PENDING');assert.equal((await visible()).items[0].reply,null);
+  await decide('REPLY','REJECTED','Cần điều chỉnh cách diễn đạt');assert.equal(current.reply.moderationReason,'Cần điều chỉnh cách diễn đạt');
+  assert.equal((await visible()).items[0].reply,null);
+  r=await request(path,{session:a.owner,method:'PUT',body:reply(unchanged)});current=r.data.review;
+  await decide('REPLY','APPROVED');await decide('REPLY','HIDDEN');assert.equal((await visible()).items[0].reply,null);
+  await decide('REPLY','APPROVED');await decide('REVIEW','HIDDEN');assert.equal((await visible()).total,0);assert.equal((await visible()).averageRating,null);
+  assert.equal((await request(`/bookings/${current.bookingId}`)).data.review.reply,null);
+  assert.equal((await request(path,{session:a.owner,method:'PUT',body:reply('Không trả lời khi đánh giá bị ẩn')})).code,'INVALID_STATE');
+  await decide('REVIEW','APPROVED');assert.equal((await visible()).items[0].reply.comment,unchanged);
+  assert.doesNotMatch(JSON.stringify(await visible()),/bookingId|moderationReason|expectedToken|token|repliedBy/);
+});
+
+test('reply submission and moderation roll back when audit fails',async()=>{
+  const current=(await request('/households/me/reviews',{session:a.owner})).data.items[0];
+  const failing=createBookingService({repository:{transaction:work=>repository.transaction(tx=>work({...tx,event:async()=>{throw new Error('review audit unavailable');}}))}});
+  await assert.rejects(failing.replyReview(await actor(a.owner),current.id,{expectedToken:current.token,comment:'Không được lưu khi audit lỗi'},audit()),/review audit unavailable/);
+  await assert.rejects(failing.moderateReview(await actor(admin),current.id,{expectedToken:current.token,target:'REVIEW',decision:'HIDDEN',reason:'Ẩn thử'},audit()),/review audit unavailable/);
+  const after=(await request('/households/me/reviews',{session:a.owner})).data.items.find(r=>r.id===current.id);assert.equal(after.token,current.token);
 });
 test('owner/customer/admin boundaries and cross-household baskets cannot leak or mutate data',async()=>{
   const d=await confirm(await held(roomCart('2035-12-11'))),id=d.booking.id;

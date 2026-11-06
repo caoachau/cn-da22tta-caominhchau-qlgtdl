@@ -339,8 +339,13 @@ class _Pill extends StatelessWidget {
 }
 
 class _BottomNavigation extends StatelessWidget {
-  const _BottomNavigation({required this.selected, required this.onSelect});
+  const _BottomNavigation({
+    required this.selected,
+    required this.onSelect,
+    this.host = false,
+  });
   final int selected;
+  final bool host;
   final ValueChanged<int> onSelect;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -352,13 +357,23 @@ class _BottomNavigation extends StatelessWidget {
       top: false,
       child: Row(
         children: [
-          for (final (i, item) in const [
-            (Icons.explore_outlined, 'Khám phá'),
-            (Icons.favorite_border, 'Đã lưu'),
-            (Icons.event_available_outlined, 'Chuyến đi'),
-            (Icons.chat_bubble_outline, 'Yêu cầu'),
-            (Icons.person_outline, 'Cá nhân'),
-          ].indexed)
+          for (final (i, item)
+              in (host
+                      ? const [
+                          (Icons.dashboard_outlined, 'Tổng quan'),
+                          (Icons.cottage_outlined, 'Nội dung'),
+                          (Icons.event_available_outlined, 'Đơn đặt'),
+                          (Icons.inbox_outlined, 'Yêu cầu'),
+                          (Icons.person_outline, 'Cá nhân'),
+                        ]
+                      : const [
+                          (Icons.explore_outlined, 'Khám phá'),
+                          (Icons.favorite_border, 'Đã lưu'),
+                          (Icons.event_available_outlined, 'Chuyến đi'),
+                          (Icons.chat_bubble_outline, 'Yêu cầu'),
+                          (Icons.person_outline, 'Cá nhân'),
+                        ])
+                  .indexed)
             Expanded(
               child: Semantics(
                 button: true,
