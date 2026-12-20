@@ -1,0 +1,38 @@
+test('Offline booking from household screen uses the shared room availability and cash ledger', async ({page, request}) => {
+  const fixture = await seed(request, 'Trải nghiệm đối chứng đơn trực tiếp', ' Trực tiếp');
+  const tap = name => page.getByRole('button', {name, exact: typeof name === 'string'}).first().click();
+  const owner = fixture.owner.accessToken;
+  const sameDay = new Date(Date.parse(fixture.day) - 86400000).toISOString().slice(0, 10);
+  const availability = (roomId, start, end) => '/public/rooms/' + roomId +
+    '/availability?checkInDate=' + start + '&checkOutDate=' + end + '&guests=1';
+  const check = availability(fixture.rooms[0].id, sameDay, fixture.day);
+  expect((await api(request, check)).available).toBe(true);
+  await mobileLogin(page, fixture.owner.user.email);
+  await tap('Ghi đơn');
+  await fill(page, 'Tên khách', 'Khách đặt ngoài Nếp');
+  await fill(page, 'Số điện thoại', '0901234567');
+  await fill(page, 'Yêu cầu của khách.*', 'Nhận phòng từ 14:00 và chỉ ở một người.');
+  await tap('Thêm phòng');
+  await tap(/Phòng Booking A Trực tiếp/);
+  await tap('Thêm phòng');
+  const estimate = changed(page, '/households/me/bookings/offline/quote');
+  await tap('Kiểm tra lịch và giá');
+  expect((await saved(estimate)).quote.totalVnd).toBe(400000);
+  const created = changed(page, '/households/me/bookings/offline');
+  await tap('Xác nhận ghi đơn');
+  const booked = await saved(created);
+  expect(booked.booking.source).toBe('OFFLINE');
+  expect(booked.booking.status).toBe('CONFIRMED');
+  expect(booked.items[0]).toMatchObject({roomId:fixture.rooms[0].id, checkInDate:sameDay, checkOutDate:fixture.day});
+  expect((await api(request, check)).available).toBe(false);
+  await tap('Xem đơn đặt');
+  await tap('Ghi thu tiền');
+  await fill(page, 'Số tiền.*', '150000');
+  await fill(page, 'Nội dung / chứng từ', 'Thu tiền mặt khi ghi đơn trực tiếp.');
+  const recorded = changed(page, '/households/me/bookings/' + booked.booking.id + '/financial-entries');
+  await tap('Ghi nhận');
+  expect((await saved(recorded)).booking.summary.receivedVnd).toBe(150000);
+  const same = await api(request, '/households/me/bookings/' + booked.booking.id, {token:owner});
+  expect(same.booking.source).toBe('OFFLINE');
+  expect(same.booking.summary.receivedVnd).toBe(150000);
+});

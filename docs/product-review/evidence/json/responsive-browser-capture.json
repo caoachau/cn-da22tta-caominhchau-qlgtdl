@@ -1,0 +1,164 @@
+[
+  {
+    "role": "admin",
+    "file": "r-01-overview-phone",
+    "label": "Trang quản trị ở khung điện thoại nhỏ",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "household",
+    "file": "h10-phone-overview",
+    "label": "Tổng quan ở khung điện thoại nhỏ",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "household",
+    "file": "h11-phone-calendar",
+    "label": "Lịch ở khung điện thoại nhỏ",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c08-tablet-home",
+    "label": "Khám phá ở khung tablet Web",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c09-thong-bao",
+    "label": "Trang thông báo mở từ Khám phá",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768
+    }
+  },
+  {
+    "role": "household",
+    "file": "h12-cho-xac-thuc",
+    "label": "Đơn chờ khách đến",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c10-cho-thanh-toan",
+    "label": "Đơn chờ thanh toán",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768
+    }
+  },
+  {
+    "role": "household",
+    "file": "h13-dang-phuc-vu",
+    "label": "Đơn đang phục vụ",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "household",
+    "file": "h14-cho-hoan-thanh",
+    "label": "Đơn chờ hoàn thành",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "household",
+    "file": "h15-tranh-chap",
+    "label": "Đơn có tranh chấp",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 390,
+      "viewportHeight": 844,
+      "scrollWidth": 390
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c13-cho-hoan-thanh",
+    "label": "Đơn chờ hoàn thành",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c14-tranh-chap",
+    "label": "Đơn đang tranh chấp",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 768,
+      "viewportHeight": 1024,
+      "scrollWidth": 768
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c11-cho-xac-thuc",
+    "label": "Chi tiết đơn chờ đến điểm",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 430,
+      "viewportHeight": 1040
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c12-dang-phuc-vu",
+    "label": "Chi tiết đơn đang phục vụ",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 430,
+      "viewportHeight": 1040
+    }
+  },
+  {
+    "role": "customer",
+    "file": "c15-dc-000009-hoan-thanh",
+    "label": "Đơn hỗn hợp hoàn thành DC-000009",
+    "status": "CAPTURED",
+    "visual": {
+      "width": 430,
+      "viewportHeight": 1040
+    }
+  }
+]

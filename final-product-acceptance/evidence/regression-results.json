@@ -1,0 +1,180 @@
+{
+  "backend-unit.tap": {
+    "tests": 137,
+    "pass": 137,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "lastObservedCase": 137,
+    "status": "PASS"
+  },
+  "react-unit.tap": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "lastObservedCase": 12,
+    "status": "PASS"
+  },
+  "mysql-integration.tap": {
+    "lastObservedCase": 193,
+    "status": "PARTIAL"
+  },
+  "mysql-retry.tap": {
+    "tests": 245,
+    "pass": 245,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "lastObservedCase": 245,
+    "status": "PASS"
+  },
+  "flutter-tourism_ui.log": {
+    "pass": 106,
+    "status": "PASS"
+  },
+  "flutter-flutter_khach.log": {
+    "pass": 1,
+    "status": "PASS"
+  },
+  "flutter-flutter_ho.log": {
+    "pass": 1,
+    "status": "PASS"
+  },
+  "commit": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+  "playwrightRuns": {
+    "hold-recovery-pathname": {
+      "PASSED": 1,
+      "FAILED": 0,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "hold-recovery-verified": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "hold-replay": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "hold-transport-final": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "hold-transport": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "offline-completed": {
+      "PASSED": 1,
+      "FAILED": 0,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "offline-final": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "offline-ui": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "offline-verified": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "onboarding-final": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "onboarding-isolated": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "onboarding-observe": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "onboarding-replay": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "onboarding-verified": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "playwright-admin": {
+      "PASSED": 5,
+      "FAILED": 0,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "playwright-booking": {
+      "PASSED": 5,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "playwright-mock": {
+      "PASSED": 2,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "single-room-mock-final": {
+      "PASSED": 1,
+      "FAILED": 0,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    },
+    "single-room-mock": {
+      "PASSED": 0,
+      "FAILED": 1,
+      "SKIPPED": 0,
+      "TIMEDOUT": 0
+    }
+  },
+  "playwrightByTitle": {
+    "Flutter independent response loss: recovers a committed hold when the HTTP response is lost": "PASSED",
+    "Flutter recovers a committed hold when the HTTP response is lost": "FAILED",
+    "Offline booking from household screen uses the shared room availability and cash ledger": "PASSED",
+    "Flutter registers a customer, submits a household and room, then shows the approved room publicly": "FAILED",
+    "admin receives a customer report, marks it in review and then resolves it with a visible response": "PASSED",
+    "Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account": "PASSED",
+    "Admin can find and delete a customer without accessing household review": "PASSED",
+    "Admin rejects a submitted version with a reason and cannot enter using a CUSTOMER account": "PASSED",
+    "Admin previews private submitted photographs and approval publishes the same image": "PASSED",
+    "Flutter creates a mixed booking, host confirms and records money, React Admin reads the same records": "PASSED",
+    "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement": "PASSED",
+    "a customer asks about a service and sees the household reply without creating a booking": "PASSED",
+    "one cart keeps two households separate and creates no booking until each group submits": "PASSED",
+    "host dashboard separates an overlapping stay from a new arrival in Vietnam time": "PASSED",
+    "Flutter completes arrival and service in both roles using the isolated Mock clock": "PASSED",
+    "One room through Flutter with Mock payment on the Admin screen": "PASSED"
+  }
+}

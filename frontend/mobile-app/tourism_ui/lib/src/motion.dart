@@ -67,28 +67,30 @@ class TouchFeedback extends StatefulWidget {
 class _TouchFeedbackState extends State<TouchFeedback> {
   bool pressed = false, hovered = false;
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    onEnter: (_) => setState(() => hovered = true),
-    onExit: (_) => setState(() {
-      hovered = false;
-      pressed = false;
-    }),
-    child: Listener(
-      onPointerDown: (_) => setState(() => pressed = true),
-      onPointerUp: (_) => setState(() => pressed = false),
-      onPointerCancel: (_) => setState(() => pressed = false),
-      child: AnimatedScale(
-        scale: pressed
-            ? .978
-            : hovered
-            ? 1.008
-            : 1,
-        duration: motionTime(context, 160),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? widget.child
+      : MouseRegion(
+          onEnter: (_) => setState(() => hovered = true),
+          onExit: (_) => setState(() {
+            hovered = false;
+            pressed = false;
+          }),
+          child: Listener(
+            onPointerDown: (_) => setState(() => pressed = true),
+            onPointerUp: (_) => setState(() => pressed = false),
+            onPointerCancel: (_) => setState(() => pressed = false),
+            child: AnimatedScale(
+              scale: pressed
+                  ? .978
+                  : hovered
+                  ? 1.008
+                  : 1,
+              duration: motionTime(context, 160),
+              curve: Curves.easeOutCubic,
+              child: widget.child,
+            ),
+          ),
+        );
 }
 
 class PrimaryAction extends StatelessWidget {

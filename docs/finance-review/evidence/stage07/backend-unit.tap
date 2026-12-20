@@ -1,0 +1,696 @@
+TAP version 13
+# Subtest: auth config fails closed on missing/placeholder keys and invalid proxy settings
+ok 1 - auth config fails closed on missing/placeholder keys and invalid proxy settings
+  ---
+  duration_ms: 10.7975
+  ...
+# Subtest: registration normalizes identity, preserves password and rejects role/status injection
+ok 2 - registration normalizes identity, preserves password and rejects role/status injection
+  ---
+  duration_ms: 19.9468
+  ...
+# Subtest: password hashing uses independent salts, verifies Unicode/spaces and fails safely for missing hashes
+ok 3 - password hashing uses independent salts, verifies Unicode/spaces and fails safely for missing hashes
+  ---
+  duration_ms: 5335.1568
+  ...
+# Subtest: password work rejects overload without an unbounded memory queue
+ok 4 - password work rejects overload without an unbounded memory queue
+  ---
+  duration_ms: 872.2099
+  ...
+# Subtest: JWT round trip preserves BIGINT IDs, clips lifetime and expires without a cleanup job
+ok 5 - JWT round trip preserves BIGINT IDs, clips lifetime and expires without a cleanup job
+  ---
+  duration_ms: 23.9763
+  ...
+# Subtest: JWT rejects bad signatures, wrong algorithm, issuer, audience, type and required claims
+ok 6 - JWT rejects bad signatures, wrong algorithm, issuer, audience, type and required claims
+  ---
+  duration_ms: 30.5878
+  ...
+# Subtest: auth limiter covers normalized email across IPs, bounds state and releases expired buckets
+ok 7 - auth limiter covers normalized email across IPs, bounds state and releases expired buckets
+  ---
+  duration_ms: 2.6198
+  ...
+# Subtest: HTTP role guards inherit CUSTOMER only for HOUSEHOLD; ADMIN cannot act as a household
+ok 8 - HTTP role guards inherit CUSTOMER only for HOUSEHOLD; ADMIN cannot act as a household
+  ---
+  duration_ms: 177.3891
+  ...
+# Subtest: server rejects a missing JWT key before opening HTTP or contacting MySQL
+ok 9 - server rejects a missing JWT key before opening HTTP or contacting MySQL
+  ---
+  duration_ms: 2209.3061
+  ...
+# Subtest: admin provisioning refuses to write without explicit command flags and never logs input secrets
+ok 10 - admin provisioning refuses to write without explicit command flags and never logs input secrets
+  ---
+  duration_ms: 1113.3055
+  ...
+# Subtest: current-user checks reject missing, malformed, unknown-role and blocked contexts
+ok 11 - current-user checks reject missing, malformed, unknown-role and blocked contexts
+  ---
+  duration_ms: 19.1472
+  ...
+# Subtest: role inheritance grants customer rights to household accounts without an implicit admin override
+ok 12 - role inheritance grants customer rights to household accounts without an implicit admin override
+  ---
+  duration_ms: 2.107
+  ...
+# Subtest: household ownership preserves access after revocation but requires approval for new commitments
+ok 13 - household ownership preserves access after revocation but requires approval for new commitments
+  ---
+  duration_ms: 1.3137
+  ...
+# Subtest: ownership policies are explicit and reject SQL identifiers and unsupported actor modes
+ok 14 - ownership policies are explicit and reject SQL identifiers and unsupported actor modes
+  ---
+  duration_ms: 1.0237
+  ...
+# Subtest: account-status validation requires a reason and rejects role, identity and session injection
+ok 15 - account-status validation requires a reason and rejects role, identity and session injection
+  ---
+  duration_ms: 8.9117
+  ...
+# Subtest: ownership middleware resolves the resource ID from the route and ignores claimed owners in the body
+ok 16 - ownership middleware resolves the resource ID from the route and ignores claimed owners in the body
+  ---
+  duration_ms: 210.614
+  ...
+# Subtest: blocked authentication contexts cannot reach an ownership lookup or protected handler
+ok 17 - blocked authentication contexts cannot reach an ownership lookup or protected handler
+  ---
+  duration_ms: 21.5481
+  ...
+# Subtest: ambiguous duplicate Authorization headers are rejected with a Bearer challenge
+ok 18 - ambiguous duplicate Authorization headers are rejected with a Bearer challenge
+  ---
+  duration_ms: 88.8065
+  ...
+# Subtest: booking inputs reject duplicate rooms/slots, invalid dates and client supplied prices
+ok 19 - booking inputs reject duplicate rooms/slots, invalid dates and client supplied prices
+  ---
+  duration_ms: 26.012
+  ...
+# Subtest: VND arithmetic rounds hours using exact integers and rejects overflow
+ok 20 - VND arithmetic rounds hours using exact integers and rejects overflow
+  ---
+  duration_ms: 1.8655
+  ...
+# Subtest: ledger keeps noncash obligations separate and handles cash reversals
+ok 21 - ledger keeps noncash obligations separate and handles cash reversals
+  ---
+  duration_ms: 1.1195
+  ...
+# Subtest: financial input enforces receipt purpose, refund agreement and method pairing
+ok 22 - financial input enforces receipt purpose, refund agreement and method pairing
+  ---
+  duration_ms: 4.5462
+  ...
+# Subtest: calendar time validation requires valid dates, explicit offsets and bounded ranges
+ok 23 - calendar time validation requires valid dates, explicit offsets and bounded ranges
+  ---
+  duration_ms: 27.6836
+  ...
+# Subtest: capacity sweep counts simultaneous allocations, includes indefinite blocks and releases before arrivals
+ok 24 - capacity sweep counts simultaneous allocations, includes indefinite blocks and releases before arrivals
+  ---
+  duration_ms: 1.1703
+  ...
+# Subtest: slot and block schemas reject conflicting modes, duplicates and forged fields
+ok 25 - slot and block schemas reject conflicting modes, duplicates and forged fields
+  ---
+  duration_ms: 9.2496
+  ...
+# Subtest: shared and exclusive offers account for held people and resource quotas independently
+ok 26 - shared and exclusive offers account for held people and resource quotas independently
+  ---
+  duration_ms: 1.3517
+  ...
+# Subtest: categories are typed global data and reject household ownership or mutable identity
+ok 27 - categories are typed global data and reject household ownership or mutable identity
+  ---
+  duration_ms: 15.3215
+  ...
+# Subtest: public category queries cannot request inactive taxonomy or unbounded pages
+ok 28 - public category queries cannot request inactive taxonomy or unbounded pages
+  ---
+  duration_ms: 5.0709
+  ...
+# Subtest: place drafts allow incomplete details while submissions require a usable location
+ok 29 - place drafts allow incomplete details while submissions require a usable location
+  ---
+  duration_ms: 9.8704
+  ...
+# Subtest: coordinates must be a bounded numeric pair and save references retain bigint precision
+ok 30 - coordinates must be a bounded numeric pair and save references retain bigint precision
+  ---
+  duration_ms: 7.0856
+  ...
+# Subtest: operational state changes require an expected state and reason; public filters cannot select drafts
+ok 31 - operational state changes require an expected state and reason; public filters cannot select drafts
+  ---
+  duration_ms: 13.6597
+  ...
+# Subtest: images are decoded, oriented, resized and stripped of identifying metadata
+ok 32 - images are decoded, oriented, resized and stripped of identifying metadata
+  ---
+  duration_ms: 205.3541
+  ...
+# Subtest: invalid, truncated, oversized and non-raster image inputs are rejected
+ok 33 - invalid, truncated, oversized and non-raster image inputs are rejected
+  ---
+  duration_ms: 416.814
+  ...
+# Subtest: local image storage uses immutable random keys and refuses traversal or unconfigured production storage
+ok 34 - local image storage uses immutable random keys and refuses traversal or unconfigured production storage
+  ---
+  duration_ms: 716.3873
+  ...
+# Subtest: image decoder rejects overload without queuing unbounded image buffers
+ok 35 - image decoder rejects overload without queuing unbounded image buffers
+  ---
+  duration_ms: 83.2618
+  ...
+# Subtest: image ordering requires a unique full list and one cover; media tokens detect reordering and deletion
+ok 36 - image ordering requires a unique full list and one cover; media tokens detect reordering and deletion
+  ---
+  duration_ms: 37.3951
+  ...
+# Subtest: Aiven URI produces strict CA and hostname verification with decoded credentials
+ok 37 - Aiven URI produces strict CA and hostname verification with decoded credentials
+  ---
+  duration_ms: 30.5267
+  ...
+# Subtest: CA can be provided by a file without embedding it into configuration files
+ok 38 - CA can be provided by a file without embedding it into configuration files
+  ---
+  duration_ms: 6.6059
+  ...
+# Subtest: reject missing credentials before connecting
+ok 39 - reject missing credentials before connecting
+  ---
+  duration_ms: 2.3091
+  ...
+# Subtest: reject wrong database before connecting
+ok 40 - reject wrong database before connecting
+  ---
+  duration_ms: 0.3689
+  ...
+# Subtest: reject missing CA before connecting
+ok 41 - reject missing CA before connecting
+  ---
+  duration_ms: 0.402
+  ...
+# Subtest: reject ambiguous CA before connecting
+ok 42 - reject ambiguous CA before connecting
+  ---
+  duration_ms: 0.3573
+  ...
+# Subtest: reject invalid PEM before connecting
+ok 43 - reject invalid PEM before connecting
+  ---
+  duration_ms: 0.479
+  ...
+# Subtest: reject disabled TLS before connecting
+ok 44 - reject disabled TLS before connecting
+  ---
+  duration_ms: 0.4544
+  ...
+# Subtest: reject invalid port before connecting
+ok 45 - reject invalid port before connecting
+  ---
+  duration_ms: 1.1775
+  ...
+# Subtest: reject zero port before connecting
+ok 46 - reject zero port before connecting
+  ---
+  duration_ms: 2.5836
+  ...
+# Subtest: reject wrong scheme before connecting
+ok 47 - reject wrong scheme before connecting
+  ---
+  duration_ms: 0.8856
+  ...
+# Subtest: reject IP host bypass before connecting
+ok 48 - reject IP host bypass before connecting
+  ---
+  duration_ms: 0.7238
+  ...
+# Subtest: reject IPv6 host bypass before connecting
+ok 49 - reject IPv6 host bypass before connecting
+  ---
+  duration_ms: 0.3173
+  ...
+# Subtest: reject URL options injection before connecting
+ok 50 - reject URL options injection before connecting
+  ---
+  duration_ms: 0.3747
+  ...
+# Subtest: reject URL TLS bypass before connecting
+ok 51 - reject URL TLS bypass before connecting
+  ---
+  duration_ms: 0.511
+  ...
+# Subtest: reject oversized pool before connecting
+ok 52 - reject oversized pool before connecting
+  ---
+  duration_ms: 1.1487
+  ...
+# Subtest: error reporting does not expose raw driver messages
+ok 53 - error reporting does not expose raw driver messages
+  ---
+  duration_ms: 0.4597
+  ...
+# Subtest: probe checks session TLS and database identity on one connection
+ok 54 - probe checks session TLS and database identity on one connection
+  ---
+  duration_ms: 1.6867
+  ...
+# Subtest: probe rejects unencrypted session
+ok 55 - probe rejects unencrypted session
+  ---
+  duration_ms: 0.7505
+  ...
+# Subtest: probe rejects old TLS
+ok 56 - probe rejects old TLS
+  ---
+  duration_ms: 0.5211
+  ...
+# Subtest: probe rejects unexpected database
+ok 57 - probe rejects unexpected database
+  ---
+  duration_ms: 0.7367
+  ...
+# Subtest: pool timeout releases a connection that arrives after its caller timed out
+ok 58 - pool timeout releases a connection that arrives after its caller timed out
+  ---
+  duration_ms: 80.2684
+  ...
+# Subtest: a saturated pool reports a temporary busy error
+ok 59 - a saturated pool reports a temporary busy error
+  ---
+  duration_ms: 2.6781
+  ...
+# Subtest: server fails closed before listening when DB configuration is missing
+ok 60 - server fails closed before listening when DB configuration is missing
+  ---
+  duration_ms: 3517.1575
+  ...
+# Subtest: Phase 07 financial example separates accrued fees, cash, operating cost and reserves
+ok 61 - Phase 07 financial example separates accrued fees, cash, operating cost and reserves
+  ---
+  duration_ms: 46.5239
+  ...
+# PHASE07_ACCOUNTING_EXAMPLE {"source":"UNIT_TEST_FACTS","period":{"bookingVnd":"400000000","serviceVnd":"400000000","customerPaidVnd":"400000000","refundSentVnd":"0","payoutSentVnd":"100000000","periodicPaidVnd":"6000000","periodicRevenueVnd":"5000000","transactionRevenueVnd":"12000000","revenueReductionVnd":"0","netRevenueVnd":"17000000","expenseVnd":"10000000","expensePaidVnd":"0","profitVnd":"7000000","debtRecoveredVnd":"0","bookingCount":50,"cancelledCount":0,"disputedCount":0},"afterAdjustment":{"on":"2026-12-15","revenueReductionVnd":"100000","refundSentVnd":"0"}}
+# Subtest: report boundaries use Vietnam dates and exclude the next day
+ok 62 - report boundaries use Vietnam dates and exclude the next day
+  ---
+  duration_ms: 1.928
+  ...
+# Subtest: test config uses a dedicated local server even if application credentials exist
+ok 63 - test config uses a dedicated local server even if application credentials exist
+  ---
+  duration_ms: 3.1603
+  ...
+# Subtest: harness blocks non-test environment before any database I/O
+ok 64 - harness blocks non-test environment before any database I/O
+  ---
+  duration_ms: 3.436
+  ...
+# Subtest: harness blocks defaultdb before any database I/O
+ok 65 - harness blocks defaultdb before any database I/O
+  ---
+  duration_ms: 0.737
+  ...
+# Subtest: harness blocks production name before any database I/O
+ok 66 - harness blocks production name before any database I/O
+  ---
+  duration_ms: 0.3829
+  ...
+# Subtest: harness blocks identifier injection before any database I/O
+ok 67 - harness blocks identifier injection before any database I/O
+  ---
+  duration_ms: 0.5828
+  ...
+# Subtest: harness blocks URL options before any database I/O
+ok 68 - harness blocks URL options before any database I/O
+  ---
+  duration_ms: 1.0943
+  ...
+# Subtest: harness blocks remote server before any database I/O
+ok 69 - harness blocks remote server before any database I/O
+  ---
+  duration_ms: 2.68
+  ...
+# Subtest: harness blocks same application server before any database I/O
+ok 70 - harness blocks same application server before any database I/O
+  ---
+  duration_ms: 0.6879
+  ...
+# Subtest: remote test opt-in still requires a CA and strict hostname verification
+ok 71 - remote test opt-in still requires a CA and strict hostname verification
+  ---
+  duration_ms: 23.7011
+  ...
+# Subtest: cleanup accepts only a bounded literal test schema identifier
+ok 72 - cleanup accepts only a bounded literal test schema identifier
+  ---
+  duration_ms: 1.8879
+  ...
+# Subtest: migration preflight accepts the actual 144 scoped DDL statements
+ok 73 - migration preflight accepts the actual 144 scoped DDL statements
+  ---
+  duration_ms: 5.8284
+  ...
+# Subtest: migration preflight refuses USE defaultdb;
+ok 74 - migration preflight refuses USE defaultdb;
+  ---
+  duration_ms: 0.8076
+  ...
+# Subtest: migration preflight refuses DROP DATABASE defaultdb;
+ok 75 - migration preflight refuses DROP DATABASE defaultdb;
+  ---
+  duration_ms: 0.219
+  ...
+# Subtest: migration preflight refuses CREATE TABLE other.users
+ok 76 - migration preflight refuses CREATE TABLE other.users
+  ---
+  duration_ms: 0.1858
+  ...
+# Subtest: migration preflight refuses ALTER TABLE users
+ok 77 - migration preflight refuses ALTER TABLE users
+  ---
+  duration_ms: 0.1892
+  ...
+# Subtest: migration preflight refuses CREATE TABLE users
+ok 78 - migration preflight refuses CREATE TABLE users
+  ---
+  duration_ms: 0.4506
+  ...
+# Subtest: migration preflight refuses ALTER TABLE users
+ok 79 - migration preflight refuses ALTER TABLE users
+  ---
+  duration_ms: 0.2245
+  ...
+# Subtest: migration preflight refuses SET FOREIGN_KEY_CHECKS=0;
+ok 80 - migration preflight refuses SET FOREIGN_KEY_CHECKS=0;
+  ---
+  duration_ms: 1.2257
+  ...
+# Subtest: migration preflight refuses CREATE TABLE x
+ok 81 - migration preflight refuses CREATE TABLE x
+  ---
+  duration_ms: 0.424
+  ...
+# Subtest: health endpoint reports liveness
+ok 82 - health endpoint reports liveness
+  ---
+  duration_ms: 105.7427
+  ...
+# Subtest: unknown route returns a structured 404
+ok 83 - unknown route returns a structured 404
+  ---
+  duration_ms: 14.0919
+  ...
+# Subtest: readiness fails closed without a configured database
+ok 84 - readiness fails closed without a configured database
+  ---
+  duration_ms: 7.268
+  ...
+# Subtest: readiness tracks database failures and recovery without leaking details
+ok 85 - readiness tracks database failures and recovery without leaking details
+  ---
+  duration_ms: 132.8153
+  ...
+# Subtest: hold deadline is the earlier of 24 hours or two hours before the earliest use
+ok 86 - hold deadline is the earlier of 24 hours or two hours before the earliest use
+  ---
+  duration_ms: 5.3462
+  ...
+# Subtest: exactly 30 minutes is allowed; 29:59 and an elapsed deadline are not
+ok 87 - exactly 30 minutes is allowed; 29:59 and an elapsed deadline are not
+  ---
+  duration_ms: 0.4514
+  ...
+# Subtest: retry and a later replacement cannot move the original hold deadline forward
+ok 88 - retry and a later replacement cannot move the original hold deadline forward
+  ---
+  duration_ms: 0.3221
+  ...
+# Subtest: household drafts accept incomplete content; submission needs usable contact and location
+ok 89 - household drafts accept incomplete content; submission needs usable contact and location
+  ---
+  duration_ms: 19.7109
+  ...
+# Subtest: untrusted ownership, privilege and operational fields are not accepted in a profile
+ok 90 - untrusted ownership, privilege and operational fields are not accepted in a profile
+  ---
+  duration_ms: 4.6925
+  ...
+# Subtest: profile saves and submissions require exact revision identity and a bounded numeric version
+ok 91 - profile saves and submissions require exact revision identity and a bounded numeric version
+  ---
+  duration_ms: 6.1516
+  ...
+# Subtest: review validation requires a rejection reason and excludes all other state changes
+ok 92 - review validation requires a rejection reason and excludes all other state changes
+  ---
+  duration_ms: 2.036
+  ...
+# Subtest: admin application queries are bounded and filter revisions rather than household privileges
+ok 93 - admin application queries are bounded and filter revisions rather than household privileges
+  ---
+  duration_ms: 3.2182
+  ...
+# Subtest: validated params, body and transformed query remain separate from raw Express 5 query
+ok 94 - validated params, body and transformed query remain separate from raw Express 5 query
+  ---
+  duration_ms: 160.1832
+  ...
+# Subtest: schema errors report body, params and query paths without echoing input or unknown fields
+ok 95 - schema errors report body, params and query paths without echoing input or unknown fields
+  ---
+  duration_ms: 25.8471
+  ...
+# Subtest: async schema refinements fail before the route and do not expose custom messages
+ok 96 - async schema refinements fail before the route and do not expose custom messages
+  ---
+  duration_ms: 17.2038
+  ...
+# Subtest: validation errors are limited to fifty details
+ok 97 - validation errors are limited to fifty details
+  ---
+  duration_ms: 30.0462
+  ...
+# Subtest: malformed JSON and empty JSON bodies have distinct safe errors
+ok 98 - malformed JSON and empty JSON bodies have distinct safe errors
+  ---
+  duration_ms: 31.1678
+  ...
+# Subtest: body validation rejects unsupported media types and JSON parser rejects unsupported charsets
+ok 99 - body validation rejects unsupported media types and JSON parser rejects unsupported charsets
+  ---
+  duration_ms: 18.9704
+  ...
+# Subtest: vendor JSON is supported and JSON bodies larger than 1 MiB are rejected
+ok 100 - vendor JSON is supported and JSON bodies larger than 1 MiB are rejected
+  ---
+  duration_ms: 51.5009
+  ...
+# Subtest: CORS returns a structured 403 for disallowed origins and exposes request ID for allowed clients
+ok 101 - CORS returns a structured 403 for disallowed origins and exposes request ID for allowed clients
+  ---
+  duration_ms: 18.4779
+  ...
+# Subtest: unknown routes and malformed URL parameters use the error envelope
+ok 102 - unknown routes and malformed URL parameters use the error envelope
+  ---
+  duration_ms: 19.3928
+  ...
+# Subtest: unhandled async/driver errors ignore arbitrary status and never expose SQL or credentials
+ok 103 - unhandled async/driver errors ignore arbitrary status and never expose SQL or credentials
+  ---
+  duration_ms: 8.2477
+  ...
+# Subtest: business conflicts, permissions, expired holds and stale versions have stable distinct codes
+ok 104 - business conflicts, permissions, expired holds and stale versions have stable distinct codes
+  ---
+  duration_ms: 34.3114
+  ...
+# Subtest: an error after headers closes the partial response and logs one safe failure
+ok 105 - an error after headers closes the partial response and logs one safe failure
+  ---
+  duration_ms: 16.7226
+  ...
+# Subtest: each request has a fresh server ID and one correlated log without private input
+ok 106 - each request has a fresh server ID and one correlated log without private input
+  ---
+  duration_ms: 25.7992
+  ...
+# Subtest: deployment manifest matches the complete compact ERD and canonical checksum
+ok 107 - deployment manifest matches the complete compact ERD and canonical checksum
+  ---
+  duration_ms: 554.1047
+  ...
+# Subtest: survey parser permits reviewed evolution without allowing destructive or unrelated writes
+ok 108 - survey parser permits reviewed evolution without allowing destructive or unrelated writes
+  ---
+  duration_ms: 2.9407
+  ...
+# Subtest: migration targets safely quote hyphens and reject unsafe identifiers
+ok 109 - migration targets safely quote hyphens and reject unsafe identifiers
+  ---
+  duration_ms: 1.8411
+  ...
+# Subtest: deployment SQL parser rejects destructive/data writes, global settings and cross-database SQL
+ok 110 - deployment SQL parser rejects destructive/data writes, global settings and cross-database SQL
+  ---
+  duration_ms: 2.4105
+  ...
+# Subtest: apply requires explicit host, database and plan confirmation before database I/O
+ok 111 - apply requires explicit host, database and plan confirmation before database I/O
+  ---
+  duration_ms: 2761.5515
+  ...
+# Subtest: migration diagnostics expose a safe error code rather than driver SQL/message
+ok 112 - migration diagnostics expose a safe error code rather than driver SQL/message
+  ---
+  duration_ms: 0.5693
+  ...
+# Subtest: OpenAPI is valid with resolved references and documents implemented system and auth operations
+ok 113 - OpenAPI is valid with resolved references and documents implemented system and auth operations
+  ---
+  duration_ms: 1054.8081
+  ...
+# Subtest: real liveness and readiness responses satisfy their published schemas including request IDs
+ok 114 - real liveness and readiness responses satisfy their published schemas including request IDs
+  ---
+  duration_ms: 86.201
+  ...
+# Subtest: 404, invalid JSON and schema errors satisfy the shared error response contract
+ok 115 - 404, invalid JSON and schema errors satisfy the shared error response contract
+  ---
+  duration_ms: 54.1935
+  ...
+# Subtest: Swagger UI serves its assets locally and disables the external validator
+ok 116 - Swagger UI serves its assets locally and disables the external validator
+  ---
+  duration_ms: 119.3129
+  ...
+# Subtest: disabling API docs disables both Swagger UI and the OpenAPI document
+ok 117 - disabling API docs disables both Swagger UI and the OpenAPI document
+  ---
+  duration_ms: 26.9908
+  ...
+# Subtest: settlement fees use only eligible service and round once to integer VND
+ok 118 - settlement fees use only eligible service and round once to integer VND
+  ---
+  duration_ms: 2.1808
+  ...
+# Subtest: reallocation preserves the exact eligible total and excludes items not served
+ok 119 - reallocation preserves the exact eligible total and excludes items not served
+  ---
+  duration_ms: 2.031
+  ...
+# Subtest: change cursor wakes only eligible viewers and never exposes private data or recipients
+ok 120 - change cursor wakes only eligible viewers and never exposes private data or recipients
+  ---
+  duration_ms: 291.2001
+  ...
+# Subtest: transaction-scoped invalidation runs after commit and discards rolled-back changes
+ok 121 - transaction-scoped invalidation runs after commit and discards rolled-back changes
+  ---
+  duration_ms: 4.2974
+  ...
+# Subtest: room price is exact whole VND per night; occupancy and ownership cannot be assigned by clients
+ok 122 - room price is exact whole VND per night; occupancy and ownership cannot be assigned by clients
+  ---
+  duration_ms: 28.2481
+  ...
+# Subtest: arrival/departure are strict local wall times on different stay dates
+ok 123 - arrival/departure are strict local wall times on different stay dates
+  ---
+  duration_ms: 1.7343
+  ...
+# Subtest: room revisions freeze typed content and submitted price independently of live price
+ok 124 - room revisions freeze typed content and submitted price independently of live price
+  ---
+  duration_ms: 5.8235
+  ...
+# Subtest: optimistic price and revision references are separate and cannot bypass review
+ok 125 - optimistic price and revision references are separate and cannot bypass review
+  ---
+  duration_ms: 9.2884
+  ...
+# Subtest: public room search validates integer capacity, inclusive price bounds and query allowlist
+ok 126 - public room search validates integer capacity, inclusive price bounds and query allowlist
+  ---
+  duration_ms: 9.8354
+  ...
+# Subtest: billing quantity rules are independent of participants and mode, with bounded unit configuration
+ok 127 - billing quantity rules are independent of participants and mode, with bounded unit configuration
+  ---
+  duration_ms: 18.0717
+  ...
+# Subtest: addons are explicit resource-free charges with unique immutable identities and bounded exact VND
+ok 128 - addons are explicit resource-free charges with unique immutable identities and bounded exact VND
+  ---
+  duration_ms: 15.606
+  ...
+# Subtest: tokens are canonical across input/SQL representation and pricing changes do not change structural approval
+ok 129 - tokens are canonical across input/SQL representation and pricing changes do not change structural approval
+  ---
+  duration_ms: 7.4051
+  ...
+# Subtest: public offers require an approved snapshot identity and structure; live prices never rewrite stored snapshots
+ok 130 - public offers require an approved snapshot identity and structure; live prices never rewrite stored snapshots
+  ---
+  duration_ms: 3.3751
+  ...
+# Subtest: service profile fields are typed and prevent operational/ownership input inside revision content
+ok 131 - service profile fields are typed and prevent operational/ownership input inside revision content
+  ---
+  duration_ms: 9.8465
+  ...
+# Subtest: BIGINT UNSIGNED IDs retain precision and reject overflow, zero and numeric inputs
+ok 132 - BIGINT UNSIGNED IDs retain precision and reject overflow, zero and numeric inputs
+  ---
+  duration_ms: 5.2369
+  ...
+# Subtest: VND amounts are exact nonnegative DECIMAL(15,0) integers without implicit coercion
+ok 133 - VND amounts are exact nonnegative DECIMAL(15,0) integers without implicit coercion
+  ---
+  duration_ms: 1.486
+  ...
+# Subtest: pagination supplies defaults, rejects repeated, unknown, fractional and out-of-range input
+ok 134 - pagination supplies defaults, rejects repeated, unknown, fractional and out-of-range input
+  ---
+  duration_ms: 7.6443
+  ...
+# Subtest: misconfigured validation and application codes fail as programming errors
+ok 135 - misconfigured validation and application codes fail as programming errors
+  ---
+  duration_ms: 2.1946
+  ...
+# Subtest: structured logger redacts common secret fields and serializes errors without raw details
+ok 136 - structured logger redacts common secret fields and serializes errors without raw details
+  ---
+  duration_ms: 8.1861
+  ...
+# Subtest: log level filters messages and invalid levels fail without echoing configuration
+ok 137 - log level filters messages and invalid levels fail without echoing configuration
+  ---
+  duration_ms: 2.3368
+  ...
+1..137
+# tests 137
+# suites 0
+# pass 137
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14419.0448

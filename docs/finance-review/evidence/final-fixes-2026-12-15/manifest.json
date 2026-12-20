@@ -1,0 +1,235 @@
+{
+    "date":  "2026-12-15",
+    "environment":  "Local Mock MySQL migration 016",
+    "parentReview":  "7e858ad444ac0aa62870e73c02f5c483a486e265",
+    "screenshots":  16,
+    "mysql":  {
+                  "expected":  245,
+                  "resumeDone":  true,
+                  "passed":  245
+              },
+    "androidApks":  [
+                        {
+                            "sha256":  "0d44479c6b2a7f7d98eb3d1c71ed04fda83020b4bd87e586a70b310270c7fd90",
+                            "file":  "flutter_ho-debug.apk",
+                            "bytes":  167547426
+                        },
+                        {
+                            "sha256":  "bcab531b6d65c4f977f36e01e4b32e59e036cdf31e2a09fee7b46fd5e2887dfe",
+                            "file":  "flutter_khach-debug.apk",
+                            "bytes":  167547446
+                        }
+                    ],
+    "files":  [
+                  {
+                      "sha256":  "fdc48b8883318b1e7d0f062d6c053b8caca6d26e98515d74a9f2e49c07b311db",
+                      "file":  "bao-cao-admin.csv",
+                      "bytes":  518
+                  },
+                  {
+                      "sha256":  "571dbdd5cd725e3e8cf5c293180dd840fd890c32d20a2bc8d33dc4bfcf4887d4",
+                      "file":  "chung-tu-khach.csv",
+                      "bytes":  906
+                  },
+                  {
+                      "sha256":  "ffa048ef1ad4cc52a997f77bb647cb0292ea3b5f6b745998dc22424b9fb4af53",
+                      "file":  "doi-soat-lenh-chi.csv",
+                      "bytes":  271
+                  },
+                  {
+                      "sha256":  "bf65b0f424e32dc12ee0823b4d28461fa0c6fa23d16dcba508f18c8f2798acbb",
+                      "file":  "finance-assertions.json",
+                      "bytes":  22910
+                  },
+                  {
+                      "sha256":  "4ca144869db0a4dc9da1057741236c8a5f56de51b474978dfb05f1012a90c5e4",
+                      "file":  "test-summary.txt",
+                      "bytes":  1108
+                  },
+                  {
+                      "sha256":  "e1488eb23b1e102618d6c110769f7ac118a6b71cb63fcbf1749b05513516e404",
+                      "file":  "traceability-counts.json",
+                      "bytes":  284
+                  },
+                  {
+                      "sha256":  "02d9c03e8f1c83bac40345f3f80f45c9597b8e623535203bb51d404bfd012845",
+                      "file":  "admin/FIN01-DC000005-cung-don.png",
+                      "bytes":  195855
+                  },
+                  {
+                      "sha256":  "90adab57eda7144774a8915dad461299ea602330919e5e27ac09da0e41da300a",
+                      "file":  "admin/FIN04-cong-no-cho-xu-ly.png",
+                      "bytes":  74420
+                  },
+                  {
+                      "sha256":  "e836e69692414c8c425f6b8227c49e574819e6db88b35b956d5c11cb5bfac58b",
+                      "file":  "admin/FIN05-dashboard-tai-chinh.png",
+                      "bytes":  127654
+                  },
+                  {
+                      "sha256":  "2f3052f383924285c47fe45d01aac447d2eb2b8b0cb0cafd6f3dba1c0c02d878",
+                      "file":  "admin/FIN05-loi-nhuan-am.png",
+                      "bytes":  127674
+                  },
+                  {
+                      "sha256":  "5a2c7d11a701bfe3b4d6d9d2ca740f0908a533109e6f15f1ced94e7f66d7e284",
+                      "file":  "admin/FIN05-tong-quan-quan-tri.png",
+                      "bytes":  81753
+                  },
+                  {
+                      "sha256":  "a8e003ad8e17a08c5dcf64cd504c0bbf10bbc9cae5e5c73b59ce250d858cb70a",
+                      "file":  "admin/FIN06-bao-cao-va-chung-tu.png",
+                      "bytes":  141920
+                  },
+                  {
+                      "sha256":  "a6dc8feb6a49b1bf7b8a006c2475059005c65747f9063be3926a425fd19bb0b0",
+                      "file":  "admin/FIN06-doi-soat-lenh-chi.png",
+                      "bytes":  87482
+                  },
+                  {
+                      "sha256":  "014169dcf9c8e24006b378b60665f912b8121f5830cfecffa3d5663a1df0ce05",
+                      "file":  "admin/FIN06-giao-dich-va-csv.png",
+                      "bytes":  135813
+                  },
+                  {
+                      "sha256":  "dcac7500d0700522c91fbc65756d4c2d516f945fbcc9ce289569661c8cf782ef",
+                      "file":  "guest/FIN01-DC000005-cung-don.png",
+                      "bytes":  81676
+                  },
+                  {
+                      "sha256":  "715e201e224dc06c1a89cce5c6bd555f4e585f7d98667d1b7fdb3338251452d5",
+                      "file":  "guest/FIN02-activity-can-xac-minh.png",
+                      "bytes":  91560
+                  },
+                  {
+                      "sha256":  "c14e8860951ba40815568f049faba6f66c058686b05ef9e029a56f5e8ce6a65a",
+                      "file":  "guest/FIN02-DC000006-chung-tu.png",
+                      "bytes":  88046
+                  },
+                  {
+                      "sha256":  "3e55a3a6bb2f0051fa6b47025fedf38f9218d4e5d8142473c8b8e4a30b49c639",
+                      "file":  "guest/FIN02-DC000006-hoan-du.png",
+                      "bytes":  81691
+                  },
+                  {
+                      "sha256":  "74e77bcad43ab4eb8c8e137dbe8e29185dd47316dba3a6a32d0154932b718c76",
+                      "file":  "guest/FIN03-DC000003-phuong-an-bo-sung.png",
+                      "bytes":  87982
+                  },
+                  {
+                      "sha256":  "59451d05394d5b34180bc672d72eb52072b2dc64eaad94894c52ddb543a000fe",
+                      "file":  "host/FIN01-DC000005-cung-don.png",
+                      "bytes":  95409
+                  },
+                  {
+                      "sha256":  "ee875cfb73ffb63d72ec927199ede05b340fc603a46fde9ef068ab0d154a493e",
+                      "file":  "host/FIN03-DC000003-them-dich-vu.png",
+                      "bytes":  23455
+                  },
+                  {
+                      "sha256":  "6b9e2c0a565bbd22bab2f571ff65ff326eea5ab62f83db839e31c7eb821952c2",
+                      "file":  "host/FIN04-bao-cao-hai-nguon.png",
+                      "bytes":  68965
+                  },
+                  {
+                      "sha256":  "1ff0f68634e87d566b44e41c45cb42d55e5f01570fc8f37c2969b6a34ed9ab55",
+                      "file":  "logs/android-build.txt",
+                      "bytes":  3959
+                  },
+                  {
+                      "sha256":  "d95da7bc27f3eaa2d34a925ed0fa47820a82868280c9fcd04a61f7f40d5b7b35",
+                      "file":  "logs/android-devices.txt",
+                      "bytes":  324
+                  },
+                  {
+                      "sha256":  "7edc66a8dd543625c13ef7e819b61815be5ef2919b5c1f2e7df9a8b019fa4daf",
+                      "file":  "logs/apk-guest-signature.txt",
+                      "bytes":  414
+                  },
+                  {
+                      "sha256":  "7edc66a8dd543625c13ef7e819b61815be5ef2919b5c1f2e7df9a8b019fa4daf",
+                      "file":  "logs/apk-host-signature.txt",
+                      "bytes":  414
+                  },
+                  {
+                      "sha256":  "7ab3da853ae9ffe9224b1f421e183efdbd48e9a13b45d29cf2a761975b68c333",
+                      "file":  "logs/backend-syntax.txt",
+                      "bytes":  105
+                  },
+                  {
+                      "sha256":  "8592dae809570e3a5e5fc44f90e9d651d57aaf422f875e8a01755a130b8095c0",
+                      "file":  "logs/backend-unit.tap",
+                      "bytes":  28656
+                  },
+                  {
+                      "sha256":  "d6023ea5b93b8a0e0ec36d40679ae5490ef86de32c9dbd80fc2be112a92ef01d",
+                      "file":  "logs/chrome-activity-refund.txt",
+                      "bytes":  12
+                  },
+                  {
+                      "sha256":  "6cd6b6fa393e458f30bda0ee6cf4bf35ddf791432d282fedc4dbbd9db6d5ff56",
+                      "file":  "logs/chrome-daily-csv.txt",
+                      "bytes":  12
+                  },
+                  {
+                      "sha256":  "b0377171e1ad039fd77565482a7f38b3b923c8d83dd2033bb043814127710ad6",
+                      "file":  "logs/flutter-analyze.txt",
+                      "bytes":  37
+                  },
+                  {
+                      "sha256":  "138dd677faa444110dd210d93531e4699ab66ac233946f1a19c53284857585d6",
+                      "file":  "logs/flutter-guest.tap",
+                      "bytes":  207
+                  },
+                  {
+                      "sha256":  "b070fd5ce4c65a57b701aa939027ff105bf1eb6cb3159a1d63a60d45ed6c91b7",
+                      "file":  "logs/flutter-host.tap",
+                      "bytes":  199
+                  },
+                  {
+                      "sha256":  "85f88619cec33d1c4167233f247c73be0749f76e0b8811f4ac8a76d14bdc975f",
+                      "file":  "logs/flutter.tap",
+                      "bytes":  16957
+                  },
+                  {
+                      "sha256":  "9541b79c4a938b404ae10d3e47610e9f94c557cdb3a63c02993522d61a3e6bcd",
+                      "file":  "logs/mysql-customer-contract.tap",
+                      "bytes":  3852
+                  },
+                  {
+                      "sha256":  "3d38e2cdc19075cd49f155b09cd6904b6e8803eeec1b6a340f8b92f98440e46e",
+                      "file":  "logs/mysql-finance.tap",
+                      "bytes":  3160
+                  },
+                  {
+                      "sha256":  "6d79edaafd09c75965b2a3ffef740493776333937bfa50684ef5c356dd2cd08f",
+                      "file":  "logs/mysql-main.tap",
+                      "bytes":  58933
+                  },
+                  {
+                      "sha256":  "8f08aea3340636c46a38da234d043efd837bd31e7e0474d307f32b611e7184f3",
+                      "file":  "logs/mysql-schema-resume.tap",
+                      "bytes":  4226
+                  },
+                  {
+                      "sha256":  "d24a5df4c102803d9b0031036fde416739644c86c3ff188f041b8743f8dc7037",
+                      "file":  "logs/mysql-transactions.tap",
+                      "bytes":  572
+                  },
+                  {
+                      "sha256":  "449017d555ec09963f4297246f6a57d96b167571641bbf1461f235cb4ca95612",
+                      "file":  "logs/react-build.txt",
+                      "bytes":  1927
+                  },
+                  {
+                      "sha256":  "e891407d6e4d075318001f368bed9909448a5dfc863d7852fbc269317415abf3",
+                      "file":  "logs/react.tap",
+                      "bytes":  2648
+                  },
+                  {
+                      "sha256":  "d548014935ce5a93863ba58f78ec52a0476a0ef6e0c0c6e34a9d9334c0305339",
+                      "file":  "logs/web-build.txt",
+                      "bytes":  1497
+                  }
+              ]
+}

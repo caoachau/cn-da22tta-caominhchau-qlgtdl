@@ -1,14 +1,15 @@
+import { ownedListingSchema } from '../shared/owned-listing.js';
 import { Router } from 'express';
 import { authenticate,requireRoles } from '../auth/middleware.js';
 import { validate,paginationSchema } from '../shared/validation.js';
 import { sendSuccess } from '../shared/http.js';
 import { reviewSchema,applicationParamsSchema } from '../households/schemas.js';
-import { serviceProfileSchema,serviceSaveSchema,serviceSubmitSchema,serviceStatusSchema,serviceParamsSchema,offerParamsSchema,offerConfigSchema,offerUpdateSchema,offerPriceSchema,publicServiceQuerySchema,serviceReviewQuerySchema } from './schemas.js';
+import { serviceCreateSchema,serviceSaveSchema,serviceSubmitSchema,serviceStatusSchema,serviceParamsSchema,offerParamsSchema,offerConfigSchema,offerUpdateSchema,offerPriceSchema,publicServiceQuerySchema,serviceReviewQuerySchema } from './schemas.js';
 
 export function createOwnedServiceRouter(service,authService){
   const router=Router();router.use(authenticate(authService),requireRoles('HOUSEHOLD'));
-  router.get('/',validate({query:paginationSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
-  router.post('/',validate({body:serviceProfileSchema}),async(_req,res)=>sendSuccess(res,await service.create(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
+  router.get('/',validate({query:ownedListingSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
+  router.post('/',validate({body:serviceCreateSchema}),async(_req,res)=>sendSuccess(res,await service.create(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/:serviceId',validate({params:serviceParamsSchema}),async(_req,res)=>sendSuccess(res,await service.mine(res.locals.auth,res.locals.validated.params.serviceId)));
   router.put('/:serviceId/profile',validate({params:serviceParamsSchema,body:serviceSaveSchema}),async(_req,res)=>{
     const {params,body}=res.locals.validated;sendSuccess(res,await service.save(res.locals.auth,params.serviceId,body,res.locals.requestId));

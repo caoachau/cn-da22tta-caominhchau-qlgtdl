@@ -39,11 +39,104 @@ final proposal = <String, dynamic>{
   'totalVnd': 400000,
   'items': [item],
   'baseItems': [item],
+  'previousTotalVnd': 400000,
+  'differenceVnd': 0,
   'baseSetId': '6',
   'terms': {'proposalTerms': 'Bao gồm bữa sáng, giữ nguyên số người.'},
 };
 
 void main() {
+  testWidgets('private schedule uses a calendar without a text entry mode', (
+    tester,
+  ) async {
+    final api = await apiWith((_) async => ok({}));
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  sendCustomerQuestion(context, api, householdId: '2'),
+              child: const Text('Mở hỏi lịch'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tapText(tester, 'Mở hỏi lịch');
+    final field = find.byKey(const ValueKey('field-preferences.preferredFrom'));
+    await tester.ensureVisible(field);
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(of: field, matching: find.byType(EditableText)),
+          )
+          .readOnly,
+      isTrue,
+    );
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<DatePickerDialog>(find.byType(DatePickerDialog))
+          .initialEntryMode,
+      DatePickerEntryMode.calendarOnly,
+    );
+  });
+
+  testWidgets(
+    'the complaint subject from a place cannot be edited and is sent as given',
+    (tester) async {
+      Json? sent;
+      final api = await apiWith((r) async {
+        if (r.method == 'POST') sent = object(jsonDecode(r.body));
+        return ok({
+          'complaint': {
+            'id': '8',
+            'subject': 'Thông tin: Diem 1',
+            'status': 'OPEN',
+          },
+        });
+      });
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => sendCustomerComplaint(
+                  context,
+                  api,
+                  householdId: '2',
+                  subject: 'Thông tin: Diem 1',
+                  lockSubject: true,
+                ),
+                child: const Text('Mở phản ánh'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tapText(tester, 'Mở phản ánh');
+      final subject = find.byKey(const ValueKey('field-subject'));
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(of: subject, matching: find.byType(EditableText)),
+            )
+            .readOnly,
+        isTrue,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('field-description')),
+        'Cần cập nhật lại địa chỉ',
+      );
+      await tapText(tester, 'Gửi quản trị viên');
+      expect(sent?['subject'], 'Thông tin: Diem 1');
+    },
+  );
+
   testWidgets(
     'private slot choices disappear after the household session changes',
     (tester) async {
@@ -136,7 +229,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Trước phương án đổi lịch'), findsOneWidget);
+      expect(find.text('Hạng mục đã cam kết'), findsOneWidget);
+      expect(find.textContaining('Giá đang cam kết'), findsOneWidget);
+      expect(find.text('Giá giữ nguyên'), findsOneWidget);
       await tapText(tester, 'Từ chối phương án');
       await tapText(tester, 'Xác nhận');
       await tapText(tester, 'Thử lại đúng quyết định vừa gửi');

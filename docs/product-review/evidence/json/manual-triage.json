@@ -1,0 +1,22 @@
+[
+  {
+    "case": "PR-01",
+    "available": true,
+    "quoteVnd": 400000,
+    "bookingCountUnchanged": true,
+    "scope": "Room CTA to cart"
+  },
+  {
+    "case": "PR-02",
+    "code": "DC-000008",
+    "status": "CONFIRMED",
+    "firstStartsAt": "2027-01-10T07:00:00.000Z",
+    "scope": "Open confirmed booking from upcoming"
+  },
+  {
+    "case": "PR-03",
+    "patchStatus": 200,
+    "dbReadbackViaMe": true,
+    "footerReturned": true
+  }
+]

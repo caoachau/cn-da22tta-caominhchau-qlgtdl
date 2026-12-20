@@ -9,9 +9,16 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
   const slotFields={serviceId:id,placeId:nullableId,startsAt:date,endsAt:date,personCapacity:count,visibility:choice(['PUBLIC','PRIVATE']),salesStatus:choice(['DRAFT','OPEN','CLOSED','CANCELLED']),readinessStatus:choice(['AWAITING_CONFIRMATION','CONFIRMED','UNAVAILABLE']),readinessNote:{...text(1000),nullable:true},offers:{type:'array',maxItems:32,items:offer},assignments:{type:'array',maxItems:32,items:assignment}};
   const resourceFields={code:{type:'string',pattern:'^[A-Z][A-Z0-9_-]{0,39}$'},name:{type:'string',minLength:1,maxLength:150},resourceType:choice(['SINGLE','POOL']),totalQuantity:count,maxPeoplePerUnit:{type:'integer',minimum:1,maximum:1000,nullable:true},supplyContact:{...text(1000),nullable:true}};
   const blockFields={roomId:nullableId,resourceId:nullableId,startsAt:date,endsAt:{...date,nullable:true},quantity:count,reason};
+  const title={type:'string',nullable:true};
+  const uses={type:'array',items:object({placeId:nullableId,placeName:title,serviceId:id,serviceName:title})};
   const slot=object({...slotFields,id,token,readinessConfirmedAt:{...date,nullable:true},archivedAt:{...date,nullable:true}});
+  slot.properties.serviceName=title;
+  slot.properties.placeName=title;
   const resource=object({...resourceFields,id,token,archivedAt:{...date,nullable:true}});
+  resource.properties.uses=uses;
   const block=object({...blockFields,id,token,releasedAt:{...date,nullable:true}});
+  Object.assign(block.properties,{targetName:title,placeName:title,uses});
+  const names={type:'object',additionalProperties:{type:'string'}};
   const paging=[{name:'page',in:'query',schema:{type:'integer',minimum:1,maximum:100000,default:1}},{name:'pageSize',in:'query',schema:{type:'integer',minimum:1,maximum:100,default:20}}];
   const window=['from','to'].map(name=>({name,in:'query',required:true,schema:date,description:'Explicit UTC offset (Z or +07:00); window at most 93 days.'}));
   const param=name=>({name,in:'path',required:true,schema:id});
@@ -27,7 +34,7 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
     CalendarResourceUpdate:object({name:resourceFields.name,totalQuantity:count,maxPeoplePerUnit:resourceFields.maxPeoplePerUnit,supplyContact:resourceFields.supplyContact,expectedToken:token,reason}),
     CalendarBlockCreate:object(blockFields,['startsAt','endsAt','quantity','reason']),
     CalendarBlockUpdate:object({...blockFields,expectedToken:token},['startsAt','endsAt','quantity','reason','expectedToken']),
-    CalendarSlotResponse:successSchema(object({slot,changed:{type:'boolean'},occupiedPeople:{type:'integer',minimum:0},hasExclusiveReservation:{type:'boolean'}},['slot'])),
+    CalendarSlotResponse:successSchema(object({slot,changed:{type:'boolean'},occupiedPeople:{type:'integer',minimum:0},hasExclusiveReservation:{type:'boolean'},resourceNames:names,offerNames:names},['slot'])),
     CalendarResourceResponse:successSchema(object({resource,changed:{type:'boolean'}},['resource'])),
     CalendarBlockResponse:successSchema(object({block,changed:{type:'boolean'}},['block'])),
     CalendarSlotList:successSchema(page(slot)),CalendarResourceList:successSchema(page(resource)),CalendarBlockList:successSchema(page(block)),
@@ -39,12 +46,20 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
   const paths={},base='/api/v1/households/me/calendar';
   for(const [plural,singular,title] of [['slots','Slot','khung giờ'],['resources','Resource','tài nguyên'],['blocks','Block','lịch chặn']]) {
     const key=`${singular[0].toLowerCase()+singular.slice(1)}Id`;
-    const queries=[...paging,...(plural==='resources'?[]:window),{name:plural==='blocks'?'includeReleased':'includeArchived',in:'query',schema:{type:'boolean',default:false}},
-      ...(plural==='slots'?[{name:'serviceId',in:'query',schema:id}]:plural==='blocks'?['roomId','resourceId'].map(name=>({name,in:'query',schema:id})):[])];
+    const queries=[...paging,...(plural==='resources'?[{name:'q',in:'query',schema:{type:'string',maxLength:100}}]:window),{name:plural==='blocks'?'includeReleased':'includeArchived',in:'query',schema:{type:'boolean',default:false}},
+      ...(plural==='slots'?['serviceId','placeId'].map(name=>({name,in:'query',schema:id})):plural==='blocks'?['roomId','resourceId'].map(name=>({name,in:'query',schema:id})):[])];
     paths[`${base}/${plural}`]={get:operation(`calendar-list-${plural}`,`Danh sách ${title} của chính hộ`,`Calendar${singular}List`,{parameters:queries}),post:operation(`calendar-create-${plural}`,`Tạo ${title}; kiểm tra quyền và xung đột`,`Calendar${singular}Response`,{body:`Calendar${singular}Create`,status:201})};
     paths[`${base}/${plural}/{${key}}`]={get:operation(`calendar-get-${plural}`,`Chi tiết ${title}`,`Calendar${singular}Response`,{parameters:[param(key)]}),
       put:operation(`calendar-update-${plural}`,`Cập nhật ${title} với token và lý do`,`Calendar${singular}Response`,{parameters:[param(key)],body:`Calendar${singular}Update`}),
       delete:operation(`calendar-release-${plural}`,plural==='blocks'?'Gỡ lịch chặn; giữ lịch sử':`Lưu trữ ${title}; không hủy cam kết đặt chỗ`,`Calendar${singular}Response`,{parameters:[param(key)],body:'CalendarCommand'})};
+  }
+  for(const [action,summary] of [
+    ['close','Đóng bán khung giờ; giữ nguyên cam kết và tài nguyên'],
+    ['cancel','Hủy khung giờ chưa bắt đầu và không có cam kết; giải phóng tài nguyên'],
+  ]){
+    paths[`${base}/slots/{slotId}/${action}`]={post:operation(
+      `calendar-${action}-slot`,summary,'CalendarSlotResponse',
+      {parameters:[param('slotId')],body:'CalendarCommand'})};
   }
   paths['/api/v1/public/services/{serviceId}/slots']={get:operation('public-service-slots','Khung giờ đang mở và sức chứa còn lại; thông tin tham khảo, không giữ chỗ','PublicServiceSlots',{publicRoute:true,parameters:[param('serviceId'),...paging,...window,...['participants','units'].map(name=>({name,in:'query',schema:{...count,default:1}}))]})};
   paths['/api/v1/public/rooms/{roomId}/availability']={get:operation('public-room-availability','Kiểm tra phòng theo ngày nhận/trả tại giờ Việt Nam; không giữ chỗ','PublicRoomAvailability',{publicRoute:true,parameters:[param('roomId'),...['checkInDate','checkOutDate'].map(name=>({name,in:'query',required:true,schema:{type:'string',format:'date'}})),{name:'guests',in:'query',schema:{type:'integer',minimum:1,maximum:1000,default:1}}]})};

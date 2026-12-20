@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+ok 1 - outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+  ---
+  duration_ms: 125711.3866
+  ...
+# FINAL_REPORT {"orders":29,"onlineCashVnd":3201000,"combinedCashVnd":3351000,"directCashVnd":150000}
+# OUTBOUND_EVIDENCE {"settled":{"serviceVnd":2000000,"householdVnd":1940000,"feeVnd":60000},"inFlightDispute":"UNKNOWN","afterPayout":{"refundVnd":500000,"debtVnd":485000,"feeReductionVnd":15000},"recovery":[200000,285000],"reserve":{"fundedVnd":100000,"replenishedVnd":100000},"refund":{"amountVnd":500000,"status":"COMPLETED"},"batch":{"beforeOffsetVnd":4850000,"offsetVnd":485000,"amountVnd":4365000,"lines":2,"disputedStatus":"BLOCKED","variance":"MISMATCH"},"controls":{"recipientChanged":"STALE_VERSION","verifiedFailureReleases":true,"unknownRetainsVnd":20000,"verifiedNoTransferReleasesVnd":20000,"disputeKeptVnd":2716000,"automaticPayoutCount":1,"expiredCooperationAllowsExistingPayout":true}}
+# Subtest: an add-on during service preserves check-in and old outcomes through rejection and full payment
+ok 2 - an add-on during service preserves check-in and old outcomes through rejection and full payment
+  ---
+  duration_ms: 12259.6019
+  ...
+# FINAL_SUPPLEMENT {"rejectedWithoutChange":true,"bookingVnd":600002,"preservedArrival":true,"preservedItemId":"7","addedVnd":200002,"settledVnd":600002}
+# Subtest: Phase 07 reports reconcile to the ledger, preserve expense history and close unpaid balances safely
+ok 3 - Phase 07 reports reconcile to the ledger, preserve expense history and close unpaid balances safely
+  ---
+  duration_ms: 8843.8804
+  ...
+# PHASE07_REPORT_EVIDENCE {"household":{"period":{"bookingVnd":"400000","serviceVnd":"0","customerPaidVnd":"120000","refundSentVnd":"0","payoutSentVnd":"0","periodicPaidVnd":"0","periodicRevenueVnd":"0","transactionRevenueVnd":"0","revenueReductionVnd":"0","netRevenueVnd":"0","expenseVnd":"0","expensePaidVnd":"0","profitVnd":"0","debtRecoveredVnd":"0","bookingCount":1,"cancelledCount":1,"disputedCount":0},"balances":{"UNALLOCATED":"0","PENDING_SERVICE":"0","PENDING_SETTLEMENT":"0","REFUND_DUE":"120000","HOUSEHOLD_DUE":"0","DISPUTED":"0","REFUND_RESERVED":"0","PAYOUT_RESERVED":"0","DEBT":"0","PLATFORM_FUNDS":"0","PROMOTION_RESERVED":"0"}},"expenses":{"recognizedVnd":"10000000","paidVnd":"10000000"},"policyRace":[201,409]}
+# Subtest: Phase 07 voucher sponsors, concurrent limit, partial delivery and refunds use the correct source
+ok 4 - Phase 07 voucher sponsors, concurrent limit, partial delivery and refunds use the correct source
+  ---
+  duration_ms: 8157.6529
+  ...
+# PHASE07_VOUCHER_EVIDENCE {"customerPaidVnd":900000,"host":{"feeVnd":27000,"householdVnd":873000},"platform":{"fundedVnd":100000,"feeVnd":30000,"householdVnd":970000,"cashRefundVnd":900000},"concurrentWinners":1,"platformResponsibility":{"retainsHouseholdVnd":873000,"debtVnd":0,"unfundedVnd":0}}
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 160097.6235

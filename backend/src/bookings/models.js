@@ -35,9 +35,10 @@ export const notificationOf=r=>({id:String(r.id),type:r.event_type,title:r.title
 export function bookingOf(row,entries=[],review=null,cancellations=[]){
   const pending=['PENDING','CONFIRMED'].includes(row.status)?cancellations.find(r=>r.status==='OPEN'):null;
   const data={id:String(row.id),code:row.booking_code,householdId:String(row.household_id),customerId:row.customer_user_id?String(row.customer_user_id):null,
-    status:row.status,displayStatus:pending?'CANCEL_REQUESTED':row.status,pendingCancellation:pending?cancellationOf(pending):null,source:row.source,contact:{name:row.contact_name,phone:row.contact_phone,email:row.contact_email},totalVnd:Number(row.total_vnd),
+    status:row.status,displayStatus:pending?'CANCEL_REQUESTED':row.status,pendingCancellation:pending?cancellationOf(pending):null,source:row.source,
+    ...(row.source==='OFFLINE'?{offlineChannel:row.offline_channel}:{}),contact:{name:row.contact_name,phone:row.contact_phone,email:row.contact_email},totalVnd:Number(row.total_vnd),
     firstStartsAt:iso(row.first_starts_at),lastEndsAt:iso(row.last_ends_at),holdExpiresAt:iso(row.hold_expires_at),confirmedAt:iso(row.confirmed_at),closedAt:iso(row.closed_at),
     closedReason:row.closed_reason,createdAt:iso(row.created_at),summary:ledgerSummary(entries,Number(row.total_vnd))};
   if(['CANCELLED','REJECTED','EXPIRED','NO_SHOW','INTERRUPTED'].includes(row.status))data.summary.balanceDueVnd=0;
-  return {...data,token:digest({...data,currentSetId:String(row.current_reservation_set_id),cancellations:cancellations.map(cancellationOf),entries:entries.map(e=>String(e.id)),review:review?reviewOf(review):null})};
+  return {...data,referenceCode:`DC-${data.id.padStart(6,'0')}`,token:digest({...data,currentSetId:String(row.current_reservation_set_id),cancellations:cancellations.map(cancellationOf),entries:entries.map(e=>String(e.id)),review:review?reviewOf(review):null})};
 }

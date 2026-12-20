@@ -1,0 +1,148 @@
+{
+  "source": "DEMO",
+  "database": "MySQL 8.4.11 isolated",
+  "schema": "016",
+  "accountingExample": {
+    "source": "UNIT_TEST_FACTS",
+    "period": {
+      "bookingVnd": "400000000",
+      "serviceVnd": "400000000",
+      "customerPaidVnd": "400000000",
+      "refundSentVnd": "0",
+      "payoutSentVnd": "100000000",
+      "periodicPaidVnd": "6000000",
+      "periodicRevenueVnd": "5000000",
+      "transactionRevenueVnd": "12000000",
+      "revenueReductionVnd": "0",
+      "netRevenueVnd": "17000000",
+      "expenseVnd": "10000000",
+      "expensePaidVnd": "0",
+      "profitVnd": "7000000",
+      "debtRecoveredVnd": "0",
+      "bookingCount": 50,
+      "cancelledCount": 0,
+      "disputedCount": 0
+    },
+    "afterAdjustment": {
+      "on": "2026-12-15",
+      "revenueReductionVnd": "100000",
+      "refundSentVnd": "0"
+    }
+  },
+  "proposal": {
+    "adjustment": {
+      "originalVnd": 400000,
+      "waitingVnd": 100000,
+      "raisedVnd": 500000,
+      "loweredVnd": 450000,
+      "refundDecreaseVnd": 50000,
+      "refundAfterExpiryVnd": 10000,
+      "oldCommitmentPreserved": true
+    }
+  },
+  "outbound": {
+    "settled": {
+      "serviceVnd": 2000000,
+      "householdVnd": 1940000,
+      "feeVnd": 60000
+    },
+    "inFlightDispute": "UNKNOWN",
+    "afterPayout": {
+      "refundVnd": 500000,
+      "debtVnd": 485000,
+      "feeReductionVnd": 15000
+    },
+    "recovery": [
+      200000,
+      285000
+    ],
+    "reserve": {
+      "fundedVnd": 100000,
+      "replenishedVnd": 100000
+    },
+    "refund": {
+      "amountVnd": 500000,
+      "status": "COMPLETED"
+    },
+    "batch": {
+      "beforeOffsetVnd": 4850000,
+      "offsetVnd": 485000,
+      "amountVnd": 4365000,
+      "lines": 2,
+      "disputedStatus": "BLOCKED",
+      "variance": "MISMATCH"
+    },
+    "controls": {
+      "recipientChanged": "STALE_VERSION",
+      "verifiedFailureReleases": true,
+      "unknownRetainsVnd": 20000,
+      "verifiedNoTransferReleasesVnd": 20000,
+      "disputeKeptVnd": 2716000,
+      "automaticPayoutCount": 1,
+      "expiredCooperationAllowsExistingPayout": true
+    }
+  },
+  "report": {
+    "household": {
+      "period": {
+        "bookingVnd": "400000",
+        "serviceVnd": "0",
+        "customerPaidVnd": "120000",
+        "refundSentVnd": "0",
+        "payoutSentVnd": "0",
+        "periodicPaidVnd": "0",
+        "periodicRevenueVnd": "0",
+        "transactionRevenueVnd": "0",
+        "revenueReductionVnd": "0",
+        "netRevenueVnd": "0",
+        "expenseVnd": "0",
+        "expensePaidVnd": "0",
+        "profitVnd": "0",
+        "debtRecoveredVnd": "0",
+        "bookingCount": 1,
+        "cancelledCount": 1,
+        "disputedCount": 0
+      },
+      "balances": {
+        "UNALLOCATED": "0",
+        "PENDING_SERVICE": "0",
+        "PENDING_SETTLEMENT": "0",
+        "REFUND_DUE": "120000",
+        "HOUSEHOLD_DUE": "0",
+        "DISPUTED": "0",
+        "REFUND_RESERVED": "0",
+        "PAYOUT_RESERVED": "0",
+        "DEBT": "0",
+        "PLATFORM_FUNDS": "0",
+        "PROMOTION_RESERVED": "0"
+      }
+    },
+    "expenses": {
+      "recognizedVnd": "10000000",
+      "paidVnd": "10000000"
+    },
+    "policyRace": [
+      201,
+      409
+    ]
+  },
+  "vouchers": {
+    "customerPaidVnd": 900000,
+    "host": {
+      "feeVnd": 27000,
+      "householdVnd": 873000
+    },
+    "platform": {
+      "fundedVnd": 100000,
+      "feeVnd": 30000,
+      "householdVnd": 970000,
+      "cashRefundVnd": 900000
+    },
+    "concurrentWinners": 1,
+    "platformResponsibility": {
+      "retainsHouseholdVnd": 873000,
+      "debtVnd": 0,
+      "unfundedVnd": 0
+    }
+  }
+}

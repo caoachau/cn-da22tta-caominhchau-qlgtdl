@@ -9,21 +9,28 @@ import 'calendar.dart';
 Future<void> requestBookingChange(
   BuildContext context,
   TourismApi api,
-  Json booking,
-) async {
+  Json booking, {
+  bool host = false,
+  bool flexible = false,
+  bool supplement = false,
+}) async {
   final key = bookingKey();
   final result = await Navigator.push<Json>(
     context,
     MaterialPageRoute(
       builder: (_) => DataForm(
         api: api,
-        title: 'Đề nghị đổi ngày / giờ',
-        action: 'Gửi đề nghị',
-        description: 'Lịch đã xác nhận vẫn có hiệu lực đến khi bạn chấp nhận phương án mới. Luồng này giữ nguyên phòng/dịch vụ, số người, số đêm, thời lượng và phụ phí.',
-        fields: const [
+        title: supplement ? 'Bổ sung dịch vụ đang phục vụ' : host ? 'Đề xuất điều chỉnh đơn' : 'Đề nghị đổi ngày / giờ',
+        action: host ? 'Chọn hạng mục điều chỉnh' : 'Gửi đề nghị',
+        description: host
+            ? 'Chọn lịch và hạng mục ở bước tiếp theo. Khách sẽ xem lại nội dung và giá trước khi đồng ý.'
+            : flexible
+            ? 'Lịch và giá cũ vẫn có hiệu lực cho tới khi phương án mới được chấp thuận và khoản chênh lệch đã được thanh toán.'
+            : 'Lịch cũ có hiệu lực cho tới khi bạn chấp thuận ngày giờ mới. Số khách và hạng mục đã đặt được giữ nguyên.',
+        fields: [
           FieldSpec(
             'message',
-            'Ngày/giờ mong muốn và lý do',
+            host ? 'Nội dung cần điều chỉnh' : 'Ngày/giờ mong muốn và lý do',
             kind: InputKind.paragraph,
             required: true,
             maxLength: 4000,
@@ -31,17 +38,27 @@ Future<void> requestBookingChange(
         ],
         save: (input) => api.request(
           'POST',
-          '/bookings/${booking['id']}/change-requests',
+          '${host ? '/households/me' : ''}/bookings/${booking['id']}/change-requests',
           body: {
             ...input,
             'expectedToken': booking['token'],
             'idempotencyKey': key,
+            if (supplement) 'scope': 'IN_SERVICE_SUPPLEMENT',
           },
         ),
       ),
     ),
   );
   if (result != null && context.mounted) {
+    if (host) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) =>
+              ProposalBuilderPage(api: api, request: object(result['request'])),
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
@@ -215,30 +232,35 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Phiên bản ${p['version']} · ${const {'SENT': 'Chờ bạn trả lời', 'ACCEPTED': 'Đã chấp nhận', 'REJECTED': 'Đã từ chối', 'SUPERSEDED': 'Đã có bản thay thế', 'WITHDRAWN': 'Đã rút', 'EXPIRED': 'Hết hạn', 'INVALIDATED': 'Không còn hiệu lực'}[p['status']] ?? p['status']}',
+                            'Phiên bản ${p['version']} · ${p['awaitingPayment'] == true ? (widget.host ? 'Chờ khách thanh toán' : 'Cần thanh toán chênh lệch') : p['status'] == 'SENT' ? (widget.host ? 'Chờ khách phản hồi' : 'Chờ bạn trả lời') : const {'ACCEPTED': 'Đã chấp nhận', 'REJECTED': 'Đã từ chối', 'SUPERSEDED': 'Đã có bản thay thế', 'WITHDRAWN': 'Đã rút', 'EXPIRED': 'Hết hạn', 'INVALIDATED': 'Không còn hiệu lực'}[p['status']] ?? p['status']}',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           Text('Hạn phản hồi: ${calendarTime(p['expiresAt'])}'),
                           if (records(p['baseItems']).isNotEmpty) ...[
                             const Divider(),
                             const Text(
-                              'Trước phương án đổi lịch',
+                              'Hạng mục đã cam kết',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             for (final i in records(p['baseItems']))
                               _ProposalLine(item: i),
                           ],
                           const Divider(),
-                          const Text(
-                            'Phương án đề xuất',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          Text(
+                            object(p['terms'])['inServiceSupplement'] != null ? 'Dịch vụ thêm' : 'Phương án đề xuất',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           for (final i in records(p['items']))
                             _ProposalLine(item: i),
+                          if (p['previousTotalVnd'] case final num oldTotal)
+                            Text('Giá đang cam kết ${money(oldTotal.toInt())}'),
                           Text(
-                            'Tổng: ${money((p['totalVnd'] as num).toInt())}',
+                            'Tổng mới ${money((p['totalVnd'] as num).toInt())}',
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
+                          if (p['differenceVnd'] case final num delta)
+                            Text(delta > 0 ? 'Cần thanh toán thêm ${money(delta.toInt())}' :
+                              delta < 0 ? 'Khoản giảm dự kiến ${money(-delta.toInt())}' : 'Giá giữ nguyên'),
                           SelectableText(
                             '${object(p['terms'])['proposalTerms'] ?? ''}',
                           ),
@@ -250,7 +272,7 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                               spacing: 8,
                               children: [
                                 FilledButton(
-                                  onPressed: busy || pending != null
+                                  onPressed: busy || pending != null || p['awaitingPayment'] == true
                                       ? null
                                       : () => decide(p, 'accept'),
                                   child: const Text('Đồng ý phương án'),
@@ -263,8 +285,7 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                                 ),
                               ],
                             ),
-                          if (p['status'] == 'ACCEPTED' &&
-                              p['bookingId'] != null)
+                          if ((p['status'] == 'ACCEPTED'||p['awaitingPayment']==true) && p['bookingId'] != null)
                             TextButton(
                               onPressed: () => Navigator.push(
                                 context,
@@ -276,7 +297,7 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                                   ),
                                 ),
                               ),
-                              child: const Text('Xem booking đã xác nhận'),
+                              child: Text(p['awaitingPayment']==true?'Mở đơn để xem khoản cần trả':'Xem đơn đã xác nhận'),
                             ),
                         ],
                       ),
@@ -339,7 +360,9 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
   Json? quote, pending;
   Object? error;
   bool busy = false;
+  bool flexible = false;
   bool get change => widget.request['kind'] == 'BOOKING_CHANGE';
+  bool get supplement => object(widget.request['preferences'])['scope']=='IN_SERVICE_SUPPLEMENT';
   bool get locked => busy || pending != null;
   String get base =>
       '/households/me/schedule-requests/${widget.request['id']}/proposals';
@@ -362,10 +385,18 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
 
   Future<void> load() async {
     if (!change) return;
+    if (supplement) {
+      flexible = true;
+      terms.text = 'Khoản bổ sung áp dụng sau khi khách đồng ý và thanh toán đủ. Hạng mục cũ vẫn giữ nguyên.';
+      return;
+    }
     final detail = await widget.api.request(
       'GET',
       '/households/me/bookings/${widget.request['bookingId']}',
     );
+    flexible =
+        detail['fulfillment'] != null &&
+        object(detail['terms'])['providerPaymentPolicy'] != null;
     selected.clear();
     for (final item in records(detail['items'])) {
       selected.add({
@@ -388,6 +419,8 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
               for (final a in records(item['addons']))
                 {'key': a['key'], 'quantity': a['quantity']},
             ],
+            if (at(item, 'snapshot.meal.dietaryNotes') case final String notes)
+              'dietaryNotes': notes,
           },
         },
       });
@@ -476,14 +509,14 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                 required: true,
                 pattern: r'^\d{4}-\d{2}-\d{2}$',
               ),
-              if (!change)
+              if (!change || flexible)
                 const FieldSpec(
                   'checkOutDate',
                   'Ngày trả phòng (YYYY-MM-DD)',
                   required: true,
                   pattern: r'^\d{4}-\d{2}-\d{2}$',
                 ),
-              if (!change)
+              if (!change || flexible)
                 FieldSpec(
                   'participants',
                   'Số khách',
@@ -498,7 +531,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
         ),
       );
       if (result == null) return null;
-      if (change) {
+      if (change && !flexible) {
         final start = DateTime.tryParse('${result['checkInDate']}');
         if (start == null) throw const ApiFailure('INVALID_REQUEST');
         return {
@@ -517,8 +550,8 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
         builder: (_) => ProposalSlotPicker(
           api: widget.api,
           service: item,
-          original: old,
-          current: current,
+          original: flexible ? null : old,
+          current: flexible ? null : current,
           initialDate: object(
             widget.request['preferences'],
           )['preferredFrom']?.toString(),
@@ -564,7 +597,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
     'expectedRequestToken': widget.request['token'],
     'items': selected.map((r) => r['payload']).toList(),
     'terms': terms.text.trim(),
-    if (change)
+    if (change&&!supplement)
       'sourceItemIds': selected.map((r) => object(r['source'])['id']).toList(),
   };
   Future<void> preview() async {
@@ -631,7 +664,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
       }
       return Scaffold(
         appBar: AppBar(
-          title: Text(change ? 'Phương án đổi lịch' : 'Lập phương án phục vụ'),
+          title: Text(supplement ? 'Thêm dịch vụ trong chuyến' : change ? 'Phương án điều chỉnh' : 'Lập phương án phục vụ'),
         ),
         body: FutureBuilder<void>(
           future: loading,
@@ -649,8 +682,10 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  change
-                      ? 'Chỉ đổi ngày/giờ. Mọi hạng mục và số lượng giữ nguyên. Lịch cũ vẫn chiếm chỗ tới khi khách đồng ý.'
+                  supplement ? 'Chọn dịch vụ và khung giờ còn trống. Hạng mục đã đặt và xác thực đến được giữ nguyên.' : change
+                      ? flexible
+                            ? 'Có thể đổi lịch, số khách hoặc thêm và gỡ hạng mục. Chỗ cũ được giữ đến khi phương án mới có hiệu lực.'
+                            : 'Chỉ đổi ngày/giờ. Mọi hạng mục và số lượng giữ nguyên. Lịch cũ vẫn chiếm chỗ tới khi khách đồng ý.'
                       : 'Chọn phòng và khung giờ đã chuẩn bị. Có thể dùng lịch PRIVATE đã xác nhận sẵn sàng trong Quản lý lịch.',
                 ),
                 for (final (index, row) in selected.indexed)
@@ -663,7 +698,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                             : '${object(row['payload'])['participants']} người · Chọn lịch cho hoạt động này',
                       ),
                       onTap: locked ? null : () => edit(index),
-                      trailing: change
+                      trailing: change && !flexible
                           ? const Icon(Icons.edit_calendar)
                           : IconButton(
                               tooltip: 'Gỡ hạng mục',
@@ -677,11 +712,11 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                             ),
                     ),
                   ),
-                if (!change)
+                if (!change || flexible)
                   Wrap(
                     spacing: 8,
                     children: [
-                      OutlinedButton(
+                      if (!supplement) OutlinedButton(
                         onPressed: locked || selected.length >= 20
                             ? null
                             : () => add('rooms'),
@@ -719,9 +754,11 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                   for (final item in records(quote!['items']))
                     _ProposalLine(item: item),
                   Text(
-                    'Tổng: ${money((quote!['totalVnd'] as num).toInt())}',
+                    'Tổng mới ${money((quote!['totalVnd'] as num).toInt())}',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
+                  if (quote!['additionalVnd'] case final num additional)
+                    Text('Khách cần thanh toán thêm ${money(additional.toInt())}'),
                   Text(
                     'Hạn phản hồi dự kiến: ${calendarTime(quote!['holdExpiresAt'])}',
                   ),
@@ -821,6 +858,13 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
               '${calendarTime(slot['startsAt'])} → ${calendarTime(slot['endsAt'])}',
           initial: {'participants': offer['minParticipants'], 'units': 1},
           fields: [
+            if (offer['mealMode'] != null)
+              const FieldSpec(
+                'dietaryNotes',
+                'Ghi chú món cần tránh',
+                kind: InputKind.paragraph,
+                maxLength: 1000,
+              ),
             FieldSpec(
               'participants',
               'Số người',
@@ -853,6 +897,9 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
             'offerId': offer['id'],
             'participants': input['participants'],
             'units': offer['pricingType'] == 'PER_UNIT' ? input['units'] : 1,
+            if (input['dietaryNotes'] case final String notes
+                when notes.isNotEmpty)
+              'dietaryNotes': notes,
             'addons': [
               for (final a in addons)
                 if ((object(input['extras'])[a['key']] as num? ?? 0) > 0)

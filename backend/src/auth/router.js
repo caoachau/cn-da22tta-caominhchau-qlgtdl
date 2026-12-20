@@ -3,8 +3,8 @@ import { Router } from 'express';
 import { validate } from '../shared/validation.js';
 import { sendSuccess } from '../shared/http.js';
 import { AppError } from '../shared/errors.js';
-import { authenticate } from './middleware.js';
-import { registerSchema, loginSchema, refreshSchema } from './schemas.js';
+import { authenticate, requireRoles } from './middleware.js';
+import { registerSchema, loginSchema, refreshSchema, profileSchema, changePasswordSchema } from './schemas.js';
 export { registerSchema, loginSchema, refreshSchema } from './schemas.js';
 
 // Single-instance MVP limiter; bounded state, no tokens/email/IP in logs.
@@ -51,6 +51,12 @@ export function createAuthRouter(service, { limiter = createAuthLimiter() } = {}
     sendSuccess(response, await service.refresh(response.locals.validated.body.refreshToken));
   });
   router.get('/me', authenticate(service), (_request, response) => sendSuccess(response, { user: response.locals.auth.user }));
+  router.patch('/me', authenticate(service), validate({body: profileSchema}), async (_request, response) => {
+    sendSuccess(response, await service.updateProfile(response.locals.auth, response.locals.validated.body));
+  });
+  router.post('/me/password',limiter,authenticate(service),requireRoles('HOUSEHOLD'),validate({body:changePasswordSchema}),async (_request,response)=>{
+    sendSuccess(response,await service.changePassword(response.locals.auth,response.locals.validated.body));
+  });
   router.post('/logout', authenticate(service), async (_request, response) => {
     await service.logout(response.locals.auth);
     sendSuccess(response, { loggedOut: true });

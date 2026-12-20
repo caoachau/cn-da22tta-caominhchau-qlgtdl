@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: private image downloads refresh expired sessions and return binary blobs
+ok 1 - private image downloads refresh expired sessions and return binary blobs
+  ---
+  duration_ms: 194.9347
+  ...
+# Subtest: normalizes the previous /api environment setting without duplicating v1
+ok 2 - normalizes the previous /api environment setting without duplicating v1
+  ---
+  duration_ms: 0.4876
+  ...
+# Subtest: uses Bearer headers, keeps BIGINT IDs as strings, and never supplies cookies
+ok 3 - uses Bearer headers, keeps BIGINT IDs as strings, and never supplies cookies
+  ---
+  duration_ms: 3.9399
+  ...
+# Subtest: concurrent expired requests share one refresh and retry with the rotated access token
+ok 4 - concurrent expired requests share one refresh and retry with the rotated access token
+  ---
+  duration_ms: 19.8452
+  ...
+# Subtest: blocking or a revoked refresh clears the session, while a network failure retains it
+ok 5 - blocking or a revoked refresh clears the session, while a network failure retains it
+  ---
+  duration_ms: 3.8623
+  ...
+# Subtest: non-admin sessions are revoked and rejected from the administration interface
+ok 6 - non-admin sessions are revoked and rejected from the administration interface
+  ---
+  duration_ms: 17.7875
+  ...
+# Subtest: a late refresh cannot overwrite a different login or sign that account out
+ok 7 - a late refresh cannot overwrite a different login or sign that account out
+  ---
+  duration_ms: 3.2434
+  ...
+# Subtest: API failures expose fixed messages and support references, not server internals
+ok 8 - API failures expose fixed messages and support references, not server internals
+  ---
+  duration_ms: 1.4448
+  ...
+# Subtest: logout always removes the browser session even if the server cannot be reached
+ok 9 - logout always removes the browser session even if the server cannot be reached
+  ---
+  duration_ms: 2.1764
+  ...
+# Subtest: an old command returning 401 is never retried with a different account
+ok 10 - an old command returning 401 is never retried with a different account
+  ---
+  duration_ms: 6.2639
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 692.7057

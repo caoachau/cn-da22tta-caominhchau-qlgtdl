@@ -1,10 +1,16 @@
+import { createIdempotencyQueries } from '../shared/idempotency.js';
+import { markChange, userAudience } from '../shared/realtime.js';
+
 // All writes run under the actor/household/booking locks held by BookingService.
 export function createBookingOperations(c) {
   const execute=(sql,values=[])=>c.execute({sql,timeout:10000},values);
   const rows=async(sql,values=[]) => (await execute(sql,values))[0];
   const first=async(sql,values=[]) => (await rows(sql,values))[0]??null;
   return {
-    openChange:bookingId=>first("SELECT id FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CHANGE' AND (status='OPEN' OR (status='PROPOSED' AND initial_hold_deadline>UTC_TIMESTAMP(6))) LIMIT 1",[bookingId]),
+    ...createIdempotencyQueries(c),
+    openChange:bookingId=>first(`SELECT id FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CHANGE'
+      AND ((status='OPEN' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(preferences,'$.scope')),'')<>'IN_SERVICE_SUPPLEMENT')
+        OR (status='PROPOSED' AND initial_hold_deadline>UTC_TIMESTAMP(6))) LIMIT 1`,[bookingId]),
     cancellations:(bookingId,lock=true)=>rows(`SELECT * FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CANCEL' ORDER BY id${lock?' FOR UPDATE':''}`,[bookingId]),
     async createCancellation(row,actor,reason,at,code){
       const [r]=await execute(`INSERT INTO schedule_requests (household_id,customer_user_id,request_code,message,preferences,request_kind,booking_id,created_by,base_reservation_set_id,created_at)
@@ -29,17 +35,33 @@ export function createBookingOperations(c) {
       if(activity)return true;
       return Boolean(await first(`SELECT h.id FROM resource_handovers h JOIN item_resource_usages u ON u.id=h.usage_id JOIN booking_items i ON i.id=u.item_id WHERE i.reservation_set_id=? AND h.event_kind='ISSUE' LIMIT 1`,[setId]));
     },
-    idempotency:(actorId,action,key)=>first('SELECT HEX(request_hash) request_hash,response_body FROM idempotency_keys WHERE actor_user_id=? AND action=? AND idempotency_key=? FOR UPDATE',[actorId,action,key]),
-    saveIdempotency:(actorId,action,key,hash,body,at,status=200)=>execute('INSERT INTO idempotency_keys (actor_user_id,action,idempotency_key,request_hash,response_status,response_body,completed_at) VALUES (?,?,?,UNHEX(?),?,?,?)',[actorId,action,key,hash,status,JSON.stringify(body),at]),
-    notifyBooking:(userId,row,eventKey,type,title,body,audience)=>execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
-      [userId,eventKey,type,title,body,JSON.stringify({screen:'booking',bookingId:String(row.id),audience})]),
+    changeUser: (id, ...topics) => markChange(c, userAudience(id), ...topics),
+    changeAdmin: (...topics) => markChange(c, 'admin', ...topics),
+    changeAvailability: () => markChange(c, 'public', 'availability'),
+    async notifyBooking(userId,row,eventKey,type,title,body,audience) {
+      await execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
+        [userId,eventKey,type,title,body,JSON.stringify({screen:'booking',bookingId:String(row.id),audience})]);
+      markChange(c, userAudience(userId), 'bookings', 'exchanges', 'notifications');
+      if (type==='BOOKING_EXPIRED') {
+        markChange(c, 'admin', 'bookings');
+        markChange(c, 'public', 'availability');
+      }
+    },
     async listNotifications(userId,input){
-      const filter=input.unreadOnly==='true'?' AND read_at IS NULL':'';
+      const groups = {
+        BOOKINGS:"(LEFT(event_type,8)='BOOKING_' OR LEFT(event_type,13)='CANCELLATION_') AND event_type<>'BOOKING_MONEY_UPDATED'",
+        REQUESTS:"event_type='CUSTOMER_REQUEST'",
+        MONEY:"event_type='BOOKING_MONEY_UPDATED'",
+        SYSTEM:"LEFT(event_type,8)<>'BOOKING_' AND LEFT(event_type,13)<>'CANCELLATION_' AND event_type<>'CUSTOMER_REQUEST'",
+      };
+      const filter=(input.unreadOnly==='true'?' AND read_at IS NULL':'')+
+        (input.group ? ' AND ('+groups[input.group]+')' : '');
       const count=await first(`SELECT COUNT(*) total FROM notifications WHERE user_id=?${filter}`,[userId]);
       const unread=await first('SELECT COUNT(*) total FROM notifications WHERE user_id=? AND read_at IS NULL',[userId]);
       return {total:Number(count.total),unreadCount:Number(unread.total),rows:await rows(`SELECT * FROM notifications WHERE user_id=?${filter} ORDER BY id DESC LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`,[userId])};
     },
     notification:(userId,id)=>first('SELECT * FROM notifications WHERE id=? AND user_id=? FOR UPDATE',[id,userId]),
     readNotification:(userId,id,at)=>execute('UPDATE notifications SET read_at=COALESCE(read_at,?) WHERE id=? AND user_id=?',[at,id,userId]),
+    readAllNotifications:(userId,at)=>execute('UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL',[at,userId]),
   };
 }

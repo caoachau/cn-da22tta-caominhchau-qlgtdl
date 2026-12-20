@@ -1,0 +1,10 @@
+﻿{
+    "case":  "PR-02",
+    "referenceCodeFromFailedLocator":  "DC-000001",
+    "listStatus":  200,
+    "creationStatus":  201,
+    "householdConfirmationStatus":  200,
+    "responseBodyRecorded":  false,
+    "source":  "frontend/admin-web/e2e/bookings.spec.js:62-68",
+    "scope":  "Statuses from the historical trace. No old booking response body is available."
+}

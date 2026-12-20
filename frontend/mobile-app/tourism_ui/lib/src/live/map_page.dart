@@ -1,8 +1,9 @@
 part of 'app.dart';
 
 class _ReferenceMap extends StatefulWidget {
-  const _ReferenceMap({required this.api});
+  const _ReferenceMap({required this.api, this.locality = ''});
   final TourismApi api;
+  final String locality;
   @override
   State<_ReferenceMap> createState() => _ReferenceMapState();
 }
@@ -21,7 +22,11 @@ class _ReferenceMapState extends State<_ReferenceMap> {
       'GET',
       '/public/places',
       authenticated: false,
-      query: {'page': page, 'pageSize': 20},
+      query: {
+        'page': page,
+        'pageSize': 20,
+        if (widget.locality.isNotEmpty) 'q': widget.locality,
+      },
     );
   }
 

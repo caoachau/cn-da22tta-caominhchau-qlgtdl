@@ -11,6 +11,20 @@ const query = (schema,input) => parse(schema,Object.fromEntries(Object.entries(i
   [key,['page','pageSize','includeArchived','includeReleased','participants','units','guests'].includes(key)&&['number','boolean'].includes(typeof value)?String(value):value])));
 const match = (current,expected) => {if(current!==expected)throw new AppError('STALE_VERSION');};
 const page = (items,total,input) => ({items,total,page:input.page,pageSize:input.pageSize});
+const names = row => ({serviceName:row?.service_name??null,placeName:row?.place_name??null});
+const namedIds = rows => Object.fromEntries(rows.map(row=>[String(row.id),row.name]));
+function usesByResource(rows) {
+  const uses = new Map();
+  for(const row of rows){
+    const resourceId=String(row.resource_id);
+    if(!uses.has(resourceId)) uses.set(resourceId,[]);
+    uses.get(resourceId).push({serviceId:String(row.service_id),placeId:row.place_id==null?null:String(row.place_id),...names(row)});
+  }
+  return uses;
+}
+const blockContext = (row, uses) => ({
+  targetName:row?.target_name??null,placeName:row?.place_name??null,uses,
+});
 const numericSort = (a,b) => BigInt(a)<BigInt(b)?-1:BigInt(a)>BigInt(b)?1:0;
 const normalize = input => {
   input.startsAt=iso(input.startsAt);input.endsAt=iso(input.endsAt);
@@ -65,7 +79,7 @@ export function createCalendarService({repository,serviceService,roomService,now
         !category?.is_active||!input.placeId||!await tx.readyPlace(input.placeId,state.household.id)||
         !service.default_place_id||!await tx.readyPlace(service.default_place_id,state.household.id)||
         !enabled.length||enabled.some(o=>!approved.some(a=>a.id===o.offerId)))throw new AppError('SLOT_NOT_READY');
-      if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('INVALID_STATE');
+      if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('SLOT_START_IN_PAST');
       if(enabled.some(o=>allOffers.find(a=>String(a.id)===o.offerId)?.pricing_type==='PER_HOUR') &&
         (Date.parse(input.startsAt)%60000||Date.parse(input.endsAt)%60000))throw new AppError('SLOT_NOT_READY');
     }
@@ -104,11 +118,16 @@ export function createCalendarService({repository,serviceService,roomService,now
     async listResources(auth,input) {
       input=query(schemas.resourceQuerySchema,input);return repository.transaction(async tx=>{
         const {household}=await context(tx,auth),result=await tx.listResources(household.id,input);
-        return page(result.rows.map(resourceOf),result.total,input);
+        const uses=usesByResource(await tx.resourceUses(household.id,result.rows.map(row=>row.id)));
+        return page(result.rows.map(row=>({...resourceOf(row),uses:uses.get(String(row.id))??[]})),result.total,input);
       });
     },
     async getResource(auth,resourceId) {
-      return repository.transaction(async tx=>{const {household}=await context(tx,auth);return {resource:resourceOf(await owned(tx,'resource',resourceId,household.id))};});
+      return repository.transaction(async tx=>{
+        const {household}=await context(tx,auth),row=await owned(tx,'resource',resourceId,household.id);
+        const uses=usesByResource(await tx.resourceUses(household.id,[resourceId]));
+        return {resource:{...resourceOf(row),uses:uses.get(resourceId)??[]}};
+      });
     },
     async createResource(auth,input,requestId) {
       input=parse(schemas.resourceCreateSchema,input);return repository.transaction(async tx=>{
@@ -143,19 +162,26 @@ export function createCalendarService({repository,serviceService,roomService,now
       input=query(schemas.slotQuerySchema,input);return repository.transaction(async tx=>{
         const {household}=await context(tx,auth);if(input.serviceId)await owned(tx,'service',input.serviceId,household.id);
         const result=await tx.listSlots(household.id,input),items=[];
-        for(const row of result.rows)items.push((await loadSlot(tx,row)).slot);
+        for(const row of result.rows)items.push({...((await loadSlot(tx,row)).slot),...names(row)});
         return page(items,result.total,input);
       });
     },
     async getSlot(auth,slotId) {
       return repository.transaction(async tx=>{
         const {household}=await context(tx,auth),row=await owned(tx,'slot',slotId,household.id),view=await loadSlot(tx,row),items=await tx.liveItems({slotId});
-        return {slot:view.slot,occupiedPeople:items.reduce((sum,item)=>sum+item.participant_count,0),hasExclusiveReservation:items.some(i=>i.is_exclusive)};
+        return {
+          slot:{...view.slot,...names(await tx.slotLabels(slotId,household.id))},
+          resourceNames:namedIds(await tx.assignmentNames(slotId,household.id)),
+          offerNames:namedIds(await tx.offerNames(slotId,household.id)),
+          occupiedPeople:items.reduce((sum,item)=>sum+item.participant_count,0),
+          hasExclusiveReservation:items.some(i=>i.is_exclusive),
+        };
       });
     },
     async createSlot(auth,input,requestId) {
       input=normalize(parse(schemas.slotCreateSchema,input));
-      if(Date.parse(input.startsAt)<=now().getTime()||input.salesStatus==='CANCELLED')throw new AppError('INVALID_REQUEST');
+      if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('SLOT_START_IN_PAST');
+      if(input.salesStatus==='CANCELLED')throw new AppError('INVALID_REQUEST');
       return repository.transaction(async tx=>{
         const state=await context(tx,auth,{approved:true,write:true});await validateSlot(tx,state,input);
         const slotId=await tx.createSlot(state.household.id,state.actor.id,input),row=await tx.slot(slotId,state.household.id);
@@ -186,20 +212,48 @@ export function createCalendarService({repository,serviceService,roomService,now
       input=parse(schemas.commandSchema,input);return repository.transaction(async tx=>{
         const state=await context(tx,auth,{write:true}),row=await owned(tx,'slot',slotId,state.household.id),before=(await loadSlot(tx,row)).slot;
         match(before.token,input.expectedToken);
-        if(!row.archived_at){if((await tx.liveItems({slotId})).length)throw new AppError('CALENDAR_COMMITMENT_CONFLICT');
-          await tx.archiveSlot(slotId);await audit(tx,state,'SERVICE_SLOT',slotId,'SLOT_ARCHIVED',requestId,input.reason,before,null);}
-        return {slot:(await loadSlot(tx,await tx.slot(slotId,state.household.id))).slot,changed:!row.archived_at};
+        if(row.archived_at)return {slot:before,changed:false};
+        if((await tx.liveItems({slotId})).length)throw new AppError('CALENDAR_COMMITMENT_CONFLICT');
+        if(row.sales_status==='OPEN'&&+row.ends_at>+now())throw new AppError('INVALID_STATE');
+        await tx.archiveSlot(slotId);
+        const {slot}=await loadSlot(tx,await tx.slot(slotId,state.household.id));
+        await audit(tx,state,'SERVICE_SLOT',slotId,'SLOT_ARCHIVED',requestId,input.reason,before,slot);
+        return {slot,changed:true};
+      });
+    },
+    async changeSlotSales(auth,slotId,action,input,requestId) {
+      input=parse(schemas.commandSchema,input);
+      const closing=action==='close', target=closing?'CLOSED':'CANCELLED';
+      return repository.transaction(async tx=>{
+        const state=await context(tx,auth,{write:true}),row=await owned(tx,'slot',slotId,state.household.id),before=(await loadSlot(tx,row)).slot;
+        match(before.token,input.expectedToken);
+        if(row.archived_at)throw new AppError('INVALID_STATE');
+        if(row.sales_status===target)return {slot:before,changed:false};
+        if(row.sales_status==='CANCELLED'||(closing?row.sales_status!=='OPEN':+row.starts_at<=+now()))throw new AppError('INVALID_STATE');
+        if(!closing&&(await tx.liveItems({slotId})).length)throw new AppError('CALENDAR_COMMITMENT_CONFLICT');
+        await tx.setSlotSalesStatus(slotId,target);
+        if(!closing)await tx.releaseSlotAssignments(slotId);
+        const {slot}=await loadSlot(tx,await tx.slot(slotId,state.household.id));
+        await audit(tx,state,'SERVICE_SLOT',slotId,closing?'SLOT_CLOSED':'SLOT_CANCELLED',requestId,input.reason,before,slot);
+        return {slot,changed:true};
       });
     },
     async listBlocks(auth,input) {
       input=query(schemas.blockQuerySchema,input);return repository.transaction(async tx=>{
         const {household}=await context(tx,auth);
         if(input.roomId)await owned(tx,'room',input.roomId,household.id);if(input.resourceId)await owned(tx,'resource',input.resourceId,household.id);
-        const result=await tx.listBlocks(household.id,input);return page(result.rows.map(blockOf),result.total,input);
+        const result=await tx.listBlocks(household.id,input);
+        const resourceIds=[...new Set(result.rows.map(row=>row.resource_id).filter(Boolean))];
+        const uses=usesByResource(await tx.resourceUses(household.id,resourceIds));
+        return page(result.rows.map(row=>({...blockOf(row),...blockContext(row,uses.get(String(row.resource_id))??[])})),result.total,input);
       });
     },
     async getBlock(auth,blockId) {
-      return repository.transaction(async tx=>{const {household}=await context(tx,auth);return {block:blockOf(await owned(tx,'block',blockId,household.id))};});
+      return repository.transaction(async tx=>{
+        const {household}=await context(tx,auth),row=await owned(tx,'block',blockId,household.id);
+        const uses=usesByResource(await tx.resourceUses(household.id,row.resource_id?[row.resource_id]:[]));
+        return {block:{...blockOf(row),...blockContext(await tx.blockLabels(blockId,household.id),uses.get(String(row.resource_id))??[])}};
+      });
     },
     async createBlock(auth,input,requestId) {
       input=parse(schemas.blockCreateSchema,input);return repository.transaction(async tx=>{
@@ -229,6 +283,7 @@ export function createCalendarService({repository,serviceService,roomService,now
     async publicSlots(serviceId,input) {
       id(serviceId);input=query(schemas.publicSlotQuerySchema,input);
       const {service}=await serviceService.publicDetail(serviceId);
+      if(service.supplyStatus&&service.supplyStatus!=='AVAILABLE')throw new AppError('NOT_FOUND');
       return repository.transaction(async tx=>{
         await tx.household(service.householdId,true);
         const result=await tx.listSlots(service.householdId,{...input,serviceId,includeArchived:false},true),items=[];

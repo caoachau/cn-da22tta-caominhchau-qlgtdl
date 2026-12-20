@@ -1,0 +1,15 @@
+- group:
+  - img "Ảnh do hộ dân cung cấp"
+  - button "Quay lại"
+  - button "Lưu trên thiết bị"
+  - button "Chia sẻ liên kết"
+  - group:
+    - img "Ảnh giới thiệu"
+  - 'banner "Trải nghiệm Làm đồ đan và nghe chuyện làng (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Từ 150.000đ /người Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi. Trải nghiệm theo người 150.000đ / người 1–8 người / hạng mục Khách tìm hiểu câu chuyện bữa cơm Khmer và thử đan vật nhỏ cùng người hướng dẫn. Bao gồm: Phục vụ tại điểm Không bao gồm: Đi lại Du lịch cộng đồng Trà Vinh 120 phút"':
+    - button "Xem trang hộ cung cấp"
+    - checkbox "Bán ghép"
+    - checkbox "Theo người"
+    - checkbox "Đang mở bán"
+- button "Nhắn tin"
+- text: Từ 150.000đ /người
+- button "Đặt ngay"

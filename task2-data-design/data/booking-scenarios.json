@@ -1,0 +1,1664 @@
+[
+  {
+    "code": "BKD001",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G01",
+    "contactFixtureCode": "G01",
+    "source": "ONLINE",
+    "fixture": "HOLD_PENDING",
+    "variant": "Phòng một đêm",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R01",
+        "checkInDay": 4,
+        "checkOutDay": 5,
+        "participants": 2
+      }
+    ],
+    "workflow": "Khách lấy quote và gửi, giữ tại thời điểm demo. Sau lượt kiểm mới tiến trạng thái.",
+    "expectedCheckpoint": "PENDING; reservation HELD",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD001/operation"
+  },
+  {
+    "code": "BKD002",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G02",
+    "contactFixtureCode": "G02",
+    "source": "ONLINE",
+    "fixture": "HOLD_PENDING",
+    "variant": "Còn chỗ trong suất ví dụ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S03-T03",
+        "service": "H05-S03",
+        "offer": "H05-S03-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách lấy quote và gửi, giữ tại thời điểm demo. Sau lượt kiểm mới tiến trạng thái.",
+    "expectedCheckpoint": "PENDING; reservation HELD",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD002/operation"
+  },
+  {
+    "code": "BKD003",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G03",
+    "contactFixtureCode": "G03",
+    "source": "ONLINE",
+    "fixture": "HOLD_PENDING",
+    "variant": "Thử menu đang giữ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S01-T03",
+        "service": "H02-S01",
+        "offer": "H02-S01-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách lấy quote và gửi, giữ tại thời điểm demo. Sau lượt kiểm mới tiến trạng thái.",
+    "expectedCheckpoint": "PENDING; reservation HELD",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD003/operation"
+  },
+  {
+    "code": "BKD004",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G04",
+    "contactFixtureCode": "G04",
+    "source": "ONLINE",
+    "fixture": "HOLD_PENDING",
+    "variant": "Nhóm còn chỗ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S04-T03",
+        "service": "H07-S04",
+        "offer": "H07-S04-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách lấy quote và gửi, giữ tại thời điểm demo. Sau lượt kiểm mới tiến trạng thái.",
+    "expectedCheckpoint": "PENDING; reservation HELD",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD004/operation"
+  },
+  {
+    "code": "BKD005",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G05",
+    "contactFixtureCode": "G05",
+    "source": "ONLINE",
+    "fixture": "HOLD_PENDING",
+    "variant": "Nhánh đọc trạng thái qua thông báo",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S02-T04",
+        "service": "H03-S02",
+        "offer": "H03-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách lấy quote và gửi, giữ tại thời điểm demo. Sau lượt kiểm mới tiến trạng thái.",
+    "expectedCheckpoint": "PENDING; reservation HELD",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD005/operation"
+  },
+  {
+    "code": "BKD006",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G06",
+    "contactFixtureCode": "G06",
+    "source": "ONLINE",
+    "fixture": "AWAIT_PAYMENT",
+    "variant": "Chờ điều kiện thanh toán theo intent",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R02",
+        "checkInDay": 5,
+        "checkOutDay": 6,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hộ chấp thuận theo luồng phí hiện có. Giữ intent đang chờ, đối chiếu nguồn DEMO.",
+    "expectedCheckpoint": "Chờ thanh toán Mock theo hợp đồng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD006/operation"
+  },
+  {
+    "code": "BKD007",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G07",
+    "contactFixtureCode": "G07",
+    "source": "ONLINE",
+    "fixture": "AWAIT_PAYMENT",
+    "variant": "Kiểm mục tiền trước và sau ghi nhận",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S01-T04",
+        "service": "H05-S01",
+        "offer": "H05-S01-O01",
+        "participants": 2,
+        "addons": [
+          {
+            "item": "H05-S01-O01-M01",
+            "quantity": 2
+          }
+        ]
+      }
+    ],
+    "workflow": "Hộ chấp thuận theo luồng phí hiện có. Giữ intent đang chờ, đối chiếu nguồn DEMO.",
+    "expectedCheckpoint": "Chờ thanh toán Mock theo hợp đồng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD007/operation"
+  },
+  {
+    "code": "BKD008",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G08",
+    "contactFixtureCode": "G08",
+    "source": "ONLINE",
+    "fixture": "AWAIT_PAYMENT",
+    "variant": "Cọc/đủ tiền theo chính sách",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S05-T03",
+        "service": "H08-S05",
+        "offer": "H08-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ chấp thuận theo luồng phí hiện có. Giữ intent đang chờ, đối chiếu nguồn DEMO.",
+    "expectedCheckpoint": "Chờ thanh toán Mock theo hợp đồng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD008/operation"
+  },
+  {
+    "code": "BKD009",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "customer": "G09",
+    "contactFixtureCode": "G09",
+    "source": "ONLINE",
+    "fixture": "AWAIT_PAYMENT",
+    "variant": "Hộ gần gia hạn vẫn nhận theo API",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H09-S02-T03",
+        "service": "H09-S02",
+        "offer": "H09-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ chấp thuận theo luồng phí hiện có. Giữ intent đang chờ, đối chiếu nguồn DEMO.",
+    "expectedCheckpoint": "Chờ thanh toán Mock theo hợp đồng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD009/operation"
+  },
+  {
+    "code": "BKD010",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G10",
+    "contactFixtureCode": "G10",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Hai phòng và một bữa ăn tại điểm thứ hai",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H05-R01",
+        "checkInDay": 3,
+        "checkOutDay": 4,
+        "participants": 2
+      },
+      {
+        "kind": "ROOM",
+        "room": "H05-R02",
+        "checkInDay": 3,
+        "checkOutDay": 4,
+        "participants": 2
+      },
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S01-T03",
+        "service": "H05-S01",
+        "offer": "H05-S01-O01",
+        "participants": 2,
+        "addons": [
+          {
+            "item": "H05-S01-O01-M01",
+            "quantity": 2
+          }
+        ]
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD010/operation"
+  },
+  {
+    "code": "BKD011",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G11",
+    "contactFixtureCode": "G11",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Phòng và trải nghiệm của hộ",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R03",
+        "checkInDay": 6,
+        "checkOutDay": 7,
+        "participants": 2
+      },
+      {
+        "kind": "SERVICE",
+        "slot": "H01-S03-T03",
+        "service": "H01-S03",
+        "offer": "H01-S03-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD011/operation"
+  },
+  {
+    "code": "BKD012",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G12",
+    "contactFixtureCode": "G12",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Lấp đủ 8/8 cùng B002 lúc giữ còn hạn",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S03-T03",
+        "service": "H05-S03",
+        "offer": "H05-S03-O01",
+        "participants": 6,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD012/operation"
+  },
+  {
+    "code": "BKD013",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G13",
+    "contactFixtureCode": "G13",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Cùng B004 thành 7/8 chỗ, gần đầy",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S04-T03",
+        "service": "H07-S04",
+        "offer": "H07-S04-O01",
+        "participants": 5,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD013/operation"
+  },
+  {
+    "code": "BKD014",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G14",
+    "contactFixtureCode": "G14",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Hộ khác trong giỏ, B015 là nửa còn lại của M04",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S02-T03",
+        "service": "H03-S02",
+        "offer": "H03-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD014/operation"
+  },
+  {
+    "code": "BKD015",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G14",
+    "contactFixtureCode": "G14",
+    "source": "ONLINE",
+    "fixture": "CONFIRMED",
+    "variant": "Hộ khác trong giỏ với B014",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S05-T04",
+        "service": "H08-S05",
+        "offer": "H08-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ xác nhận và ghi đủ số Mock cần thiết từ intent. Bỏ qua giao dịch khi luồng cấu hình không yêu cầu.",
+    "expectedCheckpoint": "CONFIRMED; lịch đã cam kết",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD015/operation"
+  },
+  {
+    "code": "BKD016",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G01",
+    "contactFixtureCode": "G01",
+    "source": "ONLINE",
+    "fixture": "IN_SERVICE",
+    "variant": "Nhận phòng đã xác thực",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R04",
+        "checkInDay": -1,
+        "checkOutDay": 0,
+        "participants": 2
+      }
+    ],
+    "workflow": "Đơn đã đủ điều kiện và tới giờ, khách lấy mã, hộ check-in.",
+    "expectedCheckpoint": "Đang phục vụ",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD016/operation"
+  },
+  {
+    "code": "BKD017",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G02",
+    "contactFixtureCode": "G02",
+    "source": "ONLINE",
+    "fixture": "IN_SERVICE",
+    "variant": "Đang trải nghiệm có người dẫn",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S02-T02",
+        "service": "H03-S02",
+        "offer": "H03-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Đơn đã đủ điều kiện và tới giờ, khách lấy mã, hộ check-in.",
+    "expectedCheckpoint": "Đang phục vụ",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD017/operation"
+  },
+  {
+    "code": "BKD018",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G03",
+    "contactFixtureCode": "G03",
+    "source": "ONLINE",
+    "fixture": "IN_SERVICE",
+    "variant": "Hộ phục vụ tại điểm thứ hai",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S02-T02",
+        "service": "H08-S02",
+        "offer": "H08-S02-O01",
+        "participants": 3,
+        "addons": []
+      }
+    ],
+    "workflow": "Đơn đã đủ điều kiện và tới giờ, khách lấy mã, hộ check-in.",
+    "expectedCheckpoint": "Đang phục vụ",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD018/operation"
+  },
+  {
+    "code": "BKD019",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G04",
+    "contactFixtureCode": "G04",
+    "source": "ONLINE",
+    "fixture": "PARTIAL",
+    "variant": "Phòng phục vụ đủ, bữa ghi kết quả một phần",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H05-R03",
+        "checkInDay": -2,
+        "checkOutDay": -1,
+        "participants": 2
+      },
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S01-T01",
+        "service": "H05-S01",
+        "offer": "H05-S01-O01",
+        "participants": 3,
+        "addons": [
+          {
+            "item": "H05-S01-O01-M01",
+            "quantity": 3
+          }
+        ]
+      }
+    ],
+    "workflow": "Đơn nhiều dòng hoặc số người thực dùng thấp hơn. Ghi outcome có lý do, phần chưa dùng và bằng chứng theo quyền.",
+    "expectedCheckpoint": "Kết quả một phần; chờ xác nhận hoặc rà soát",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD019/operation"
+  },
+  {
+    "code": "BKD020",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G05",
+    "contactFixtureCode": "G05",
+    "source": "ONLINE",
+    "fixture": "PARTIAL",
+    "variant": "Ghi một phần theo số người thực phục vụ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S01-T01",
+        "service": "H07-S01",
+        "offer": "H07-S01-O01",
+        "participants": 5,
+        "addons": [
+          {
+            "item": "H07-S01-O01-M01",
+            "quantity": 3
+          }
+        ]
+      }
+    ],
+    "workflow": "Đơn nhiều dòng hoặc số người thực dùng thấp hơn. Ghi outcome có lý do, phần chưa dùng và bằng chứng theo quyền.",
+    "expectedCheckpoint": "Kết quả một phần; chờ xác nhận hoặc rà soát",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD020/operation"
+  },
+  {
+    "code": "BKD021",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "customer": "G06",
+    "contactFixtureCode": "G06",
+    "source": "ONLINE",
+    "fixture": "PARTIAL",
+    "variant": "Kết quả một phần, Admin rà lý do",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H04-S02-T01",
+        "service": "H04-S02",
+        "offer": "H04-S02-O01",
+        "participants": 4,
+        "addons": []
+      }
+    ],
+    "workflow": "Đơn nhiều dòng hoặc số người thực dùng thấp hơn. Ghi outcome có lý do, phần chưa dùng và bằng chứng theo quyền.",
+    "expectedCheckpoint": "Kết quả một phần; chờ xác nhận hoặc rà soát",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD021/operation"
+  },
+  {
+    "code": "BKD022",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G07",
+    "contactFixtureCode": "G07",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Review và phản hồi đều duyệt",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R05",
+        "checkInDay": -2,
+        "checkOutDay": -1,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD022/operation"
+  },
+  {
+    "code": "BKD023",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G08",
+    "contactFixtureCode": "G08",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Review chờ Admin",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S01-T01",
+        "service": "H02-S01",
+        "offer": "H02-S01-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD023/operation"
+  },
+  {
+    "code": "BKD024",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G09",
+    "contactFixtureCode": "G09",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Review đã duyệt; phản hồi chờ Admin",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S02-T01",
+        "service": "H03-S02",
+        "offer": "H03-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD024/operation"
+  },
+  {
+    "code": "BKD025",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "customer": "G10",
+    "contactFixtureCode": "G10",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Review bị từ chối có lý do",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H04-S05-T01",
+        "service": "H04-S05",
+        "offer": "H04-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD025/operation"
+  },
+  {
+    "code": "BKD026",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "customer": "G11",
+    "contactFixtureCode": "G11",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Khách đủ quyền viết review trong buổi diễn",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H06-R02",
+        "checkInDay": -2,
+        "checkOutDay": -1,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD026/operation"
+  },
+  {
+    "code": "BKD027",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H10",
+    "customer": "G12",
+    "contactFixtureCode": "G12",
+    "source": "ONLINE",
+    "fixture": "COMPLETED_REVIEW",
+    "variant": "Đơn lịch sử; kiểm quyền khi hợp tác đã hết hạn, review đã duyệt nếu API đủ điều kiện",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H10-S01-T01",
+        "service": "H10-S01",
+        "offer": "H10-S01-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn tất outcome, hộ báo hoàn thành, khách xác nhận và gửi đánh giá; Admin duyệt theo biến thể.",
+    "expectedCheckpoint": "COMPLETED; một hàng review phù hợp quyền",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "HISTORICAL_SETUP_BEFORE_EXPIRY",
+    "replayKeyScope": "v1/BKD027/operation"
+  },
+  {
+    "code": "BKD028",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G13",
+    "contactFixtureCode": "G13",
+    "source": "ONLINE",
+    "fixture": "DATE_CHANGE",
+    "variant": "Phương án dịch ngày cùng phòng, giữ lịch cũ đến khi áp",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R02",
+        "checkInDay": 7,
+        "checkOutDay": 8,
+        "participants": 2
+      }
+    ],
+    "workflow": "Tạo request khi còn quyền, quote phương án, giữ lịch mới; khách từ chối/chấp nhận và bổ sung Mock nếu áp dụng.",
+    "expectedCheckpoint": "Gửi phương án, chờ chênh hoặc nhập lịch mới",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD028/operation",
+    "proposedReplacement": {
+      "kind": "ROOM",
+      "room": "H01-R02",
+      "checkInDay": 8,
+      "checkOutDay": 9,
+      "participants": 2
+    }
+  },
+  {
+    "code": "BKD029",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G14",
+    "contactFixtureCode": "G14",
+    "source": "ONLINE",
+    "fixture": "DATE_CHANGE",
+    "variant": "Chênh dương; dùng slot/offer đủ điều kiện và thanh toán Mock",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S03-T04",
+        "service": "H05-S03",
+        "offer": "H05-S03-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Tạo request khi còn quyền, quote phương án, giữ lịch mới; khách từ chối/chấp nhận và bổ sung Mock nếu áp dụng.",
+    "expectedCheckpoint": "Gửi phương án, chờ chênh hoặc nhập lịch mới",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD029/operation",
+    "proposedReplacement": {
+      "kind": "SERVICE",
+      "slot": "H05-S04-T03",
+      "service": "H05-S04",
+      "offer": "H05-S04-O01",
+      "participants": 3,
+      "addons": []
+    }
+  },
+  {
+    "code": "BKD030",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G15",
+    "contactFixtureCode": "G15",
+    "source": "ONLINE",
+    "fixture": "DATE_CHANGE",
+    "variant": "Khách từ chối phương án, giải phóng giữ chỗ mới",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S02-T03",
+        "service": "H08-S02",
+        "offer": "H08-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Tạo request khi còn quyền, quote phương án, giữ lịch mới; khách từ chối/chấp nhận và bổ sung Mock nếu áp dụng.",
+    "expectedCheckpoint": "Gửi phương án, chờ chênh hoặc nhập lịch mới",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD030/operation",
+    "proposedReplacement": {
+      "kind": "SERVICE",
+      "slot": "H08-S02-T04",
+      "service": "H08-S02",
+      "offer": "H08-S02-O01",
+      "participants": 2,
+      "addons": []
+    }
+  },
+  {
+    "code": "BKD031",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G01",
+    "contactFixtureCode": "G01",
+    "source": "ONLINE",
+    "fixture": "SUPPLEMENT",
+    "variant": "Chấp thuận và thanh toán đủ khoản mới",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S01-T02",
+        "service": "H05-S01",
+        "offer": "H05-S01-O01",
+        "participants": 2,
+        "addons": [
+          {
+            "item": "H05-S01-O01-M01",
+            "quantity": 2
+          }
+        ]
+      }
+    ],
+    "workflow": "Sau check-in, hộ đề nghị thêm service đã công bố và còn chỗ; khách đồng ý/từ chối, Mock thanh toán nếu có.",
+    "expectedCheckpoint": "Phụ phí khi đang phục vụ; theo biến thể ghi nhận hoặc giải phóng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD031/operation",
+    "proposedSupplement": {
+      "kind": "SERVICE",
+      "slot": "H05-S08-T02",
+      "service": "H05-S08",
+      "offer": "H05-S08-O01",
+      "participants": 2,
+      "addons": []
+    }
+  },
+  {
+    "code": "BKD032",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G02",
+    "contactFixtureCode": "G02",
+    "source": "ONLINE",
+    "fixture": "SUPPLEMENT",
+    "variant": "Khách từ chối khoản mới, giữ nguyên đơn",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S02-T02",
+        "service": "H05-S02",
+        "offer": "H05-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Sau check-in, hộ đề nghị thêm service đã công bố và còn chỗ; khách đồng ý/từ chối, Mock thanh toán nếu có.",
+    "expectedCheckpoint": "Phụ phí khi đang phục vụ; theo biến thể ghi nhận hoặc giải phóng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD032/operation",
+    "proposedSupplement": {
+      "kind": "SERVICE",
+      "slot": "H05-S08-T02",
+      "service": "H05-S08",
+      "offer": "H05-S08-O01",
+      "participants": 2,
+      "addons": []
+    }
+  },
+  {
+    "code": "BKD033",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G03",
+    "contactFixtureCode": "G03",
+    "source": "ONLINE",
+    "fixture": "SUPPLEMENT",
+    "variant": "Đề xuất bổ sung tiêu thụ một suất hỗ trợ đã mở, chờ khách",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S06-T02",
+        "service": "H03-S06",
+        "offer": "H03-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Sau check-in, hộ đề nghị thêm service đã công bố và còn chỗ; khách đồng ý/từ chối, Mock thanh toán nếu có.",
+    "expectedCheckpoint": "Phụ phí khi đang phục vụ; theo biến thể ghi nhận hoặc giải phóng",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD033/operation",
+    "proposedSupplement": {
+      "kind": "SERVICE",
+      "slot": "H03-S07-T02",
+      "service": "H03-S07",
+      "offer": "H03-S07-O01",
+      "participants": 2,
+      "addons": []
+    }
+  },
+  {
+    "code": "BKD034",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G04",
+    "contactFixtureCode": "G04",
+    "source": "ONLINE",
+    "fixture": "CANCEL_REQUEST",
+    "variant": "Khách gửi yêu cầu và hộ xem",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R01",
+        "checkInDay": 8,
+        "checkOutDay": 9,
+        "participants": 2
+      }
+    ],
+    "workflow": "Khách gửi yêu cầu hủy đơn CONFIRMED, hộ xem và chưa chốt ở checkpoint.",
+    "expectedCheckpoint": "CANCEL_REQUESTED ở giao diện; chỗ giữ theo chính sách",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD034/operation"
+  },
+  {
+    "code": "BKD035",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G05",
+    "contactFixtureCode": "G05",
+    "source": "ONLINE",
+    "fixture": "CANCEL_REQUEST",
+    "variant": "Gói nhóm chưa giải phóng",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S06-T04",
+        "service": "H02-S06",
+        "offer": "H02-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách gửi yêu cầu hủy đơn CONFIRMED, hộ xem và chưa chốt ở checkpoint.",
+    "expectedCheckpoint": "CANCEL_REQUESTED ở giao diện; chỗ giữ theo chính sách",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD035/operation"
+  },
+  {
+    "code": "BKD036",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "customer": "G06",
+    "contactFixtureCode": "G06",
+    "source": "ONLINE",
+    "fixture": "CANCEL_REQUEST",
+    "variant": "Đơn lưu trú đã xác nhận chờ hủy",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H06-R03",
+        "checkInDay": 6,
+        "checkOutDay": 7,
+        "participants": 2
+      }
+    ],
+    "workflow": "Khách gửi yêu cầu hủy đơn CONFIRMED, hộ xem và chưa chốt ở checkpoint.",
+    "expectedCheckpoint": "CANCEL_REQUESTED ở giao diện; chỗ giữ theo chính sách",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD036/operation"
+  },
+  {
+    "code": "BKD037",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G07",
+    "contactFixtureCode": "G07",
+    "source": "ONLINE",
+    "fixture": "CANCEL_REQUEST",
+    "variant": "Đơn ở điểm thứ hai",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S02-T04",
+        "service": "H08-S02",
+        "offer": "H08-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách gửi yêu cầu hủy đơn CONFIRMED, hộ xem và chưa chốt ở checkpoint.",
+    "expectedCheckpoint": "CANCEL_REQUESTED ở giao diện; chỗ giữ theo chính sách",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD037/operation"
+  },
+  {
+    "code": "BKD038",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G08",
+    "contactFixtureCode": "G08",
+    "source": "ONLINE",
+    "fixture": "CANCELLED",
+    "variant": "Khách đổi kế hoạch",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S01-T04",
+        "service": "H02-S01",
+        "offer": "H02-S01-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Yêu cầu hủy rồi hộ xác nhận, đối chiếu release và quyền xem lịch sử.",
+    "expectedCheckpoint": "CANCELLED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD038/operation"
+  },
+  {
+    "code": "BKD039",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "customer": "G09",
+    "contactFixtureCode": "G09",
+    "source": "ONLINE",
+    "fixture": "CANCELLED",
+    "variant": "Hộ xác nhận hủy có lý do",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H04-S02-T04",
+        "service": "H04-S02",
+        "offer": "H04-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Yêu cầu hủy rồi hộ xác nhận, đối chiếu release và quyền xem lịch sử.",
+    "expectedCheckpoint": "CANCELLED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD039/operation"
+  },
+  {
+    "code": "BKD040",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G10",
+    "contactFixtureCode": "G10",
+    "source": "ONLINE",
+    "fixture": "CANCELLED",
+    "variant": "Kiểm API availability sau release",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S04-T04",
+        "service": "H07-S04",
+        "offer": "H07-S04-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Yêu cầu hủy rồi hộ xác nhận, đối chiếu release và quyền xem lịch sử.",
+    "expectedCheckpoint": "CANCELLED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD040/operation"
+  },
+  {
+    "code": "BKD041",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G11",
+    "contactFixtureCode": "G11",
+    "source": "ONLINE",
+    "fixture": "REFUND_MOCK",
+    "variant": "Tạo nghĩa vụ, chờ khách khai nhận tiền",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R04",
+        "checkInDay": 7,
+        "checkOutDay": 8,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hủy/điều chỉnh/tranh chấp tạo căn cứ. Admin đối chiếu, xác minh tài khoản thử và vận hành lệnh Mock.",
+    "expectedCheckpoint": "Có nghĩa vụ hoàn hoặc hoàn đã chi theo checkpoint",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD041/operation"
+  },
+  {
+    "code": "BKD042",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G12",
+    "contactFixtureCode": "G12",
+    "source": "ONLINE",
+    "fixture": "REFUND_MOCK",
+    "variant": "Hồ sơ người nhận đã xác minh, chờ lệnh",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S06-T03",
+        "service": "H02-S06",
+        "offer": "H02-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hủy/điều chỉnh/tranh chấp tạo căn cứ. Admin đối chiếu, xác minh tài khoản thử và vận hành lệnh Mock.",
+    "expectedCheckpoint": "Có nghĩa vụ hoàn hoặc hoàn đã chi theo checkpoint",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD042/operation"
+  },
+  {
+    "code": "BKD043",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "customer": "G13",
+    "contactFixtureCode": "G13",
+    "source": "ONLINE",
+    "fixture": "REFUND_MOCK",
+    "variant": "Lệnh hoàn Mock đã chi một lần",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H06-R01",
+        "checkInDay": 8,
+        "checkOutDay": 9,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hủy/điều chỉnh/tranh chấp tạo căn cứ. Admin đối chiếu, xác minh tài khoản thử và vận hành lệnh Mock.",
+    "expectedCheckpoint": "Có nghĩa vụ hoàn hoặc hoàn đã chi theo checkpoint",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD043/operation"
+  },
+  {
+    "code": "BKD044",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G14",
+    "contactFixtureCode": "G14",
+    "source": "ONLINE",
+    "fixture": "REFUND_MOCK",
+    "variant": "Chỉ hoàn phần đủ nghĩa vụ, không hard-code tiền ròng",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S06-T04",
+        "service": "H07-S06",
+        "offer": "H07-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hủy/điều chỉnh/tranh chấp tạo căn cứ. Admin đối chiếu, xác minh tài khoản thử và vận hành lệnh Mock.",
+    "expectedCheckpoint": "Có nghĩa vụ hoàn hoặc hoàn đã chi theo checkpoint",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD044/operation"
+  },
+  {
+    "code": "BKD045",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": "G15",
+    "contactFixtureCode": "G15",
+    "source": "ONLINE",
+    "fixture": "DISPUTE",
+    "variant": "Khách gửi tranh chấp, hộ trả lời",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H03-S06-T01",
+        "service": "H03-S06",
+        "offer": "H03-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách phản ánh từ đơn hợp lệ; hộ đáp; Admin xử lý theo hồ sơ và bằng chứng.",
+    "expectedCheckpoint": "Đang tranh chấp hoặc đã có quyết định",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD045/operation"
+  },
+  {
+    "code": "BKD046",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "customer": "G01",
+    "contactFixtureCode": "G01",
+    "source": "ONLINE",
+    "fixture": "DISPUTE",
+    "variant": "Admin quyết định trên kết quả thực tế mô phỏng",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H04-S03-T01",
+        "service": "H04-S03",
+        "offer": "H04-S03-O01",
+        "participants": 3,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách phản ánh từ đơn hợp lệ; hộ đáp; Admin xử lý theo hồ sơ và bằng chứng.",
+    "expectedCheckpoint": "Đang tranh chấp hoặc đã có quyết định",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD046/operation"
+  },
+  {
+    "code": "BKD047",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G02",
+    "contactFixtureCode": "G02",
+    "source": "ONLINE",
+    "fixture": "DISPUTE",
+    "variant": "Có quyết định nhưng vẫn phải theo điều kiện tiền ra",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S02-T01",
+        "service": "H08-S02",
+        "offer": "H08-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Khách phản ánh từ đơn hợp lệ; hộ đáp; Admin xử lý theo hồ sơ và bằng chứng.",
+    "expectedCheckpoint": "Đang tranh chấp hoặc đã có quyết định",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD047/operation"
+  },
+  {
+    "code": "BKD048",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": "G03",
+    "contactFixtureCode": "G03",
+    "source": "ONLINE",
+    "fixture": "PAYOUT_MOCK",
+    "variant": "Kiểm chờ đủ điều kiện đối soát",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R03",
+        "checkInDay": -3,
+        "checkOutDay": -2,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hoàn thành, qua điều kiện theo policy, quyết toán và thao tác lệnh Mock.",
+    "expectedCheckpoint": "Đủ điều kiện, chờ chi hoặc chi Mock",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD048/operation"
+  },
+  {
+    "code": "BKD049",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": "G04",
+    "contactFixtureCode": "G04",
+    "source": "ONLINE",
+    "fixture": "PAYOUT_MOCK",
+    "variant": "Sau quyết toán, lập lệnh thử",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S06-T01",
+        "service": "H05-S06",
+        "offer": "H05-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn thành, qua điều kiện theo policy, quyết toán và thao tác lệnh Mock.",
+    "expectedCheckpoint": "Đủ điều kiện, chờ chi hoặc chi Mock",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD049/operation"
+  },
+  {
+    "code": "BKD050",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "customer": "G05",
+    "contactFixtureCode": "G05",
+    "source": "ONLINE",
+    "fixture": "PAYOUT_MOCK",
+    "variant": "Thực hiện chi Mock và kiểm chứng từ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H06-S05-T01",
+        "service": "H06-S05",
+        "offer": "H06-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hoàn thành, qua điều kiện theo policy, quyết toán và thao tác lệnh Mock.",
+    "expectedCheckpoint": "Đủ điều kiện, chờ chi hoặc chi Mock",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD050/operation"
+  },
+  {
+    "code": "BKD051",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD051",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Khách liên hệ điện thoại mô phỏng, ghi thu một phần",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H01-R05",
+        "checkInDay": 7,
+        "checkOutDay": 8,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD051/operation",
+    "offlineChannelPlan": "PHONE",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD052",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD052",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Khách đến trực tiếp, ghi đủ tiền theo sổ hộ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S05-T04",
+        "service": "H02-S05",
+        "offer": "H02-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD052/operation",
+    "offlineChannelPlan": "WALK_IN",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD053",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD053",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Khách từ kênh khác, ghi yêu cầu đã đồng ý",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H03-R01",
+        "checkInDay": 6,
+        "checkOutDay": 7,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD053/operation",
+    "offlineChannelPlan": "OTHER",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD054",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD054",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Hộ có cả lượt trực tiếp và Qua Nếp.",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H05-S06-T04",
+        "service": "H05-S06",
+        "offer": "H05-S06-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD054/operation",
+    "offlineChannelPlan": "PHONE",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD055",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD055",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Có thỏa thuận và khoản hoàn trực tiếp khi đủ căn cứ",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H06-R02",
+        "checkInDay": 5,
+        "checkOutDay": 6,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD055/operation",
+    "offlineChannelPlan": "WALK_IN",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD056",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": null,
+    "contactFixtureCode": "CONTACT-BKD056",
+    "source": "OFFLINE",
+    "fixture": "OFFLINE",
+    "variant": "Đơn trực tiếp chưa ghi thu, lọc nguồn riêng",
+    "items": [
+      {
+        "kind": "ROOM",
+        "room": "H08-R01",
+        "checkInDay": 6,
+        "checkOutDay": 7,
+        "participants": 2
+      }
+    ],
+    "workflow": "Hộ ghi đơn từ lịch còn chỗ, phương thức ngoài Nếp., chứng từ theo kịch bản, không ra receipt platform.",
+    "expectedCheckpoint": "Đơn trực tiếp, thu/chi trực tiếp theo trường hợp",
+    "financialMode": "DIRECT_LEDGER",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD056/operation",
+    "offlineChannelPlan": "OTHER",
+    "offlineAgreementDraft": "Khách trong kịch bản đã đồng ý giờ, số người và điều kiện ghi trên biểu mẫu trước khi hộ ghi đơn."
+  },
+  {
+    "code": "BKD057",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "customer": "G12",
+    "contactFixtureCode": "G12",
+    "source": "ONLINE",
+    "fixture": "REJECT_OR_EXPIRE",
+    "variant": "REJECTED vì thời lượng không phù hợp yêu cầu",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H02-S05-T03",
+        "service": "H02-S05",
+        "offer": "H02-S05-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ từ chối có lý do hoặc để hết hạn giữ chỗ theo policy; kiểm chỗ khả dụng lại.",
+    "expectedCheckpoint": "REJECTED hoặc EXPIRED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD057/operation"
+  },
+  {
+    "code": "BKD058",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "customer": "G13",
+    "contactFixtureCode": "G13",
+    "source": "ONLINE",
+    "fixture": "REJECT_OR_EXPIRE",
+    "variant": "REJECTED vì phương án thử không phù hợp điều kiện đã nêu",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H04-S02-T03",
+        "service": "H04-S02",
+        "offer": "H04-S02-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ từ chối có lý do hoặc để hết hạn giữ chỗ theo policy; kiểm chỗ khả dụng lại.",
+    "expectedCheckpoint": "REJECTED hoặc EXPIRED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD058/operation"
+  },
+  {
+    "code": "BKD059",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "customer": "G14",
+    "contactFixtureCode": "G14",
+    "source": "ONLINE",
+    "fixture": "REJECT_OR_EXPIRE",
+    "variant": "EXPIRED theo cửa sổ giữ chỗ",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H07-S01-T04",
+        "service": "H07-S01",
+        "offer": "H07-S01-O01",
+        "participants": 2,
+        "addons": [
+          {
+            "item": "H07-S01-O01-M01",
+            "quantity": 2
+          }
+        ]
+      }
+    ],
+    "workflow": "Hộ từ chối có lý do hoặc để hết hạn giữ chỗ theo policy; kiểm chỗ khả dụng lại.",
+    "expectedCheckpoint": "REJECTED hoặc EXPIRED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD059/operation"
+  },
+  {
+    "code": "BKD060",
+    "kind": "BOOKING_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "customer": "G15",
+    "contactFixtureCode": "G15",
+    "source": "ONLINE",
+    "fixture": "REJECT_OR_EXPIRE",
+    "variant": "EXPIRED trước khi tái tạo đơn",
+    "items": [
+      {
+        "kind": "SERVICE",
+        "slot": "H08-S01-T03",
+        "service": "H08-S01",
+        "offer": "H08-S01-O01",
+        "participants": 2,
+        "addons": []
+      }
+    ],
+    "workflow": "Hộ từ chối có lý do hoặc để hết hạn giữ chỗ theo policy; kiểm chỗ khả dụng lại.",
+    "expectedCheckpoint": "REJECTED hoặc EXPIRED",
+    "financialMode": "MOCK_ONLY",
+    "catalogEligibility": "CHECK_API_AT_RUN_TIME",
+    "replayKeyScope": "v1/BKD060/operation"
+  }
+]

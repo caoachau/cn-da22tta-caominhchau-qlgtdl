@@ -1,0 +1,5 @@
+
+> @ctp/backend@0.1.0 check
+> node scripts/check-syntax.js
+
+Syntax check passed (125 backend files)

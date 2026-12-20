@@ -1,0 +1,18 @@
+{
+  "rows": 86,
+  "counts": {
+    "PARTIAL": 63,
+    "MOCK": 22,
+    "NOT IMPLEMENTED": 1
+  },
+  "demo": {
+    "Có phần chạy được": 63,
+    "Đạt luồng Mock": 22,
+    "Ngoài phạm vi": 1
+  },
+  "production": {
+    "Chưa nghiệm thu thực tế": 63,
+    "Chỉ môi trường thử": 22,
+    "Chưa triển khai": 1
+  }
+}

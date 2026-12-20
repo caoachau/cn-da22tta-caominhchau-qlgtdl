@@ -5,20 +5,29 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart' show money, dateText;
+import '../motion.dart';
 import '../theme.dart';
 import '../widgets.dart' show Photo;
 import 'api.dart';
 import 'common.dart';
 import 'definitions.dart';
+import 'host_chat.dart';
+import 'host_business.dart';
+import 'host_cooperation.dart';
+import 'booking_outbound.dart' show HostOutboundEntry;
+import 'host_vouchers.dart';
+import 'host_content.dart';
 import 'management.dart';
 import 'media.dart';
 import 'calendar.dart';
-import 'public_calendar.dart';
 import 'bookings.dart';
 import 'customer_support.dart';
 import 'requests.dart';
+import 'offline_booking.dart';
+import 'realtime.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -28,6 +37,10 @@ part 'detail_booking_pages.dart';
 part 'account_pages.dart';
 part 'map_page.dart';
 part 'customer_pages.dart';
+part 'live_header.dart';
+part 'guest_welcome.dart';
+part 'host_workspace.dart';
+part 'customer_workspace.dart';
 
 class ConnectedTourismApp extends StatefulWidget {
   const ConnectedTourismApp({
@@ -44,7 +57,6 @@ class ConnectedTourismApp extends StatefulWidget {
 
 class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
   late final TourismApi api = widget.api ?? TourismApi();
-  late bool entered = !widget.showWelcome || widget.initialHost;
   @override
   void initState() {
     super.initState();
@@ -60,17 +72,17 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Du lịch cộng đồng',
+    title: 'nếp. | Du lịch cộng đồng',
     debugShowCheckedModeBanner: false,
     theme: referenceTheme(),
-    onGenerateRoute: (settings) {
-      final target = parsePublicPath(settings.name ?? '');
-      if (target == null) return null;
-      return MaterialPageRoute(
-        settings: settings,
-        builder: (_) => _publicTargetPage(api, target['type']!, target['id']!),
-      );
-    },
+    onGenerateRoute: publicRoute,
+    onGenerateInitialRoutes: (name) => [
+      publicRoute(RouteSettings(name: name)) ??
+          MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/'),
+            builder: (_) => shell(),
+          ),
+    ],
     locale: const Locale('vi'),
     supportedLocales: const [Locale('vi')],
     localizationsDelegates: const [
@@ -78,280 +90,460 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
     ],
-    builder: (context, child) => ColoredBox(
-      color: const Color(0xFFE7ECEB),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 430, child: child),
-      ),
-    ),
-    home: ListenableBuilder(
+    builder: (context, child) => ListenableBuilder(
       listenable: api,
-      builder: (context, _) {
-        if (api.restoring) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (!entered && !api.signedIn) {
-          return ReferenceWelcome(
-            api: api,
-            onExplore: () => setState(() => entered = true),
-          );
-        }
-        return LiveShell(api: api, initialHost: widget.initialHost);
+      child: child,
+      builder: (context, child) {
+        final host = api.signedIn ? api.isHousehold : widget.initialHost;
+        final width = MediaQuery.sizeOf(context).width;
+        final contentWidth = math.min(width, host ? 430.0 : 1080.0);
+        final theme = host
+            ? Theme.of(context)
+            : _customerTheme(Theme.of(context));
+        return ColoredBox(
+          color: host ? const Color(0xFFE7ECEB) : _customerCanvas,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: contentWidth,
+              child: Theme(
+                data: theme,
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: Size(contentWidth, MediaQuery.sizeOf(context).height),
+                  ),
+                  child: child!,
+                ),
+              ),
+            ),
+          ),
+        );
       },
     ),
+    routes: {'/': (_) => shell()},
+  );
+
+  Route<void>? publicRoute(RouteSettings settings) {
+    final target = parsePublicPath(settings.name ?? '');
+    if (target == null) return null;
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => shell(publicTarget: target),
+    );
+  }
+
+  Widget shell({Map<String, String>? publicTarget}) => ListenableBuilder(
+    listenable: api,
+    builder: (context, _) {
+      if (api.restoring) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      return LiveShell(
+        api: api,
+        initialHost: publicTarget == null && widget.initialHost,
+        showWelcome: widget.showWelcome && publicTarget == null,
+        publicTarget: publicTarget,
+      );
+    },
   );
 }
 
 class LiveShell extends StatefulWidget {
-  const LiveShell({super.key, required this.api, this.initialHost = false});
+  const LiveShell({
+    super.key,
+    required this.api,
+    this.initialHost = false,
+    this.showWelcome = false,
+    this.publicTarget,
+  });
   final TourismApi api;
-  final bool initialHost;
+  final bool initialHost, showWelcome;
+  final Map<String, String>? publicTarget;
   @override
   State<LiveShell> createState() => _LiveShellState();
 }
 
-class _LiveShellState extends State<LiveShell> with WidgetsBindingObserver {
-  late bool hostMode = widget.initialHost;
-  int tab = 0;
+class _LiveShellState extends State<LiveShell>
+    with WidgetsBindingObserver, RefreshOnChanges<LiveShell> {
+  final hostTab = ValueNotifier<int>(0);
+  final hostOrdersFocus = ValueNotifier<String?>(null);
+  int hostActionCount = 0;
+  final customerTab = ValueNotifier<int>(0);
+  final hostNavigator = GlobalKey<NavigatorState>();
+  late final hostRoutes = _HostRouteObserver((inDetail) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && hostDetailOpen != inDetail) {
+        setState(() => hostDetailOpen = inDetail);
+      }
+    });
+  });
+  bool hostDetailOpen = false;
+  String? hostAvatarUrl;
+  int? hostAvatarEpoch;
+  final customerNavigator = GlobalKey<NavigatorState>();
+  late final customerRoutes = _HostRouteObserver((inDetail) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && customerDetailOpen != inDetail) {
+        setState(() => customerDetailOpen = inDetail);
+      }
+    });
+  });
+  bool customerDetailOpen = false;
+  final headerRoutes = <_HeaderAction, Route<void>>{};
+  Timer? unreadTimer, notificationTimer;
+  late final StreamSubscription<Set<String>> identityChanges;
+  int? changesSession;
+  bool changesSignedIn = false;
+  int? unreadSession, notificationSession;
+  bool openedPublicTarget = false;
+
+  // Once authenticated, the backend role is the only source of truth. The
+  // URL/application used to sign in must never override account permissions.
+  bool get showingHost =>
+      widget.api.signedIn ? widget.api.isHousehold : widget.initialHost;
+  NavigatorState? get activeNavigator =>
+      (showingHost ? hostNavigator : customerNavigator).currentState;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.api.addListener(apiChanged);
+    connectChanges();
+    identityChanges = widget.api.changes.listen((topics) {
+      if (widget.api.isHousehold &&
+          (topics.contains('profiles') || topics.contains('*'))) {
+        unawaited(refreshHostAvatar());
+      }
+      if (widget.api.signedIn &&
+          (topics.contains('identity') || topics.contains('*'))) {
+        unawaited(widget.api.currentUser().catchError((Object _) {}));
+      }
+    });
+    watchChanges(widget.api, {'notifications', 'exchanges', 'chat'}, () async {
+      if (!widget.api.signedIn) return;
+      await Future.wait([
+        widget.api.refreshUnreadExchanges(),
+        widget.api.refreshUnreadNotifications(),
+        widget.api.refreshUnreadChat(),
+      ]);
+    });
+    refreshUnreadOnSignIn();
+    unreadTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      unawaited(widget.api.refreshUnreadExchanges());
+    });
+    notificationTimer = Timer.periodic(const Duration(seconds: 24), (_) {
+      unawaited(widget.api.refreshUnreadNotifications());
+      unawaited(widget.api.refreshUnreadChat());
+    });
+  }
+
+  void apiChanged() {
+    connectChanges();
+    if (notificationSession != null && !widget.api.signedIn) {
+      final epoch = widget.api.epoch;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || widget.api.epoch != epoch || widget.api.signedIn) {
+          return;
+        }
+        hostNavigator.currentState?.popUntil((route) => route.isFirst);
+        customerNavigator.currentState?.popUntil((route) => route.isFirst);
+        setState(() {
+          hostTab.value = 0;
+          hostOrdersFocus.value = null;
+          hostActionCount = 0;
+          customerTab.value = 0;
+        });
+      });
+    }
+    setState(() {});
+    refreshUnreadOnSignIn();
+  }
+
+  void connectChanges() {
+    final api = widget.api;
+    if (changesSession != api.epoch || changesSignedIn != api.signedIn) {
+      changesSession = api.epoch;
+      changesSignedIn = api.signedIn;
+      api.stopChanges();
+    }
+    api.startChanges();
+  }
+
+  void refreshUnreadOnSignIn() {
+    final memberSession = widget.api.signedIn ? widget.api.epoch : null;
+    if (memberSession != notificationSession) {
+      notificationSession = memberSession;
+      if (memberSession != null) {
+        unawaited(widget.api.refreshUnreadNotifications());
+        unawaited(widget.api.refreshUnreadChat());
+      }
+    }
+    final session = widget.api.isHousehold ? widget.api.epoch : null;
+    if (session == unreadSession) return;
+    unreadSession = session;
+    if (session != null) {
+      unawaited(widget.api.refreshUnreadExchanges());
+      unawaited(widget.api.loadBadgePreferences().catchError((Object _) {}));
+      unawaited(refreshHostAvatar());
+    }
+  }
+
+  Future<void> refreshHostAvatar() async {
+    final epoch = widget.api.epoch;
+    try {
+      final data = await widget.api.request('GET', '/households/me');
+      if (!mounted || widget.api.epoch != epoch || !widget.api.isHousehold) {
+        return;
+      }
+      final url =
+          (object(data['profile'])['avatarUrl'] ??
+                  object(data['publishedProfile'])['avatarUrl'])
+              as String?;
+      if (url != hostAvatarUrl || hostAvatarEpoch != epoch) {
+        setState(() {
+          hostAvatarUrl = url;
+          hostAvatarEpoch = epoch;
+        });
+      }
+    } on ApiFailure {
+      // The header can show initials if the household picture is unavailable.
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.api.removeListener(apiChanged);
+    widget.api.stopChanges();
+    unawaited(identityChanges.cancel());
+    unreadTimer?.cancel();
+    notificationTimer?.cancel();
+    hostTab.dispose();
+    hostOrdersFocus.dispose();
+    customerTab.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.api.stopChanges();
+      connectChanges();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      widget.api.stopChanges();
+    }
     if (state == AppLifecycleState.resumed && widget.api.signedIn) {
       widget.api.currentUser().catchError((Object _) {});
+      unawaited(widget.api.refreshUnreadExchanges());
+      unawaited(widget.api.refreshUnreadNotifications());
     }
   }
 
   Future<void> select(int value) async {
-    if (value == 5) {
-      setState(() {
-        hostMode = true;
-        tab = 0;
-      });
-      return;
-    }
-    if ((value == 2 || value == 3) && !widget.api.signedIn) {
-      await openAuthentication(context, widget.api);
-      if (!widget.api.signedIn) return;
-    }
-    if (widget.api.signedIn) {
-      try {
-        await widget.api.currentUser();
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(displayError(error))));
-        }
-      }
+    final host = showingHost;
+    if (!widget.api.signedIn && host) {
+      final navigator = activeNavigator;
+      if (navigator == null) return;
+      await openAuthentication(navigator.context, widget.api);
+      if (!widget.api.signedIn || showingHost != host) return;
     }
     if (!mounted) return;
-    if (hostMode && (value == 2 || value == 3) && !widget.api.isHousehold) {
-      setState(() => tab = 0);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Hồ sơ hộ cần được duyệt trước khi nhận và xử lý đơn đặt.',
-          ),
-        ),
-      );
-      return;
-    }
-    setState(() => tab = value);
+    (host ? hostNavigator : customerNavigator).currentState?.popUntil(
+      (route) => route.isFirst,
+    );
+    setState(() {
+      (host ? hostTab : customerTab).value = value;
+    });
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.only(top: kIsWeb ? 16 : 0),
-        child: hostMode
-            ? switch (tab) {
-                1 => Scaffold(
-                  appBar: AppBar(title: const Text('Nội dung và dịch vụ')),
-                  body: HouseholdHome(api: widget.api),
-                ),
-                2 => BookingListPage(
-                  key: ValueKey('host-bookings-${widget.api.epoch}'),
-                  api: widget.api,
-                  host: true,
-                ),
-                3 => CustomerRequestsPage(
-                  key: ValueKey('host-requests-${widget.api.epoch}'),
-                  api: widget.api,
-                  host: true,
-                ),
-                4 => LiveAccount(
-                  api: widget.api,
-                  openHost: () => select(5),
-                  openCustomer: () => setState(() {
-                    hostMode = false;
-                    tab = 0;
-                  }),
-                ),
-                _ => HouseholdDashboard(
-                  key: ValueKey(widget.api.epoch),
-                  api: widget.api,
-                ),
-              }
-            : switch (tab) {
-                1 => SavedCatalogPage(api: widget.api),
-                3 => CustomerRequestsPage(
-                  key: ValueKey(widget.api.epoch),
-                  api: widget.api,
-                ),
-                2 => BookingListPage(
-                  key: ValueKey(widget.api.epoch),
-                  api: widget.api,
-                ),
-                4 => LiveAccount(api: widget.api, openHost: () => select(5)),
-                _ => PublicCatalog(api: widget.api),
-              },
-      ),
-    ),
-    bottomNavigationBar: _BottomNavigation(
-      selected: tab,
-      host: hostMode,
-      onSelect: select,
-    ),
-  );
-}
+  void openHostOrders(String filter) {
+    hostOrdersFocus.value = filter;
+    select(1);
+  }
 
-class ReferenceWelcome extends StatelessWidget {
-  const ReferenceWelcome({
-    super.key,
-    required this.api,
-    required this.onExplore,
-  });
-  final TourismApi api;
-  final VoidCallback onExplore;
+  void updateHostActionCount(int count) {
+    if (mounted && widget.api.isHousehold && hostActionCount != count) {
+      setState(() => hostActionCount = count);
+    }
+  }
+
+  Future<void> headerAction(_HeaderAction action) async {
+    final api = widget.api;
+    final navigator = activeNavigator;
+    if (navigator == null) return;
+    if (action == _HeaderAction.signIn || action == _HeaderAction.register) {
+      if (!api.signedIn) {
+        await openAuthentication(
+          navigator.context,
+          api,
+          register: action == _HeaderAction.register,
+          householdEntry: showingHost,
+        );
+      }
+      return;
+    }
+    final host = showingHost;
+    if (!host &&
+        !api.signedIn &&
+        (action == _HeaderAction.cart ||
+            action == _HeaderAction.notifications)) {
+      await openAuthentication(navigator.context, api);
+    }
+    if (!mounted || !navigator.mounted || showingHost != host) return;
+    final page = switch (action) {
+      _HeaderAction.search when !host => SearchResults(
+        api: api,
+        autofocus: true,
+      ),
+      _HeaderAction.households when !host => PublicHouseholdsPage(api: api),
+      _HeaderAction.saved when !host => SavedCatalogPage(api: api),
+      _HeaderAction.cart when !host && api.signedIn => BookingCheckoutPage(
+        api: api,
+        onBrowse: () => select(0),
+      ),
+      _HeaderAction.notifications when api.signedIn => BookingNotificationsPage(
+        api: api,
+      ),
+      _HeaderAction.trips when !host && api.signedIn => BookingListPage(
+        api: api,
+      ),
+      _HeaderAction.requests when !host && api.signedIn => CustomerRequestsPage(
+        api: api,
+      ),
+      _HeaderAction.chat when api.signedIn => ChatInboxPage(api: api),
+      _HeaderAction.account when api.signedIn => Scaffold(
+        appBar: AppBar(title: const Text('Hồ sơ của tôi')),
+        body: LiveAccount(api: api),
+      ),
+      _ => null,
+    };
+    if (page == null || headerRoutes[action]?.isCurrent == true) return;
+    final route = MaterialPageRoute<void>(builder: (_) => page);
+    headerRoutes[action] = route;
+    try {
+      await navigator.push(route);
+    } finally {
+      if (identical(headerRoutes[action], route)) headerRoutes.remove(action);
+    }
+  }
+
+  Widget hostPage(int tab) {
+    if (!widget.api.isHousehold) return HouseholdSignIn(api: widget.api);
+    return _HostWorkspace(
+      key: ValueKey(widget.api.epoch),
+      api: widget.api,
+      index: tab,
+      ordersFocus: hostOrdersFocus,
+      onActionCount: updateHostActionCount,
+      onOrders: openHostOrders,
+      onTab: select,
+      onHeaderAction: headerAction,
+    );
+  }
+
+  Widget customerPage(int tab) => _CustomerWorkspace(
+    key: ValueKey((widget.api.epoch, widget.api.signedIn)),
+    api: widget.api,
+    tab: tab,
+    onSelect: select,
+  );
+
+  Route<void> shellHome(RouteSettings settings, bool host) =>
+      MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => ListenableBuilder(
+          listenable: Listenable.merge([
+            widget.api,
+            host ? hostTab : customerTab,
+          ]),
+          builder: (_, _) =>
+              host ? hostPage(hostTab.value) : customerPage(customerTab.value),
+        ),
+      );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: LayoutBuilder(
-      builder: (context, box) {
-        final imageHeight = (box.maxHeight * .55).clamp(250.0, 490.0);
-        return SingleChildScrollView(
-          child: Column(
-            children: [
-              SizedBox(
-                height: imageHeight,
-                width: double.infinity,
-                child: const Photo(
-                  'welcome',
-                  fit: BoxFit.cover,
-                  label: 'Ruộng bậc thang Việt Nam',
-                ),
+  Widget build(BuildContext context) {
+    final host = showingHost, target = widget.publicTarget;
+    final hostDetail = host && widget.api.isHousehold && hostDetailOpen;
+    final detail = host ? hostDetail : customerDetailOpen;
+    final customerTabBack = !host && !detail && customerTab.value != 0;
+    return PopScope(
+      canPop: !customerTabBack,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && customerTabBack) select(0);
+      },
+      child: Scaffold(
+        appBar: detail || (!host && customerTab.value != 0)
+            ? null
+            : _LiveHeader(
+                api: widget.api,
+                host: host,
+                hostTitle: _hostDestinations[hostTab.value].$2,
+                hostAvatarUrl: widget.api.epoch == hostAvatarEpoch
+                    ? hostAvatarUrl
+                    : null,
+                onHome: () {
+                  if (host && !widget.api.signedIn) {
+                    activeNavigator?.popUntil((route) => route.isFirst);
+                  } else {
+                    select(0);
+                  }
+                },
+                onAction: headerAction,
               ),
-              Transform.translate(
-                offset: const Offset(0, -28),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(32),
+        body: SafeArea(
+          bottom: detail,
+          child: NavigatorPopHandler<Object?>(
+            onPopWithResult: (result) {
+              final navigator = activeNavigator;
+              if (navigator != null && navigator.canPop()) {
+                navigator.pop(result);
+              }
+            },
+            child: Navigator(
+              key: host ? hostNavigator : customerNavigator,
+              observers: host ? [hostRoutes] : [customerRoutes],
+              reportsRouteUpdateToEngine: true,
+              onGenerateRoute: (settings) => shellHome(settings, host),
+              onGenerateInitialRoutes: (_, name) {
+                final root = shellHome(RouteSettings(name: name), host);
+                if (target == null || openedPublicTarget) return [root];
+                openedPublicTarget = true;
+                return [
+                  root,
+                  MaterialPageRoute<void>(
+                    builder: (_) => _publicTargetPage(
+                      widget.api,
+                      target['type']!,
+                      target['id']!,
                     ),
                   ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'Khám phá\nViệt Nam thật khác',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'packages/tourism_ui/Playfair',
-                          fontSize: 29,
-                          height: 1.22,
-                          fontWeight: FontWeight.w700,
-                          color: uiInk,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Du lịch cộng đồng – Gặp gỡ con người bản địa\nTrải nghiệm văn hóa – Gìn giữ thiên nhiên',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.8,
-                          color: uiMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Semantics(
-                        label: 'Giới thiệu du lịch cộng đồng',
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(
-                            4,
-                            (i) => Container(
-                              width: i == 0 ? 24 : 6,
-                              height: 6,
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
-                                color: i == 0
-                                    ? uiGreen
-                                    : const Color(0xFFD2D8E0),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      _PrimaryButton(
-                        'Khám phá ngay',
-                        onTap: onExplore,
-                        icon: Icons.arrow_forward,
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: () => openAuthentication(context, api),
-                          child: const Text('Đăng nhập'),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text(
-                            'Chưa có tài khoản?',
-                            style: TextStyle(color: uiMuted, fontSize: 12),
-                          ),
-                          TextButton(
-                            onPressed: () => openAuthentication(
-                              context,
-                              api,
-                              register: true,
-                            ),
-                            child: const Text('Đăng ký'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+                ];
+              },
+            ),
           ),
-        );
-      },
-    ),
-  );
+        ),
+        bottomNavigationBar: (host && !widget.api.signedIn) || detail
+            ? null
+            : _BottomNavigation(
+                selected: host ? hostTab.value : customerTab.value,
+                host: host,
+                chatCount: widget.api.showChatBadge ? widget.api.unreadChat : 0,
+                actionCount: hostActionCount,
+                onSelect: select,
+              ),
+      ),
+    );
+  }
+}
+
+class _HostRouteObserver extends NavigatorObserver {
+  _HostRouteObserver(this.changed);
+  final ValueChanged<bool> changed;
+
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    changed(!topRoute.isFirst);
+  }
 }

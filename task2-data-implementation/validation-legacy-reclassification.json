@@ -1,0 +1,134 @@
+{
+  "schema": "ctp_test_19916_47ae9a17b072bc37",
+  "markerHash": "a5e7e0becb2a0799e6ff453acbb6fe6ca639bcd5fe5d534a8ca67359656a1485",
+  "mode": "ISOLATED_LEGACY_REVISION_API",
+  "cases": [
+    {
+      "code": "SERVICE-02",
+      "status": "PASS API",
+      "serviceId": "2",
+      "householdId": "1",
+      "category": "N2_EXPERIENCE_GARDEN",
+      "previousRevisionId": "6",
+      "revisionId": "38",
+      "offerCount": 1,
+      "slotCount": 5,
+      "bookingItemSnapshotsVerified": 1,
+      "immutableSignatures": [
+        "0f9660d8bf5243dad74f377d81a512345a0d84ee9024597c9522ffe6a9436286",
+        "5a040bcda4cfa1813e7910d3a2a02bf7449a1190623a48a9b41c7f7e150f043f",
+        "60be89067a7eaea0f9441565ac6e98d9d25f5362b2b2cd9465ab2ab1f6b69802",
+        "d176cc2a4bfeedf23deb22d4b590416cb7acde737368e840f03ad0a1b35bfd2f"
+      ]
+    },
+    {
+      "code": "SERVICE-05",
+      "status": "PASS API",
+      "serviceId": "5",
+      "householdId": "2",
+      "category": "N2_EXPERIENCE_GARDEN",
+      "previousRevisionId": "14",
+      "revisionId": "39",
+      "offerCount": 1,
+      "slotCount": 5,
+      "bookingItemSnapshotsVerified": 1,
+      "immutableSignatures": [
+        "1bf826144f584b1fdd4a0ddee3263cdbc5b994bada8ee1c80c0cbd13480e3583",
+        "3579932452e2bbf2aece50fa9184e299905ad394f362b090c91e6cfa0523d456",
+        "4cd44eb0e42f991ff2bec06d3fb88f374500ea24e15feed4e7448d7a86ef97b7",
+        "ebdb0a106330f9747a76d7a9f2c3c79c633869d1e800e2d897c415a1fd79372c"
+      ]
+    },
+    {
+      "code": "SERVICE-08",
+      "status": "PASS API",
+      "serviceId": "8",
+      "householdId": "3",
+      "category": "N2_EXPERIENCE_CRAFT",
+      "previousRevisionId": "22",
+      "revisionId": "40",
+      "offerCount": 1,
+      "slotCount": 5,
+      "bookingItemSnapshotsVerified": 1,
+      "immutableSignatures": [
+        "d8aba650c94d6d76944e6b8d214cd16aafefc574f8ff78fe8ca693186d635c8b",
+        "0a154da2f2f56c82853322c02fd093c5a3aef6960831a80d63ba39d6f80a3ac9",
+        "44002925ff968f5336ca36f4e9bc28c44b3fb7bcd2db7d2f6a27c6d09eb582f5",
+        "bab507ba5bb3bb4df1b940d7df8898d29daf639137c80f4acd83bcd74d4c6a62"
+      ]
+    },
+    {
+      "code": "SERVICE-11",
+      "status": "PASS API",
+      "serviceId": "11",
+      "householdId": "4",
+      "category": "N2_EXPERIENCE_CULTURE",
+      "previousRevisionId": "30",
+      "revisionId": "41",
+      "offerCount": 1,
+      "slotCount": 5,
+      "bookingItemSnapshotsVerified": 1,
+      "immutableSignatures": [
+        "98be29f77779aa8146a06cacc3b14ed75723e166ff76cacf615b75ec3fd1deea",
+        "093544e055c9776edda9185171cdc6ecf0dc610eabe2f3d3cf1620c8257918d0",
+        "46fccbafc8e51f62a10036cd5cfc4461f229390a2d72444dd76858a505708c75",
+        "ca7167eba5cc4777b410a0ac90f0c484b4082682111358f58d504dac88eeb27f"
+      ]
+    },
+    {
+      "code": "SERVICE-13",
+      "status": "PASS API",
+      "serviceId": "13",
+      "householdId": "1",
+      "category": "N2_EXPERIENCE_GARDEN",
+      "previousRevisionId": "33",
+      "revisionId": "42",
+      "offerCount": 1,
+      "slotCount": 0,
+      "bookingItemSnapshotsVerified": 0,
+      "immutableSignatures": [
+        "4da86a8895d58c0ad8199629993175b79a8a9ddee300b1a1229007c496cb7592",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ]
+    },
+    {
+      "code": "SERVICE-14",
+      "status": "PASS API",
+      "serviceId": "14",
+      "householdId": "1",
+      "category": "N2_EXPERIENCE_GARDEN",
+      "previousRevisionId": "34",
+      "revisionId": "43",
+      "offerCount": 1,
+      "slotCount": 0,
+      "bookingItemSnapshotsVerified": 0,
+      "immutableSignatures": [
+        "1ea45bca97b926d4b57c8f744a86bc096a23319ab9d7eeafdaa8ad7b5233abd8",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ]
+    },
+    {
+      "code": "SERVICE-15",
+      "status": "PASS API",
+      "serviceId": "15",
+      "householdId": "1",
+      "category": "N2_EXPERIENCE_GARDEN",
+      "previousRevisionId": "35",
+      "revisionId": "44",
+      "offerCount": 1,
+      "slotCount": 1,
+      "bookingItemSnapshotsVerified": 0,
+      "immutableSignatures": [
+        "4183a47de3e37d8f8f7915cbd5988692ed1655366f3294b1b1b5c9ad5f03b685",
+        "a199db13181c5dda1df82947dc599d84d6084716bfcf241cc35348fb74a75ab1",
+        "5c9c18c99f8db71b07bcde9ad2dfbb9aa6fb26d547afdd874ac2c3ffc0eaa689",
+        "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      ]
+    }
+  ],
+  "errors": []
+}

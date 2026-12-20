@@ -1,25 +1,90 @@
-import { Router } from 'express';
+import { Router, raw } from 'express';
 import { z } from 'zod';
 import { authenticate, requireRoles } from '../auth/middleware.js';
 import { validate, databaseIdSchema as id } from '../shared/validation.js';
 import { sendSuccess } from '../shared/http.js';
+import { AppError } from '../shared/errors.js';
+import { financePolicyInput, financeReservationInput } from '../finance/policy.js';
+import { fulfillmentCommands, fulfillmentPolicyInput } from '../finance/fulfillment.js';
+import { MAX_UPLOAD_BYTES } from '../content/images.js';
 import * as s from './schemas.js';
 
 export function createBookingRouter(service,authService){
   const router=Router();router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
   router.get('/public/households/:householdId/reviews',validate({params:z.strictObject({householdId:id}),query:s.reviewList.omit({householdId:true})}),async(_req,res)=>
     sendSuccess(res,await service.reviews(null,{...res.locals.validated.query,householdId:res.locals.validated.params.householdId})));
-  router.use(['/bookings','/households/me/bookings','/households/me/financial-entries','/households/me/reviews','/admin/bookings','/admin/financial-entries','/admin/reviews','/notifications'],authenticate(authService));
+  router.use(['/bookings','/households/me/bookings','/households/me/financial-entries','/households/me/reviews','/admin/bookings','/admin/finance','/admin/financial-entries','/admin/reviews','/notifications'],authenticate(authService));
   const params=z.strictObject({bookingId:id});
   const customers=requireRoles('CUSTOMER','HOUSEHOLD'),hosts=requireRoles('HOUSEHOLD'),admins=requireRoles('ADMIN');
   router.post('/bookings/quote',customers,validate({body:s.cart}),async(_req,res)=>sendSuccess(res,await service.quote(res.locals.auth,res.locals.validated.body)));
   router.post('/bookings',customers,validate({body:s.hold}),async(_req,res)=>sendSuccess(res,await service.hold(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/bookings',customers,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
+  router.post('/households/me/bookings/offline/quote',hosts,validate({body:s.offlineQuote}),async(_req,res)=>
+    sendSuccess(res,await service.quoteOffline(res.locals.auth,res.locals.validated.body)));
+  router.post('/households/me/bookings/offline',hosts,validate({body:s.offlineBooking}),async(_req,res)=>
+    sendSuccess(res,await service.recordOffline(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/households/me/bookings',hosts,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{audience:'host'})));
   router.get('/admin/bookings',admins,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{adminOnly:true})));
   for(const [base,guard]of [['/bookings',customers],['/households/me/bookings',hosts],['/admin/bookings',admins]]){
     router.get(`${base}/:bookingId`,guard,validate({params}),async(_req,res)=>sendSuccess(res,await service.get(res.locals.auth,res.locals.validated.params.bookingId)));
   }
+  const fulfillmentRoutes=[
+    ['/bookings',customers,'customer',['issue-code','late','confirm','evidence','dispute','dispute-reply']],
+    ['/households/me/bookings',hosts,'owner',['check-in','arrival-exception','outcomes','no-show','confirm','evidence','dispute','dispute-reply']],
+    ['/admin/bookings',admins,'admin',['admin-review','dispute-resolve','unallocated-refund']],
+  ];
+  for(const [base,guard,scope,actions] of fulfillmentRoutes){
+    for(const action of actions){
+      router.post(`${base}/:bookingId/fulfillment/${action}`,guard,validate({params,body:fulfillmentCommands[action]}),async(_req,res)=>{
+        const {params,body}=res.locals.validated;
+        sendSuccess(res,await service.fulfillmentCommand(res.locals.auth,params.bookingId,action,body,scope));
+      });
+    }
+    const basePath=`${base}/:bookingId/fulfillment/images`;
+    if(scope!=='admin')router.post(basePath,guard,
+      validate({params,query:z.strictObject({itemId:id.optional(),note:z.string().trim().min(5).max(2000).optional()})}),
+      (req,_res,next)=>{
+        if(!req.is(['image/jpeg','image/png','image/webp','application/octet-stream']))throw new AppError('UNSUPPORTED_MEDIA_TYPE');
+        next();
+      },raw({limit:MAX_UPLOAD_BYTES,type:()=>true,inflate:false}),async(req,res)=>{
+        const {params,query}=res.locals.validated;
+        sendSuccess(res,await service.uploadFulfillmentImage(res.locals.auth,params.bookingId,req.body,query,scope),{status:201});
+      });
+    router.get(`${basePath}/:imageId`,guard,validate({params:params.extend({imageId:id})}),async(_req,res)=>{
+      const {bookingId,imageId}=res.locals.validated.params;
+      const image=await service.getFulfillmentImage(res.locals.auth,bookingId,imageId,scope);
+      res.set({'Content-Type':'image/webp','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
+        'Content-Security-Policy':"default-src 'none'"}).send(image);
+    });
+  }
+  router.get('/admin/finance/fulfillment-queue',admins,async(_req,res)=>
+    sendSuccess(res,await service.fulfillmentQueue(res.locals.auth)));
+  router.post('/admin/finance/fulfillment-policies',admins,validate({body:fulfillmentPolicyInput}),async(_req,res)=>
+    sendSuccess(res,await service.createFulfillmentPolicy(res.locals.auth,res.locals.validated.body),{status:201}));
+  router.post('/admin/bookings/:bookingId/demo-payments/:intentId',admins,
+    validate({params:params.extend({intentId:id}),body:s.demoTransfer}),async(_req,res)=>{
+      const {params,body}=res.locals.validated;
+      sendSuccess(res,await service.simulatePayment(res.locals.auth,params.bookingId,params.intentId,body,res.locals.requestId));
+    });
+  for(const [base,guard] of [['/admin/bookings',admins],['/households/me/bookings',hosts]]){
+    router.get(`${base}/:bookingId/finance-ledger`,guard,validate({params}),async(_req,res)=>
+      sendSuccess(res,await service.financeLedger(res.locals.auth,res.locals.validated.params.bookingId)));
+  }
+  const ledger='/admin/bookings/:bookingId/finance-ledger';
+  router.post(`${ledger}/sync-demo`,admins,validate({params}),async(_req,res)=>
+    sendSuccess(res,await service.syncDemoFinance(res.locals.auth,res.locals.validated.params.bookingId,res.locals.requestId)));
+  router.post(`${ledger}/reservations`,admins,validate({params,body:financeReservationInput}),async(_req,res)=>{
+    const {params,body}=res.locals.validated;
+    sendSuccess(res,await service.reserveFinance(res.locals.auth,params.bookingId,body,res.locals.requestId));
+  });
+  router.post(`${ledger}/reservations/:reservationId/release`,admins,validate({params:params.extend({reservationId:id})}),async(_req,res)=>{
+    const {bookingId,reservationId}=res.locals.validated.params;
+    sendSuccess(res,await service.releaseFinance(res.locals.auth,bookingId,reservationId,res.locals.requestId));
+  });
+  router.get('/admin/finance/policies',admins,async(_req,res)=>
+    sendSuccess(res,await service.financePolicies(res.locals.auth)));
+  router.post('/admin/finance/policies',admins,validate({body:financePolicyInput}),async(_req,res)=>
+    sendSuccess(res,await service.createFinancePolicy(res.locals.auth,res.locals.validated.body),{status:201}));
   for(const action of ['confirm','reject','cancel','complete']){
     const base=action==='cancel'?'/bookings':'/households/me/bookings';
     router.post(`${base}/:bookingId/${action}`,action==='cancel'?customers:hosts,validate({params,body:s.command}),async(_req,res)=>
@@ -34,6 +99,7 @@ export function createBookingRouter(service,authService){
       sendSuccess(res,await service.cancellation(res.locals.auth,res.locals.validated.params.bookingId,action,res.locals.validated.params.requestId,res.locals.validated.body,res.locals.requestId)));
   }
   router.get('/notifications',validate({query:s.notificationList}),async(_req,res)=>sendSuccess(res,await service.notifications(res.locals.auth,res.locals.validated.query)));
+  router.post('/notifications/read-all',async(_req,res)=>sendSuccess(res,await service.readAllNotifications(res.locals.auth)));
   router.post('/notifications/:notificationId/read',validate({params:z.strictObject({notificationId:id})}),async(_req,res)=>sendSuccess(res,await service.readNotification(res.locals.auth,res.locals.validated.params.notificationId)));
   router.post('/bookings/:bookingId/review',customers,validate({params,body:s.review}),async(_req,res)=>sendSuccess(res,await service.review(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/households/me/reviews',hosts,validate({query:s.reviewList}),async(_req,res)=>sendSuccess(res,await service.reviews(res.locals.auth,res.locals.validated.query,{host:true})));

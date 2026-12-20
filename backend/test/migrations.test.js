@@ -7,12 +7,17 @@ import { loadMigrations, parseMigration, quoteDatabase, migrationErrorCode } fro
 
 test('deployment manifest matches the complete compact ERD and canonical checksum', async () => {
   const plan = await loadMigrations();
-  assert.deepEqual(plan.migrations.map((migration) => [migration.version, migration.file, migration.statements.length]), [[1, '001_initial_schema.sql', 144], [2, '002_compact_v3.sql', 108], [3, '003_survey_schema.sql', 66], [4, '004_household_operations.sql', 3], [5, '005_review_moderation.sql', 4]]);
+  assert.deepEqual(plan.migrations.map((migration) => [migration.version, migration.file, migration.statements.length]), [[1, '001_initial_schema.sql', 144], [2, '002_compact_v3.sql', 108], [3, '003_survey_schema.sql', 66], [4, '004_household_operations.sql', 3], [5, '005_review_moderation.sql', 4], [6, '006_household_workspace.sql', 11], [7, '007_customer_home.sql', 1], [8, '008_booking_demo_payments.sql', 5], [9, '009_finance_ledger.sql', 12], [10, '010_provider_payments.sql', 12], [11, '011_household_cooperation.sql', 17], [12, '012_fulfillment_and_claims.sql', 20], [13, '013_booking_adjustments.sql', 7], [14, '014_settlement_disbursements.sql', 36], [15, '015_finance_reporting.sql', 5], [16, '016_finance_vouchers.sql', 7]]);
   assert.equal(plan.migrations[0].checksum, '0cb750b5489af3ce52c8b8293d309cc0170184eeef6d3a6366a30f5f5b100f3f');
   assert.equal(plan.migrations[1].checksum, 'a842313d298c45115320be95b3bef873989ce4b219047c8902a82691f22ced36');
-  assert.equal(plan.expected.tables.length, 34);
-  assert.equal(plan.expected.foreignKeys.length, 117);
-  assert.equal(plan.expected.checks.length, 177);
+  assert.equal(plan.expected.tables.length, 72);
+  assert.equal(plan.expected.foreignKeys.length, 208);
+  assert.equal(plan.expected.checks.length, 231);
+  assert.equal(
+    plan.expected.tables.find(table => table.name === 'customer_home_banners')
+      .columns.find(column => column.name === 'is_active').type,
+    'tinyint(1)',
+  );
 });
 
 test('survey parser permits reviewed evolution without allowing destructive or unrelated writes', () => {

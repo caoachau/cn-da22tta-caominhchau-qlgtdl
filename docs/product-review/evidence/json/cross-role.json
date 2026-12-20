@@ -1,0 +1,472 @@
+{
+  "environment": "isolated TEST with real MySQL 8.4 and Mock provider",
+  "observations": [
+    {
+      "method": "POST",
+      "route": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/auth/login",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/households/me/cooperation",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/public/rooms",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/admin/bookings",
+      "status": 403,
+      "error": "FORBIDDEN"
+    },
+    {
+      "method": "GET",
+      "route": "/households/me/bookings",
+      "status": 403,
+      "error": "FORBIDDEN"
+    },
+    {
+      "method": "GET",
+      "route": "/households/me/places",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/admin/categories",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/services",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/services/1/submissions",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/admin/service-submissions/4/review",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/calendar/slots",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "route": "/public/services",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/public/services/1/slots?from=2026-12-19T00:00:00Z&to=2026-12-20T00:00:00Z",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/bookings",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/bookings/quote",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/bookings",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/bookings",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/bookings/9/confirm",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/admin/bookings/9",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/admin/bookings/9/demo-payments/12",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/bookings/9",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/households/me/bookings/9",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/admin/bookings/9",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/chat/threads",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/chat/threads/1/messages",
+      "status": 201
+    },
+    {
+      "method": "POST",
+      "route": "/chat/threads/1/messages",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "route": "/chat/threads/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/chat/threads/1",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/auth/register",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "route": "/bookings/5",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/bookings/5/review",
+      "status": 201
+    },
+    {
+      "method": "GET",
+      "route": "/public/households/1/reviews",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "route": "/admin/reviews/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/public/households/1/reviews",
+      "status": 200
+    },
+    {
+      "method": "PUT",
+      "route": "/households/me/reviews/1/reply",
+      "status": 200
+    },
+    {
+      "method": "PATCH",
+      "route": "/admin/reviews/1",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/public/households/1/reviews",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/bookings/5",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/households/me/bookings/5",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/admin/bookings/5",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "route": "/bookings/6/finance-statement",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/bookings/offline/quote",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "route": "/households/me/bookings/offline",
+      "status": 201
+    }
+  ],
+  "scenarios": {
+    "credential-roles": {
+      "status": "PASS",
+      "roles": [
+        "HOUSEHOLD",
+        "CUSTOMER",
+        "ADMIN"
+      ]
+    },
+    "catalog-slot-mixed-checkout": {
+      "status": "PASS",
+      "id": "9",
+      "roles": [
+        {
+          "code": "DC-000009",
+          "amount": 600000,
+          "state": "CONFIRMED",
+          "displayStatus": "CONFIRMED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "10",
+              "kind": "ROOM",
+              "outcome": "UNRESOLVED",
+              "total": 400000
+            },
+            {
+              "id": "11",
+              "kind": "SERVICE",
+              "outcome": "UNRESOLVED",
+              "total": 200000
+            }
+          ],
+          "fulfillment": "READY_FOR_ARRIVAL",
+          "payment": "PAID",
+          "settlement": "NOT_DUE",
+          "refund": "NONE"
+        },
+        {
+          "code": "DC-000009",
+          "amount": 600000,
+          "state": "CONFIRMED",
+          "displayStatus": "CONFIRMED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "10",
+              "kind": "ROOM",
+              "outcome": "UNRESOLVED",
+              "total": 400000
+            },
+            {
+              "id": "11",
+              "kind": "SERVICE",
+              "outcome": "UNRESOLVED",
+              "total": 200000
+            }
+          ],
+          "fulfillment": "READY_FOR_ARRIVAL",
+          "payment": "PAID",
+          "settlement": "NOT_DUE",
+          "refund": "NONE",
+          "payout": "NONE"
+        },
+        {
+          "code": "DC-000009",
+          "amount": 600000,
+          "state": "CONFIRMED",
+          "displayStatus": "CONFIRMED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "10",
+              "kind": "ROOM",
+              "outcome": "UNRESOLVED",
+              "total": 400000
+            },
+            {
+              "id": "11",
+              "kind": "SERVICE",
+              "outcome": "UNRESOLVED",
+              "total": 200000
+            }
+          ],
+          "fulfillment": "READY_FOR_ARRIVAL",
+          "payment": "PAID",
+          "settlement": "NOT_DUE",
+          "refund": "NONE",
+          "payout": "NONE"
+        }
+      ],
+      "quoteCreatesNoHold": true,
+      "retainedItemCount": 2
+    },
+    "consultation-chat-privacy": {
+      "status": "PASS",
+      "threadId": "1",
+      "messageCount": 2,
+      "outsiderStatus": 404
+    },
+    "review-and-moderate": {
+      "status": "PASS",
+      "reviewId": "1",
+      "bookingCode": "DC-000005",
+      "publicCount": 1
+    },
+    "fully-refunded-and-settled-cross-check": {
+      "status": "PASS",
+      "roles": [
+        {
+          "code": "DC-000005",
+          "amount": 400000,
+          "state": "COMPLETED",
+          "displayStatus": "COMPLETED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "5",
+              "kind": "ROOM",
+              "outcome": "SERVED",
+              "total": 400000
+            }
+          ],
+          "fulfillment": "COMPLETED",
+          "payment": "PAID",
+          "settlement": "SETTLED",
+          "refund": "NEEDS_RECIPIENT"
+        },
+        {
+          "code": "DC-000005",
+          "amount": 400000,
+          "state": "COMPLETED",
+          "displayStatus": "COMPLETED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "5",
+              "kind": "ROOM",
+              "outcome": "SERVED",
+              "total": 400000
+            }
+          ],
+          "fulfillment": "COMPLETED",
+          "payment": "PAID",
+          "settlement": "SETTLED",
+          "refund": "NEEDS_RECIPIENT",
+          "payout": "PAID"
+        },
+        {
+          "code": "DC-000005",
+          "amount": 400000,
+          "state": "COMPLETED",
+          "displayStatus": "COMPLETED",
+          "source": "ONLINE",
+          "household": "1",
+          "items": [
+            {
+              "id": "5",
+              "kind": "ROOM",
+              "outcome": "SERVED",
+              "total": 400000
+            }
+          ],
+          "fulfillment": "COMPLETED",
+          "payment": "PAID",
+          "settlement": "SETTLED",
+          "refund": "NEEDS_RECIPIENT",
+          "payout": "PAID"
+        }
+      ],
+      "cancelledCode": "DC-000006",
+      "documents": [
+        {
+          "kind": "REFUND_ENTITLEMENT",
+          "kindLabel": "Quyền được hoàn",
+          "reference": "QH-2",
+          "at": "2026-12-15T11:12:44.290Z",
+          "basisAt": "2026-12-15T11:12:43.564Z",
+          "timeLabel": "Thời điểm ghi nhận nghĩa vụ",
+          "status": "COVERED",
+          "amountVnd": "400000"
+        },
+        {
+          "kind": "REFUND",
+          "kindLabel": "Giao dịch đã hoàn",
+          "reference": "NC-69A116868B79ADFE714378AF",
+          "at": "2026-12-15T11:12:47.258Z",
+          "timeLabel": "Thời điểm ghi giao dịch Mock",
+          "reconciledAt": "2026-12-15T11:12:47.472Z",
+          "status": "COMPLETED",
+          "amountVnd": "400000"
+        }
+      ]
+    },
+    "direct-room-booking": {
+      "status": "PASS",
+      "booking": {
+        "code": "DC-000010",
+        "amount": 400000,
+        "state": "CONFIRMED",
+        "displayStatus": "CONFIRMED",
+        "source": "OFFLINE",
+        "household": "1",
+        "items": [
+          {
+            "id": "12",
+            "kind": "ROOM",
+            "outcome": "UNRESOLVED",
+            "total": 400000
+          }
+        ]
+      },
+      "authorizedHost": true
+    }
+  }
+}

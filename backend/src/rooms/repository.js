@@ -1,3 +1,5 @@
+import { ownedListingControls } from '../shared/owned-listing.js';
+import { markChange, userAudience } from '../shared/realtime.js';
 import { createCatalogQueries } from '../catalog/repository.js';
 import { AppError } from '../shared/errors.js';
 import { encodeProfile, encodeTerms, json } from './models.js';
@@ -64,9 +66,12 @@ function queries(connection) {
     },
     roomReviewTarget:revisionId=>first(connection,`SELECT r.id room_id,r.household_id,h.owner_user_id FROM content_revisions cr JOIN rooms r ON r.id=cr.room_id JOIN households h ON h.id=r.household_id
       WHERE cr.id=? AND cr.content_type='ROOM' AND cr.submitted_at IS NOT NULL AND cr.status<>'DRAFT'`,[revisionId]),
-    async ownedRooms(householdId,paging) {
-      const [[count]]=await execute(connection,'SELECT COUNT(*) total FROM rooms WHERE household_id=?',[householdId]);
-      const [rows]=await execute(connection,`SELECT ${fields} FROM rooms WHERE household_id=? ORDER BY id DESC ${limit(paging)}`,[householdId]);return {rows,total:Number(count.total)};
+    async ownedRooms(householdId,paging){
+      const {clauses,values,cover}=ownedListingControls('rooms','rooms',paging);
+      const where=['household_id=?',...clauses].join(' AND '),args=[householdId,...values];
+      const [[count]]=await execute(connection,`SELECT COUNT(*) total FROM rooms WHERE ${where}`,args);
+      const [rows]=await execute(connection,`SELECT ${fields},${cover} cover_key FROM rooms WHERE ${where} ORDER BY id DESC ${limit(paging)}`,args);
+      return {rows,total:Number(count.total)};
     },
     async roomViewRevisions(roomIds) {
       if(!roomIds.length)return [];
@@ -90,7 +95,11 @@ function queries(connection) {
       for(const [key,column,operator] of [['householdId','r.household_id','='],['placeId','r.place_id','='],['guests','r.max_guests','>='],['minPriceVnd','r.nightly_price_vnd','>='],['maxPriceVnd','r.nightly_price_vnd','<=']]) {
         if(input[key]!==undefined){where+=` AND ${column}${operator}?`;values.push(input[key]);}
       }
-      if(input.q){where+=" AND (cr.title LIKE ? ESCAPE '!' OR cr.body LIKE ? ESCAPE '!')";const pattern=`%${input.q.replace(/[!%_]/g,char=>`!${char}`)}%`;values.push(pattern,pattern);}
+      if(input.q){
+        where+=" AND (cr.title LIKE ? ESCAPE '!' OR cr.body LIKE ? ESCAPE '!' OR hr.title LIKE ? ESCAPE '!' OR pr.title LIKE ? ESCAPE '!' OR JSON_UNQUOTE(JSON_EXTRACT(pr.details,'$.locality')) COLLATE utf8mb4_0900_ai_ci LIKE ? ESCAPE '!')";
+        const pattern=`%${input.q.replace(/[!%_]/g,char=>`!${char}`)}%`;
+        values.push(pattern,pattern,pattern,pattern,pattern);
+      }
       const [[count]]=await execute(connection,`SELECT COUNT(*) total ${publicFrom} WHERE ${where}`,values);
       const [rows]=await execute(connection,`SELECT ${publicColumns} ${publicFrom} WHERE ${where} ORDER BY cr.title,r.id ${limit(input)}`,values);return {rows,total:Number(count.total)};
     },
@@ -98,6 +107,7 @@ function queries(connection) {
       await execute(connection,'INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
         [userId,`room-review:${revisionId}`,'ROOM_REVIEW',decision==='APPROVED'?'Phòng lưu trú đã được duyệt':'Phòng lưu trú cần điều chỉnh',
           'Vui lòng xem kết quả xét duyệt trong phần quản lý phòng.',JSON.stringify({screen:'roomProfile',roomId:String(roomId),householdId:String(householdId),revisionId:String(revisionId)})]);
+      markChange(connection, userAudience(userId), 'profiles', 'notifications');
     },
   };
 }

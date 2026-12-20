@@ -2,9 +2,11 @@ import { z } from 'zod';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { createBookingQueries } from '../bookings/repository.js';
+import { fulfillmentPolicyOf } from '../finance/fulfillment-policy.js';
+import { openBookingDispute } from '../finance/fulfillment-money.js';
 import { key, token, contact } from '../bookings/schemas.js';
 import { bookingOf } from '../bookings/models.js';
-import { lockCurrentActor } from '../auth/transaction.js';
+import { lockCurrentActor, readCurrentActor } from '../auth/transaction.js';
 import { authenticate, requireRoles } from '../auth/middleware.js';
 import { AppError } from '../shared/errors.js';
 import { validate, databaseIdSchema as id, paginationSchema } from '../shared/validation.js';
@@ -19,17 +21,27 @@ export const requestInput = z.strictObject({ householdId: id, kind: z.enum(['SER
   idempotencyKey: key }).refine(i => (i.kind === 'SERVICE_INQUIRY') === Boolean(i.serviceId) && (!i.preferences.preferredTo || !i.preferences.preferredFrom || i.preferences.preferredTo >= i.preferences.preferredFrom));
 export const requestCommand = z.strictObject({ expectedToken: token, idempotencyKey: key });
 export const requestReply = requestCommand.extend({ reply: text(4000), decision: z.enum(['ANSWERED','DECLINED']) });
+const requestFilters = {
+  needsReply:z.enum(['true']).optional(),excludeCancellation:z.literal('true').optional(),q:text(100).optional(),
+  status:z.enum(['OPEN','PROPOSED','ANSWERED','ACCEPTED','DECLINED','WITHDRAWN','EXPIRED','CLOSED']).optional(),
+  from:z.iso.date().optional(),to:z.iso.date().optional(),
+};
+const validRange=input=>(!input.from&&!input.to)||(input.from&&input.to&&input.from<=input.to&&
+  Date.parse(input.to)-Date.parse(input.from)<93*86400000);
+const hostRequestList = paginationSchema.extend(requestFilters).refine(validRange);
 export const complaintInput = z.strictObject({ householdId: id, bookingId: id.optional(), subject: text(200), description: text(4000), idempotencyKey: key });
 export const complaintCommand = requestCommand.extend({ status: z.enum(['IN_REVIEW','RESOLVED','REJECTED']), resolutionNote: text(2000) });
 const parse = (schema, value) => { const r = schema.safeParse(value); if (!r.success) throw new AppError('INVALID_REQUEST'); return r.data; };
 const requestOf = r => {
   const data = { id: String(r.id), householdId: String(r.household_id), kind: r.request_kind, bookingId: r.booking_id ? String(r.booking_id) : null, serviceId: r.service_id ? String(r.service_id) : null,
-    message: r.message, preferences: json(r.preferences), contact: json(r.contact_snapshot), status: r.status, reply: r.reply, repliedAt: timestamp(r.replied_at), createdAt: timestamp(r.created_at), closedAt: timestamp(r.closed_at), closedReason: r.closed_reason };
+    message: r.message, preferences: json(r.preferences), contact: json(r.contact_snapshot), status: r.status,
+    waitingOn:r.status==='PROPOSED'?'CUSTOMER':r.status==='OPEN'?'HOUSEHOLD':null,
+    reply: r.reply, repliedAt: timestamp(r.replied_at), createdAt: timestamp(r.created_at), closedAt: timestamp(r.closed_at), closedReason: r.closed_reason };
   return { ...data, token: digest(data) };
 };
 const complaintOf = r => { const data = { id: String(r.id), householdId: String(r.household_id), bookingId: r.booking_id ? String(r.booking_id) : null,
   subject: r.subject, description: r.description, status: r.status, resolutionNote: r.resolution_note, resolvedAt: timestamp(r.resolved_at), createdAt: timestamp(r.created_at) }; return { ...data, token: digest(data) }; };
-export function createCustomerRequestService({ database, serviceService }) {
+export function createCustomerRequestService({ database, serviceService, cooperation=null, fulfillmentEnabled=false }) {
   const transaction = work => database.transaction(async c => {
     const execute = (sql, values = []) => c.execute({sql,timeout:10000},values);
     const rows = async (sql, values = []) => (await execute(sql, values))[0];
@@ -60,7 +72,12 @@ export function createCustomerRequestService({ database, serviceService }) {
   }
   async function notify(tx, userId, eventKey, title, body, navigation) {
     await tx.execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',[userId,eventKey,'CUSTOMER_REQUEST',title,body,JSON.stringify(navigation)]);
+    tx.changeUser(userId, 'exchanges', 'notifications', ...(navigation.screen==='booking' ? ['bookings'] : []));
   }
+  const readExchange = (tx, actorId, requestId, read) => tx.execute(
+    `UPDATE notifications SET read_at=${read ? 'COALESCE(read_at, UTC_TIMESTAMP(6))' : 'NULL'} WHERE user_id=? AND event_type='CUSTOMER_REQUEST' AND event_key=?`,
+    [actorId, `request:${requestId}:OPEN`],
+  );
   async function audit(tx,state,entityType,entityId,action,requestId,after) {
     await tx.event({householdId:state.household.id,actor:state.actor,entityType,entityId,action,requestId,after});
   }
@@ -85,7 +102,7 @@ export function createCustomerRequestService({ database, serviceService }) {
   }
   return {
     recover:recoveryMethod(transaction),
-    ...proposalMethods({transaction,actorContext,requestContext,requestOf,replay,notify,audit}),
+    ...proposalMethods({transaction,actorContext,requestContext,requestOf,replay,notify,audit,cooperation}),
     async expireHolds() {
       const targets=await transaction(tx=>tx.rows("SELECT DISTINCT r.id,r.household_id,r.customer_user_id,r.booking_id,h.owner_user_id FROM schedule_requests r JOIN booking_proposals p ON p.request_id=r.id JOIN households h ON h.id=r.household_id WHERE p.status='SENT' AND p.expires_at<=UTC_TIMESTAMP(6) ORDER BY r.id LIMIT 100"));
       let expired=0;
@@ -117,17 +134,52 @@ export function createCustomerRequestService({ database, serviceService }) {
       });
     },
     async list(auth,input,{host=false}={}) {
-      input=parse(z.strictObject({page:z.number().int().min(1).max(100000).default(1),pageSize:z.number().int().min(1).max(100).default(20)}),input);
+      input=parse(z.strictObject({page:z.number().int().min(1).max(100000).default(1),pageSize:z.number().int().min(1).max(100).default(20),...(host?requestFilters:{})}).refine(validRange),input);
       return transaction(async tx=>{
-        const {actor}=await lockCurrentActor(tx,auth,host?['HOUSEHOLD']:['CUSTOMER','HOUSEHOLD']);
+        const actor=await readCurrentActor(tx,auth,host?['HOUSEHOLD']:['CUSTOMER','HOUSEHOLD']);
         let column='customer_user_id',value=actor.id;
         if(host){const h=await tx.ownedHousehold(actor.id);if(!h)throw new AppError('FORBIDDEN');column='household_id';value=h.id;}
-        const count=await tx.first(`SELECT COUNT(*) total FROM schedule_requests WHERE ${column}=?`,[value]);
-        const result=await tx.rows(`SELECT * FROM schedule_requests WHERE ${column}=? ORDER BY id DESC LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`,[value]);
-        return {items:result.map(requestOf),total:Number(count.total),...input};
+        const needsReply=host&&input.needsReply==='true';
+        const cond=[`r.${column}=?`],args=[value];
+        if(needsReply) cond.push("r.status='OPEN'");
+        if(needsReply||input.excludeCancellation==='true') cond.push("r.request_kind<>'BOOKING_CANCEL'");
+        if(host&&input.status){cond.push('r.status=?');args.push(input.status);}
+        if(host&&input.from){
+          cond.push('r.created_at>=? AND r.created_at<?');
+          args.push(new Date(input.from+'T00:00:00+07:00'),new Date(Date.parse(input.to+'T00:00:00+07:00')+86400000));
+        }
+        if(host&&input.q){
+          const match='%'+input.q.replace(/[!%_]/g,c=>'!'+c)+'%';
+          cond.push("(r.message LIKE ? ESCAPE '!' OR r.request_code LIKE ? ESCAPE '!' OR JSON_UNQUOTE(JSON_EXTRACT(r.contact_snapshot,'$.name')) LIKE ? ESCAPE '!')");
+          args.push(match,match,match);
+        }
+        const where=cond.join(' AND ');
+        const count=await tx.first(`SELECT COUNT(*) total FROM schedule_requests r WHERE ${where}`,args);
+        const preview = host
+          ? ", EXISTS (SELECT 1 FROM notifications n WHERE n.user_id=? AND n.event_key=CONCAT('request:', r.id, ':OPEN') AND n.read_at IS NULL) unread"
+          : `, (SELECT p.expires_at FROM booking_proposals p WHERE p.request_id=r.id AND p.status='SENT' ORDER BY p.version DESC LIMIT 1) proposal_expires_at`;
+        const result=await tx.rows(`SELECT r.*${preview} FROM schedule_requests r WHERE ${where}
+          ORDER BY ${needsReply?'r.id ASC':host?"(r.status='OPEN' AND r.request_kind<>'BOOKING_CANCEL') DESC,r.id DESC":'r.id DESC'} LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`,
+          host?[actor.id,...args]:args);
+        return {items:result.map(row=>({...requestOf(row),...(host?{unread:Boolean(row.unread)}:{proposalExpiresAt:timestamp(row.proposal_expires_at)})})),total:Number(count.total),page:input.page,pageSize:input.pageSize};
       });
     },
     async get(auth,requestId) {parse(id,requestId);return transaction(async tx=>{const state=await requestContext(tx,auth,requestId);await expireRequestProposals(tx,state);state.row=await tx.first('SELECT * FROM schedule_requests WHERE id=?',[requestId]);return view(state);});},
+    async unreadCount(auth) {
+      return transaction(async tx => {
+        const {actor} = await lockCurrentActor(tx,auth,['HOUSEHOLD']);
+        const row = await tx.first("SELECT COUNT(*) total FROM notifications WHERE user_id=? AND event_type='CUSTOMER_REQUEST' AND event_key LIKE 'request:%:OPEN' AND read_at IS NULL",[actor.id]);
+        return {unreadCount:Number(row.total)};
+      });
+    },
+    async setRead(auth,requestId,read) {
+      return transaction(async tx => {
+        const state = await requestContext(tx,auth,requestId);
+        if (!state.owner || state.actor.role !== 'HOUSEHOLD') throw new AppError('FORBIDDEN');
+        await readExchange(tx,state.actor.id,requestId,read);
+        return {read};
+      });
+    },
     async act(auth,requestId,action,input,correlationId) {
       parse(id,requestId);input=parse(action==='reply'?requestReply:requestCommand,input);
       return transaction(async tx=>{
@@ -140,6 +192,7 @@ export function createCustomerRequestService({ database, serviceService }) {
           [input.decision,input.reply,state.actor.id,state.at,state.at,state.actor.id,input.decision==='DECLINED'?input.reply:null,requestId]);
         else await tx.execute("UPDATE schedule_requests SET status='WITHDRAWN',closed_at=?,closed_by=?,closed_reason=? WHERE id=?",[state.at,state.actor.id,'Khách rút yêu cầu',requestId]);
         const result=view({...state,row:await tx.first('SELECT * FROM schedule_requests WHERE id=?',[requestId])});
+        if (action==='reply') await readExchange(tx,state.actor.id,requestId,true);
         await audit(tx,state,'SCHEDULE_REQUEST',requestId,`CUSTOMER_REQUEST_${action.toUpperCase()}`,correlationId,{status:result.request.status});
         await notify(tx,state.owner?state.row.customer_user_id:state.household.owner_user_id,`request:${requestId}:${result.request.status}`,
           state.owner?'Hộ đã phản hồi yêu cầu':'Khách đã rút yêu cầu','Mở yêu cầu để xem nội dung. Phản hồi trao đổi không phải xác nhận booking.',{screen:'request',requestId,audience:state.owner?'customer':'host'});
@@ -152,10 +205,19 @@ export function createCustomerRequestService({ database, serviceService }) {
         const state=await actorContext(tx,auth,input.householdId,{acquire:!input.bookingId}),action='CUSTOMER_COMPLAINT_CREATE';
         if(state.owner)throw new AppError('FORBIDDEN');
         const previous=await replay(tx,state.actor,action,input);if(previous)return previous;
-        if(input.bookingId){const booking=await tx.booking(input.bookingId,input.householdId);if(!booking||String(booking.customer_user_id)!==String(state.actor.id))throw new AppError('FORBIDDEN');}
+        let booking;
+        if(input.bookingId){booking=await tx.booking(input.bookingId,input.householdId);if(!booking||String(booking.customer_user_id)!==String(state.actor.id))throw new AppError('FORBIDDEN');}
         const active=await tx.first("SELECT COUNT(*) total FROM complaints WHERE reported_by=? AND status IN ('OPEN','IN_REVIEW')",[state.actor.id]);
         if(Number(active.total)>=20)throw new AppError('RATE_LIMITED');
-        const complaintId=await tx.insert('complaints',{household_id:input.householdId,booking_id:input.bookingId??null,reported_by:state.actor.id,subject:input.subject,description:input.description});
+        const financial=fulfillmentEnabled&&fulfillmentPolicyOf(booking)&&booking.status!=='PENDING';
+        const complaintId=financial?await openBookingDispute(tx,booking,{actorId:state.actor.id,kind:'OTHER',subject:input.subject,
+          description:input.description,requestedResolution:'Khách đề nghị Admin xác minh nội dung phản ánh'}):
+          await tx.insert('complaints',{household_id:input.householdId,booking_id:input.bookingId??null,reported_by:state.actor.id,subject:input.subject,description:input.description});
+        if(financial){
+          tx.changeUser(state.household.owner_user_id,'bookings','exchanges');
+          tx.changeUser(state.actor.id,'bookings','exchanges');
+          tx.changeAdmin('bookings','exchanges');
+        }
         const result={complaint:complaintOf(await tx.first('SELECT * FROM complaints WHERE id=?',[complaintId]))};
         await audit(tx,state,'COMPLAINT',complaintId,'COMPLAINT_CREATED',correlationId,{bookingId:input.bookingId??null});
         await tx.saveIdempotency(state.actor.id,action,input.idempotencyKey,digest(input),result,state.at,201);return result;
@@ -184,6 +246,7 @@ export function createCustomerRequestService({ database, serviceService }) {
         const {actor}=await lockCurrentActor(tx,auth,['ADMIN']),action=`COMPLAINT_RESOLVE_${complaintId}`,at=(await tx.databaseNow()).now_at;
         const previous=await replay(tx,actor,action,input);if(previous)return previous;
         const row=await tx.first('SELECT * FROM complaints WHERE id=? FOR UPDATE',[complaintId]);if(!row)throw new AppError('NOT_FOUND');
+        if(fulfillmentEnabled&&await tx.disputeByComplaint(complaintId))throw new AppError('BOOKING_DISPUTED');
         if(complaintOf(row).token!==input.expectedToken)throw new AppError('STALE_VERSION');
         if(!['OPEN','IN_REVIEW'].includes(row.status)||row.status===input.status)throw new AppError('INVALID_STATE');
         await tx.execute('UPDATE complaints SET status=?,handled_by=?,resolution_note=?,resolved_at=? WHERE id=?',[input.status,actor.id,input.resolutionNote,input.status==='IN_REVIEW'?null:at,complaintId]);
@@ -200,14 +263,17 @@ export function createCustomerRequestRouter(service,authService) {
   const router=Router(),auth=authenticate(authService),customer=requireRoles('CUSTOMER','HOUSEHOLD'),host=requireRoles('HOUSEHOLD'),admin=requireRoles('ADMIN');
   const cache=(_req,res,next)=>{res.set('Cache-Control','no-store');next();};
   const params=z.strictObject({id});
+  router.get('/households/me/schedule-requests/unread-count',cache,auth,host,async(_req,res)=>sendSuccess(res,await service.unreadCount(res.locals.auth)));
+  router.put('/households/me/schedule-requests/:id/read-state',cache,auth,host,validate({params,body:z.strictObject({read:z.boolean()})}),async(_req,res)=>sendSuccess(res,await service.setRead(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body.read)));
   router.get('/me/operations/:key',cache,auth,customer,validate({params:z.strictObject({key}),query:recoveryQuery}),async(_req,res)=>sendSuccess(res,await service.recover(res.locals.auth,res.locals.validated.params.key,res.locals.validated.query)));
   for(const [base,guard,isHost]of [['/schedule-requests',customer,false],['/households/me/schedule-requests',host,true]]) {
-    router.get(base,cache,auth,guard,validate({query:paginationSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{host:isHost})));
+    router.get(base,cache,auth,guard,validate({query:isHost?hostRequestList:paginationSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{host:isHost})));
     router.get(`${base}/:id`,cache,auth,guard,validate({params}),async(_req,res)=>sendSuccess(res,await service.get(res.locals.auth,res.locals.validated.params.id)));
   }
   router.post('/schedule-requests',cache,auth,customer,validate({body:requestInput}),async(_req,res)=>sendSuccess(res,await service.create(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.post('/schedule-requests/:id/withdraw',cache,auth,customer,validate({params,body:requestCommand}),async(_req,res)=>sendSuccess(res,await service.withdrawRequest(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body,res.locals.requestId)));
   router.post('/bookings/:id/change-requests',cache,auth,customer,validate({params,body:changeRequestInput}),async(_req,res)=>sendSuccess(res,await service.createChangeRequest(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body,res.locals.requestId),{status:201}));
+  router.post('/households/me/bookings/:id/change-requests',cache,auth,host,validate({params,body:changeRequestInput}),async(_req,res)=>sendSuccess(res,await service.createChangeRequest(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body,res.locals.requestId,{host:true}),{status:201}));
   for(const [base,guard]of [['/schedule-requests',customer],['/households/me/schedule-requests',host]])router.get(`${base}/:id/proposals`,cache,auth,guard,validate({params}),async(_req,res)=>sendSuccess(res,await service.proposals(res.locals.auth,res.locals.validated.params.id)));
   router.post('/households/me/schedule-requests/:id/proposals/quote',cache,auth,host,validate({params,body:proposalQuoteInput}),async(_req,res)=>sendSuccess(res,await service.quoteProposal(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body)));
   router.post('/households/me/schedule-requests/:id/proposals',cache,auth,host,validate({params,body:proposalSendInput}),async(_req,res)=>sendSuccess(res,await service.sendProposal(res.locals.auth,res.locals.validated.params.id,res.locals.validated.body,res.locals.requestId),{status:201}));

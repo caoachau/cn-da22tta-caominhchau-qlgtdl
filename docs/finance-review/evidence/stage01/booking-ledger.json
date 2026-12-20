@@ -1,0 +1,22 @@
+{
+  "bookingCode": "DC-000002",
+  "source": "DEMO",
+  "status": "CONFIRMED",
+  "totalVnd": 400000,
+  "financePolicyId": "1",
+  "manualEntries": 0,
+  "journal": [
+    {
+      "from_account": "FUNDING_INPUT",
+      "to_account": "UNALLOCATED",
+      "amount_vnd": "120000",
+      "source_reference": "DEMO_TRANSFER:2"
+    },
+    {
+      "from_account": "UNALLOCATED",
+      "to_account": "PENDING_SERVICE",
+      "amount_vnd": "120000",
+      "source_reference": "DEMO_TRANSFER:2"
+    }
+  ]
+}

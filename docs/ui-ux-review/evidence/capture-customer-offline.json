@@ -1,0 +1,25 @@
+{
+  "captured": [
+    {
+      "id": "profile-save-error",
+      "section": "Trạng thái",
+      "label": "Sửa hồ sơ khi mất kết nối lúc lưu",
+      "state": "Lưu thất bại do ngắt kết nối thử",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "PATCH bị Chrome ngắt, không ghi dữ liệu",
+      "file": "screenshots/states/customer-profile-save-error.png",
+      "sha256": "b30fc0d073048ca98be75a71cbae5b1c5986db48adaa7e26e491376809f7aa9b",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chỉnh sửa hồ sơ\" [level=2]\n- group:\n  - text: Không kết nối được máy chủ. Kiểm tra mạng và thử lại.\n  - textbox \"Họ và tên *\"\n  - textbox \"Số điện thoại\"\n  - textbox \"Email đăng nhập\"\n- button \"Lưu thông tin\""
+    }
+  ],
+  "failures": []
+}

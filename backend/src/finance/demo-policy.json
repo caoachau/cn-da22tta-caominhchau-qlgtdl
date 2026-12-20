@@ -1,0 +1,7 @@
+{
+  "advancePercent": 30,
+  "paymentMinutes": 30,
+  "monthlyFeeVnd": 100000,
+  "transactionFeeBps": 300,
+  "agreementMonths": 12
+}

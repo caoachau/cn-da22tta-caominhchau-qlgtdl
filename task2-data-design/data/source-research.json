@@ -1,0 +1,107 @@
+[
+  {
+    "code": "RE01",
+    "topic": "Mapping hành chính",
+    "verify": "Mã và tên hiện hành, tên cấp huyện cũ chỉ tham khảo",
+    "sources": [
+      "S01",
+      "S02",
+      "S05"
+    ],
+    "responsible": "Biên tập dữ liệu",
+    "status": "AREA_VERIFIED_ADDRESSES_PENDING"
+  },
+  {
+    "code": "RE02",
+    "topic": "Cồn Chim",
+    "verify": "Chủ thể vận hành, lối tiếp cận công cộng, mùa sinh hoạt, điểm nào thật sự cho phép quay",
+    "sources": [
+      "S03",
+      "S04"
+    ],
+    "responsible": "Điều phối địa phương",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE03",
+    "topic": "Cồn Hô",
+    "verify": "Điểm công cộng và giờ vận chuyển, vườn nào có thể chụp ảnh",
+    "sources": [
+      "S06"
+    ],
+    "responsible": "Điều phối địa phương",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE04",
+    "topic": "Ao Bà Om và văn hóa Khmer",
+    "verify": "Nội quy tham quan, ảnh trong chùa/bảo tàng, tên đúng, dữ liệu dịp lễ",
+    "sources": [
+      "S03"
+    ],
+    "responsible": "Biên tập văn hóa",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE05",
+    "topic": "Ba Động",
+    "verify": "Nguồn ảnh đúng bờ biển, mốc tiếp cận công cộng và điều kiện khí hậu; ảnh tĩnh không làm dữ liệu an toàn",
+    "sources": [
+      "S03",
+      "S07"
+    ],
+    "responsible": "Điều phối ảnh/điểm",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE06",
+    "topic": "Trà Cuôn và Vinh Kim",
+    "verify": "Xác minh cơ sở/locality chi tiết khi có đề nghị sử dụng ảnh và công đoạn",
+    "sources": [
+      "S05",
+      "S08"
+    ],
+    "responsible": "Biên tập ẩm thực",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE07",
+    "topic": "Cà Hom",
+    "verify": "Rà thuật ngữ dệt, phỏng vấn người thực hành và phạm vi dùng hình chân dung/công đoạn",
+    "sources": [
+      "S09",
+      "S10"
+    ],
+    "responsible": "Biên tập văn hóa",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE08",
+    "topic": "Cồn Ông và trung tâm Trà Vinh",
+    "verify": "Xác minh cảnh quan cho các khung minh họa và mốc công cộng có thể mô tả",
+    "sources": [
+      "S11",
+      "S12"
+    ],
+    "responsible": "Điều phối địa phương",
+    "status": "VERIFY_BEFORE_PUBLISH"
+  },
+  {
+    "code": "RE09",
+    "topic": "Quyền từng ảnh",
+    "verify": "Lưu tác giả, URL file, giấy phép, ngày kiểm, chấp thuận và ảnh gốc từng tệp",
+    "sources": [
+      "S13"
+    ],
+    "responsible": "Biên tập media",
+    "status": "NO_LICENSE_YET"
+  },
+  {
+    "code": "RE10",
+    "topic": "Phân biệt giả lập với chủ thể thật",
+    "verify": "Duyệt tên hộ, giá, lịch, menu mô phỏng và cách gắn nhãn khi trình diễn",
+    "sources": [],
+    "responsible": "Chủ dự án",
+    "status": "APPROVAL_PENDING"
+  }
+]

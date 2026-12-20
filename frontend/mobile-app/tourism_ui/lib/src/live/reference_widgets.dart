@@ -1,21 +1,32 @@
 part of 'app.dart';
 
 const uiGreen = Color(0xFF075B46),
-    uiInk = Color(0xFF172136),
-    uiMuted = Color(0xFF748298),
-    uiBg = Color(0xFFF6F9F8),
-    uiBorder = Color(0xFFEBEFF4),
-    uiMint = Color(0xFFECFCF5);
+    uiInk = Color(0xFF182D28),
+    uiMuted = Color(0xFF526760),
+    uiBg = Color(0xFFF4F7F5),
+    uiBorder = Color(0xFFDEE7E1),
+    uiMint = Color(0xFFE7F4EC);
 
 ThemeData referenceTheme() {
   final base = tourismTheme();
+  final controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(14),
+  );
+  final inputBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: const BorderSide(color: Color(0xFF83938B)),
+  );
   return base.copyWith(
     scaffoldBackgroundColor: uiBg,
     colorScheme: ColorScheme.fromSeed(
       seedColor: uiGreen,
       primary: uiGreen,
+      primaryContainer: uiMint,
+      onPrimaryContainer: uiGreen,
       surface: Colors.white,
       onSurface: uiInk,
+      outline: const Color(0xFF71867B),
+      outlineVariant: uiBorder,
     ),
     textTheme: base.textTheme.apply(bodyColor: uiInk, displayColor: uiInk),
     appBarTheme: base.appBarTheme.copyWith(
@@ -33,27 +44,44 @@ ThemeData referenceTheme() {
         backgroundColor: uiGreen,
         foregroundColor: Colors.white,
         minimumSize: const Size(48, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: controlShape,
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: uiInk,
         minimumSize: const Size(48, 50),
-        side: const BorderSide(color: Color(0xFFD2DAE5)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        side: const BorderSide(color: Color(0xFFB8C8BF)),
+        shape: controlShape,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(foregroundColor: uiGreen),
     ),
     inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      hintStyle: const TextStyle(color: uiMuted, fontSize: 12),
+      hintStyle: const TextStyle(color: uiMuted, fontSize: 13),
+      labelStyle: const TextStyle(color: uiMuted, fontSize: 14),
+      helperStyle: const TextStyle(color: uiMuted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0xFFDFE7F1)),
+      border: inputBorder,
+      enabledBorder: inputBorder,
+      focusedBorder: inputBorder.copyWith(
+        borderSide: const BorderSide(color: uiGreen, width: 2),
       ),
+    ),
+    cardTheme: base.cardTheme.copyWith(
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: uiBorder),
+      ),
+    ),
+    dialogTheme: base.dialogTheme.copyWith(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
   );
 }
@@ -218,6 +246,8 @@ class _Surface extends StatelessWidget {
       ),
       child: InkWell(
         onTap: onTap,
+        hoverColor: uiMint.withValues(alpha: .56),
+        focusColor: uiMint,
         child: Padding(padding: padding, child: child),
       ),
     ),
@@ -230,27 +260,30 @@ class _PrimaryButton extends StatelessWidget {
   final VoidCallback? onTap;
   final IconData? icon;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton(
-      onPressed: onTap,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Flexible(
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+  Widget build(BuildContext context) {
+    final button = SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: onTap,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          ),
-          if (icon != null) ...[
-            const SizedBox(width: 10),
-            Icon(icon, size: 18),
+            if (icon != null) ...[
+              const SizedBox(width: 10),
+              Icon(icon, size: 18),
+            ],
           ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+    return onTap == null ? button : TouchFeedback(child: button);
+  }
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -338,14 +371,28 @@ class _Pill extends StatelessWidget {
   );
 }
 
+class _UnreadCount extends StatelessWidget {
+  const _UnreadCount(this.count);
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Badge(
+    backgroundColor: const Color(0xFFB42431),
+    label: Text(count > 99 ? '99+' : '$count'),
+  );
+}
+
 class _BottomNavigation extends StatelessWidget {
   const _BottomNavigation({
     required this.selected,
     required this.onSelect,
     this.host = false,
+    this.chatCount = 0,
+    this.actionCount = 0,
   });
   final int selected;
   final bool host;
+  final int chatCount, actionCount;
   final ValueChanged<int> onSelect;
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -359,18 +406,12 @@ class _BottomNavigation extends StatelessWidget {
         children: [
           for (final (i, item)
               in (host
-                      ? const [
-                          (Icons.dashboard_outlined, 'Tổng quan'),
-                          (Icons.cottage_outlined, 'Nội dung'),
-                          (Icons.event_available_outlined, 'Đơn đặt'),
-                          (Icons.inbox_outlined, 'Yêu cầu'),
-                          (Icons.person_outline, 'Cá nhân'),
-                        ]
-                      : const [
+                      ? _hostDestinations
+                      : [
                           (Icons.explore_outlined, 'Khám phá'),
-                          (Icons.favorite_border, 'Đã lưu'),
+                          (Icons.favorite_border_rounded, 'Đã lưu'),
                           (Icons.event_available_outlined, 'Chuyến đi'),
-                          (Icons.chat_bubble_outline, 'Yêu cầu'),
+                          (Icons.forum_outlined, 'Tin nhắn'),
                           (Icons.person_outline, 'Cá nhân'),
                         ])
                   .indexed)
@@ -378,40 +419,72 @@ class _BottomNavigation extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: selected == i,
-                label: item.$2,
+                label: host && i == 1 && actionCount > 0
+                    ? '${item.$2}, $actionCount đơn và yêu cầu cần xử lý'
+                    : !host && i == 3 && chatCount > 0
+                    ? '${item.$2}, $chatCount chưa đọc'
+                    : item.$2,
                 onTap: () => onSelect(i),
                 child: ExcludeSemantics(
                   child: InkWell(
                     onTap: () => onSelect(i),
+                    hoverColor: uiMint.withValues(alpha: .5),
+                    focusColor: uiMint,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      padding: const EdgeInsets.fromLTRB(3, 7, 3, 9),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(5),
+                          AnimatedContainer(
+                            duration: motionTime(context, 180),
+                            curve: Curves.easeOutCubic,
+                            width: selected == i ? 46 : 36,
+                            height: 30,
                             decoration: BoxDecoration(
                               color: selected == i
                                   ? uiMint
                                   : Colors.transparent,
-                              shape: BoxShape.circle,
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(
-                              item.$1,
-                              size: 21,
-                              color: selected == i
-                                  ? uiGreen
-                                  : const Color(0xFF95A3B8),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                Icon(
+                                  item.$1,
+                                  size: 21,
+                                  color: selected == i ? uiGreen : uiMuted,
+                                ),
+                                if (host && i == 1 && actionCount > 0)
+                                  Positioned(
+                                    top: -4,
+                                    right: -8,
+                                    child: _UnreadCount(actionCount),
+                                  ),
+                                if (!host && i == 3 && chatCount > 0)
+                                  Positioned(
+                                    top: -4,
+                                    right: -8,
+                                    child: _UnreadCount(chatCount),
+                                  ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             item.$2,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.25),
                             style: TextStyle(
-                              fontSize: 9,
+                              height: 1.24,
+                              fontSize: 10.5,
                               fontWeight: selected == i
                                   ? FontWeight.w700
-                                  : FontWeight.w400,
+                                  : FontWeight.w500,
                               color: selected == i ? uiGreen : uiMuted,
                             ),
                           ),
@@ -448,6 +521,7 @@ class _Listing {
   String get locality =>
       location['locality']?.toString() ?? 'Địa phương chưa cập nhật';
   List<Json> get offers => records(data['offers']);
+  bool get hasMeals => offers.any((offer) => offer['mealMode'] != null);
   int? get price => kind == PublicKind.room
       ? (data['nightlyPriceVnd'] as num?)?.toInt()
       : offers.isEmpty
@@ -464,7 +538,8 @@ class _Listing {
       ? 'pao_landscape'
       : kind == PublicKind.place
       ? 'eco'
-      : '${data['title']}'.toLowerCase().contains('bánh') ||
+      : hasMeals ||
+            '${data['title']}'.toLowerCase().contains('bánh') ||
             '${data['title']}'.toLowerCase().contains('ẩm')
       ? 'food'
       : 'trek';
@@ -476,6 +551,7 @@ class _Listing {
       : kind == PublicKind.place
       ? ['Điểm phục vụ']
       : [
+          if (hasMeals) 'Đặt món',
           object(data['category'])['name']?.toString() ?? 'Trải nghiệm',
           '${data['defaultDurationMinutes'] ?? '—'} phút',
         ];
@@ -493,6 +569,15 @@ String _unit(Json offer) => switch (offer['pricingType']) {
   _ => '',
 };
 
+String _offerPrice(Json offer) {
+  final price = (offer['unitPriceVnd'] as num).toInt();
+  final base = '${money(price)} /${_unit(offer)}';
+  if (offer['mealMode'] == 'MENU') {
+    return price == 0 ? 'Tính theo món đã chọn' : '$base + giá món';
+  }
+  return base;
+}
+
 class _ListingPhoto extends StatelessWidget {
   const _ListingPhoto(
     this.item, {
@@ -509,15 +594,13 @@ class _ListingPhoto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      if (item.kind == PublicKind.place)
-        _NoPublicPhoto(height: height)
-      else
-        PublicCover(
-          api: api,
-          endpoint: '/public/${item.kind.path}/${item.id}/images',
-          height: height,
-          fallback: _NoPublicPhoto(height: height),
-        ),
+      PublicCover(
+        key: ValueKey((item.kind, item.id, item.data['revisionId'])),
+        api: api,
+        endpoint: '/public/${item.kind.path}/${item.id}/images',
+        height: height,
+        fallback: _NoPublicPhoto(height: height),
+      ),
       if (favorite)
         Positioned(
           right: 4,
@@ -535,24 +618,26 @@ class _ListingPhoto extends StatelessWidget {
 }
 
 class _Price extends StatelessWidget {
-  const _Price(this.item, {this.large = false, this.red = false});
+  const _Price(this.item, {this.large = false});
   final _Listing item;
-  final bool large, red;
+  final bool large;
   @override
   Widget build(BuildContext context) => Text.rich(
     TextSpan(
       children: [
         TextSpan(
-          text: item.price == null
+          text: item.firstOffer['mealMode'] == 'MENU'
+              ? _offerPrice(item.firstOffer)
+              : item.price == null
               ? 'Liên hệ hộ'
               : '${item.kind == PublicKind.service ? 'Từ ' : ''}${money(item.price!)}',
           style: TextStyle(
             fontSize: large ? 21 : 13,
             fontWeight: FontWeight.w700,
-            color: red ? const Color(0xFFE22F35) : uiGreen,
+            color: _customerGreen,
           ),
         ),
-        if (item.price != null)
+        if (item.price != null && item.firstOffer['mealMode'] != 'MENU')
           TextSpan(
             text: ' /${item.unit}',
             style: const TextStyle(fontSize: 10, color: uiMuted),
@@ -601,7 +686,7 @@ class _ListingCard extends StatelessWidget {
                   maxLines: compact ? 2 : 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: compact ? 12 : 16,
+                    fontSize: compact ? 14 : 16,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
                   ),
@@ -631,21 +716,14 @@ class _ListingCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (compact)
-                  SizedBox(
-                    height: 34,
-                    child: Text(
-                      item.data['body']?.toString() ?? item.tags.join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        height: 1.7,
-                        color: uiMuted,
-                      ),
-                    ),
-                  )
-                else
+                if (item.data['householdName'] case final String household)
+                  Text(
+                    household,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: uiMuted),
+                  ),
+                if (!compact)
                   Wrap(
                     spacing: 5,
                     runSpacing: 5,
@@ -671,7 +749,7 @@ class _ListingCard extends StatelessWidget {
                 if (!compact) const Divider(height: 24, color: uiBorder),
                 const SizedBox(height: 8),
                 if (compact)
-                  _Price(item, red: true)
+                  _Price(item)
                 else
                   Row(
                     children: [

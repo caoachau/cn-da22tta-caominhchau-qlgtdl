@@ -1,0 +1,62 @@
+[
+  {
+    "code": "RV01",
+    "kind": "REVIEW_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "booking": "BKD022",
+    "household": "H01",
+    "customer": "G07",
+    "expectedModeration": "APPROVED_WITH_APPROVED_REPLY",
+    "textSample": "Giờ nhận và điểm hẹn rõ trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+    "rating": 5,
+    "replySample": "Hộ ghi nhận góp ý trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn."
+  },
+  {
+    "code": "RV02",
+    "kind": "REVIEW_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "booking": "BKD023",
+    "household": "H02",
+    "customer": "G08",
+    "expectedModeration": "PENDING",
+    "textSample": "Thao tác chọn món dễ theo dõi trong kịch bản. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+    "rating": 4,
+    "replySample": null
+  },
+  {
+    "code": "RV03",
+    "kind": "REVIEW_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "booking": "BKD024",
+    "household": "H03",
+    "customer": "G09",
+    "expectedModeration": "APPROVED_WITH_PENDING_REPLY",
+    "textSample": "Đã xem lại lịch trước khi tới. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+    "rating": 5,
+    "replySample": "Hộ ghi nhận góp ý trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn."
+  },
+  {
+    "code": "RV04",
+    "kind": "REVIEW_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "booking": "BKD025",
+    "household": "H04",
+    "customer": "G10",
+    "expectedModeration": "REJECTED",
+    "textSample": "Bình luận thử cần Admin xem lại. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+    "rating": 4,
+    "replySample": null
+  },
+  {
+    "code": "RV05",
+    "kind": "REVIEW_SCENARIO",
+    "label": "MÔ PHỎNG NẾP.",
+    "booking": "BKD027",
+    "household": "H10",
+    "customer": "G12",
+    "expectedModeration": "APPROVED_HISTORICAL",
+    "textSample": "Đã hoàn thành chuyến đi mô phỏng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+    "rating": 5,
+    "replySample": null
+  }
+]

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+ok 1 - outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+  ---
+  duration_ms: 67158.4355
+  ...
+# OUTBOUND_EVIDENCE {"settled":{"serviceVnd":2000000,"householdVnd":1940000,"feeVnd":60000},"inFlightDispute":"UNKNOWN","afterPayout":{"refundVnd":500000,"debtVnd":485000,"feeReductionVnd":15000},"recovery":[200000,285000],"reserve":{"fundedVnd":100000,"replenishedVnd":100000},"refund":{"amountVnd":500000,"status":"COMPLETED"},"batch":{"beforeOffsetVnd":4850000,"offsetVnd":485000,"amountVnd":4365000,"lines":2,"disputedStatus":"BLOCKED","variance":"MISMATCH"},"controls":{"recipientChanged":"STALE_VERSION","verifiedFailureReleases":true,"unknownRetainsVnd":20000}}
+# Subtest: Phase 06 validates regenerated check-in, unchanged 72-hour deadline, competing dispute and item-wise settlement
+ok 2 - Phase 06 validates regenerated check-in, unchanged 72-hour deadline, competing dispute and item-wise settlement
+  ---
+  duration_ms: 6173.0657
+  ...
+# OUTBOUND_PHASE04_EVIDENCE {"checkInConcurrentWinners":1,"confirmationDeadlineUnchanged":true,"unpaidBalanceVnd":280000,"partial":{"serviceVnd":600000,"householdVnd":582000,"feeVnd":18000,"refundVnd":200000}}
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81810.1014

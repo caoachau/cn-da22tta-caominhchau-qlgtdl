@@ -1,0 +1,453 @@
+{
+  "captured": [
+    {
+      "id": "home-top",
+      "section": "Khám phá",
+      "label": "Khám phá đầu trang khách vãng lai",
+      "state": "Chưa đăng nhập",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "Đầu trang",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-home-top.png",
+      "sha256": "08b32f0a77af032154fb037f297f2625919926b5708d945d265f60992835cf96",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "home-part-1",
+      "section": "Khám phá",
+      "label": "Khám phá phần 1",
+      "state": "Chưa đăng nhập",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "Cuộn +590 CSS px",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-home-part-1.png",
+      "sha256": "ef3a9e3a14121ea2ad58225b66a57b99c6ad0195203caede8760e4257f25f30b",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo\"\n- group:\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bếp và bàn thủ công (demo)\":\n    - group \"Bếp và bàn thủ công (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm ven biển do hộ chuẩn bị (demo)\":\n    - group \"Bữa cơm ven biển do hộ chuẩn bị (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tính theo món đã chọn\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng gia đình Bờ Bãi (demo)\":\n    - group \"Phòng gia đình Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh Nhà vườn Bờ Bãi (demo) 440.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Hiên bếp theo mùa (demo)\":\n    - group \"Hiên bếp theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng nghỉ gần sân chung (demo)\":\n    - group \"Phòng nghỉ gần sân chung (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) 490.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "home-part-2",
+      "section": "Khám phá",
+      "label": "Khám phá phần 2",
+      "state": "Chưa đăng nhập",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "Cuộn +1180 CSS px",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-home-part-2.png",
+      "sha256": "1c624e9d4047c36bfe67eb80c869ab86657706a2e95d868c6c7c2fedbff3b741",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo\"\n- group:\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bếp và bàn thủ công (demo)\":\n    - group \"Bếp và bàn thủ công (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm ven biển do hộ chuẩn bị (demo)\":\n    - group \"Bữa cơm ven biển do hộ chuẩn bị (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tính theo món đã chọn\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng gia đình Bờ Bãi (demo)\":\n    - group \"Phòng gia đình Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh Nhà vườn Bờ Bãi (demo) 440.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Hiên bếp theo mùa (demo)\":\n    - group \"Hiên bếp theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng nghỉ gần sân chung (demo)\":\n    - group \"Phòng nghỉ gần sân chung (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) 490.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - group \"Gặp gỡ hộ dân Xem tất cả\":\n    - group \"Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà Ven Gió (demo) Khu vực Ba Động, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà vườn Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Vườn mát Cồn Chim (demo) Khu vực Cồn Chim, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "home-part-3",
+      "section": "Khám phá",
+      "label": "Khám phá phần 3",
+      "state": "Chưa đăng nhập",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "Cuộn +1770 CSS px",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-home-part-3.png",
+      "sha256": "8e2904b89b8869c643263748579943e6aa340e71cbdef7921ed0d79a1d806bf6",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo\"\n- group:\n  - button \"Xem chi tiết Phòng gia đình Bờ Bãi (demo)\":\n    - group \"Phòng gia đình Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh Nhà vườn Bờ Bãi (demo) 440.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Xem chi tiết Hiên bếp theo mùa (demo)\":\n    - group \"Hiên bếp theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Từ 145.000đ /người\":\n      - button \"Lưu trên thiết bị\"\n      - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Xem chi tiết Phòng nghỉ gần sân chung (demo)\":\n    - group \"Phòng nghỉ gần sân chung (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) 490.000đ /đêm\":\n      - button \"Lưu trên thiết bị\"\n      - img \"Ảnh do hộ dân cung cấp\"\n  - group \"Gặp gỡ hộ dân Xem tất cả\":\n    - group \"Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà Ven Gió (demo) Khu vực Ba Động, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà vườn Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Vườn mát Cồn Chim (demo) Khu vực Cồn Chim, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n  - group \"Đặc sản địa phương Xem tất cả\":\n    - group \"Hộp muối gia vị mẫu (demo) 80.000đ / phần\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n    - group \"Giỏ đan mẫu (demo) 75.000đ / phần\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n    - group \"Trà thảo mộc của vườn (demo) 70.000đ / phần\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n    - group \"Mứt dừa dùng thử (demo) 65.000đ / phần\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "home-part-4",
+      "section": "Khám phá",
+      "label": "Khám phá phần 4",
+      "state": "Chưa đăng nhập",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "Cuộn +2360 CSS px",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-home-part-4.png",
+      "sha256": "f7e2cb607f7dcd74b6b53b3ef0cc460e10a32a67c70219c2d5bba3ccc8e07bd3",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo\"\n- group:\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - button \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - button \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm\"\n  - button \"Xem chi tiết Bếp và bàn thủ công (demo)\":\n    - group \"Bếp và bàn thủ công (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm ven biển do hộ chuẩn bị (demo)\":\n    - group \"Bữa cơm ven biển do hộ chuẩn bị (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tính theo món đã chọn\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng gia đình Bờ Bãi (demo)\":\n    - group \"Phòng gia đình Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh Nhà vườn Bờ Bãi (demo) 440.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Hiên bếp theo mùa (demo)\":\n    - group \"Hiên bếp theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng nghỉ gần sân chung (demo)\":\n    - group \"Phòng nghỉ gần sân chung (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) 490.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - group \"Gặp gỡ hộ dân Xem tất cả\":\n    - group \"Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà Ven Gió (demo) Khu vực Ba Động, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Nhà vườn Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n    - group \"Chưa có ảnh thực tế Vườn mát Cồn Chim (demo) Khu vực Cồn Chim, Trà Vinh\":\n      - button \"Lưu trên thiết bị\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "locality",
+      "section": "Khám phá",
+      "label": "Chọn địa phương",
+      "state": "Bộ chọn",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-locality.png",
+      "sha256": "9132967f00fb09eb5704443594033c515375ac2f3516d1f8b0740b0317ef3115",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- alertdialog:\n  - text: Chọn địa phương\n  - textbox \"Tên tỉnh, thành phố hoặc xã Ví dụ Vĩnh Long\":\n    - /placeholder: Ví dụ Vĩnh Long\n  - text: Còn lại 100 ký tự\n  - button \"Cả nước\"\n  - button \"Áp dụng\""
+    },
+    {
+      "id": "saved-empty",
+      "section": "Đã lưu",
+      "label": "Đã lưu khi danh sách trống",
+      "state": "Trống",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/states/customer-saved-empty.png",
+      "sha256": "37ed46f1f044943b6c194851ef61fa12db447abce04821e2e3df158fc2c026c2",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Đã lưu\" [level=2]\n- group:\n  - text: Nội dung được lưu trên thiết bị này.\n  - group:\n    - checkbox \"Tất cả\" [checked]\n    - checkbox \"Hộ dân\"\n    - checkbox \"Lưu trú\"\n    - checkbox \"Dịch vụ\"\n    - checkbox \"Đặc sản\"\n    - checkbox \"Bài viết\"\n    - checkbox \"Điểm phục vụ\"\n  - button \"Đang hiển thị mục lưu gần nhất trước\"\n  - group \"Chạm vào trái tim ở trang giới thiệu để lưu những nơi bạn muốn ghé.\":\n    - button \"Khám phá dịch vụ\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "guest-chat",
+      "section": "Tin nhắn",
+      "label": "Tin nhắn yêu cầu đăng nhập",
+      "state": "Thiếu điều kiện",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/states/customer-guest-chat.png",
+      "sha256": "9617bac123297379053fd4514d93a2e91e7639688077dc34ee519d1cd578585a",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Tin nhắn\" [level=2]\n- group:\n  - group \"Đăng nhập để trao đổi với hộ dân và xem lại cuộc trò chuyện.\":\n    - button \"Đăng nhập\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "login",
+      "section": "Tài khoản",
+      "label": "Biểu mẫu đăng nhập khách",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-login.png",
+      "sha256": "fb52c07cb65e68019e4f801d16c823f1ffbd76faff953176361347245cc6434a",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Tài khoản Nếp\" [level=2]\n- group:\n  - img \"Nhà sàn giữa thung lũng\"\n  - group \"Đăng nhập để đặt chỗ và xem các chuyến đi của bạn.\":\n    - heading \"Chào bạn trở lại\" [level=1]\n    - textbox \"Email *\"\n    - textbox \"Mật khẩu\"\n    - button \"Hiện mật khẩu\"\n    - button \"Đăng nhập\"\n    - text: Mới dùng Nếp?\n    - button \"Tạo tài khoản\""
+    },
+    {
+      "id": "login-error",
+      "section": "Tài khoản",
+      "label": "Báo lỗi khi gửi biểu mẫu trống",
+      "state": "Lỗi kiểm tra biểu mẫu",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/states/customer-login-error.png",
+      "sha256": "c671ab64f4d86c8a91980a52e3695586b85c3a7ff02056405f3ffcb9e6d467e2",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Tài khoản Nếp\" [level=2]\n- group:\n  - img \"Nhà sàn giữa thung lũng\"\n  - group \"Đăng nhập để đặt chỗ và xem các chuyến đi của bạn.\":\n    - heading \"Chào bạn trở lại\" [level=1]\n    - textbox \"Email *\" [invalid]\n    - text: Vui lòng nhập email.\n    - textbox \"Mật khẩu\" [invalid]\n    - button \"Hiện mật khẩu\"\n    - text: Vui lòng nhập mật khẩu.\n    - button \"Đăng nhập\"\n    - text: Mới dùng Nếp?\n    - button \"Tạo tài khoản\""
+    },
+    {
+      "id": "register",
+      "section": "Tài khoản",
+      "label": "Biểu mẫu đăng ký khách",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-register.png",
+      "sha256": "1742b4f1dd3c00730319c57f102661b8fb315d9d80422d9fc5f6cb360dcb3278",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Tài khoản Nếp\" [level=2]\n- group:\n  - img \"Nhà sàn giữa thung lũng\"\n  - group \"Sau khi tạo tài khoản, bạn có thể đặt chỗ hoặc mở hồ sơ hộ dân trong mục Cá nhân.\":\n    - heading \"Tạo tài khoản Nếp\" [level=1]\n    - textbox \"Họ và tên\"\n    - textbox \"Email *\"\n    - textbox \"Mật khẩu\"\n    - button \"Hiện mật khẩu\"\n    - text: Từ 15 đến 128 ký tự.\n    - textbox \"Số điện thoại (tùy chọn)\"\n    - button \"Tạo tài khoản\"\n    - text: Đã có tài khoản?\n    - button \"Đăng nhập\""
+    },
+    {
+      "id": "profile",
+      "section": "Tài khoản",
+      "label": "Cá nhân của khách thành viên",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-profile.png",
+      "sha256": "15828361d1c9879b4c95b60febabd62fd0a3532e9fcbc33194d84b930d6204e3",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Cá nhân\" [level=2]\n- group:\n  - text: L Lan (demo) Khách thành viên\n  - button \"Chỉnh sửa hồ sơ\"\n  - button \"Địa điểm đã lưu\"\n  - button \"Chuyến đi của tôi\"\n  - button \"Chuyến đi đã hoàn thành\"\n  - button \"Phản ánh đã gửi\"\n  - button \"Đổi mật khẩu\"\n  - button \"Đăng ký trở thành hộ dân\"\n  - text: \"khach1.nepdemo@example.invalid 0900000000 Tài khoản: Đang hoạt động\"\n  - button \"Cập nhật thông tin và quyền\"\n  - button \"Đăng xuất\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "profile-edit",
+      "section": "Tài khoản",
+      "label": "Biểu mẫu chỉnh sửa cá nhân",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-profile-edit.png",
+      "sha256": "264d7bce4db89dcd9ba1258f0ab3ee06f6aee5648ade72d64ed856a253b0f1d4",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chỉnh sửa hồ sơ\" [level=2]\n- group:\n  - textbox \"Họ và tên *\"\n  - textbox \"Số điện thoại\"\n  - textbox \"Email đăng nhập\"\n- button \"Lưu thông tin\""
+    },
+    {
+      "id": "trips",
+      "section": "Chuyến đi",
+      "label": "Tab Chuyến đi và nhóm đơn",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-trips.png",
+      "sha256": "e05d2566c97cbd0f9411ce823a8ec66053d5bd074b8f66d70d4c99d9663968c5",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "messages",
+      "section": "Tin nhắn",
+      "label": "Danh sách cuộc trò chuyện",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-messages.png",
+      "sha256": "39a2cff68d469607114f454701b057035d869be5d11eeb82347adfde7194722c",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Tin nhắn\" [level=2]\n- button \"Tải lại tin nhắn\"\n- group:\n  - textbox \"Tên khách, hộ hoặc nội dung\"\n  - button \"Tìm cuộc trò chuyện\"\n  - checkbox \"Chưa đọc\"\n  - text: Chưa có tin nhắn. Bạn có thể mở cuộc trò chuyện từ một đơn hoặc từ trang dịch vụ.\n  - group \"Trang 1 · 0 kết quả\":\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "id": "households",
+      "section": "Khám phá",
+      "label": "Danh sách tìm hộ dân",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-households.png",
+      "sha256": "597a7796127114e2afbe0131503281b4a9ff3f3cf3b890b2c733ec4ba81bd232",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 32 kết quả\n  - group \"Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh\":\n    - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tối đa 4 khách Giá phòng mỗi đêm 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bếp và bàn thủ công (demo)\":\n    - group \"Bếp và bàn thủ công (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Điểm phục vụ Giá tham khảo Liên hệ hộ\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\""
+    },
+    {
+      "id": "notifications",
+      "section": "Hoạt động",
+      "label": "Thông báo của khách",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-notifications.png",
+      "sha256": "55b388cdbcb9605e9bb2b982e02115a972373455cf3c096a860f8717bddda197",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại Tải lại\"\n- group:\n  - text: 8 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Booking đã hết hạn giữ chỗ Thời hạn xác nhận hoặc thanh toán đã hết. Chỗ đã được giải phóng. 2026-12-16 07:22\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:52\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:52\"\n  - button \"Hộ dân đã từ chối booking Khách cần hỗ trợ ngoài khả năng phục vụ trong lịch minh họa. 2026-12-16 06:52\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:52\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - group \"Trang 1\":\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]"
+    },
+    {
+      "id": "stay-catalogue",
+      "section": "Khám phá",
+      "label": "Kết quả danh mục Lưu trú",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-stay-catalogue.png",
+      "sha256": "8665fa96cffd1dc5fbe47d5425840be1e9ffe2552d92b0202fe0e1ca669fb906",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- button \"Bộ lọc\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Lọc\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 4 kết quả\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tối đa 4 khách Giá phòng mỗi đêm 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng gia đình Bờ Bãi (demo)\":\n    - group \"Phòng gia đình Bờ Bãi (demo) Khu vực Long Trị, Trà Vinh Nhà vườn Bờ Bãi (demo) Tối đa 4 khách Giá phòng mỗi đêm 440.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng nghỉ gần sân chung (demo)\":\n    - group \"Phòng nghỉ gần sân chung (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Tối đa 4 khách Giá phòng mỗi đêm 490.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\""
+    },
+    {
+      "id": "stay-detail",
+      "section": "Khám phá",
+      "label": "Chi tiết từ Lưu trú",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-stay-detail.png",
+      "sha256": "e38b34d6971bd2727ce8fa37ad0748043e9a7f1011056f630eff87b4083e7e3b",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Lưu trú Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa gồm: Đưa đón Tối đa 4 khách\"':\n    - button \"Xem trang hộ cung cấp\"\n  - button \"Giới thiệu\"\n  - button \"Tiện nghi\"\n  - button \"Đánh giá\"\n  - button \"Vị trí\"\n  - group \"Phòng riêng hai giường, có khăn, nước uống và cửa sổ. Nhận từ 14 giờ, trả trước 12 giờ. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.\":\n    - button \"Nhắn tin với hộ\"\n    - button \"Hỏi lịch riêng\"\n    - button \"Báo sai thông tin\"\n- button \"Nhắn tin\"\n- text: 540.000đ /đêm\n- button \"Đặt ngay\""
+    },
+    {
+      "id": "stay-dates",
+      "section": "Đặt chỗ",
+      "label": "Chọn ngày phòng",
+      "state": "Trước thêm giỏ",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-stay-dates.png",
+      "sha256": "e6e61afd140fe8e0f1a4da2c01411f82c7e3d7f273267dd3e76794085969b5d1",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chọn lịch ở\" [level=2]\n- group:\n  - text: Phòng đôi Ven Gió (demo)\n  - button \"17 thg 12, 2026 → 18 thg 12, 2026\"\n  - group \"Số khách ở phòng Số khách ở phòng 1\":\n    - button \"Giảm số khách ở phòng\" [disabled]\n    - button \"Tăng số khách ở phòng\"\n  - text: Phòng còn trống theo lịch đã chọn. Thêm vào giỏ chưa giữ chỗ.\n- button \"Thêm phòng\""
+    }
+  ],
+  "failures": [
+    {
+      "section": "Chuyến đi",
+      "id": "dc-000001",
+      "label": "Chi tiết DC-000001",
+      "reason": "Không mở được /DC-000001/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+      "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "section": "Chuyến đi",
+      "id": "dc-000003",
+      "label": "Chi tiết DC-000003",
+      "reason": "Không mở được /DC-000003/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+      "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "section": "Chuyến đi",
+      "id": "dc-000005",
+      "label": "Chi tiết DC-000005",
+      "reason": "Không mở được /DC-000005/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+      "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "section": "Chuyến đi",
+      "id": "dc-000007",
+      "label": "Chi tiết DC-000007",
+      "reason": "Không mở được /DC-000007/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+      "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+    },
+    {
+      "section": "Khám phá",
+      "id": "search",
+      "label": "Tìm kiếm khách",
+      "reason": "Không mở được /^Tìm kiếm/ / - button \"Về trang Khám phá nếp.\" | - button \"Mở giỏ đặt chỗ\" | - button \"Mở thông báo, 8 chưa đọc\" | - group: |   - button \"Khám phá Việt Nam\" |   - button \"Bản đồ\" |   - button \"Tìm hộ dân, lưu trú, trải nghiệm…\" |   - group: |     - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải",
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo, 8 chưa đọc\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba"
+    },
+    {
+      "section": "Đặt chỗ",
+      "id": "cart-empty",
+      "label": "Giỏ đặt chỗ trống",
+      "reason": "Không mở được /^Giỏ đặt chỗ|^Giỏ của bạn/ / - button \"Về trang Khám phá nếp.\" | - button \"Mở giỏ đặt chỗ\" | - button \"Mở thông báo, 8 chưa đọc\" | - group: |   - button \"Khám phá Việt Nam\" |   - button \"Bản đồ\" |   - button \"Tìm hộ dân, lưu trú, trải nghiệm…\" |   - group: |     - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải",
+      "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo, 8 chưa đọc\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba"
+    },
+    {
+      "fatal": true,
+      "reason": "Không mở được Khám phá / - group: |   - img \"Ảnh do hộ dân cung cấp\" |   - button \"Quay lại Quay lại\" |   - button \"Lưu trên thiết bị\" |   - button \"Chia sẻ liên kết\" |   - group: |     - img \"Ảnh giới thiệu\" |   - 'banner \"Lưu trú Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm",
+      "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Lưu trú Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa gồm: Đưa đón Tối đa 4 khách\"':\n    - button \"Xem trang hộ cung cấp\"\n  - button \"Giới thiệu\"\n  - button \"Tiện nghi\"\n  - button \"Đánh giá\"\n  - button \"Vị trí\"\n  - group \"Phòng riêng hai giường, có khăn, nước uống và cửa sổ. Nhận từ 14 giờ, trả trước 12 giờ. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.\":\n    - button \"Nhắn tin với hộ\"\n    - button \"Hỏi lịch riêng\"\n    - button \"Báo sai thông tin\"\n- button \"Nhắn tin\"\n- text: 540.000đ /đêm\n- button \"Đặt ngay\""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: two independent connections enforce household row locks and reread the committed state
+ok 1 - two independent connections enforce household row locks and reread the committed state
+  ---
+  duration_ms: 42177.2386
+  ...
+# Subtest: concurrent idempotency inserts have one committed winner and one duplicate
+ok 2 - concurrent idempotency inserts have one committed winner and one duplicate
+  ---
+  duration_ms: 53.5763
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 43567.0357

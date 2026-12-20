@@ -1,3 +1,4 @@
+import { markChange, userAudience } from '../shared/realtime.js';
 import { AppError } from '../shared/errors.js';
 import { createAuthQueries } from '../auth/repository.js';
 import { createMediaQueries } from '../content/images.js';
@@ -115,7 +116,11 @@ export function createCatalogQueries(connection) {
       let where = publicWhere; const values = [];
       if (input.householdId) { where += ' AND p.household_id=?'; values.push(input.householdId); }
       if (input.locality) { where += " AND JSON_UNQUOTE(JSON_EXTRACT(cr.details,'$.locality'))=?"; values.push(input.locality); }
-      if (input.q) { where += " AND (cr.title LIKE ? ESCAPE '!' OR JSON_UNQUOTE(JSON_EXTRACT(cr.details,'$.address')) LIKE ? ESCAPE '!')"; values.push(like(input.q),like(input.q)); }
+      if (input.q) {
+        const matches = ['address', 'locality'].map(key => `JSON_UNQUOTE(JSON_EXTRACT(cr.details,'$.${key}')) COLLATE utf8mb4_0900_ai_ci LIKE ? ESCAPE '!'`);
+        where += ` AND (cr.title LIKE ? ESCAPE '!' OR ${matches.join(' OR ')})`;
+        values.push(like(input.q),like(input.q),like(input.q));
+      }
       const [[count]] = await execute(connection, `SELECT COUNT(*) total ${publicFrom} WHERE ${where}`, values);
       const [rows] = await execute(connection, `SELECT ${publicColumns} ${publicFrom} WHERE ${where} ORDER BY cr.title,p.id ${limit(input)}`, values);
       return { rows, total: Number(count.total) };
@@ -131,6 +136,7 @@ export function createCatalogQueries(connection) {
       await execute(connection, 'INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
         [userId,`place-review:${revisionId}`,'PLACE_REVIEW',decision==='APPROVED'?'Điểm phục vụ đã được duyệt':'Điểm phục vụ cần điều chỉnh',
           'Vui lòng xem kết quả xét duyệt trong phần quản lý điểm phục vụ.',JSON.stringify({ screen:'placeProfile',placeId:String(placeId),householdId:String(householdId),revisionId:String(revisionId) })]);
+      markChange(connection, userAudience(userId), 'profiles', 'notifications');
     },
   };
 }

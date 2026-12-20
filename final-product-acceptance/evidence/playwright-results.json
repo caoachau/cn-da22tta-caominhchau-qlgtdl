@@ -1,0 +1,330 @@
+{
+  "commit": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+  "runs": [
+    {
+      "name": "hold-recovery-pathname",
+      "originalReportSha256": "777d7e9e24fdc9da1a2af4f6f91f54c74d075e733bad5d9c66aae84e1ac0f05a",
+      "tests": [
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "PASSED",
+          "durationMs": 14495,
+          "attachments": [
+            "finish-hold-recovery.json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "hold-recovery-verified",
+      "originalReportSha256": "eb84c2ad180d49f73e4bf67ae94e50b9cd67498d8c7508611782471aca310a11",
+      "tests": [
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 17934,
+          "attachments": [],
+          "failureHeadline": "Error: expect(received).toBe(expected) // Object.is equality"
+        }
+      ]
+    },
+    {
+      "name": "hold-replay",
+      "originalReportSha256": "acb066c78eb2dcb27f5c423abb31f43d31882e6a43f9c402e62a3552b5c3566a",
+      "tests": [
+        {
+          "title": "Flutter recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 23164,
+          "attachments": [],
+          "failureHeadline": "Error: expect(locator).toBeVisible() failed"
+        }
+      ]
+    },
+    {
+      "name": "hold-transport-final",
+      "originalReportSha256": "a8d59d5d499607a5d3345ca17611e0f5a8f413d6cb6e8fd7c726c88863c19490",
+      "tests": [
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 31232,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+        }
+      ]
+    },
+    {
+      "name": "hold-transport",
+      "originalReportSha256": "8bfef26dd3b5231e1d1455821afcef12fd8178494b46f31cde68d5e218aca46a",
+      "tests": [
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 19561,
+          "attachments": [],
+          "failureHeadline": "Error: expect(locator).toBeDisabled() failed"
+        }
+      ]
+    },
+    {
+      "name": "offline-completed",
+      "originalReportSha256": "6712dce8979bfd722f76ba2ac70fc0f64c7cf8e75579fd5a10426b30edf3fa3a",
+      "tests": [
+        {
+          "title": "Offline booking from household screen uses the shared room availability and cash ledger",
+          "status": "PASSED",
+          "durationMs": 14452,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "name": "offline-final",
+      "originalReportSha256": "eac57845eb10bf42414eef576024a8d0d23e345b41f6ea330a764183bcdd233b",
+      "tests": [
+        {
+          "title": "Offline booking from household screen uses the shared room availability and cash ledger",
+          "status": "FAILED",
+          "durationMs": 13114,
+          "attachments": [],
+          "failureHeadline": "Error: expect(received).toBe(expected) // Object.is equality"
+        }
+      ]
+    },
+    {
+      "name": "offline-ui",
+      "originalReportSha256": "a632d8dae567fcb81f4d5bcf9bcb7fd7ba01b05ae62bda41f6ddeb68d1bdfb36",
+      "tests": [
+        {
+          "title": "Offline booking from household screen uses the shared room availability and cash ledger",
+          "status": "FAILED",
+          "durationMs": 25908,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: locator.fill: Timeout 15000ms exceeded."
+        }
+      ]
+    },
+    {
+      "name": "offline-verified",
+      "originalReportSha256": "17d0c9d4760435768c5ec8edd652a973391481149d89bb8284cdedf480c029db",
+      "tests": [
+        {
+          "title": "Offline booking from household screen uses the shared room availability and cash ledger",
+          "status": "FAILED",
+          "durationMs": 28594,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: locator.focus: Timeout 15000ms exceeded."
+        }
+      ]
+    },
+    {
+      "name": "onboarding-final",
+      "originalReportSha256": "c2b0694c4c61312f9e87033f911adf77f8e0c1b6f311adbcd14a392b4a5524bf",
+      "tests": [
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 38629,
+          "attachments": [
+            "finish-direct-service-calendar.json"
+          ],
+          "failureHeadline": "Error: expect(locator).toBeVisible() failed"
+        }
+      ]
+    },
+    {
+      "name": "onboarding-isolated",
+      "originalReportSha256": "c9073d42c9366df2d165dd1cc64f21c692709e0d26c471969741cb51b43d6d17",
+      "tests": [
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 47615,
+          "attachments": [
+            "finish-direct-service-calendar.json"
+          ],
+          "failureHeadline": "Error: expect(received).toEqual(expected) // deep equality"
+        }
+      ]
+    },
+    {
+      "name": "onboarding-observe",
+      "originalReportSha256": "a91f3044be528092d20915cbe9a517280e8449850c4674828b8f8b5af4aa45ec",
+      "tests": [
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 48615,
+          "attachments": [
+            "finish-direct-service-calendar.json"
+          ],
+          "failureHeadline": "Error: expect(received).toEqual(expected) // deep equality"
+        }
+      ]
+    },
+    {
+      "name": "onboarding-replay",
+      "originalReportSha256": "07e10959f60ecfe5200583e3117edd9fdc5705daa348ada78c26032feeccaad9",
+      "tests": [
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 46180,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: locator.focus: Timeout 15000ms exceeded."
+        }
+      ]
+    },
+    {
+      "name": "onboarding-verified",
+      "originalReportSha256": "db2a8a33863f902de50d32318d5f72954f4880a87033554868594aea8f5f6315",
+      "tests": [
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 21259,
+          "attachments": [],
+          "failureHeadline": "Error: GET /households/me/cooperation: NOT_FOUND"
+        }
+      ]
+    },
+    {
+      "name": "playwright-admin",
+      "originalReportSha256": "7bb76bf0fc475eec27975ebfa41dcddd661acbf76c9f3b3663476a9a52742948",
+      "tests": [
+        {
+          "title": "admin receives a customer report, marks it in review and then resolves it with a visible response",
+          "status": "PASSED",
+          "durationMs": 32481,
+          "attachments": []
+        },
+        {
+          "title": "Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account",
+          "status": "PASSED",
+          "durationMs": 14925,
+          "attachments": []
+        },
+        {
+          "title": "Admin can find and delete a customer without accessing household review",
+          "status": "PASSED",
+          "durationMs": 4999,
+          "attachments": []
+        },
+        {
+          "title": "Admin rejects a submitted version with a reason and cannot enter using a CUSTOMER account",
+          "status": "PASSED",
+          "durationMs": 6098,
+          "attachments": []
+        },
+        {
+          "title": "Admin previews private submitted photographs and approval publishes the same image",
+          "status": "PASSED",
+          "durationMs": 4857,
+          "attachments": []
+        }
+      ]
+    },
+    {
+      "name": "playwright-booking",
+      "originalReportSha256": "bd3324a8aa4ebfe6786231fe4eceac55e0fca397382048e9495c821bb5cbb473",
+      "tests": [
+        {
+          "title": "Flutter creates a mixed booking, host confirms and records money, React Admin reads the same records",
+          "status": "PASSED",
+          "durationMs": 44079,
+          "attachments": [
+            "booking-cross-role.json"
+          ]
+        },
+        {
+          "title": "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement",
+          "status": "PASSED",
+          "durationMs": 25951,
+          "attachments": []
+        },
+        {
+          "title": "a customer asks about a service and sees the household reply without creating a booking",
+          "status": "PASSED",
+          "durationMs": 23870,
+          "attachments": []
+        },
+        {
+          "title": "one cart keeps two households separate and creates no booking until each group submits",
+          "status": "PASSED",
+          "durationMs": 20770,
+          "attachments": []
+        },
+        {
+          "title": "host dashboard separates an overlapping stay from a new arrival in Vietnam time",
+          "status": "PASSED",
+          "durationMs": 10575,
+          "attachments": []
+        },
+        {
+          "title": "Flutter recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 10886,
+          "attachments": [],
+          "failureHeadline": "Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Chọn lịch Phòng Booking A', exact: true }) resolved to 3 elements:"
+        }
+      ]
+    },
+    {
+      "name": "playwright-mock",
+      "originalReportSha256": "63efa3fec70ce69e187c1ca1d3f9e144a8a46f8852d07d4835a184439cc84f09",
+      "tests": [
+        {
+          "title": "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement",
+          "status": "PASSED",
+          "durationMs": 32531,
+          "attachments": []
+        },
+        {
+          "title": "Flutter completes arrival and service in both roles using the isolated Mock clock",
+          "status": "PASSED",
+          "durationMs": 29426,
+          "attachments": [
+            "customer-completed.png",
+            "finish-journeys-fulfillment.json"
+          ]
+        },
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "FAILED",
+          "durationMs": 48002,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: locator.focus: Timeout 15000ms exceeded."
+        }
+      ]
+    },
+    {
+      "name": "single-room-mock-final",
+      "originalReportSha256": "84736621ef8e45311ad97b7974970d6828fb9dad26a5284fcc5acf2206bba793",
+      "tests": [
+        {
+          "title": "One room through Flutter with Mock payment on the Admin screen",
+          "status": "PASSED",
+          "durationMs": 27809,
+          "attachments": [
+            "one-room-admin-paid.png",
+            "one-room-proof.json"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "single-room-mock",
+      "originalReportSha256": "ba1a6987c1d48eb0ec1f71fcd7c96f60740a17fbc4c904ce944546daab7ba6c7",
+      "tests": [
+        {
+          "title": "One room through Flutter with Mock payment on the Admin screen",
+          "status": "FAILED",
+          "durationMs": 35697,
+          "attachments": [],
+          "failureHeadline": "TimeoutError: locator.click: Timeout 15000ms exceeded."
+        }
+      ]
+    }
+  ]
+}

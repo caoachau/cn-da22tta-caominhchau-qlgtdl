@@ -1,0 +1,261 @@
+[
+  {
+    "file": "task2-customer-discovery-430.png",
+    "label": "Khám phá hiện trạng",
+    "origin": "Task 2 chụp mới",
+    "environment": "Flutter customer / demo snapshot",
+    "sha256": "ac7c7851cb64c57cc6ad31bf7023c35810bfe8fed2ab80f98dfe6e8939ab98e9"
+  },
+  {
+    "file": "task2-customer-directions-430.png",
+    "label": "Bản đồ / danh sách chỉ đường",
+    "origin": "Task 2 chụp mới",
+    "environment": "Flutter customer / demo snapshot, no external map action",
+    "sha256": "5a64741cd1dcd5ec05e1ac711b35ef9c68ecdc127813b79b27db51f033a51318"
+  },
+  {
+    "file": "task2-customer-rooms-catalog-430.png",
+    "label": "Danh mục phòng",
+    "origin": "Task 2 chụp mới",
+    "environment": "Flutter customer / demo snapshot",
+    "sha256": "fb826d6412a1435900caf02e6e7f0203d700dee78043adbaeb14b8dbf59478aa"
+  },
+  {
+    "file": "task2-customer-search-ven-gio-430.png",
+    "label": "Tìm bằng tên phòng",
+    "origin": "Task 2 chụp mới",
+    "environment": "Flutter customer / demo snapshot",
+    "sha256": "573a6e08432c2c3faaf778941c5da7be8161b2cb96623eb8d07f0eeed922f14b"
+  },
+  {
+    "file": "task2-customer-place-detail-430.png",
+    "label": "Điểm phục vụ",
+    "origin": "Task 2 chụp mới",
+    "environment": "Flutter customer / demo snapshot",
+    "sha256": "d43d595de95578f70c5c5a0a1853ce48b8d88189faf1587cd9f194c522ae18af"
+  },
+  {
+    "file": "task2-admin-categories-1400.png",
+    "label": "Danh mục Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "55b8f5f7406ba0e3a32cfdd8f1ff94dbede1c9b639f45bc8e03a492bf1ea456e"
+  },
+  {
+    "file": "task2-admin-places-1400.png",
+    "label": "Xét duyệt điểm Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "96b427999530f11a8419aba7ec9b6c09b55d7804b42e2ac2259618b138948acc"
+  },
+  {
+    "file": "task2-admin-services-1400.png",
+    "label": "Xét duyệt dịch vụ Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "d663629e301b14e4cf9556ffd8b56ffcb75408a24f4696bc0e3c634c5742f8b4"
+  },
+  {
+    "file": "task2-admin-products-1400.png",
+    "label": "Xét duyệt sản phẩm Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "994f98a2f7c769c01d08980bf85740915e9ba60d6d052877dce63b3a1c1f7795"
+  },
+  {
+    "file": "task2-admin-banners-1400.png",
+    "label": "Banner Admin — chưa có dữ liệu",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "10aec355825f8e22e02d550fc384f1ecb4d95a3fcea60831201f7fe03cf93e52"
+  },
+  {
+    "file": "task2-admin-articles-1400.png",
+    "label": "Bài viết Admin — chưa có dữ liệu",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "e92396988e700f05359c80596509bb0f92c2c8108a32eda2f7c175df0fa955c4"
+  },
+  {
+    "file": "task2-admin-households-1400.png",
+    "label": "Xét duyệt hồ sơ hộ Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "398f3e99e38928dc953998b48ff78af3bfa3285b7b078b802cdb960186861929"
+  },
+  {
+    "file": "task2-admin-rooms-1400.png",
+    "label": "Xét duyệt phòng Admin",
+    "origin": "Task 2 chụp mới",
+    "environment": "React Admin / isolated 5097 demo",
+    "sha256": "d145d9ba225276d2da8f928b8ec98c9ab38a5bf499361f3a8b1d2ec66cb41acf"
+  },
+  {
+    "file": "task1-customer-image-household-many-430.png",
+    "label": "Hồ sơ hộ và nhiều loại nội dung",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-household-many-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "9cae18e4348adc25f618936ceebc2a2523d1607b231dfe7dbab45591abeab894"
+  },
+  {
+    "file": "task1-customer-quick-choice-430.png",
+    "label": "Chọn nhanh từ kết quả",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-quick-choice-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "68b885d60d3c36a1cbbfd273ca3c834ed1c2aa1729a6c1c279ff79221d7ab5d6"
+  },
+  {
+    "file": "task1-customer-image-room-430.png",
+    "label": "Chi tiết phòng",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-room-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "eb49220120e5a9017ad2d73b9339cd3b97249cd45263fcfbed96fe4151202c96"
+  },
+  {
+    "file": "task1-customer-image-meal-430.png",
+    "label": "Chi tiết ẩm thực",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-meal-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "0b8e4f38fad3569b06e2e02b14a6d09de87a86a2569437425e75549e8ff1f85d"
+  },
+  {
+    "file": "task1-customer-image-experience-430.png",
+    "label": "Chi tiết trải nghiệm",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-experience-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "aace811f6bea3624134c4549056a9ea05eab5a15c6917ab7074abf90f3a6985d"
+  },
+  {
+    "file": "task1-customer-image-package-430.png",
+    "label": "Gói một suất có giá cố định",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-package-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "fa49c5bf38843064b5e24b79670c00b6d4fbb6d7892e93723482d4c90536d0d4"
+  },
+  {
+    "file": "task1-customer-image-product-430.png",
+    "label": "Đặc sản giới thiệu — ảnh cho thấy lệch chủ đề",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-image-product-430.png",
+    "environment": "NepQuality đọc công khai",
+    "sha256": "c3e7f78e4d56b319d83bc70bdb3bcb928fd5fb5d393ed0d7065300a0fa6372be"
+  },
+  {
+    "file": "task1-customer-detail-skeleton-430.png",
+    "label": "Trạng thái skeleton",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-detail-skeleton-430.png",
+    "environment": "Chặn phản hồi đọc một lúc",
+    "sha256": "a0dacc1082f5acee2863791fcf18567ce9dfc99df529bf9368828111604adccb"
+  },
+  {
+    "file": "task1-customer-missing-rooms-430.png",
+    "label": "Placeholder thiếu ảnh",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-missing-rooms-430.png",
+    "environment": "Phản hồi đọc ảnh rỗng có kiểm soát",
+    "sha256": "14f8476c1c7ff45a241899aa8a3e768d92721536e91b3abe47ec98270cd50c75"
+  },
+  {
+    "file": "task1-customer-failure-rooms-430.png",
+    "label": "Ảnh lỗi, nút thử lại",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-failure-rooms-430.png",
+    "environment": "Phản hồi ảnh lỗi có kiểm soát",
+    "sha256": "38d3463189b133b5be0cd03a394c509d4ea78bc01cf5b8ea41d297d82275d252"
+  },
+  {
+    "file": "task1-household-dashboard-430.png",
+    "label": "Tổng quan hộ đang dùng",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-dashboard-430.png",
+    "environment": "NepQuality với lượt probe trước",
+    "sha256": "cf76246d58502f4450c0c1a4b469e92d3e2456e1a47b3cb880593251db5e9665"
+  },
+  {
+    "file": "task1-household-new-owner-430.png",
+    "label": "Tổng quan hộ mới đã được duyệt",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-new-owner-430.png",
+    "environment": "Probe tạo từ API trước Task 2",
+    "sha256": "6a923b0207baa4e76ee451ce20c63a8168d30747d0ae40f2ad043d33f78b129f"
+  },
+  {
+    "file": "task1-household-catalog-430.png",
+    "label": "Quản lý dịch vụ hộ",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-catalog-430.png",
+    "environment": "NepQuality với lượt probe trước",
+    "sha256": "acf2576dbf4cf5f594e28ea45c6f08429106909797c52e6fef9af788c27df1e3"
+  },
+  {
+    "file": "task1-household-calendar-430.png",
+    "label": "Lịch phục vụ",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-calendar-430.png",
+    "environment": "NepQuality với lượt probe trước",
+    "sha256": "2c4f3aa903a8ed73ccd52f5f30ac9d6041ed2891d40a01647216826c407bd559"
+  },
+  {
+    "file": "task1-household-readiness-published-430.png",
+    "label": "Dữ liệu sẵn sàng mở bán",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-readiness-published-430.png",
+    "environment": "NepQuality với lượt probe trước",
+    "sha256": "43ac96f161fc41559937957b2fbc9c306ad60826197a90be8af7833255f31577"
+  },
+  {
+    "file": "task1-household-orders-430.png",
+    "label": "Danh sách đơn đặt của hộ",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-orders-430.png",
+    "environment": "NepQuality với lượt probe trước",
+    "sha256": "bd37cc90ebca08d7b7fea5a40798c2656c4eb84114ca3452d4671af1d595d2cd"
+  },
+  {
+    "file": "task1-household-finance-two-sources-430.png",
+    "label": "Tiền và kinh doanh — hai nguồn",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-finance-two-sources-430.png",
+    "environment": "Dữ liệu demo và probe ghi thu trực tiếp",
+    "sha256": "5c946e7b49a3390547dc93b2adc6cef9b510fec2c527b5d6436bb33e8b01264d"
+  },
+  {
+    "file": "task1-trace-customer-multiple-households.jpeg",
+    "label": "Giỏ nhiều hộ",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/trace-customer-multiple-households.jpeg",
+    "environment": "Trace Playwright schema riêng",
+    "sha256": "f14cfd23516464c030976efb18130fc63bea012f1fc7f433777b74436277bcfa"
+  },
+  {
+    "file": "task1-customer-new-service-slot-open.png",
+    "label": "Khách thấy giờ và số chỗ đã mở",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/customer-new-service-slot-open.png",
+    "environment": "Playwright schema riêng",
+    "sha256": "a16167f453839a7fc8d0526c057910753324a8c29e548cc7321ebfcf97b0e715"
+  },
+  {
+    "file": "task1-trace-admin-direct-refund.jpeg",
+    "label": "Admin sổ thu hoàn trực tiếp",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/trace-admin-direct-refund.jpeg",
+    "environment": "Trace Playwright schema riêng",
+    "sha256": "05863630859bb287e903eb0152e6f9e301133a0201db10bd0c8ec219cafaeb75"
+  },
+  {
+    "file": "task1-household-application-review.png",
+    "label": "Hồ sơ trước khi xét duyệt",
+    "origin": "Tái sử dụng báo cáo Task 1",
+    "originalFile": "screenshots/household-application-review.png",
+    "environment": "Playwright schema riêng",
+    "sha256": "89b4cda99d8ec89fdf789389075c304c2ef4343ec979a26c0d72ac4ced53b8b9"
+  }
+]

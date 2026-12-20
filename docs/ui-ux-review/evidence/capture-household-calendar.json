@@ -1,0 +1,85 @@
+{
+  "captured": [
+    {
+      "id": "week-before-month",
+      "section": "Lịch",
+      "label": "Lịch tuần trước chuyển tháng",
+      "state": "Trước đổi khoảng",
+      "group": "household",
+      "role": "household",
+      "route": "http://127.0.0.1:5267/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/household/household-week-before-month.png",
+      "sha256": "a946eabae6674ca0b8acd1525fa40ac67b7dcadcdd7f8542d1faae0a99f563ba",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Lịch\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Ngày\"\n- button \"Tuần\"\n- button \"Tháng\"\n- button \"Khoảng trước\"\n- button \"14/12 đến 20/12\"\n- button \"Khoảng sau\"\n- group:\n  - button \"Lọc lịch\"\n  - button \"Điểm, nguồn và trạng thái\"\n  - button \"Tải lại lịch\"\n  - button \"Khung giờ\"\n  - button \"Lịch chặn\"\n  - text: \"Gói một buổi · Vườn mát Cồn Chim (demo): Đã hết sức chứa của khung giờ. 2026-12-18\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-18 09:00 Đến 2026-12-18 11:00 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Bữa cơm nhà theo mùa (demo) Khung giờ · 2026-12-18 12:00 Đến 2026-12-18 13:30 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Gói một buổi · Vườn mát Cồn Chim (demo) Khung giờ · 2026-12-18 15:00 Đến 2026-12-18 17:00 5 / 5 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - text: 2026-12-19\n  - button \"Dạo vườn vùng nước lợ (demo) Lịch trải nghiệm · 2026-12-19 09:00 Đến 2026-12-19 11:00 Lan (demo) · 2 khách Hiên bếp theo mùa (demo) Đã xác nhận\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-19 09:00 Đến 2026-12-19 11:00 10 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+    },
+    {
+      "id": "month-after-week",
+      "section": "Lịch",
+      "label": "Lịch tháng sau chuyển từ tuần",
+      "state": "Theo tháng",
+      "group": "household",
+      "role": "household",
+      "route": "http://127.0.0.1:5267/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/household/household-month-after-week.png",
+      "sha256": "68c63b7a5828f1f44e1f50c42867d733c5f4958e3027c787b021fa6e8c48910a",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- heading \"Lịch\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Ngày\"\n- button \"Tuần\"\n- button \"Tháng\"\n- button \"Khoảng trước\"\n- button \"Tháng 12/2026\"\n- button \"Khoảng sau\"\n- group:\n  - button \"Lọc lịch\"\n  - button \"Điểm, nguồn và trạng thái\"\n  - button \"Tải lại lịch\"\n  - button \"Khung giờ\"\n  - button \"Lịch chặn\"\n  - text: \"Gói một buổi · Vườn mát Cồn Chim (demo): Đã hết sức chứa của khung giờ. 2026-12-18\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-18 09:00 Đến 2026-12-18 11:00 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Bữa cơm nhà theo mùa (demo) Khung giờ · 2026-12-18 12:00 Đến 2026-12-18 13:30 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Gói một buổi · Vườn mát Cồn Chim (demo) Khung giờ · 2026-12-18 15:00 Đến 2026-12-18 17:00 5 / 5 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - text: 2026-12-19\n  - button \"Dạo vườn vùng nước lợ (demo) Lịch trải nghiệm · 2026-12-19 09:00 Đến 2026-12-19 11:00 Lan (demo) · 2 khách Hiên bếp theo mùa (demo) Đã xác nhận\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-19 09:00 Đến 2026-12-19 11:00 10 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+    },
+    {
+      "id": "block-overview",
+      "section": "Lịch",
+      "label": "Lịch chặn của hộ",
+      "state": "Có dữ liệu",
+      "group": "household",
+      "role": "household",
+      "route": "http://127.0.0.1:5267/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/household/household-block-overview.png",
+      "sha256": "17d9a6640b94dcdf57b036b788ec72e652731abafe3232d62f992ae6ffc697ac",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"16/12 – 22/12\"\n  - button \"Lên lịch tạm ngưng\"\n  - text: Không có phòng hoặc đồ dùng tạm ngưng trong những ngày đã chọn."
+    },
+    {
+      "id": "block-form",
+      "section": "Lịch",
+      "label": "Biểu mẫu tạm ngưng",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "household",
+      "route": "http://127.0.0.1:5267/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/household-block-form.png",
+      "sha256": "eb2dd40a33cf0a2a63e36087d91c92cd8f0e33d8c5351f02bfae0071bfad425f",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Lên lịch tạm ngưng\" [level=2]\n- group:\n  - text: Dùng khi phòng hoặc đồ dùng cần nghỉ, dọn dẹp hay sửa chữa.\n  - button \"Bạn cần tạm ngưng mục nào? Phòng lưu trú\"\n  - 'button \"Phòng lưu trú: Chưa chọn\"'\n  - textbox \"Ngày bắt đầu *\"\n  - button \"Chọn ngày\"\n  - textbox \"Giờ bắt đầu *\"\n  - button \"Chọn giờ\"\n  - switch \"Tạm ngưng đến khi mở lại\"\n  - textbox \"Ngày kết thúc *\"\n  - button \"Chọn ngày\"\n  - textbox \"Giờ kết thúc *\"\n  - button \"Chọn giờ\"\n  - textbox \"Lý do tạm ngưng *\"\n  - text: Ví dụ dọn phòng hoặc sửa thuyền\n- button \"Lưu lịch tạm ngưng\""
+    }
+  ],
+  "failures": []
+}

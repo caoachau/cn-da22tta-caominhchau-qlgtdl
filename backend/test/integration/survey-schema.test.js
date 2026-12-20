@@ -13,13 +13,26 @@ before(async () => { db = await createTestDatabase(process.env,{schema:'survey'}
 after(async () => { await db?.dispose(); });
 const rejected = (operation) => assert.rejects(operation,(e) => ['ER_CHECK_CONSTRAINT_VIOLATED','ER_NO_REFERENCED_ROW_2','ER_DUP_ENTRY'].includes(e.code));
 
-test('21 conceptual entities and four attributed associations cover all 34 physical tables',async () => {
+test('survey model and declared extensions cover precisely the current migration tables',async () => {
   const map = JSON.parse(await readFile(new URL('../../schema/survey-mapping.json',import.meta.url),'utf8'));
   const plan = await loadMigrations();
   assert.equal(map.entities.length,21);
   assert.equal(new Set(map.entities.map(e=>e.code)).size,21);
-  const mapped = new Set([...map.entities.flatMap(e=>e.tables),...map.associationsWithAttributes.flatMap(e=>e.tables),...map.technicalTables]);
-  assert.deepEqual([...mapped].sort(),plan.expected.tables.map(t=>t.name).sort());
+  assert.equal(map.associationsWithAttributes.length,4);
+  assert.equal(map.throughMigration,plan.migrations.at(-1).file);
+  const base = new Set([...map.entities.flatMap(e=>e.tables),...map.associationsWithAttributes.flatMap(e=>e.tables),...map.technicalTables]);
+  assert.equal(base.size,34);
+  const extensionTables = map.extensions.flatMap(extension => {
+    const migration = plan.migrations.find(m => m.version === extension.migration);
+    assert.ok(migration, `Unknown extension migration ${extension.migration}`);
+    for (const name of extension.tables) {
+      assert.ok(migration.statements.some(sql => sql.startsWith(`CREATE TABLE ${name} (`)), name);
+      assert.ok(!base.has(name), name);
+    }
+    return extension.tables;
+  });
+  assert.equal(new Set(extensionTables).size,extensionTables.length);
+  assert.deepEqual([...base,...extensionTables].sort(),plan.expected.tables.map(t=>t.name).sort());
 });
 
 test('place references cannot cross households; revision belongs to exactly one of six roots',async () => db.rollback(async c => {

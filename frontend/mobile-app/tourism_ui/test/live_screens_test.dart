@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tourism_ui/src/live/api.dart';
 import 'package:tourism_ui/src/live/app.dart';
 import 'package:tourism_ui/src/live/common.dart';
@@ -59,6 +60,267 @@ Future<void> phone(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'customer reaches the deep link and notification badge clears on read',
+    (tester) async {
+      await phone(tester);
+      SharedPreferences.setMockInitialValues({});
+      tester.binding.platformDispatcher.defaultRouteNameTestValue =
+          '/kham-pha/diem/7';
+      addTearDown(
+        tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+      );
+      var unread = true;
+      final api = TourismApi(
+        vault: Vault(),
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/auth/login')) return ok(credentials('CUSTOMER'));
+          if (path.endsWith('/notifications/2/read')) {
+            unread = false;
+            return ok({});
+          }
+          if (path.endsWith('/notifications')) {
+            return ok({
+              ...empty(),
+              'unreadCount': unread ? 1 : 0,
+              'items': [
+                {
+                  'id': '2',
+                  'title': 'Thông tin cho chuyến đi',
+                  'body': 'Hộ đã cập nhật giờ đón.',
+                  'createdAt': '2026-11-27T08:00:00.000Z',
+                  'readAt': unread ? null : '2026-11-27T08:01:00.000Z',
+                },
+              ],
+              'total': 1,
+            });
+          }
+          if (path.endsWith('/places/7')) {
+            return ok({
+              'place': {
+                'id': '7',
+                'title': 'Nhà vườn liên kết',
+                'body': 'Điểm phục vụ công khai.',
+              },
+            });
+          }
+          return ok(empty());
+        }),
+      );
+      addTearDown(api.dispose);
+      await api.authenticate({
+        'email': user['email'],
+        'password': 'test-only-password',
+      });
+      await tester.pumpWidget(ConnectedTourismApp(api: api));
+      await tester.pumpAndSettle();
+      expect(find.text('Nhà vườn liên kết'), findsWidgets);
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
+      await tester.tap(find.text('Đã lưu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã lưu'), findsWidgets);
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Đi gần hơn.\nHiểu nhiều hơn.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Mở thông báo, 1 chưa đọc'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thông tin cho chuyến đi'));
+      await tester.pumpAndSettle();
+      expect(unread, isFalse);
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mở thông báo'), findsOneWidget);
+      expect(find.byTooltip('Mở thông báo, 1 chưa đọc'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('household signs in from the entry form and sees its work tabs', (
+    tester,
+  ) async {
+    await phone(tester);
+    SharedPreferences.setMockInitialValues({});
+    Json? login;
+    final api = TourismApi(
+      vault: Vault(),
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/auth/login')) {
+          login = object(jsonDecode(request.body));
+          return ok(credentials('HOUSEHOLD'));
+        }
+        return ok(empty());
+      }),
+    );
+    addTearDown(api.dispose);
+    await api.restore();
+    await tester.pumpWidget(ConnectedTourismApp(api: api, initialHost: true));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đăng nhập hộ dân'), findsOneWidget);
+    expect(find.text('Việc cần làm'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vui lòng nhập email.'), findsOneWidget);
+    expect(login, isNull);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('field-email')),
+      'person@example.invalid',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('field-password')),
+      'test-only-password',
+    );
+    await tester.tap(find.byTooltip('Hiện mật khẩu'));
+    await tester.pump();
+    expect(find.byTooltip('Ẩn mật khẩu'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+    expect(login, {
+      'email': 'person@example.invalid',
+      'password': 'test-only-password',
+    });
+    expect(api.isHousehold, isTrue);
+    expect(find.text('Việc cần làm'), findsWidgets);
+    expect(find.text('Đăng nhập hộ dân'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets(
+    'household opens all five tabs and keeps calendar view and chat header',
+    (tester) async {
+      await phone(tester);
+      final agenda = <Uri>[];
+      final api = TourismApi(
+        vault: Vault(),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/auth/login')) {
+            return ok(credentials('HOUSEHOLD'));
+          }
+          if (request.url.path.endsWith('/workspace/agenda')) {
+            agenda.add(request.url);
+          }
+          return ok(empty());
+        }),
+      );
+      addTearDown(api.dispose);
+      await api.authenticate({
+        'email': user['email'],
+        'password': 'test-only-password',
+      });
+      await tester.pumpWidget(MaterialApp(home: LiveShell(api: api)));
+      await tester.pumpAndSettle();
+
+      Future<void> tab(String title) async {
+        await tester.tap(find.text(title).last);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Tin nhắn'), findsOneWidget);
+        expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
+      }
+
+      await tab('Lịch');
+      await tester.tap(find.text('Tháng'));
+      await tester.pumpAndSettle();
+      final month = agenda.last.queryParameters;
+      await tab('Đơn đặt');
+      expect(find.text('Ghi đơn trực tiếp'), findsOneWidget);
+      await tab('Dịch vụ');
+      expect(find.text('Phòng lưu trú'), findsOneWidget);
+      await tab('Quản lý');
+      expect(find.text('Kinh doanh'), findsOneWidget);
+      await tab('Tổng quan');
+      await tab('Lịch');
+      expect(find.textContaining('Tháng '), findsOneWidget);
+      expect(agenda.last.queryParameters, month);
+      await tester.tap(find.byTooltip('Tin nhắn'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tin nhắn'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('household tasks show one API error and recover on retry', (
+    tester,
+  ) async {
+    await phone(tester);
+    var available = false;
+    final api = TourismApi(
+      vault: Vault(),
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/auth/login')) {
+          return ok(credentials('HOUSEHOLD'));
+        }
+        if (!available) {
+          return http.Response(
+            jsonEncode({
+              'success': false,
+              'error': {'code': 'VALIDATION_ERROR'},
+            }),
+            400,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        final query = request.url.queryParameters;
+        if (request.url.path.endsWith('/schedule-requests')) {
+          expect(query['needsReply'], 'true');
+          return ok({
+            ...empty(),
+            'items': [
+              {
+                'id': '7',
+                'kind': 'PRIVATE_SCHEDULE',
+                'message': 'Cho tôi hỏi lịch.',
+              },
+            ],
+            'total': 1,
+          });
+        }
+        if (request.url.path.endsWith('/bookings')) {
+          expect(query['sort'], isNotNull);
+        }
+        return ok(empty());
+      }),
+    );
+    addTearDown(api.dispose);
+    await api.authenticate({
+      'email': 'person@example.invalid',
+      'password': 'test-only-password',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HouseholdDashboard(
+          api: api,
+          onActionCount: (_) {},
+          onOrders: (_) {},
+          onCalendar: () {},
+          onBusiness: () {},
+          onNotifications: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Máy chủ không chấp nhận bộ lọc của màn này. Hãy thử tải lại.'),
+      findsOneWidget,
+    );
+    expect(find.text('Đơn cần xác nhận'), findsNothing);
+    expect(find.text('Chưa có đơn hoặc yêu cầu cần xử lý.'), findsNothing);
+
+    available = true;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thử lại'), findsNothing);
+    expect(find.text('1 việc cần xử lý'), findsOneWidget);
+    expect(find.text('Cho tôi hỏi lịch.'), findsOneWidget);
+  });
+
   testWidgets(
     'blank optional paragraphs are omitted and validation errors preserve each field',
     (tester) async {
@@ -212,9 +474,21 @@ void main() {
         ConnectedTourismApp(api: api, showWelcome: false),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Dịch vụ được công khai từ API'));
+      final scroll = find
+          .descendant(
+            of: find.byType(PublicCatalog),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Dịch vụ được công khai từ API'),
+        220,
+        scrollable: scroll,
+      );
       expect(find.text('Homestay Nhà của Pao'), findsNothing);
-      await tester.tap(find.text('Lưu trú'));
+      final rooms = find.widgetWithText(TextButton, 'Lưu trú');
+      await tester.scrollUntilVisible(rooms, -120, scrollable: scroll);
+      await tester.tap(rooms);
       await tester.pumpAndSettle();
       expect(queries.any((uri) => uri.path.endsWith('/public/rooms')), true);
       expect(tester.takeException(), isNull);
@@ -246,7 +520,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cá nhân').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Đăng nhập tài khoản'));
+      await tester.tap(find.text('Đăng nhập'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('field-email')),
@@ -273,6 +547,7 @@ void main() {
     (tester) async {
       await phone(tester);
       Json? submitted;
+      Json? edit;
       var pending = false;
       Json view() => {
         'room': {
@@ -286,9 +561,9 @@ void main() {
           'archivedAt': null,
         },
         'profile': {
-          'revisionId': '9007199254740995',
-          'version': 3,
-          'title': 'Phòng từ API',
+          'revisionId': edit == null ? '9007199254740995' : '9007199254740996',
+          'version': edit == null ? 3 : 4,
+          'title': edit?['title'] ?? 'Phòng từ API',
           'body': 'Phòng lưu trú có cấu hình theo phiên bản đầy đủ.',
           'placeId': '1',
           'maxGuests': 4,
@@ -325,6 +600,22 @@ void main() {
             pending = true;
             return ok({...view(), 'changed': true});
           }
+          if (request.method == 'PUT' &&
+              request.url.path.endsWith('/profile')) {
+            edit = object(jsonDecode(request.body));
+            return ok(view());
+          }
+          if (request.url.path.endsWith('/households/me/places/1')) {
+            return ok({
+              'place': {
+                'id': '1',
+                'publishedRevisionId': '2',
+                'supplyStatus': 'AVAILABLE',
+                'visibility': 'VISIBLE',
+              },
+              'publishedProfile': {'status': 'APPROVED'},
+            });
+          }
           return ok(view());
         }),
       );
@@ -344,13 +635,32 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final submit = find.widgetWithText(OutlinedButton, 'Gửi xét duyệt');
+      final submit = find.text('Tiếp tục');
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
+      expect(submitted, isNull);
+      expect(find.text('Xác nhận gửi xét duyệt'), findsOneWidget);
+      final editButton = find.text('Sửa thông tin');
+      await tester.ensureVisible(editButton);
+      await tester.tap(editButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('field-title')),
+        'Phòng hướng vườn đã sửa',
+      );
+      await tester.tap(find.text('Tiếp tục xác nhận'));
+      await tester.pumpAndSettle();
+      expect(edit?['revisionId'], '9007199254740995');
+      expect(submitted, isNull);
+      expect(find.text('Phòng hướng vườn đã sửa'), findsOneWidget);
+      final confirm = find.text('Gửi Admin duyệt');
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
       expect(submitted, {
-        'revisionId': '9007199254740995',
-        'version': 3,
+        'revisionId': '9007199254740996',
+        'version': 4,
         'pricingToken': 'a' * 64,
       });
       expect(
@@ -361,6 +671,141 @@ void main() {
             .onPressed,
         isNull,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'new service saves price together with the draft, retries the same request and waits for place approval',
+    (tester) async {
+      await phone(tester);
+      var writes = 0;
+      Json? initialRequest;
+      const pendingPlace = {
+        'place': {
+          'id': '1',
+          'archivedAt': null,
+          'supplyStatus': 'AVAILABLE',
+          'visibility': 'VISIBLE',
+        },
+        'profile': {'title': 'Vườn đang duyệt', 'status': 'PENDING'},
+        'publishedProfile': null,
+      };
+      Json draft() {
+        final saved = {...initialRequest!};
+        final offer = object(saved.remove('initialOffer'));
+        saved.remove('idempotencyKey');
+        return {
+          'service': {'id': '2'},
+          'profile': {
+            ...saved,
+            'revisionId': '3',
+            'version': 1,
+            'status': 'DRAFT',
+          },
+          'offers': [
+            {'id': '4', ...offer},
+          ],
+        };
+      }
+
+      final api = TourismApi(
+        baseUrl: 'http://127.0.0.1/api/v1',
+        vault: Vault(),
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path.endsWith('/auth/login')) return ok(credentials('HOUSEHOLD'));
+          if (path.endsWith('/auth/me')) {
+            return ok({
+              'user': {...user, 'role': 'HOUSEHOLD'},
+            });
+          }
+          if (path.endsWith('/households/me')) {
+            return ok({
+              'household': {'approvalStatus': 'APPROVED'},
+            });
+          }
+          if (path.endsWith('/public/categories')) {
+            return ok({
+              ...empty(),
+              'items': [
+                {'id': '5', 'name': 'Tham quan'},
+              ],
+              'total': 1,
+            });
+          }
+          if (path.endsWith('/households/me/places')) {
+            return ok({
+              ...empty(),
+              'items': [pendingPlace],
+              'total': 1,
+            });
+          }
+          if (path.endsWith('/households/me/places/1')) return ok(pendingPlace);
+          if (path.endsWith('/households/me/services/2')) return ok(draft());
+          if (path.endsWith('/households/me/services')) {
+            if (request.method != 'POST') return ok(empty());
+            final sent = object(jsonDecode(request.body));
+            if (writes++ == 0) {
+              initialRequest = sent;
+              return http.Response('Proxy temporary failure', 502);
+            }
+            expect(sent, initialRequest);
+            return ok(draft());
+          }
+          throw StateError('Unexpected ${request.method} $path');
+        }),
+      );
+      addTearDown(api.dispose);
+      await api.authenticate({
+        'email': 'person@example.invalid',
+        'password': 'test-only-password',
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ResourceList(api: api, kind: ResourceKind.service),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thêm dịch vụ / trải nghiệm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Điểm tổ chức: Vườn đang duyệt'), findsOneWidget);
+      Future<void> fill(String key, String value) async {
+        final field = find.byKey(ValueKey('field-$key'));
+        await tester.ensureVisible(field);
+        await tester.enterText(field, value);
+      }
+
+      await fill('title', 'Tham quan vườn');
+      await fill('body', 'Tham quan và tìm hiểu các hoạt động tại vườn.');
+      final category = find.byKey(const ValueKey('field-categoryId'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(category);
+      await tester.pumpAndSettle();
+      await tester.tap(category);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tham quan'));
+      await tester.pumpAndSettle();
+      await fill('quickOffer.unitPriceVnd', '150000');
+      await fill('quickOffer.scopeDescription', 'Vé tham quan và hướng dẫn.');
+      final submit = find.text('Tiếp tục');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(writes, 1);
+      await fill('quickOffer.unitPriceVnd', '160000');
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(writes, 1);
+      await tester.tap(find.text('Kiểm tra bản đã lưu'));
+      await tester.pumpAndSettle();
+      expect(writes, 2);
+      expect(initialRequest?['idempotencyKey'], hasLength(48));
+      expect(initialRequest?['defaultPlaceId'], '1');
+      expect(initialRequest, isNot(contains('quickOffer')));
+      expect(object(initialRequest?['initialOffer'])['unitPriceVnd'], 150000);
+      expect(find.textContaining('Khách ghép theo người'), findsOneWidget);
+      final send = find.widgetWithText(FilledButton, 'Gửi Admin duyệt');
+      await tester.ensureVisible(send);
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
       expect(tester.takeException(), isNull);
     },
   );
@@ -410,6 +855,10 @@ void main() {
       );
       await tester.tap(find.text('Mở form'));
       await tester.pumpAndSettle();
+      final price = find.byKey(const ValueKey('field-nightlyPriceVnd'));
+      await tester.ensureVisible(price);
+      expect(tester.widget<TextFormField>(price).controller?.text, isEmpty);
+      await tester.enterText(price, '0');
       await tester.tap(find.widgetWithText(FilledButton, 'Lưu nháp'));
       await tester.pumpAndSettle();
       expect(saved!['nightlyPriceVnd'], 0);

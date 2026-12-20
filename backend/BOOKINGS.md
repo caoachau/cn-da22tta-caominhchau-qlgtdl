@@ -39,7 +39,7 @@ Tận dụng schema survey hiện có: `bookings`, `reservation_sets`, `booking_
 
 CUSTOMER và HOUSEHOLD đều có thể đặt ở hộ khác. `/bookings` là các đơn mình đặt; `/households/me/bookings` là các đơn hộ mình nhận. Không cho tự đặt vào hộ do mình sở hữu. `displayStatus` và `pendingCancellation` thống nhất ở danh sách/chi tiết; bộ lọc CANCEL_REQUESTED sử dụng cùng phép chiếu. Chi tiết trả `allowedActions` theo tài khoản và `serverNow`. Các lệnh dùng `expectedToken` để tránh ghi đè trạng thái/chứng từ đã thay đổi. Admin được tra cứu booking/sổ tiền và kiểm duyệt review; quyền xác nhận/ghi nhận tiền vẫn thuộc hộ phục vụ.
 
-`NO_SHOW` và `INTERRUPTED` là trạng thái tương thích dữ liệu hiện có, chưa mở lệnh mới cho phục vụ thiếu/một phần. Lệnh hoàn thành chỉ phù hợp khi toàn bộ giỏ đã được phục vụ đầy đủ. Đổi lịch, báo giá riêng và booking offline thuộc luồng mở rộng riêng; không giả lập bằng sửa snapshot booking đã chốt.
+`NO_SHOW` và `INTERRUPTED` là trạng thái tương thích dữ liệu hiện có, chưa mở lệnh mới cho phục vụ thiếu/một phần. Lệnh hoàn thành chỉ phù hợp khi toàn bộ giỏ đã được phục vụ đầy đủ. Hộ có thể ghi đơn đặt trực tiếp khi khách đã đồng ý. Đơn `OFFLINE` xác nhận ngay với phương án `COMMITTED`, dùng chung lịch và sức chứa với đặt qua app. Hệ thống lưu kênh, nội dung đồng ý và giá đã chốt. Khách liên hệ hộ khi cần hủy. Hộ ghi tiền thực thu qua sổ tiền của đơn.
 
 Yêu cầu hủy đang mở chặn confirm/reject/cancel trực tiếp/complete; chỉ xác nhận hủy hoặc khách rút yêu cầu. Đóng đề nghị đổi lịch OPEN/PROPOSED khi gửi hủy, giải phóng riêng set RESCHEDULE DRAFT/HELD; cam kết gốc giữ nguyên. Việc phát hành API đổi lịch/phục vụ từng phần thuộc giai đoạn sau.
 
@@ -83,6 +83,8 @@ Mọi đường dẫn bên dưới có tiền tố `/api/v1`. Hợp đồng đ�
 
 - `POST /bookings/quote`, `POST /bookings`, `GET /bookings`, `GET /bookings/:id`.
 - `GET /households/me/bookings`, `GET /households/me/bookings/:id`.
+- `POST /households/me/bookings/offline/quote` với `{items}` để xem giá và kiểm tra chỗ. Chủ hộ gọi `POST /households/me/bookings/offline` với `{items,contact,channel,agreementNote,expectedQuoteToken,idempotencyKey}` để ghi đơn đã chốt. Kênh gồm `PHONE`, `WALK_IN`, `OTHER`. Server xác định hộ từ tài khoản hiện tại. Đơn thuộc hộ hiện tại, ở thời điểm tương lai và dùng phòng hoặc khung giờ công khai đang mở bán.
+- Danh sách đơn hỗ trợ `sort=HOLD_EXPIRY` để ưu tiên đơn còn giữ chỗ sắp hết hạn và `sort=START_TIME` để xếp theo giờ sử dụng tăng dần.
 - `POST /households/me/bookings/:id/{confirm|reject|cancel|complete}`.
 - `POST /bookings/:id/cancellation-requests` (201); `POST /bookings/:id/cancellation-requests/:requestId/withdraw`.
 - `POST /households/me/bookings/:id/cancellation-requests/:requestId/confirm`.
@@ -126,4 +128,4 @@ Các ca API xác minh tranh chấp confirm/gửi hủy và confirm hủy/rút h�
 
 Migration 004 đã được thử nâng cấp DB rỗng và DB có dữ liệu cũ bằng runner. Bản schema tham chiếu đã xuất rồi nhập lại vào DB test độc lập: **34 bảng ứng dụng, 466 cột, 114 FK, 175 CHECK** (cộng history: 35 bảng, 176 CHECK). Không đổi checksum 001–003, không thay deadline/snapshot/sổ tiền cũ. **Chưa áp dụng 004 lên Aiven/DB vận hành, chưa phát hành hosting.** Khi nâng cấp cần dừng ghi theo quy trình maintenance, chạy migration runner với xác nhận host/database/plan và `--maintenance-confirmed`, sau đó chạy backend và client mới.
 
-Ngoài phạm vi hoàn tất của lượt này: nhận khách OFFLINE, màn Hôm nay/lịch ngày tổng hợp, API đổi lịch đầy đủ, checklist/kết quả từng hạng mục, giao trả/sự cố và cọc bảo lưu. Các phần đó tiếp tục theo thiết kế hộ dân; không đánh dấu toàn bộ H1–H4 hoàn thành.
+Tại thời điểm nghiệm thu này, các phần nhận khách OFFLINE, màn Hôm nay/lịch ngày tổng hợp, API đổi lịch đầy đủ, checklist/kết quả từng hạng mục, giao trả/sự cố và cọc bảo lưu vẫn nằm trong kế hoạch mở rộng. Mục API phía trên phản ánh bản hiện tại.

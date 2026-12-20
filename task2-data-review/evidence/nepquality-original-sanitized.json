@@ -1,0 +1,139 @@
+{
+  "source": "Manifest NepQuality của bản bàn giao chất lượng",
+  "households": [
+    {
+      "alias": "NQ-H01",
+      "title": "Vườn mát Cồn Chim (demo)",
+      "places": 2,
+      "rooms": 1,
+      "services": 3,
+      "slots": 15,
+      "products": 1
+    },
+    {
+      "alias": "NQ-H02",
+      "title": "Nhà vườn Bờ Bãi (demo)",
+      "places": 2,
+      "rooms": 1,
+      "services": 3,
+      "slots": 15,
+      "products": 1
+    },
+    {
+      "alias": "NQ-H03",
+      "title": "Bếp Mùa Hội (demo)",
+      "places": 2,
+      "rooms": 1,
+      "services": 3,
+      "slots": 15,
+      "products": 1
+    },
+    {
+      "alias": "NQ-H04",
+      "title": "Nhà Ven Gió (demo)",
+      "places": 2,
+      "rooms": 1,
+      "services": 3,
+      "slots": 15,
+      "products": 1
+    }
+  ],
+  "bookings": [
+    {
+      "alias": "NQ-B01",
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 920000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B02",
+      "scenario": "Gói trọn nhóm",
+      "status": "PENDING",
+      "displayStatus": "PENDING",
+      "paymentStage": "AWAITING_HOST",
+      "totalVnd": 480000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B03",
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 820000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B04",
+      "scenario": "Gói trọn nhóm",
+      "status": "CONFIRMED",
+      "displayStatus": "CANCEL_REQUESTED",
+      "paymentStage": "PAID",
+      "totalVnd": 510000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B05",
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 1080000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B06",
+      "scenario": "Gói trọn nhóm",
+      "status": "REJECTED",
+      "displayStatus": "REJECTED",
+      "paymentStage": "CLOSED",
+      "totalVnd": 540000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B07",
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "status": "PENDING",
+      "displayStatus": "PENDING",
+      "paymentStage": "AWAITING_ADVANCE",
+      "totalVnd": 980000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "alias": "NQ-B08",
+      "scenario": "Gói trọn nhóm",
+      "status": "CANCELLED",
+      "displayStatus": "CANCELLED",
+      "paymentStage": "CLOSED",
+      "totalVnd": 570000,
+      "kinds": [
+        "SERVICE"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
-const base='http://127.0.0.1:5005/api/v1';
+import {apiOrigin} from '../../../backend/test/support/ui-addresses.js';
+const base=`${apiOrigin}/api/v1`;
 const password='An isolated customer password for UI acceptance';
 const imageBytes=Buffer.from('UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoEAAQAAUAmJaACdLoB+AADsAD+82mX/mwIGaH0wf+mkeNI8aR8poAA','base64');
 async function call(request,path,{token,method='GET',body}={}){
@@ -8,7 +9,7 @@ async function call(request,path,{token,method='GET',body}={}){
 }
 async function customer(request){return call(request,'/auth/register',{method:'POST',body:{email:`ui-${Date.now()}-${Math.random().toString(36).slice(2)}@example.invalid`,displayName:'Chủ hộ kiểm thử',password}});}
 async function loginAdmin(page){await page.goto('/');await page.getByLabel('Email',{exact:false}).fill('ui-admin@example.invalid');await page.getByLabel('Mật khẩu',{exact:false}).first().fill('Isolated UI test administrator password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.getByRole('heading',{name:'Hộ dân',exact:true})).toBeVisible();}
-async function approve(page,tab,title){await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:tab,exact:true}).click();await page.getByRole('button',{name:'Tải lại',exact:true}).click();const row=page.getByRole('row').filter({has:page.getByText(title,{exact:true})});await expect(row).toBeVisible();await row.getByRole('button',{name:/Xem hồ sơ/}).click();const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:'Phiên bản được gửi'})).toBeVisible();await dialog.getByRole('button',{name:'Duyệt phiên bản này'}).click();await expect(dialog).not.toBeVisible();await expect(row).not.toBeVisible();}
+async function approve(page,tab,title){await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:tab,exact:true}).click();await page.getByRole('button',{name:'Tải lại',exact:true}).click();const row=page.getByRole('row').filter({has:page.getByText(title,{exact:true})});await expect(row).toBeVisible();await row.getByRole('button',{name:/Xem hồ sơ/}).click();const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:title,exact:true})).toBeVisible();await expect(dialog.getByRole('heading',{name:'Đang công khai'})).toHaveCount(0);await dialog.getByRole('button',{name:'Duyệt phiên bản này'}).click();await expect(dialog).not.toBeVisible();await expect(row).not.toBeVisible();}
 
 test('Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account',async({page,request})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));await loginAdmin(page);
@@ -33,9 +34,21 @@ test('Admin reviews household, place, room and all service pricing types; edits 
   s=await call(request,`/households/me/services/${s.service.id}`,{token});await call(request,`/households/me/services/${s.service.id}/submissions`,{token,method:'POST',body:{revisionId:s.profile.revisionId,version:s.profile.version,offersToken:s.offersToken}});await approve(page,'Dịch vụ / trải nghiệm','Trải nghiệm bắt cá UI');
   expect((await call(request,`/public/services/${s.service.id}`)).service.offers).toHaveLength(6);
 
-  await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Tài khoản',exact:true}).click();await page.getByLabel('Mã tài khoản',{exact:false}).fill(account.user.id);await page.getByRole('textbox',{name:'Lý do',exact:true}).fill('Kiểm chứng khóa tài khoản theo yêu cầu');await page.getByRole('button',{name:'Kiểm tra và xác nhận'}).click();await page.getByRole('dialog').getByRole('button',{name:'Xác nhận thay đổi'}).click();await expect(page.getByRole('heading',{name:`Đã cập nhật tài khoản #${account.user.id}`})).toBeVisible();
+  await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Tài khoản',exact:true}).click();
+  await page.getByRole('searchbox',{name:'Tìm tài khoản'}).fill(account.user.email);
+  await page.getByRole('button',{name:'Tìm',exact:true}).click();
+  const row=page.getByRole('row').filter({hasText:account.user.email});
+  const changeStatus=async(label,reason)=>{
+    await row.getByRole('button',{name:label,exact:true}).click();
+    const modal=page.getByRole('dialog');
+    await modal.getByRole('textbox',{name:'Lý do',exact:true}).fill(reason);
+    await modal.getByRole('button',{name:'Xác nhận thay đổi',exact:true}).click();
+    await expect(modal).not.toBeVisible();
+  };
+  await changeStatus('Khóa','Kiểm chứng khóa tài khoản');
+  await expect(row).toContainText('Đã khóa');
   const denied=await request.get(`${base}/auth/me`,{headers:{Authorization:`Bearer ${token}`}});expect(denied.status()).toBe(403);
-  await page.getByLabel('Trạng thái mới').selectOption('ACTIVE');await page.getByRole('textbox',{name:'Lý do',exact:true}).fill('Mở lại sau khi kiểm tra');await page.getByRole('button',{name:'Kiểm tra và xác nhận'}).click();await page.getByRole('dialog').getByRole('button',{name:'Xác nhận thay đổi'}).click();await expect(page.getByRole('dialog')).not.toBeVisible();
+  await changeStatus('Mở khóa','Mở lại sau khi kiểm tra');
   const login=await call(request,'/auth/login',{method:'POST',body:{email:account.user.email,password}});expect(login.user.role).toBe('HOUSEHOLD');
   await page.screenshot({path:'../../.cache/ui-audit/admin-desktop-live.png'});
   await page.setViewportSize({width:390,height:844});
@@ -47,6 +60,31 @@ test('Admin reviews household, place, room and all service pricing types; edits 
   expect(overflow.scroll,JSON.stringify(overflow)).toBeLessThanOrEqual(overflow.width);
   await page.screenshot({path:'../../.cache/ui-audit/admin-mobile-live.png'});
   expect(errors).toEqual([]);
+});
+
+test('Admin can find and delete a customer without accessing household review',async({page,request})=>{
+  const {user,accessToken}=await customer(request);
+  await loginAdmin(page);
+  await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Tài khoản',exact:true}).click();
+  const search=page.getByRole('searchbox',{name:'Tìm tài khoản'});
+  await search.fill(user.email);
+  await page.getByRole('button',{name:'Tìm',exact:true}).click();
+  const row=page.getByRole('row').filter({hasText:user.email});
+  await expect(row).toContainText('Khách thành viên');
+  await row.getByRole('button',{name:'Xóa',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Xóa tài khoản'});
+  await expect(dialog).toContainText(user.email);
+  const confirm=dialog.getByRole('button',{name:'Xác nhận xóa'});
+  await expect(confirm).toBeDisabled();
+  await dialog.getByRole('textbox',{name:'Lý do',exact:true}).fill('Xóa tài khoản thử nghiệm');
+  await confirm.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(row).toHaveCount(0);
+  await search.fill(user.id);
+  await page.getByRole('button',{name:'Tìm',exact:true}).click();
+  await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('DELETED');
+  await expect(page.getByRole('row').filter({hasText:`#${user.id}`})).toContainText('Đã xóa');
+  expect((await request.get(`${base}/auth/me`,{headers:{Authorization:`Bearer ${accessToken}`}})).status()).toBe(403);
 });
 
 test('Admin rejects a submitted version with a reason and cannot enter using a CUSTOMER account',async({page,request})=>{
@@ -67,6 +105,10 @@ test('Admin previews private submitted photographs and approval publishes the sa
   await loginAdmin(page);await page.getByRole('row').filter({hasText:'Hộ có hình ảnh UI'}).getByRole('button',{name:/Xem hồ sơ/}).click();
   const dialog=page.getByRole('dialog'),preview=dialog.getByRole('img',{name:'Ảnh 1, ảnh bìa'});
   await expect(preview).toBeVisible();await expect.poll(()=>preview.evaluate(image=>image.complete&&image.naturalWidth>0)).toBeTruthy();
-  await dialog.getByRole('button',{name:'Duyệt phiên bản này'}).click();await expect(dialog).not.toBeVisible();
+  const approval=page.waitForResponse(response=>response.request().method()==='POST'&&
+    new URL(response.url()).pathname===`/api/v1/admin/household-applications/${household.profile.revisionId}/review`);
+  await dialog.getByRole('button',{name:'Duyệt phiên bản này'}).click();
+  expect((await approval).ok()).toBeTruthy();
+  await expect(dialog).not.toBeVisible();
   expect((await request.get(`${base}${uploaded.url}`)).status()).toBe(200);
 });

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,21 +18,27 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Giao diện du lịch cộng đồng theo thiết kế Stitch.">
+  <meta name="description" content="Nếp, nền tảng du lịch cộng đồng.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Du lịch cộng đồng - Chủ hộ">
+  <meta name="apple-mobile-web-app-title" content="Nếp">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Du lịch cộng đồng - Chủ hộ</title>
+  <title>nếp. | Hộ dân</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #nep-boot { position:fixed; inset:0; display:grid; place-content:center; text-align:center; background:#f4f7f5; color:#075b46; font:16px system-ui,sans-serif }
+    #nep-boot strong { font-size:40px; letter-spacing:-.06em }
+    #nep-boot span { margin-top:8px; color:#526760 }
+  </style>
 </head>
 <body>
+  <div id="nep-boot" role="status"><strong>nếp.</strong><span id="nep-boot-status">Đang mở ứng dụng…</span></div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

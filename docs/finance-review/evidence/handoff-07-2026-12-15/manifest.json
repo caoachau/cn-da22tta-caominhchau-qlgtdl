@@ -1,0 +1,803 @@
+{
+  "commit": "7e858ad444ac0aa62870e73c02f5c483a486e265",
+  "date": "2026-12-15",
+  "environment": "Mock MySQL isolated",
+  "documents": [
+    {
+      "file": "docs/finance-review/15_STAGE_07.md",
+      "sha256": "849f80b2e8a415f9d5867ee88714cb76d94b724214a0e2321a0b5ba4fd7f07a2",
+      "bytes": 6458,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/02_REQUIREMENTS_TRACEABILITY.md",
+      "sha256": "58ecd0dfef80a5f39a51a73b8f43dda6fbb0ff0006ffcf27aa7852b6f97ae3ec",
+      "bytes": 38852,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/FINANCE_PRODUCTION_GAPS.md",
+      "sha256": "74f1e9bda2df5305711be7ebebe0f8fd66c31d94269ebe255bbd270b2c0567e6",
+      "bytes": 4410,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/FINANCE_REVIEW_SUMMARY.md",
+      "sha256": "07bd94e0df55c78183416b758e8c81527dec8d03b96e2951e08dc8aa8ce8b520",
+      "bytes": 9025,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/finance-assertions.json",
+      "sha256": "ebacec7d958ffecdfac16a53080d8029bc41b950489a4a4f7c69aa147582c87b",
+      "bytes": 3594,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/traceability-counts.json",
+      "sha256": "e8faa9bc76a57df8853bb873ef9d2bb07ef795dd0cde6452ef03d9af0fe1b616",
+      "bytes": 339,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/test-summary.txt",
+      "sha256": "43e01bba6b7a508ea36f575a67b6477ec44c0c5d071e6cdefa228709fd3ccf7a",
+      "bytes": 2126,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/bao-cao-admin.csv",
+      "sha256": "ac8f5afd0a2b700a1e1fffb62680ff3da82e7c0871775d87f4f8e7c21546e111",
+      "bytes": 486,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/chung-tu-khach.csv",
+      "sha256": "31a397cd38e7f7885d9a223ae4a0d5a94a172dbc35c6fcd47af524d1cbde0e58",
+      "bytes": 615,
+      "unchangedFromCommit": true
+    },
+    {
+      "file": "docs/finance-review/evidence/stage07/doi-soat-lenh-chi.csv",
+      "sha256": "c2138506f1e4bc4bdf712d01e2995b45254517b6de287494513aa40f712c335e",
+      "bytes": 442,
+      "unchangedFromCommit": true
+    }
+  ],
+  "screens": [
+    {
+      "id": "K01",
+      "app": "guest",
+      "title": "Activity Center",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K01-activity-center-02-trang-kham-pha.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "02d83d10f96f088eeee3b35171a4acb121e5d7c7182eda526b84aaf9b1518e93"
+        },
+        {
+          "file": "guest/K01-activity-center-03-thong-bao.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "d8c453627a4ab4ea0ac64f7e19b94ad18afabbc819b0c39fa7360a0dde536573"
+        },
+        {
+          "file": "guest/K01-activity-center.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "7e48ebe6be4e4c969079f13fc24170862f70d7ad007c41fb54c33bb70944d20a"
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "app": "guest",
+      "title": "Danh sách chuyến đi",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K02-danh-sach-chuyen-di.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "102fbab389c01f56f791ec777fcace254da18d8eda425289da1d7777773f9981"
+        }
+      ]
+    },
+    {
+      "id": "K03",
+      "app": "guest",
+      "title": "Chi tiết đơn",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K03-chi-tiet-don-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "03449f0cd824abcd74711cbfa7d0719fb975861ce9db617df0a1cd739af2d9ad"
+        }
+      ]
+    },
+    {
+      "id": "K04",
+      "app": "guest",
+      "title": "Thanh toán",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K04-thanh-toan-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "03449f0cd824abcd74711cbfa7d0719fb975861ce9db617df0a1cd739af2d9ad"
+        }
+      ]
+    },
+    {
+      "id": "K05",
+      "app": "guest",
+      "title": "Xác thực khách đến",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K05-xac-thuc-khach-den-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "d04fa3dbd67fe7e1e71365bd731376f8ceb5d3454c2eb9853a6678f09c82b5d2"
+        },
+        {
+          "file": "guest/K05-xac-thuc-khach-den-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "7a7e7777798e3e7885a6dda84ca10ebaa12306b24fe4d5669fc0ca43fb9487c9"
+        }
+      ]
+    },
+    {
+      "id": "K06",
+      "app": "guest",
+      "title": "Tiến trình phục vụ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K06-tien-trinh-phuc-vu-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "cd039cf4d495172e4351492c2dbc7eef39200fe90224818f695beefdc7f1e6ad"
+        },
+        {
+          "file": "guest/K06-tien-trinh-phuc-vu-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "da6715652e6c1c11448dcae7c1931643060cac52ebce0bbaeb50aceee8e431fc"
+        }
+      ]
+    },
+    {
+      "id": "K07",
+      "app": "guest",
+      "title": "Điều chỉnh đơn",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K07-dieu-chinh-don-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "69f8b3be7bc8fc07dbbe30678e491df2881e7cb2ac72bebbb20388ad6b0e390a"
+        },
+        {
+          "file": "guest/K07-dieu-chinh-don-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "7e4b7c4c1ff76f129dfd801de32a3c467d32901b1fca33b9164487dd6a6cf6ec"
+        },
+        {
+          "file": "guest/K07-dieu-chinh-don-03.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "7e4b7c4c1ff76f129dfd801de32a3c467d32901b1fca33b9164487dd6a6cf6ec"
+        }
+      ]
+    },
+    {
+      "id": "K08",
+      "app": "guest",
+      "title": "Xác nhận hoàn thành",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K08-xac-nhan-hoan-thanh-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "95891569865cc6f9563caf65b608268801ab29d3a4deed3261d9c48907cb7137"
+        },
+        {
+          "file": "guest/K08-xac-nhan-hoan-thanh-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "95891569865cc6f9563caf65b608268801ab29d3a4deed3261d9c48907cb7137"
+        }
+      ]
+    },
+    {
+      "id": "K09",
+      "app": "guest",
+      "title": "Hủy và hoàn tiền",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K09-huy-va-hoan-tien-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "878c529f2a778d8a2a6f6eb8fa7052dfb0a7f7f6d55f678f48f640803c76556d"
+        },
+        {
+          "file": "guest/K09-huy-va-hoan-tien-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "fda57373443db857121d66441f7bc227f499a54ffb878de87cdedc1d5698942f"
+        },
+        {
+          "file": "guest/K09-huy-va-hoan-tien-03.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "1ef80fd3597e7bd579b3f8c7f6b66d6445f106b43e753d354de1631ade646d02"
+        }
+      ]
+    },
+    {
+      "id": "K10",
+      "app": "guest",
+      "title": "Tranh chấp",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K10-tranh-chap-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "07e72ec591db713d35da9979f23c9b80e5cee145c08e9e4ee7056b971b7d02b7"
+        },
+        {
+          "file": "guest/K10-tranh-chap-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "38fd691fd7451342d3064d24440a9d2ac9363b18049a7179143d84e689fb18f9"
+        }
+      ]
+    },
+    {
+      "id": "K11",
+      "app": "guest",
+      "title": "Voucher",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K11-voucher-khach-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "01074c8add05f553090b9a372cbe0fc5da0e4e33afb2b587b7df72ccc130f5ad"
+        },
+        {
+          "file": "guest/K11-voucher-khach-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "74cbfeb94f42fe1c0d8de83a33ca4825b50a337cfe19990995c85992f0e5c9fb"
+        }
+      ]
+    },
+    {
+      "id": "K12",
+      "app": "guest",
+      "title": "Lịch sử thanh toán và chứng từ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "guest/K12-chung-tu-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "53113f86245b8ca1d6f1247712fd66678dfe561e4b799d1175d742827209e5eb"
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "app": "host",
+      "title": "Tổng quan",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H01-tong-quan.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "1c2541259c730fd0799fc16de2f3ff3f88ed49ac6bd52f06aceda33aa697753e"
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "app": "host",
+      "title": "Đơn đặt",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H02-don-dat.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "1d08feab66933acc00dacb59ecd05e4472135836df9b1717662bce2eacdd2c8f"
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "app": "host",
+      "title": "Lịch phục vụ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H03-lich-phuc-vu.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "7f692e8e9e2486f0a7efaa2712c5444be8ad1684d707e153d78b17a6c21cc27b"
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "app": "host",
+      "title": "Xác thực khách đến",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H04-xac-thuc-khach-den-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "d1f887fb900cbb4622f1db09f5ea9e166db25b9a8f1a604d4cc8362d7fb32d9a"
+        },
+        {
+          "file": "host/H04-xac-thuc-khach-den-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "4c271cc8bb9e589b58bf3ace6ceaeac896c8c4e4fb803c253a3386961dc9ccb1"
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "app": "host",
+      "title": "Ghi nhận kết quả",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H05-ghi-nhan-ket-qua-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "762866b36bd6441e5611603842121deb8435f0ff9996f044a220316f128e63aa"
+        },
+        {
+          "file": "host/H05-ghi-nhan-ket-qua-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "16810c844eda17cec8373b32e43cfc58f4d8d3dadcaaf1003ef061db65ac1dd2"
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "app": "host",
+      "title": "Điều chỉnh đơn",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H06-dieu-chinh-don-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "38c27488f2f3a4ce0a1a2274a1244759fbb2a7dd373b184076c4bd27e6212f03"
+        },
+        {
+          "file": "host/H06-dieu-chinh-don-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "2d7181cafe48e7cf699b02c5c2bc994be2410b77a020803224aa75e89636adf1"
+        },
+        {
+          "file": "host/H06-dieu-chinh-don-03.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "923f9ec2fe92ccfbb47e8fc01544568f4be9ec03c9b1cbb13358176e94ed73e7"
+        },
+        {
+          "file": "host/H06-dieu-chinh-don-04.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "923f9ec2fe92ccfbb47e8fc01544568f4be9ec03c9b1cbb13358176e94ed73e7"
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "app": "host",
+      "title": "Hợp tác và gia hạn",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H07-hop-tac-gia-han.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "9adc86ddec8a9431898f42cabc1a74acac624d9fdd92c58e2055dd0b81ba30b3"
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "app": "host",
+      "title": "Thanh toán phí định kỳ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H08-thanh-toan-phi-dinh-ky-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "9adc86ddec8a9431898f42cabc1a74acac624d9fdd92c58e2055dd0b81ba30b3"
+        },
+        {
+          "file": "host/H08-thanh-toan-phi-dinh-ky-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "9adc86ddec8a9431898f42cabc1a74acac624d9fdd92c58e2055dd0b81ba30b3"
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "app": "host",
+      "title": "Tài chính và giải ngân",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H09-tai-chinh-giai-ngan.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "e22ae41d765ec8f1a908469233ff79a8fa0788958181faeddea4ab94e58649dd"
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "app": "host",
+      "title": "Công nợ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H10-cong-no-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "f87f6f217b7656bc8f5019a901a5f5bc8fd9f12acf0a30b9efc01f15c1abb630"
+        },
+        {
+          "file": "host/H10-cong-no-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "f87f6f217b7656bc8f5019a901a5f5bc8fd9f12acf0a30b9efc01f15c1abb630"
+        }
+      ]
+    },
+    {
+      "id": "H11",
+      "app": "host",
+      "title": "Doanh thu và chi phí",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H11-doanh-thu-chi-phi-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "d33f0a1aec66f9688c892f50052f11a1ee5f557d942c28bba24228eb102b78b5"
+        },
+        {
+          "file": "host/H11-doanh-thu-chi-phi-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "d33f0a1aec66f9688c892f50052f11a1ee5f557d942c28bba24228eb102b78b5"
+        }
+      ]
+    },
+    {
+      "id": "H12",
+      "app": "host",
+      "title": "Bảng kê giải ngân",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H12-bang-ke-giai-ngan-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "e22ae41d765ec8f1a908469233ff79a8fa0788958181faeddea4ab94e58649dd"
+        },
+        {
+          "file": "host/H12-bang-ke-giai-ngan-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "e22ae41d765ec8f1a908469233ff79a8fa0788958181faeddea4ab94e58649dd"
+        }
+      ]
+    },
+    {
+      "id": "H13",
+      "app": "host",
+      "title": "Quản lý Voucher",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "host/H13-quan-ly-voucher-01.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "4ef1c7d8c7010262a3bb9d3864652a84bd4153b0c7bc1ab7d72e3cb15d5dbfe5"
+        },
+        {
+          "file": "host/H13-quan-ly-voucher-02.png",
+          "width": 430,
+          "height": 1080,
+          "sha256": "4ef1c7d8c7010262a3bb9d3864652a84bd4153b0c7bc1ab7d72e3cb15d5dbfe5"
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "app": "admin",
+      "title": "Dashboard tổng quan",
+      "status": "NO_SEPARATE_SCREEN",
+      "images": [
+        {
+          "file": "admin/A01-trang-quan-tri-mac-dinh.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "cb54f873edac15a8bc27d3cd660565a60ab4bf3240c1d7246846282e5205affd"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "app": "admin",
+      "title": "Dashboard tài chính",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A02-dashboard-tai-chinh-01.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "731278a925ca7d41f58524bde00afbb91497444d71bcbfcd37faf38136213ab8"
+        },
+        {
+          "file": "admin/A02-dashboard-tai-chinh-02.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "236fc77094651df02ed12b127ce50756e343b7cc92b3110ff55ad20d5b8e9a96"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "app": "admin",
+      "title": "Doanh thu, chi phí và lợi nhuận",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A03-doanh-thu-chi-phi-loi-nhuan.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "236fc77094651df02ed12b127ce50756e343b7cc92b3110ff55ad20d5b8e9a96"
+        },
+        {
+          "file": "admin/A03b-so-chi-phi-nen-tang.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "2f17b0b66340d1bcb99d65598361178ad79daa35344570b1f94b13c0d19d1d58"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "app": "admin",
+      "title": "Giao dịch tiền vào",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A04-giao-dich-tien-vao.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "b2f347dec0836cfacb2aa1a0ef09cfef80fa2e3eaa1ea5ef964bb9c95308a11f"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "app": "admin",
+      "title": "Financial Ledger",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A05-financial-ledger-01.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "b87337dd3d6ed8127b4c6a4b8fcf45013d686ebb2fc904b2ecc3b48baecbd62a"
+        },
+        {
+          "file": "admin/A05-financial-ledger-02.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "e502e7f6c7ff1f9e513630229f0928a9709973b46f0ad719e4c25de98d19ea33"
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "app": "admin",
+      "title": "Quyết toán",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A06-01-hang-doi-quyet-toan.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "cfa0a02f2ddcc05861b42cf159f24ac1d64e6906dea6297e2b272fb333aa77a1"
+        },
+        {
+          "file": "admin/A06-02-phieu-quyet-toan.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "88830cc365e8756d430fd5a20ab8df4ca9c817ccd98084dc2ba81b63b8471a63"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "app": "admin",
+      "title": "Lệnh hoàn tiền",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A07-lenh-hoan-tien.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "a12d98a35b51973a94d6b9c247422057dc9ff39e5a7cc9201d9b42cdb2384157"
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "app": "admin",
+      "title": "Lệnh giải ngân",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A08-lenh-giai-ngan.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "b165f15ea3ddc496f4354080187b4d7df62242d9dc2b5737cd15421f2c429bb1"
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "app": "admin",
+      "title": "Công nợ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A09-cong-no.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "9da8e5c0da32ee820d53f9aa058877722b530ff04f258c03cc422722a419da10"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "app": "admin",
+      "title": "Đối soát",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A10-doi-soat-chi-tiet-lenh.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "37d3a9c4748934161e82c149f25a117d9cda7a3e85075b0f7396b3e40bce9c99"
+        },
+        {
+          "file": "admin/A10b-ngoai-le-doi-soat.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "fe77c884b805aa39bbee99c2fbfe3ca88ef1f54afa05f0eb4ec5fd8fb1d4ccf6"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "app": "admin",
+      "title": "Tranh chấp",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A11-tranh-chap.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "ffd972fb10d02eb30423e6eedb7f35c475c3342fcfff5f28ef74326c9cf41641"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "app": "admin",
+      "title": "Chính sách tài chính",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A12-chinh-sach-tai-chinh-01.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "5692f67c03a3d6e1d54e6c78166d5a3cd5ca503dddfdfe323a09af439bca23e3"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "app": "admin",
+      "title": "Hợp tác hộ dân",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A13-hop-tac-ho-dan-01.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "a2df8c0b7598f0bbfc8de5fc6438c5dac49c8c7845655dad3fd1587bee4c19c4"
+        },
+        {
+          "file": "admin/A13-hop-tac-ho-dan-02.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "a2df8c0b7598f0bbfc8de5fc6438c5dac49c8c7845655dad3fd1587bee4c19c4"
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "app": "admin",
+      "title": "Quản lý Voucher",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A14-quan-ly-voucher.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "eae487da0c6a8abe4e9138ca379dfe2df5afeb761110781be458c6979d6cab91"
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "app": "admin",
+      "title": "Báo cáo và chứng từ",
+      "status": "CAPTURED",
+      "images": [
+        {
+          "file": "admin/A15-chung-tu-don.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "f4d7faf2066cfda07c3b6fc36332966f73e9df2a77c8a5856f7457043ba5f5cc"
+        },
+        {
+          "file": "admin/A15b-bao-cao-csv.png",
+          "width": 1536,
+          "height": 1080,
+          "sha256": "731278a925ca7d41f58524bde00afbb91497444d71bcbfcd37faf38136213ab8"
+        }
+      ]
+    }
+  ],
+  "imageCount": 68,
+  "topicCount": 40,
+  "topicStatusCounts": {
+    "CAPTURED": 39,
+    "NO_SEPARATE_SCREEN": 1
+  }
+}

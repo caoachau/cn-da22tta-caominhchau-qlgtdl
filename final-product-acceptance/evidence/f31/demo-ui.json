@@ -1,0 +1,49 @@
+{
+  "dataIdentity": {
+    "run": "cc3569521e92a73a62",
+    "day": "2026-12-16",
+    "commit": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+    "markerHash": "e2f5469ffec53e7539cd227970ee8d7910e14a109da0bc43e4558d682c87b5e2",
+    "migrationHash": "8cd964bbccb8208b0f9e5861e1873f30d3736e9c47446b3b608825728b1a832b",
+    "schema": "ctp_test_28160_f2e9997ab209bffe",
+    "driver": "MOCK",
+    "finance": "DEMO",
+    "cooperation": true,
+    "fulfillment": true,
+    "outbound": true,
+    "mysql": "8.4.11"
+  },
+  "observedAt": "2026-12-17T02:21:15.115Z",
+  "devices": [
+    {
+      "width": 360,
+      "status": "PASS UI",
+      "pageErrors": []
+    },
+    {
+      "width": 390,
+      "status": "PASS UI",
+      "pageErrors": []
+    },
+    {
+      "width": 430,
+      "status": "PASS UI",
+      "pageErrors": []
+    }
+  ],
+  "banner": {
+    "id": "2",
+    "startsAt": "2026-12-19T00:00:00.000Z",
+    "endsAt": "2026-12-30T14:00:00.000Z",
+    "apiVisible": false,
+    "target": "services",
+    "status": "SCHEDULED_NOT_YET_VISIBLE",
+    "urlReturnsImage": true
+  },
+  "dataCounts": {
+    "slots": 114,
+    "bookings": 37,
+    "verifiedAt": "2026-12-17T04:53:18.773Z",
+    "access": "READ_ONLY"
+  }
+}

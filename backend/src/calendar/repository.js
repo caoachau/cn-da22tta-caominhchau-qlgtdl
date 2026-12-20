@@ -10,6 +10,17 @@ const limit = input => {
   if (!Number.isInteger(input.page)||input.page<1||input.page>100000||!Number.isInteger(input.pageSize)||input.pageSize<1||input.pageSize>100) throw new TypeError('Invalid pagination');
   return `LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`;
 };
+const title = (alias, field) => `(SELECT cr.title FROM content_revisions cr
+  WHERE cr.${field}_id=${alias}.id
+  ORDER BY (cr.id=${alias}.published_revision_id) DESC, cr.version DESC LIMIT 1)`;
+const serviceName = title('sv','service'), placeName = title('p','place'), roomName = title('r','room');
+const slotLabels = `${serviceName} service_name,${placeName} place_name`;
+const slotLabelJoins = `JOIN services sv ON sv.id=s.service_id AND sv.household_id=s.household_id
+  LEFT JOIN places p ON p.id=s.place_id AND p.household_id=s.household_id`;
+const blockLabels = `COALESCE(e.name,${roomName}) target_name,${placeName} place_name,e.total_quantity resource_total`;
+const blockLabelJoins = `LEFT JOIN rooms r ON r.id=b.room_id AND r.household_id=b.household_id
+  LEFT JOIN places p ON p.id=r.place_id AND p.household_id=b.household_id
+  LEFT JOIN resources e ON e.id=b.resource_id AND e.household_id=b.household_id`;
 export function createCalendarQueries(c) {
   const execute = (sql, values=[]) => c.execute({sql,timeout:10000},values);
   const first = async(sql,values=[]) => (await execute(sql,values))[0][0]??null;
@@ -21,6 +32,16 @@ export function createCalendarQueries(c) {
     resource: (id,householdId) => first('SELECT * FROM resources WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
     slot: (id,householdId) => first('SELECT * FROM service_slots WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
     block: (id,householdId) => first('SELECT * FROM availability_blocks WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
+    slotLabels: (slotId,householdId) => first(`SELECT ${slotLabels} FROM service_slots s ${slotLabelJoins}
+      WHERE s.id=? AND s.household_id=?`,[slotId,householdId]),
+    assignmentNames: (slotId, householdId) => rows(`SELECT e.id,e.name FROM slot_resource_assignments a
+      JOIN resources e ON e.id=a.resource_id AND e.household_id=a.household_id
+      WHERE a.slot_id=? AND a.household_id=? AND a.released_at IS NULL`,[slotId,householdId]),
+    offerNames: (slotId, householdId) => rows(`SELECT o.id,o.name FROM slot_offers so
+      JOIN service_offers o ON o.id=so.offer_id AND o.household_id=so.household_id
+      WHERE so.slot_id=? AND so.household_id=?`,[slotId,householdId]),
+    blockLabels: (blockId,householdId) => first(`SELECT ${blockLabels} FROM availability_blocks b ${blockLabelJoins}
+      WHERE b.id=? AND b.household_id=?`,[blockId,householdId]),
     revision: id => first('SELECT * FROM content_revisions WHERE id=?',[id]),
     serviceOffers: serviceId => rows('SELECT * FROM service_offers WHERE service_id=? ORDER BY id FOR UPDATE',[serviceId]),
     slotOffers: slotId => rows('SELECT * FROM slot_offers WHERE slot_id=? ORDER BY offer_id FOR UPDATE',[slotId]),
@@ -33,6 +54,20 @@ export function createCalendarQueries(c) {
       return rows(`SELECT i.id,i.offer_id,i.slot_id,i.participant_count,i.quantity,i.is_exclusive,i.starts_at,i.ends_at
         FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
         WHERE i.${slotId?'slot_id':'room_id'}=? AND ${live} ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY i.id FOR UPDATE`,[slotId??roomId,...excludeSetIds]);
+    },
+    slotOccupancy: (ids,householdId) => rows(`SELECT i.slot_id,SUM(i.participant_count) people,MAX(i.is_exclusive) exclusive
+      FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
+      WHERE i.household_id=? AND i.slot_id IN (${ids.map(()=>'?').join(',')}) AND ${live} GROUP BY i.slot_id`,[householdId,...ids]),
+    async resourceUsageWindow(householdId,ids,window) {
+      const start=new Date(window.startsAt),end=new Date(window.endsAt);
+      const scope=ids.map(()=>'?').join(',');
+      const assignments=await rows(`SELECT a.resource_id,a.quantity,DATE_SUB(s.starts_at,INTERVAL a.preparation_minutes MINUTE) starts_at,
+        DATE_ADD(s.ends_at,INTERVAL a.cleanup_minutes MINUTE) ends_at FROM slot_resource_assignments a JOIN service_slots s ON s.id=a.slot_id AND s.household_id=a.household_id
+        WHERE a.household_id=? AND a.resource_id IN (${scope}) AND a.released_at IS NULL AND s.archived_at IS NULL AND s.sales_status<>'CANCELLED'
+          AND DATE_SUB(s.starts_at,INTERVAL a.preparation_minutes MINUTE)<? AND DATE_ADD(s.ends_at,INTERVAL a.cleanup_minutes MINUTE)>?`,[householdId,...ids,end,start]);
+      const blocks=await rows(`SELECT resource_id,quantity,starts_at,ends_at FROM availability_blocks WHERE household_id=? AND resource_id IN (${scope})
+        AND released_at IS NULL AND starts_at<? AND (ends_at IS NULL OR ends_at>?)`,[householdId,...ids,end,start]);
+      return [...assignments,...blocks].map(r=>({resourceId:String(r.resource_id),quantity:r.quantity,startsAt:r.starts_at,endsAt:r.ends_at}));
     },
     usages: (slotId,{excludeSetIds=[]}={}) => rows(`SELECT u.assignment_id,u.quantity FROM item_resource_usages u JOIN booking_items i ON i.id=u.item_id AND i.household_id=u.household_id
       JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id WHERE u.slot_id=? AND ${live} ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY u.id FOR UPDATE`,[slotId,...excludeSetIds]),
@@ -56,9 +91,23 @@ export function createCalendarQueries(c) {
       [input.name,input.totalQuantity,input.maxPeoplePerUnit,input.supplyContact,id]),
     archiveResource: id => execute('UPDATE resources SET archived_at=UTC_TIMESTAMP(6) WHERE id=?',[id]),
     async listResources(householdId,input) {
-      const where=`household_id=?${input.includeArchived?'':' AND archived_at IS NULL'}`;
-      const count=await first(`SELECT COUNT(*) total FROM resources WHERE ${where}`,[householdId]);
-      return {rows:await rows(`SELECT * FROM resources WHERE ${where} ORDER BY id DESC ${limit(input)}`,[householdId]),total:Number(count.total)};
+      let where=`household_id=?${input.includeArchived?'':' AND archived_at IS NULL'}`;
+      const values=[householdId];
+      if(input.q){
+        const match='%'+input.q.replace(/[!%_]/g,c=>'!'+c)+'%';
+        where+=" AND (name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')";
+        values.push(match,match);
+      }
+      const count=await first(`SELECT COUNT(*) total FROM resources WHERE ${where}`,values);
+      return {rows:await rows(`SELECT * FROM resources WHERE ${where} ORDER BY id DESC ${limit(input)}`,values),total:Number(count.total)};
+    },
+    resourceUses(householdId,resourceIds) {
+      if(!resourceIds.length)return [];
+      return rows(`SELECT DISTINCT a.resource_id,s.place_id,s.service_id,${slotLabels}
+        FROM slot_resource_assignments a JOIN service_slots s ON s.id=a.slot_id AND s.household_id=a.household_id
+        ${slotLabelJoins} WHERE a.household_id=? AND a.resource_id IN (${resourceIds.map(()=>'?').join(',')})
+        AND a.released_at IS NULL AND s.archived_at IS NULL AND s.sales_status<>'CANCELLED' AND s.ends_at>UTC_TIMESTAMP(6)
+        ORDER BY a.resource_id,s.place_id,s.service_id`,[householdId,...resourceIds]);
     },
     async createSlot(householdId,actorId,input) {
       await execute(`INSERT INTO service_slots (household_id,service_id,place_id,starts_at,ends_at,person_capacity,visibility,sales_status,created_by,
@@ -90,12 +139,15 @@ export function createCalendarQueries(c) {
           rule.usageBasis,rule.unitsRequired,rule.maxPeoplePerUnit]);
     },
     async archiveSlot(id) {
-      await execute("UPDATE service_slots SET archived_at=UTC_TIMESTAMP(6),sales_status='CANCELLED' WHERE id=?",[id]);
+      await execute('UPDATE service_slots SET archived_at=UTC_TIMESTAMP(6) WHERE id=?',[id]);
       await execute('UPDATE slot_resource_assignments SET released_at=COALESCE(released_at,UTC_TIMESTAMP(6)) WHERE slot_id=?',[id]);
     },
+    setSlotSalesStatus: (id, status) => execute('UPDATE service_slots SET sales_status=? WHERE id=?',[status,id]),
+    releaseSlotAssignments: id => execute('UPDATE slot_resource_assignments SET released_at=COALESCE(released_at,UTC_TIMESTAMP(6)) WHERE slot_id=?',[id]),
     async listSlots(householdId,input,publicOnly=false) {
       let where='s.household_id=? AND s.starts_at<? AND s.ends_at>?';const values=[householdId,new Date(input.to),new Date(input.from)];
       if(input.serviceId){where+=' AND s.service_id=?';values.push(input.serviceId);}
+      if(input.placeId){where+=' AND s.place_id=?';values.push(input.placeId);}
       if(!input.includeArchived)where+=' AND s.archived_at IS NULL';
       if(publicOnly)where+=` AND s.visibility='PUBLIC' AND s.sales_status='OPEN' AND s.readiness_status='CONFIRMED' AND s.starts_at>UTC_TIMESTAMP(6)
         AND EXISTS (SELECT 1 FROM places p JOIN content_revisions pr ON pr.id=p.published_revision_id AND pr.place_id=p.id AND pr.status='APPROVED'
@@ -105,7 +157,8 @@ export function createCalendarQueries(c) {
           WHERE so.slot_id=s.id AND so.is_enabled=1 AND o.is_active=1
             AND JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1)`;
       const count=await first(`SELECT COUNT(*) total FROM service_slots s WHERE ${where}`,values);
-      return {rows:await rows(`SELECT s.* FROM service_slots s WHERE ${where} ORDER BY s.starts_at,s.id ${limit(input)}`,values),total:Number(count.total)};
+      return {rows:await rows(`SELECT s.*${publicOnly?'':`,${slotLabels}`} FROM service_slots s ${publicOnly?'':slotLabelJoins}
+        WHERE ${where} ORDER BY s.starts_at,s.id ${limit(input)}`,values),total:Number(count.total)};
     },
     async createBlock(householdId,actorId,input) {
       await execute('INSERT INTO availability_blocks (household_id,room_id,resource_id,starts_at,ends_at,quantity,reason,created_by) VALUES (?,?,?,?,?,?,?,?)',
@@ -116,11 +169,12 @@ export function createCalendarQueries(c) {
       [new Date(input.startsAt),input.endsAt?new Date(input.endsAt):null,input.quantity,input.reason,id]),
     releaseBlock: id => execute('UPDATE availability_blocks SET released_at=UTC_TIMESTAMP(6) WHERE id=?',[id]),
     async listBlocks(householdId,input) {
-      let where='household_id=? AND starts_at<? AND (ends_at IS NULL OR ends_at>?)';const values=[householdId,new Date(input.to),new Date(input.from)];
-      if(!input.includeReleased)where+=' AND released_at IS NULL';
-      for(const [field,column] of [['roomId','room_id'],['resourceId','resource_id']])if(input[field]){where+=` AND ${column}=?`;values.push(input[field]);}
-      const count=await first(`SELECT COUNT(*) total FROM availability_blocks WHERE ${where}`,values);
-      return {rows:await rows(`SELECT * FROM availability_blocks WHERE ${where} ORDER BY starts_at,id ${limit(input)}`,values),total:Number(count.total)};
+      let where='b.household_id=? AND b.starts_at<? AND (b.ends_at IS NULL OR b.ends_at>?)';const values=[householdId,new Date(input.to),new Date(input.from)];
+      if(!input.includeReleased)where+=' AND b.released_at IS NULL';
+      for(const [field,column] of [['roomId','room_id'],['resourceId','resource_id']])if(input[field]){where+=` AND b.${column}=?`;values.push(input[field]);}
+      const count=await first(`SELECT COUNT(*) total FROM availability_blocks b WHERE ${where}`,values);
+      return {rows:await rows(`SELECT b.*,${blockLabels} FROM availability_blocks b ${blockLabelJoins}
+        WHERE ${where} ORDER BY b.starts_at,b.id ${limit(input)}`,values),total:Number(count.total)};
     },
   };
 }

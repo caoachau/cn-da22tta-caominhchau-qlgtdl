@@ -106,7 +106,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(lastOrder!['imageIds'], ['2', '1']);
       expect(lastOrder!['coverImageId'], '1');
-      await tester.tap(find.byTooltip('Đặt làm ảnh bìa').first);
+      await tester.tap(find.byType(Switch).first);
       await tester.pumpAndSettle();
       expect(lastOrder!['coverImageId'], '2');
       await tester.tap(find.byTooltip('Gỡ ảnh').first);
@@ -163,6 +163,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('approved galleries allow choosing new files or editing order', (
+    tester,
+  ) async {
+    var preparations = 0;
+    final api = await signedApi(
+      (_) async => ok({
+        ...profile,
+        'status': 'APPROVED',
+        'mediaToken': 'published',
+        'images': [image('1', true)],
+      }),
+    );
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaManager(
+          api: api,
+          path: '/households/me/services/1',
+          profile: profile,
+          editable: true,
+          prepareDraft: () async {
+            preparations++;
+            return {
+              'revisionId': '11',
+              'version': 3,
+              'status': 'DRAFT',
+              'mediaToken': 'new-draft',
+              'images': [image('2', true)],
+            };
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pick = find.widgetWithText(FilledButton, 'Tải ảnh lên');
+    expect(tester.widget<FilledButton>(pick).onPressed, isNotNull);
+    expect(preparations, 0);
+    await tester.tap(find.text('Sắp xếp hoặc gỡ ảnh hiện có'));
+    await tester.pumpAndSettle();
+    expect(preparations, 1);
+    expect(find.byTooltip('Gỡ ảnh'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'archival requires a reason and keeps the latest revision reference',
     (tester) async {
@@ -187,7 +231,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Xóa / lưu trữ'));
+      await tester.tap(find.text('Lưu trữ'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Xác nhận'));
       await tester.pumpAndSettle();

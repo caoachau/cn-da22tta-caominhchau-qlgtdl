@@ -2,6 +2,19 @@ import { AppError } from '../shared/errors.js';
 import { publicUser } from './service.js';
 import { assertCurrentUser, assertRoles, isActiveAccount, isBlockedAccount } from './policies.js';
 
+// List screens only need a consistent authorization snapshot. Exclusive user
+// and session locks would serialize simultaneous reads from the same account.
+export async function readCurrentActor(tx, auth, allowed) {
+  assertCurrentUser(auth);
+  const actor = await tx.findAuthentication(auth.sessionId, auth.user.id);
+  if (isBlockedAccount(actor)) throw new AppError('ACCOUNT_BLOCKED');
+  if (!isActiveAccount(actor) || Number(actor.session_live) !== 1) {
+    throw new AppError('UNAUTHENTICATED');
+  }
+  assertRoles({ user: publicUser(actor), sessionId: auth.sessionId }, allowed);
+  return actor;
+}
+
 // All commands share user IDs in numeric order -> caller session -> household
 // -> managed object -> content revision. Recheck live authority after locking.
 export async function lockCurrentActor(tx, auth, allowed, additionalIds = []) {

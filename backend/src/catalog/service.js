@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { AppError } from '../shared/errors.js';
-import { databaseIdSchema } from '../shared/validation.js';
+import { databaseIdSchema, mapsUrlSchema } from '../shared/validation.js';
 import { assertRoles, isActiveAccount } from '../auth/policies.js';
-import { lockCurrentActor } from '../auth/transaction.js';
+import { lockCurrentActor, readCurrentActor } from '../auth/transaction.js';
 import { revisionReferenceSchema, reviewSchema } from '../households/schemas.js';
 import { categoryKinds, categoryCreateSchema, categoryUpdateSchema, placeProfileSchema, placeSaveSchema, placeSubmissionSchema, placeStatusSchema } from './schemas.js';
 
@@ -31,6 +31,7 @@ const detailsOf = row => {
     ['address',data.address],['locality',data.locality],['directions',data.directions],['contactPhone',data.contact_phone],
   ].filter(([,value]) => typeof value === 'string'));
   if (data.coordinates === null) result.coordinates = null;
+  if (mapsUrlSchema.safeParse(data.mapUrl).success) result.mapUrl = data.mapUrl;
   else if (data.coordinates && Number.isFinite(data.coordinates.latitude) && Number.isFinite(data.coordinates.longitude) &&
     Math.abs(data.coordinates.latitude) <= 90 && Math.abs(data.coordinates.longitude) <= 180) {
     result.coordinates = { latitude:data.coordinates.latitude,longitude:data.coordinates.longitude };
@@ -165,6 +166,7 @@ export function createCatalogService({ repository }) {
         const latest = await tx.latest(placeId,true); match(latest,input);
         if (latest.status === 'PENDING' || latest.version === 4294967295) throw new AppError('INVALID_STATE');
         const revision = await tx.createRevision(placeId,latest.version+1,input,actor.id);
+        await tx.copyRevisionImages(latest.id,revision.id);
         await tx.event({ householdId:household.id,actor,entityType:'PLACE',entityId:placeId,action:'PLACE_PROFILE_SAVED',requestId:correlationId,
           before:{ revisionId:String(latest.id),version:latest.version },after:{ revisionId:String(revision.id),version:revision.version } });
         return view(tx,place,revision);
@@ -213,7 +215,7 @@ export function createCatalogService({ repository }) {
       if (!['PENDING','APPROVED','REJECTED'].includes(input.status)) throw new AppError('INVALID_REQUEST');
       if (input.householdId) id(input.householdId);
       return repository.transaction(async tx => {
-        await lockCurrentActor(tx,auth,['ADMIN']); const { rows,total } = await tx.submissions(input);
+        await readCurrentActor(tx,auth,['ADMIN']); const { rows,total } = await tx.submissions(input);
         return pageOf(rows.map(r => ({ revisionId:String(r.revision_id),placeId:String(r.place_id),householdId:String(r.household_id),version:r.version,title:r.title,status:r.status,submittedAt:timestamp(r.submitted_at),reviewedAt:timestamp(r.reviewed_at) })),total,input);
       });
     },

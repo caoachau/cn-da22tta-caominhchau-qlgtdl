@@ -8,8 +8,10 @@ export function customersOpenApi({ reference, jsonResponse, successSchema }) {
   const arr = items => ({ type: 'array', items });
   const child = (name, root) => ({ $ref: `#/components/schemas/${name}/properties/data${root ? `/properties/${root}` : ''}` });
   const household = obj({ id, code: text(40), title: text(200), body: text(20000), revisionId: id,
+    avatarUrl: text(100),
     details: obj({ address: nullableText, locality: nullableText, contactPhone: nullableText, zaloContact: nullableText, aliases: arr(text(200)),
-      introductionSections: arr(obj({ heading: text(150), text: text(4000) })) }), contentUpdatedAt: date, publishedAt: date, canonicalPath: text(200) });
+      introductionSections: arr(obj({ heading: text(150), text: text(4000) })) }), contentUpdatedAt: date, publishedAt: date, canonicalPath: text(200) },
+    ['id','code','title','body','revisionId','details','contentUpdatedAt','publishedAt','canonicalPath']);
   const page = items => obj({ items: arr(items), total: { type: 'integer', minimum: 0 }, page: positive(100000), pageSize: positive(100) });
   const roomLine = obj({ kind: { type: 'string', enum: ['ROOM'] }, id, participants: positive(10000), nights: positive(366) });
   const serviceLine = obj({ kind: { type: 'string', enum: ['SERVICE'] }, id, offerId: id, participants: positive(10000), units: positive(10000), minutes: positive(527040),

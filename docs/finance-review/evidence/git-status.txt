@@ -1,0 +1,166 @@
+﻿ M backend/BOOKINGS.md
+ M backend/src/app.js
+ M backend/src/auth/admin-router.js
+ M backend/src/auth/openapi.js
+ M backend/src/auth/repository.js
+ M backend/src/auth/router.js
+ M backend/src/auth/schemas.js
+ M backend/src/auth/service.js
+ M backend/src/auth/transaction.js
+ M backend/src/bookings/availability-service.js
+ M backend/src/bookings/cancellation-service.js
+ M backend/src/bookings/models.js
+ M backend/src/bookings/openapi.js
+ M backend/src/bookings/operations-repository.js
+ M backend/src/bookings/repository.js
+ M backend/src/bookings/router.js
+ M backend/src/bookings/schemas.js
+ M backend/src/bookings/service.js
+ M backend/src/calendar/openapi.js
+ M backend/src/calendar/repository.js
+ M backend/src/calendar/router.js
+ M backend/src/calendar/schemas.js
+ M backend/src/calendar/service.js
+ M backend/src/catalog/openapi.js
+ M backend/src/catalog/repository.js
+ M backend/src/catalog/schemas.js
+ M backend/src/catalog/service.js
+ M backend/src/content/images.js
+ M backend/src/content/openapi.js
+ M backend/src/content/repository.js
+ M backend/src/content/router.js
+ M backend/src/content/schemas.js
+ M backend/src/content/service.js
+ M backend/src/customers/openapi.js
+ M backend/src/customers/proposals.js
+ M backend/src/customers/repository.js
+ M backend/src/customers/requests-openapi.js
+ M backend/src/customers/requests.js
+ M backend/src/customers/service.js
+ M backend/src/database.js
+ M backend/src/households/openapi.js
+ M backend/src/households/repository.js
+ M backend/src/households/schemas.js
+ M backend/src/households/service.js
+ M backend/src/migrations.js
+ M backend/src/openapi.js
+ M backend/src/rooms/models.js
+ M backend/src/rooms/openapi.js
+ M backend/src/rooms/repository.js
+ M backend/src/rooms/router.js
+ M backend/src/rooms/service.js
+ M backend/src/server.js
+ M backend/src/services/models.js
+ M backend/src/services/openapi.js
+ M backend/src/services/repository.js
+ M backend/src/services/router.js
+ M backend/src/services/schemas.js
+ M backend/src/services/service.js
+ M backend/src/shared/errors.js
+ M backend/src/shared/http.js
+ M backend/src/shared/logger.js
+ M backend/src/shared/request-context.js
+ M backend/src/shared/validation.js
+ M backend/test/database.test.js
+ M backend/test/integration/auth.test.js
+ M backend/test/integration/bookings.test.js
+ M backend/test/integration/calendar.test.js
+ M backend/test/integration/content.test.js
+ M backend/test/integration/customer-experience.test.js
+ M backend/test/integration/services.test.js
+ M backend/test/migrations.test.js
+ M backend/test/openapi.test.js
+ M backend/test/support/mysql.js
+ M backend/test/support/ui-server.js
+ M frontend/admin-web/e2e/bookings.spec.js
+ M frontend/admin-web/e2e/complaints.spec.js
+ M frontend/admin-web/e2e/mobile.spec.js
+ M frontend/admin-web/e2e/teardown.js
+ M frontend/admin-web/e2e/workflows.spec.js
+ M frontend/admin-web/package.json
+ M frontend/admin-web/playwright.config.js
+ M frontend/admin-web/src/App.jsx
+ M frontend/admin-web/src/Bookings.jsx
+ M frontend/admin-web/src/MediaGallery.jsx
+ M frontend/admin-web/src/api.js
+ M frontend/admin-web/src/app.css
+ M frontend/admin-web/src/components.jsx
+ M frontend/admin-web/src/pages.jsx
+ M frontend/mobile-app/README.md
+ M frontend/mobile-app/flutter_ho/test/widget_test.dart
+ M frontend/mobile-app/flutter_ho/web/index.html
+ M frontend/mobile-app/flutter_ho/web/manifest.json
+ M frontend/mobile-app/flutter_khach/test/widget_test.dart
+ M frontend/mobile-app/flutter_khach/web/index.html
+ M frontend/mobile-app/flutter_khach/web/manifest.json
+ M frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/api.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/app.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/common.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/customer_support.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/definitions.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/management.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/media.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/public_calendar.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart
+ M frontend/mobile-app/tourism_ui/lib/src/live/requests.dart
+ M frontend/mobile-app/tourism_ui/lib/src/motion.dart
+ M frontend/mobile-app/tourism_ui/pubspec.yaml
+ M frontend/mobile-app/tourism_ui/test/bookings_test.dart
+ M frontend/mobile-app/tourism_ui/test/calendar_test.dart
+ M frontend/mobile-app/tourism_ui/test/customer_requests_test.dart
+ M frontend/mobile-app/tourism_ui/test/live_screens_test.dart
+ M frontend/mobile-app/tourism_ui/test/media_test.dart
+ M frontend/mobile-app/tourism_ui/test/reference_screens_test.dart
+ M package-lock.json
+ M package.json
+?? backend/FINANCE.md
+?? backend/migrations/006_household_workspace.sql
+?? backend/migrations/007_customer_home.sql
+?? backend/migrations/008_booking_demo_payments.sql
+?? backend/scripts/complete-tra-vinh-demo.cjs
+?? backend/scripts/diversify-tra-vinh-demo-photos.mjs
+?? backend/scripts/publish-tra-vinh-photo-banners.mjs
+?? backend/scripts/seed-primary-tra-vinh.mjs
+?? backend/scripts/seed-tra-vinh-demo.cjs
+?? backend/src/bookings/demo-payment.js
+?? backend/src/content/products.js
+?? backend/src/customers/home-openapi.js
+?? backend/src/customers/home.js
+?? backend/src/households/articles.js
+?? backend/src/households/chat.js
+?? backend/src/households/workspace-openapi.js
+?? backend/src/households/workspace.js
+?? backend/src/shared/idempotency.js
+?? backend/src/shared/owned-listing.js
+?? backend/src/shared/realtime.js
+?? backend/test/integration/household-workspace.test.js
+?? backend/test/realtime.test.js
+?? backend/test/support/ui-addresses.js
+?? frontend/admin-web/src/ArticleReviews.jsx
+?? frontend/admin-web/src/HomeBanners.jsx
+?? frontend/admin-web/src/ui.jsx
+?? frontend/mobile-app/flutter_ho/web/flutter_bootstrap.js
+?? frontend/mobile-app/flutter_khach/web/flutter_bootstrap.js
+?? frontend/mobile-app/tourism_ui/assets/vietnam-addresses.json
+?? frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart
+?? frontend/mobile-app/tourism_ui/lib/src/live/realtime.dart
+?? frontend/mobile-app/tourism_ui/test/host_chat_test.dart
+?? frontend/mobile-app/tourism_ui/test/offline_booking_test.dart
+?? scripts/

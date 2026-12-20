@@ -1,0 +1,452 @@
+[
+  {
+    "code": "H01",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z01",
+    "model": "Homestay nhiều phòng, vườn và bữa sáng",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H01",
+    "loginAlias": "owner-h01@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Nhà Bờ Rạch (mô phỏng)",
+      "body": "Nhà nghỉ nhìn rạch và khu vườn nhỏ dành cho cùng một nhóm khách đi bộ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H01",
+        "locality": "Xã Hòa Minh, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Homestay nhiều phòng, vườn và bữa sáng"
+          }
+        ],
+        "businessPlan": "Nhà nghỉ nhìn rạch và khu vườn nhỏ dành cho cùng một nhóm khách đi bộ.",
+        "initialPlaceName": "Nhà bờ rạch (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H02",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z05",
+    "model": "Bếp ẩm thực chuyên menu và hộ lên món",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H02",
+    "loginAlias": "owner-h02@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Bếp Lá Non (mô phỏng)",
+      "body": "Bếp gia đình mô phỏng với khu gói bánh và chỗ dùng bữa riêng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H02",
+        "locality": "Xã Vinh Kim, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Bếp ẩm thực chuyên menu và hộ lên món"
+          }
+        ],
+        "businessPlan": "Bếp gia đình mô phỏng với khu gói bánh và chỗ dùng bữa riêng.",
+        "initialPlaceName": "Bếp gói lá (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H03",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z02",
+    "model": "Nhà vườn, nghỉ ít phòng, hoạt động theo mùa",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H03",
+    "loginAlias": "owner-h03@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Vườn Gió Cù Lao (mô phỏng)",
+      "body": "Hai điểm mô phỏng gồm khu đón nghỉ và một vườn thực hành chăm cây. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H03",
+        "locality": "Xã Nhị Long, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Nhà vườn, nghỉ ít phòng, hoạt động theo mùa"
+          }
+        ],
+        "businessPlan": "Hai điểm mô phỏng gồm khu đón nghỉ và một vườn thực hành chăm cây.",
+        "initialPlaceName": "Nhà nghỉ đầu vườn (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H04",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z06",
+    "model": "Nghề truyền thống và đặc sản thủ công",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H04",
+    "loginAlias": "owner-h04@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Xưởng Sợi Mộc (mô phỏng)",
+      "body": "Gian trải nghiệm nhỏ mô phỏng một buổi nhận biết vật liệu dệt và thực hành mẫu. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H04",
+        "locality": "Xã Hàm Giang, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Nghề truyền thống và đặc sản thủ công"
+          }
+        ],
+        "businessPlan": "Gian trải nghiệm nhỏ mô phỏng một buổi nhận biết vật liệu dệt và thực hành mẫu.",
+        "initialPlaceName": "Gian thực hành sợi (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H05",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z01",
+    "model": "Đa dịch vụ nhiều điểm, giỏ hỗn hợp ưu tiên",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H05",
+    "loginAlias": "owner-h05@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Sân Lúa Bếp Ấm (mô phỏng)",
+      "body": "Điểm nghỉ và sân bếp ở hai cụm trong phạm vi demo, với điều kiện hẹn khác nhau. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H05",
+        "locality": "Xã Hòa Minh, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Đa dịch vụ nhiều điểm, giỏ hỗn hợp ưu tiên"
+          }
+        ],
+        "businessPlan": "Điểm nghỉ và sân bếp ở hai cụm trong phạm vi demo, với điều kiện hẹn khác nhau.",
+        "initialPlaceName": "Nhà hiên lúa (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H06",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z04",
+    "model": "Lưu trú ven biển, có lịch chặn theo vận hành",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H06",
+    "loginAlias": "owner-h06@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Hiên Muối Gió (mô phỏng)",
+      "body": "Khu nghỉ mô phỏng lấy cảm hứng từ cảnh quan biển, bố trí thêm góc xem dụng cụ ven bờ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H06",
+        "locality": "Phường Trường Long Hoà, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Lưu trú ven biển, có lịch chặn theo vận hành"
+          }
+        ],
+        "businessPlan": "Khu nghỉ mô phỏng lấy cảm hứng từ cảnh quan biển, bố trí thêm góc xem dụng cụ ven bờ.",
+        "initialPlaceName": "Hiên nghỉ gió (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H07",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z03",
+    "model": "Ẩm thực, bối cảnh văn hóa, nội dung có nguồn",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H07",
+    "loginAlias": "owner-h07@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Bếp Giồng Đất (mô phỏng)",
+      "body": "Không gian bếp và góc kể chuyện trong một địa điểm mô phỏng, tách khỏi khu di tích công cộng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H07",
+        "locality": "Phường Nguyệt Hoá, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Ẩm thực, bối cảnh văn hóa, nội dung có nguồn"
+          }
+        ],
+        "businessPlan": "Không gian bếp và góc kể chuyện trong một địa điểm mô phỏng, tách khỏi khu di tích công cộng.",
+        "initialPlaceName": "Gian bếp giồng (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H08",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z07",
+    "model": "Hộ nhiều điểm, một nơi lưu trú và một nơi phục vụ",
+    "publicState": "APPROVED",
+    "cooperationTarget": "ACTIVE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H08",
+    "loginAlias": "owner-h08@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Nhà Hai Bến (mô phỏng)",
+      "body": "Hai điểm mô phỏng ở vùng nông nghiệp ven biển, trình diễn điều phối lịch giữa hai nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H08",
+        "locality": "Phường Duyên Hải, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Hộ nhiều điểm, một nơi lưu trú và một nơi phục vụ"
+          }
+        ],
+        "businessPlan": "Hai điểm mô phỏng ở vùng nông nghiệp ven biển, trình diễn điều phối lịch giữa hai nơi.",
+        "initialPlaceName": "Nhà nghỉ bến nhỏ (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H09",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z08",
+    "model": "Hộ gần ngày gia hạn",
+    "publicState": "APPROVED",
+    "cooperationTarget": "EXPIRING",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H09",
+    "loginAlias": "owner-h09@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Gian Trà Cây Bàng (mô phỏng)",
+      "body": "Bộ dữ liệu thử minh họa hộ vẫn có thể nhận đơn trong cửa sổ gia hạn. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H09",
+        "locality": "Phường Trà Vinh, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Hộ gần ngày gia hạn"
+          }
+        ],
+        "businessPlan": "Bộ dữ liệu thử minh họa hộ vẫn có thể nhận đơn trong cửa sổ gia hạn.",
+        "initialPlaceName": "Gian trà và góc đọc (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H10",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z02",
+    "model": "Hộ hết hạn hợp tác xem đơn cũ",
+    "publicState": "APPROVED",
+    "cooperationTarget": "EXPIRED",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H10",
+    "loginAlias": "owner-h10@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Vườn Lá Soi (mô phỏng)",
+      "body": "Hộ mẫu có đơn lịch sử. Giao diện dùng để đối chiếu quyền đọc đơn và khả năng nhận đơn mới. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H10",
+        "locality": "Xã Nhị Long, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Hộ hết hạn hợp tác xem đơn cũ"
+          }
+        ],
+        "businessPlan": "Hộ mẫu có đơn lịch sử. Giao diện dùng để đối chiếu quyền đọc đơn và khả năng nhận đơn mới.",
+        "initialPlaceName": "Sân vườn lá soi (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H11",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z03",
+    "model": "Hộ mới đang chờ duyệt hồ sơ",
+    "publicState": "PENDING",
+    "cooperationTarget": "APPLICATION_PENDING",
+    "enrollmentGate": "APPROVE_DURING_DEMO",
+    "accountCode": "OWNER-H11",
+    "loginAlias": "owner-h11@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Hộ Tập Sự Lá Sáng (mô phỏng)",
+      "body": "Chưa có nội dung kinh doanh công khai. Chủ tài khoản đã chuẩn bị điểm đầu tiên để Admin xem. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H11",
+        "locality": "Phường Nguyệt Hoá, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Hộ mới đang chờ duyệt hồ sơ"
+          }
+        ],
+        "businessPlan": "Chưa có nội dung kinh doanh công khai. Chủ tài khoản đã chuẩn bị điểm đầu tiên để Admin xem.",
+        "initialPlaceName": "Điểm đề xuất khi mở hồ sơ (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  },
+  {
+    "code": "H12",
+    "kind": "HOUSEHOLD",
+    "label": "MÔ PHỎNG NẾP.",
+    "area": "Z05",
+    "model": "Hộ đã duyệt, chưa mở bán",
+    "publicState": "APPROVED",
+    "cooperationTarget": "NOT_ON_SALE",
+    "enrollmentGate": "PREPARE",
+    "accountCode": "OWNER-H12",
+    "loginAlias": "owner-h12@nep-demo.invalid",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "verification": "UNVERIFIED_SIMULATED",
+    "payloadDraft": {
+      "title": "Bếp Sân Đón (mô phỏng)",
+      "body": "Đã chuẩn bị nội dung giới thiệu và hai địa điểm, cần hoàn thiện lịch nhận khách. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "details": {
+        "address": "Địa chỉ hồ sơ mô phỏng H12",
+        "locality": "Xã Vinh Kim, Tỉnh Vĩnh Long",
+        "introductionSections": [
+          {
+            "heading": "Phạm vi trình diễn",
+            "text": "Hộ đã duyệt, chưa mở bán"
+          }
+        ],
+        "businessPlan": "Đã chuẩn bị nội dung giới thiệu và hai địa điểm, cần hoàn thiện lịch nhận khách.",
+        "initialPlaceName": "Gian chuẩn bị lá (mô phỏng)"
+      }
+    },
+    "deferredRequired": [
+      "details.contactPhone: nhận từ fixture runtime khi nộp; không dùng số liên hệ thật"
+    ]
+  }
+]

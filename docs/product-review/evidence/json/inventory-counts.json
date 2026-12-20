@@ -1,0 +1,24 @@
+{
+  "dartClasses": 154,
+  "labels": 530,
+  "adminMenu": 12,
+  "financeMenu": 13,
+  "apiPaths": 281,
+  "apiOperations": 325,
+  "apiByTag": {
+    "Authentication": 6,
+    "Administration": 19,
+    "Households": 5,
+    "Content management": 62,
+    "Public catalog": 7,
+    "Places": 7,
+    "Services": 11,
+    "Rooms": 8,
+    "Calendar": 19,
+    "Bookings": 119,
+    "Customer experience": 9,
+    "Customer requests": 24,
+    "Không gian hộ dân": 26,
+    "System": 3
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "base": "9a25d9bd1e04aabfb218ebfd2f6a08eae78428e8",
+  "commit": "5e7d585ae836f6c307dd865d3c01410143f6997e",
+  "candidatePatchSha256": "739ddadaa95c354071732aa03d6fa665aa02f4aabb0d26392fc079545c5b6727",
+  "branch": "review/nep-source-freeze",
+  "sourceChanged": [
+    "frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart"
+  ],
+  "priorRefsPreserved": true,
+  "historyAndReportsVerified": true,
+  "financeTraceabilityPreserved": true
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "code": "S01",
+    "publisher": "Quốc hội, Nghị quyết 202/2025/QH15",
+    "url": "https://vanban.chinhphu.vn/?classid=1&docid=213930&pageid=27160",
+    "scope": "Cơ sở tên cấp tỉnh sau sắp xếp",
+    "verification": "Đã đối chiếu văn bản; không dùng làm giấy phép ảnh",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S02",
+    "publisher": "UBTVQH, Nghị quyết 1687/NQ-UBTVQH15",
+    "url": "https://vanban.chinhphu.vn/?docid=214006&pageid=27160",
+    "scope": "Đổi tên/gộp cấp xã ở Vĩnh Long",
+    "verification": "Đã đối chiếu văn bản; dùng tên hành chính",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S03",
+    "publisher": "Cổng Vĩnh Long, địa danh",
+    "url": "https://vinhlong.gov.vn/du-khach-old/diadanh_test",
+    "scope": "Cồn Chim, Ba Động, Ao Bà Om/Bảo tàng Khmer",
+    "verification": "Nguồn chủ đề; các tuyến, giờ và quyền ảnh cần xác nhận riêng",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S04",
+    "publisher": "Cổng Vĩnh Long, du lịch Cồn Chim",
+    "url": "https://www.vinhlong.gov.vn/kham-pha-tinh-vinh-long?cat=4",
+    "scope": "Cồn Chim thuộc Hòa Minh và chủ đề du lịch cộng đồng",
+    "verification": "Đã đối chiếu chủ đề; không sao chép ảnh",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S05",
+    "publisher": "Cổng Vĩnh Long, danh sách xã/phường",
+    "url": "https://www.vinhlong.gov.vn/danh-sach-cac-xa-phuong",
+    "scope": "Tên các đơn vị và đơn vị cũ hợp nhất",
+    "verification": "Đã đối chiếu tên cấp xã; không sử dụng địa chỉ trụ sở làm điểm",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S06",
+    "publisher": "Sở VHTTDL Vĩnh Long, Du lịch",
+    "url": "https://svhttdl.vinhlong.gov.vn/tin-tuc/tin-tuc-su-kien/du-lich",
+    "scope": "Cồn Hô thuộc xã Nhị Long",
+    "verification": "Đã đối chiếu chủ đề, cần kiểm tra ngày/giờ và tiếp cận",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S07",
+    "publisher": "UBND phường Trường Long Hòa",
+    "url": "https://truonglonghoa.vinhlong.gov.vn/gioi-thieu/gioi-thieu-tong-quan",
+    "scope": "Ấp Ba Động thuộc phường Trường Long Hòa",
+    "verification": "Đã đối chiếu khu vực; không gắn một bãi cụ thể làm điểm hộ",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S08",
+    "publisher": "Cổng Vĩnh Long, làng nghề bánh tét Trà Cuôn",
+    "url": "https://www.vinhlong.gov.vn/kham-pha-tinh-vinh-long?cat=3",
+    "scope": "Trà Cuôn và xã Vinh Kim",
+    "verification": "Đã đối chiếu chủ đề; chưa dùng tên cơ sở hoặc nhãn OCOP",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S09",
+    "publisher": "UBND xã Hàm Giang",
+    "url": "https://hamgiang.vinhlong.gov.vn/gioi-thieu/gioi-thieu-tong-quan",
+    "scope": "Xã Hàm Tân, Kim Sơn, Hàm Giang → xã Hàm Giang",
+    "verification": "Đã đối chiếu hành chính; cần đồng ý nếu chụp công đoạn/cá nhân",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S10",
+    "publisher": "HĐND Vĩnh Long, tiếp xúc cử tri",
+    "url": "https://hdnd.vinhlong.gov.vn/Default.aspx?ID=288798&tabid=12746",
+    "scope": "Chủ đề làng nghề dệt chiếu Cà Hom",
+    "verification": "Đã đối chiếu chủ đề; quy trình nghề cần người thực hành rà",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S11",
+    "publisher": "Cổng Vĩnh Long, du lịch nông nghiệp ấp Cồn Ông",
+    "url": "https://vinhlong.gov.vn/Portals/0/Documents/DiaDanh/PDF/Du%20l%E1%BB%8Bch%20n%C3%B4ng%20nghi%E1%BB%87p%20%E1%BA%A5p%20C%E1%BB%93n%20%C3%94ng.pdf?ver=B9Lrr6mamZsJkDeiVoAxZg%3D%3D",
+    "scope": "Cồn Ông, Dân Thành cũ, phường Duyên Hải mới",
+    "verification": "Đã đối chiếu khu vực; lịch phục vụ trong demo là giả lập",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S12",
+    "publisher": "UBND phường Trà Vinh",
+    "url": "https://travinh.vinhlong.gov.vn/",
+    "scope": "Tên phường Trà Vinh hiện hành, bối cảnh đô thị",
+    "verification": "Đã đối chiếu tên; không xác minh một quầy hay hộ thật",
+    "reviewedOn": "2026-12-16"
+  },
+  {
+    "code": "S13",
+    "publisher": "Wikimedia Commons, quy tắc tái sử dụng",
+    "url": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
+    "scope": "Kiểm tra thông tin giấy phép từng file, ghi công và chỉnh sửa",
+    "verification": "Nguồn ảnh ứng viên; giấy phép mỗi file cần xác minh riêng",
+    "reviewedOn": "2026-12-16"
+  }
+]

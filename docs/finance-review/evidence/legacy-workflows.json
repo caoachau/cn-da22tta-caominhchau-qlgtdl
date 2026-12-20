@@ -1,0 +1,82 @@
+{
+  "reschedule": {
+    "previous": {
+      "bookingId": "1",
+      "itemId": "1",
+      "checkInDate": "2026-12-19"
+    },
+    "current": {
+      "bookingId": "1",
+      "itemId": "2",
+      "checkInDate": "2026-12-20"
+    },
+    "status": "CONFIRMED"
+  },
+  "cancellation": {
+    "requested": "CANCEL_REQUESTED",
+    "confirmed": "CANCELLED"
+  },
+  "complaint": {
+    "id": "1",
+    "status": "RESOLVED"
+  },
+  "scopes": {
+    "guest": {
+      "referenceCode": "DC-000001",
+      "status": "CANCELLED",
+      "source": "CUSTOM_PROPOSAL",
+      "summary": {
+        "receivedVnd": 120000,
+        "refundedVnd": 120000,
+        "netReceivedVnd": 0,
+        "refundAgreedVnd": 120000,
+        "refundDueVnd": 0,
+        "balanceDueVnd": 0
+      },
+      "entryTypes": [
+        "RECEIPT",
+        "REFUND_AGREEMENT",
+        "REFUND"
+      ],
+      "checkInDate": "2026-12-20"
+    },
+    "host": {
+      "referenceCode": "DC-000001",
+      "status": "CANCELLED",
+      "source": "CUSTOM_PROPOSAL",
+      "summary": {
+        "receivedVnd": 120000,
+        "refundedVnd": 120000,
+        "netReceivedVnd": 0,
+        "refundAgreedVnd": 120000,
+        "refundDueVnd": 0,
+        "balanceDueVnd": 0
+      },
+      "entryTypes": [
+        "RECEIPT",
+        "REFUND_AGREEMENT",
+        "REFUND"
+      ],
+      "checkInDate": "2026-12-20"
+    },
+    "admin": {
+      "referenceCode": "DC-000001",
+      "status": "CANCELLED",
+      "source": "CUSTOM_PROPOSAL",
+      "summary": {
+        "receivedVnd": 120000,
+        "refundedVnd": 120000,
+        "netReceivedVnd": 0,
+        "refundAgreedVnd": 120000,
+        "refundDueVnd": 0,
+        "balanceDueVnd": 0
+      },
+      "entryTypes": [
+        "RECEIPT",
+        "REFUND_AGREEMENT",
+        "REFUND"
+      ],
+      "checkInDate": "2026-12-20"
+    }
+  }
+}

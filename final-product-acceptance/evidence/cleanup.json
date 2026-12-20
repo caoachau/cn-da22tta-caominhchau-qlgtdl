@@ -1,0 +1,142 @@
+[
+    {
+        "path":  ".cache\\f123-media",
+        "bytes":  8107434
+    },
+    {
+        "path":  ".cache\\f123-debug-mobile",
+        "bytes":  59635293
+    },
+    {
+        "path":  ".cache\\f123-task2-proofs",
+        "bytes":  34940
+    },
+    {
+        "path":  ".cache\\f123-playwright-admin",
+        "bytes":  45
+    },
+    {
+        "path":  ".cache\\f123-playwright-booking",
+        "bytes":  87665
+    },
+    {
+        "path":  ".cache\\f123-playwright-mock",
+        "bytes":  117656
+    },
+    {
+        "path":  ".cache\\f123-fulfillment-clock.json",
+        "bytes":  12
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\.cache\\f123-browser-fixes",
+        "bytes":  1467787
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_khach\\build",
+        "bytes":  126854089
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_khach\\.dart_tool",
+        "bytes":  79132058
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_khach\\.flutter-plugins-dependencies",
+        "bytes":  9720
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_ho\\build",
+        "bytes":  126852745
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_ho\\.dart_tool",
+        "bytes":  22407442
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\flutter_ho\\.flutter-plugins-dependencies",
+        "bytes":  9720
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\tourism_ui\\build",
+        "bytes":  61742522
+    },
+    {
+        "path":  ".cache\\finance-final-verified-checkout\\frontend\\mobile-app\\tourism_ui\\.dart_tool",
+        "bytes":  11294043
+    },
+    {
+        "path":  "final-product-acceptance/evidence/hold-recovery-pathname.raw.json",
+        "bytes":  4965
+    },
+    {
+        "path":  "final-product-acceptance/evidence/hold-recovery-verified.raw.json",
+        "bytes":  8689
+    },
+    {
+        "path":  "final-product-acceptance/evidence/hold-replay.raw.json",
+        "bytes":  9606
+    },
+    {
+        "path":  "final-product-acceptance/evidence/hold-transport-final.raw.json",
+        "bytes":  7940
+    },
+    {
+        "path":  "final-product-acceptance/evidence/hold-transport.raw.json",
+        "bytes":  9853
+    },
+    {
+        "path":  "final-product-acceptance/evidence/offline-completed.raw.json",
+        "bytes":  4641
+    },
+    {
+        "path":  "final-product-acceptance/evidence/offline-final.raw.json",
+        "bytes":  8232
+    },
+    {
+        "path":  "final-product-acceptance/evidence/offline-ui.raw.json",
+        "bytes":  9484
+    },
+    {
+        "path":  "final-product-acceptance/evidence/offline-verified.raw.json",
+        "bytes":  9249
+    },
+    {
+        "path":  "final-product-acceptance/evidence/onboarding-final.raw.json",
+        "bytes":  79436
+    },
+    {
+        "path":  "final-product-acceptance/evidence/onboarding-isolated.raw.json",
+        "bytes":  77806
+    },
+    {
+        "path":  "final-product-acceptance/evidence/onboarding-observe.raw.json",
+        "bytes":  79337
+    },
+    {
+        "path":  "final-product-acceptance/evidence/onboarding-replay.raw.json",
+        "bytes":  76769
+    },
+    {
+        "path":  "final-product-acceptance/evidence/onboarding-verified.raw.json",
+        "bytes":  77540
+    },
+    {
+        "path":  "final-product-acceptance/evidence/playwright-admin.raw.json",
+        "bytes":  8766
+    },
+    {
+        "path":  "final-product-acceptance/evidence/playwright-booking.raw.json",
+        "bytes":  700299
+    },
+    {
+        "path":  "final-product-acceptance/evidence/playwright-mock.raw.json",
+        "bytes":  523147
+    },
+    {
+        "path":  "final-product-acceptance/evidence/single-room-mock-final.raw.json",
+        "bytes":  143960
+    },
+    {
+        "path":  "final-product-acceptance/evidence/single-room-mock.raw.json",
+        "bytes":  9216
+    }
+]

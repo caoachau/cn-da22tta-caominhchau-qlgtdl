@@ -1,0 +1,131 @@
+[
+  {
+    "code": "BN01",
+    "kind": "BANNER",
+    "label": "MÔ PHỎNG NẾP.",
+    "publicState": "PLANNED_NEEDS_LICENSE",
+    "sourceCodes": [
+      "S04",
+      "S06"
+    ],
+    "shotBrief": "Khung ngang bờ kênh thấp, chừa khoảng tối cho chữ",
+    "timeWindow": {
+      "start": "D+0 07:00 +07:00",
+      "end": "D+11 21:00 +07:00"
+    },
+    "payloadDraft": {
+      "title": "Đi giữa vùng nước lợ (mô phỏng)",
+      "body": "Câu chuyện vùng sông nước và các điểm hẹn mô phỏng.",
+      "target": "places",
+      "order": 10,
+      "active": true
+    },
+    "deferredRequired": [
+      "imageUrl: HTTPS không kèm user/password, lấy từ file đã duyệt quyền",
+      "startsAt và endsAt: resolve timeWindow"
+    ]
+  },
+  {
+    "code": "BN02",
+    "kind": "BANNER",
+    "label": "MÔ PHỎNG NẾP.",
+    "publicState": "PLANNED_NEEDS_LICENSE",
+    "sourceCodes": [
+      "S04",
+      "S06"
+    ],
+    "shotBrief": "Khung ngang phòng đã chuẩn bị, lấy góc từ cửa",
+    "timeWindow": {
+      "start": "D+1 07:00 +07:00",
+      "end": "D+12 21:00 +07:00"
+    },
+    "payloadDraft": {
+      "title": "Một đêm ở nhà vườn (mô phỏng)",
+      "body": "Xem phòng, số khách và điều kiện nhận phòng trong bộ thử.",
+      "target": "rooms",
+      "order": 20,
+      "active": true
+    },
+    "deferredRequired": [
+      "imageUrl: HTTPS không kèm user/password, lấy từ file đã duyệt quyền",
+      "startsAt và endsAt: resolve timeWindow"
+    ]
+  },
+  {
+    "code": "BN03",
+    "kind": "BANNER",
+    "label": "MÔ PHỎNG NẾP.",
+    "publicState": "PLANNED_NEEDS_LICENSE",
+    "sourceCodes": [
+      "S08"
+    ],
+    "shotBrief": "Toàn bàn thấp, ánh sáng ngày và không lộ nhãn thương mại",
+    "timeWindow": {
+      "start": "D+2 07:00 +07:00",
+      "end": "D+13 21:00 +07:00"
+    },
+    "payloadDraft": {
+      "title": "Bữa cơm dưới mái hiên (mô phỏng)",
+      "body": "Thử menu theo món hoặc suất hộ chuẩn bị.",
+      "target": "meals",
+      "order": 30,
+      "active": true
+    },
+    "deferredRequired": [
+      "imageUrl: HTTPS không kèm user/password, lấy từ file đã duyệt quyền",
+      "startsAt và endsAt: resolve timeWindow"
+    ]
+  },
+  {
+    "code": "BN04",
+    "kind": "BANNER",
+    "label": "MÔ PHỎNG NẾP.",
+    "publicState": "PLANNED_NEEDS_LICENSE",
+    "sourceCodes": [
+      "S10",
+      "S11"
+    ],
+    "shotBrief": "Bàn thực hành dệt hoặc vườn quan sát có chủ thể thống nhất",
+    "timeWindow": {
+      "start": "D+3 07:00 +07:00",
+      "end": "D+14 21:00 +07:00"
+    },
+    "payloadDraft": {
+      "title": "Một buổi cùng người dẫn (mô phỏng)",
+      "body": "Khám phá trải nghiệm và gói một buổi trong danh mục dịch vụ.",
+      "target": "services",
+      "order": 40,
+      "active": true
+    },
+    "deferredRequired": [
+      "imageUrl: HTTPS không kèm user/password, lấy từ file đã duyệt quyền",
+      "startsAt và endsAt: resolve timeWindow"
+    ]
+  },
+  {
+    "code": "BN05",
+    "kind": "BANNER",
+    "label": "MÔ PHỎNG NẾP.",
+    "publicState": "PLANNED_NEEDS_LICENSE",
+    "sourceCodes": [
+      "S08",
+      "S10"
+    ],
+    "shotBrief": "Bánh gói lá và vật dụng sợi chụp tách bằng bố cục có khoảng trống",
+    "timeWindow": {
+      "start": "D+4 07:00 +07:00",
+      "end": "D+15 21:00 +07:00"
+    },
+    "payloadDraft": {
+      "title": "Góc đặc sản và đồ thủ công (mô phỏng)",
+      "body": "Đọc câu chuyện và liên hệ hộ trong danh mục thử.",
+      "target": "products",
+      "order": 50,
+      "active": true
+    },
+    "deferredRequired": [
+      "imageUrl: HTTPS không kèm user/password, lấy từ file đã duyệt quyền",
+      "startsAt và endsAt: resolve timeWindow"
+    ]
+  }
+]

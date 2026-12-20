@@ -1,0 +1,10 @@
+﻿{
+    "date":  "2026-12-15",
+    "total":  86,
+    "statuses":  {
+                     "PARTIAL":  63,
+                     "MOCK":  22,
+                     "NOT IMPLEMENTED":  1
+                 },
+    "source":  "docs/finance-review/02_REQUIREMENTS_TRACEABILITY.md"
+}

@@ -1,0 +1,4 @@
+Customer submitted refund account in Flutter
+Admin verified, reserved, simulated and reconciled a 20.000 đ refund
+Admin reports 820.000 đ in customer cash and both roles downloaded CSV.
+PASS: Guest refund and Admin reconciliation match. Host finance shows the reconciled 120.000 đ payout from the No-show fixture.

@@ -1,11 +1,12 @@
-import { timingSafeEqual } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { AppError } from '../shared/errors.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 import { createTokenCodec, newRefreshToken, hashRefreshToken } from './tokens.js';
 import { assertCurrentUser, assertRoles, assertHouseholdOwner, isBlockedAccount, isActiveAccount } from './policies.js';
 import { ownershipRule } from './ownership.js';
 import { databaseIdSchema } from '../shared/validation.js';
-import { accountStatusSchema } from './schemas.js';
+import { accountDeleteSchema, accountListInputSchema, accountStatusSchema, profileSchema, changePasswordSchema } from './schemas.js';
+import { lockCurrentActor, readCurrentActor } from './transaction.js';
 
 export const publicUser = (user) => ({
   id: String(user.id), email: user.email, phone: user.phone, displayName: user.display_name,
@@ -66,6 +67,30 @@ export function createAuthService({ repository, options, now = () => new Date(),
       // Live DB role wins over a stale JWT claim, including demotion/revocation.
       return { user: publicUser(user), sessionId: claims.sid };
     },
+    async updateProfile(auth, input) {
+      const parsed = profileSchema.safeParse(input);
+      if (!parsed.success) throw new AppError('INVALID_REQUEST');
+      return repository.transaction(async tx => {
+        const {actor} = await lockCurrentActor(tx, auth, ['CUSTOMER','HOUSEHOLD']);
+        await tx.updateProfile(actor.id, parsed.data);
+        return {user: publicUser(await tx.findUserById(actor.id))};
+      });
+    },
+    async changePassword(auth, input) {
+      const parsed=changePasswordSchema.safeParse(input);
+      if (!parsed.success) throw new AppError('INVALID_REQUEST');
+      const actor=await repository.read(tx=>readCurrentActor(tx,auth,['HOUSEHOLD']));
+      const oldHash=(await repository.read(tx=>tx.findUserById(actor.id)))?.password_hash;
+      if (!oldHash || !await passwords.verify(parsed.data.currentPassword,oldHash)) throw new AppError('INVALID_CREDENTIALS');
+      const newHash=await passwords.hash(parsed.data.newPassword);
+      return repository.transaction(async tx=>{
+        const {actor:current}=await lockCurrentActor(tx,auth,['HOUSEHOLD']);
+        if (current.password_hash!==oldHash) throw new AppError('STALE_VERSION');
+        await tx.setPassword(current.id,newHash);
+        await tx.revokeOtherSessions(current.id,auth.sessionId);
+        return {changed:true};
+      });
+    },
     async logout(auth) {
       await repository.transaction(async (tx) => {
         await tx.findUserById(auth.user.id, true);
@@ -97,6 +122,42 @@ export function createAuthService({ repository, options, now = () => new Date(),
         return { resource };
       });
     },
+    async listAccounts(auth, input) {
+      assertRoles(auth, ['ADMIN']);
+      const parsed = accountListInputSchema.safeParse(input);
+      if (!parsed.success) throw new AppError('INVALID_REQUEST');
+      const {page,pageSize,status} = parsed.data;
+      return repository.transaction(async tx => {
+        await readCurrentActor(tx, auth, ['ADMIN']);
+        const {rows,total} = await tx.listAccounts(parsed.data);
+        return {page,pageSize,total,items:rows.map(row => ({
+          ...publicUser(row),
+          ...(status === 'DELETED' ? {email:null,status:'DELETED'} : {}),
+          createdAt:row.created_at.toISOString(),
+          householdId:row.household_id == null ? null : String(row.household_id),
+        }))};
+      });
+    },
+    async deleteAccount(auth, targetId, input, correlationId) {
+      assertRoles(auth, ['ADMIN']);
+      const parsed = accountDeleteSchema.safeParse(input);
+      if (!databaseIdSchema.safeParse(targetId).success || !parsed.success ||
+          typeof correlationId !== 'string' || !correlationId || correlationId.length > 100) throw new AppError('INVALID_REQUEST');
+      if (targetId === auth.user.id) throw new AppError('FORBIDDEN');
+      return repository.transaction(async tx => {
+        const {actor,users} = await lockCurrentActor(tx,auth,['ADMIN'],[targetId]);
+        const target = users.get(targetId);
+        if (!target) throw new AppError('NOT_FOUND');
+        const user = {id:targetId,status:'DELETED'};
+        if (await tx.accountDeleted(targetId)) return {user,changed:false,revokedSessionCount:0};
+        if (await tx.hasAccountCommitments(targetId)) throw new AppError('ACCOUNT_HAS_COMMITMENTS');
+        await tx.removeAccountIdentity(targetId,`removed-${randomUUID()}@deleted.invalid`);
+        const revokedSessionCount = await tx.revokeUserSessions(targetId);
+        const updated = await tx.findUserById(targetId);
+        await tx.recordAccountStatus(actor.id,target,updated,parsed.data.reason,correlationId,revokedSessionCount,true);
+        return {user,changed:true,revokedSessionCount};
+      });
+    },
     async setAccountStatus(auth, targetId, input, correlationId) {
       assertRoles(auth, ['ADMIN']);
       if (!databaseIdSchema.safeParse(targetId).success || !accountStatusSchema.safeParse(input).success ||
@@ -116,6 +177,7 @@ export function createAuthService({ repository, options, now = () => new Date(),
         if (Number(session?.is_live) !== 1) throw new AppError('UNAUTHENTICATED');
         const target = locked.get(targetId);
         if (!target) throw new AppError('NOT_FOUND');
+        if (await tx.accountDeleted(targetId)) throw new AppError('ACCOUNT_DELETED');
         const changed = target.status !== input.status || Boolean(target.disabled_at) !== (input.status === 'BLOCKED');
         if (changed) await tx.setUserStatus(targetId, input.status);
         // Repeated BLOCKED is safe and also removes any manually added sessions.

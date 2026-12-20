@@ -1,0 +1,38 @@
+
+> @ctp/admin-web@0.1.0 build
+> vite build
+
+vite v8.3.1 building client environment for production...
+transforming...
+✓ 4634 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                             0.57 kB │ gzip:   0.36 kB
+dist/assets/terraces-f-Qgy1Ar.jpg          69.80 kB
+dist/assets/PlusJakartaSans-BZU_LQer.ttf  176.28 kB
+dist/assets/PlayfairDisplay-TAkk4TxC.ttf  300.72 kB
+dist/assets/index-6QiqZiqR.css             21.62 kB │ gzip:   5.84 kB
+dist/assets/ArticleReviews-yySlVclN.js      2.47 kB │ gzip:   1.20 kB
+dist/assets/Complaints-BFvGKWIG.js          4.45 kB │ gzip:   1.99 kB
+dist/assets/HomeBanners-93mClMAa.js         5.47 kB │ gzip:   2.45 kB
+dist/assets/components-CtXgjXGB.js        146.64 kB │ gzip:  52.54 kB
+dist/assets/index-sv3lxj1i.js             381.55 kB │ gzip: 110.61 kB
+
+npm.cmd : [33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/Bookings.jsx is dynamically imported by src/App.jsx but also 
+statically imported by src/FinancePages.jsx, dynamic import will not move module into another chunk.
+At line:2 char:111
++ ... ODE -eq 0){ npm.cmd run build --workspace frontend/admin-web *> .cach ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m[INEFFECTI... another chunk.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+✓ built in 47.77s
+[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 5.1s of this 47.7s build (11%).
+The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits 
+is included):
+  - plugin vite:css transform (7%, 3.3s, 1 call)
+  - plugin vite:css-post renderChunk (3%, 1.4s, 5 calls)
+Additional callback time came from callbacks under 1s.
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+

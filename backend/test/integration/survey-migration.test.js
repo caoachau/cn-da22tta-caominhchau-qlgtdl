@@ -70,17 +70,27 @@ test('survey upgrade requires maintenance acknowledgement before any schema chan
   await verifyStructure(worker, name, baselinePlan.expected);
 });
 
-test('empty installation upgrades to 34 application tables plus history without seed; replay is a no-op', async () => {
+test('empty installation verifies the full manifest without seed; replay is a no-op', async () => {
   const name = await baseline();
+  const throughEight={...plan,migrations:plan.migrations.slice(0,8)};
+  throughEight.expected=expectedStructure(throughEight.migrations);
+  const stageEight=await applyMigrations(worker,name,throughEight,options);
+  assert.deepEqual(stageEight.verification,{tableCount:42,primaryKeys:42,foreignKeys:127,enforcedChecks:188});
+  const throughNine={...plan,migrations:plan.migrations.slice(0,9)};
+  throughNine.expected=expectedStructure(throughNine.migrations);
+  const stageNine=await applyMigrations(worker,name,throughNine);
+  assert.deepEqual(stageNine.verification,{tableCount:46,primaryKeys:46,foreignKeys:135,enforcedChecks:195});
   const result = await applyMigrations(worker, name, plan, options);
-  assert.equal(result.verification.tableCount, 35);
-  assert.equal(result.verification.foreignKeys, 117);
-  assert.equal(result.verification.enforcedChecks, 178);
-  assert.deepEqual(result.history.map((r) => r.status), ['APPLIED','APPLIED','APPLIED','APPLIED','APPLIED']);
+  assert.deepEqual(result.verification,{tableCount:73,primaryKeys:73,foreignKeys:208,enforcedChecks:232});
+  assert.deepEqual(result.history.slice(0,8),stageEight.history);
+  assert.deepEqual(result.history.map(r => [r.version,r.status,r.checksum]),
+    plan.migrations.map(m => [m.version,'APPLIED',m.checksum]));
   for (const t of plan.expected.tables) {
     const [[r]] = await worker.query(`SELECT COUNT(*) n FROM ${t.name}`); assert.equal(Number(r.n), 0);
   }
   const replay = await applyMigrations(worker, name, plan);
+  assert.deepEqual(replay.verification,result.verification);
+  assert.equal(replay.pending.length,0);
   assert.deepEqual(replay.history, result.history);
 });
 
@@ -88,7 +98,19 @@ test('populated upgrade preserves all old columns, IDs, sessions, quoted prices,
   const name = await baseline(); const rows = await seed();
   const facts = await oldFacts();
   const oldHistory = (await migrationStatus(worker, name, baselinePlan)).history;
+  const throughEight={...plan,migrations:plan.migrations.slice(0,8)};
+  throughEight.expected=expectedStructure(throughEight.migrations);
+  await applyMigrations(worker,name,throughEight,options);
+  const intent=await insert(worker,'booking_payment_intents',{booking_id:rows.booking,purpose:'BOOKING_ADVANCE',
+    reference_code:'NEP0123456789ABCDEF01234567',required_vnd:'120000',expires_at:'2030-10-01 12:00:00'});
+  await insert(worker,'booking_demo_payment_transactions',{intent_id:intent,request_key:'historical-demo-fixture',
+    recorded_by:rows.owner,received_vnd:'120000',applied_vnd:'120000',received_at:'2030-10-01 11:00:00'});
+  const [demoBefore]=await worker.query('SELECT * FROM booking_demo_payment_transactions ORDER BY id');
   await applyMigrations(worker, name, plan, options);
+  const [demoAfter]=await worker.query('SELECT * FROM booking_demo_payment_transactions ORDER BY id');
+  assert.deepEqual(demoAfter,demoBefore);
+  const [[finance]]=await worker.query('SELECT COUNT(*) total FROM finance_books');
+  assert.equal(Number(finance.total),0);
   assert.deepEqual(await oldFacts(), facts);
   const result = await migrationStatus(worker, name, plan);
   assert.deepEqual(result.history.slice(0, 2), oldHistory);

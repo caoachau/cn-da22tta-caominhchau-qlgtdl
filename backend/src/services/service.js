@@ -4,7 +4,7 @@ import { databaseIdSchema } from '../shared/validation.js';
 import { assertRoles,isActiveAccount } from '../auth/policies.js';
 import { lockCurrentActor } from '../auth/transaction.js';
 import { reviewSchema } from '../households/schemas.js';
-import { serviceProfileSchema,serviceSaveSchema,serviceSubmitSchema,serviceStatusSchema,offerConfigSchema,offerUpdateSchema,offerPriceSchema,pricingTypes,participationModes } from './schemas.js';
+import { serviceCreateSchema,serviceSaveSchema,serviceSubmitSchema,serviceStatusSchema,offerConfigSchema,offerUpdateSchema,offerPriceSchema,pricingTypes,participationModes } from './schemas.js';
 import { json,timestamp,digest,offerOf,offerConfiguration,structureToken,offersToken,snapshotOf,snapshotsOf,approvedOffers,profileInput,profileOf,rootOf } from './models.js';
 
 const parse=(schema,input)=>{const result=schema.safeParse(input);if(!result.success)throw new AppError('INVALID_REQUEST');return result.data;};
@@ -18,7 +18,7 @@ const writable=(household,root)=>{if(household.archived_at||root?.archived_at)th
 const editable=(household,root)=>{availableHousehold(household);writable(household,root);if(root?.supply_status==='RETIRED')throw new AppError('INVALID_STATE');};
 const activeLimit=(rows,config,offerId)=>{if(rows.filter(row=>String(row.id)!==offerId&&row.is_active).length+Number(config.isActive)>32)throw new AppError('SERVICE_OFFER_LIMIT');};
 const publicLocation=row=>{
-  const data=json(row.place_details)??{};const details=Object.fromEntries([['address',data.address],['locality',data.locality],['directions',data.directions],['contactPhone',data.contact_phone]].filter(([,v])=>typeof v==='string'));
+  const data=json(row.place_details)??{};const details=Object.fromEntries([['address',data.address],['locality',data.locality],['directions',data.directions],['contactPhone',data.contact_phone],['mapUrl',data.mapUrl]].filter(([,v])=>typeof v==='string'));
   if(data.coordinates&&Number.isFinite(data.coordinates.latitude)&&Number.isFinite(data.coordinates.longitude)&&Math.abs(data.coordinates.latitude)<=90&&Math.abs(data.coordinates.longitude)<=180)details.coordinates={latitude:data.coordinates.latitude,longitude:data.coordinates.longitude};
   return {id:String(row.default_place_id),code:row.place_code,title:row.place_name,details};
 };
@@ -61,23 +61,46 @@ export function createServiceService({repository}){
   }
   const offerResponse=async(tx,root,row,changed)=>({offer:offerOf(row),offersToken:offersToken(await tx.offers([root.id])),...(changed!==undefined?{changed}:{})});
   function publicOf(row,rows,filters){
-    const offers=approvedOffers({details:row.details},rows,filters);if(!offers.length)return null;
+    const offers=approvedOffers({details:row.details},rows,filters);if(!offers.length&&row.supply_status==='AVAILABLE')return null;
     return {id:String(row.id),code:row.code,householdId:String(row.household_id),householdName:row.household_name,
       revisionId:String(row.revision_id),version:row.revision_version,title:row.title,body:row.body,details:profileInput(row,row).details,
-      defaultDurationMinutes:row.default_duration_minutes,category:{id:String(row.category_id),code:row.category_code,name:row.category_name},place:publicLocation(row),offers,publishedAt:timestamp(row.published_at)};
+      defaultDurationMinutes:row.default_duration_minutes,supplyStatus:row.supply_status,category:{id:String(row.category_id),code:row.category_code,name:row.category_name},place:publicLocation(row),offers,publishedAt:timestamp(row.published_at)};
   }
   return {
     async create(auth,input,requestId){
-      input=parse(serviceProfileSchema,input);correlation(requestId);
-      return repository.transaction(async tx=>{const {actor,household}=await context(tx,auth);editable(household);await validateReferences(tx,household.id,input);
-        const root=await tx.createRoot(household.id,`SV-${randomBytes(12).toString('hex').toUpperCase()}`,input);const revision=await tx.createServiceRevision(root.id,1,input,actor.id);
-        await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:root.id,action:'SERVICE_CREATED',to:'DRAFT',requestId,after:{revisionId:String(revision.id),version:1}});return view(tx,root,revision);});
+      const { idempotencyKey, initialOffer, extraOffers = [], ...profile } = parse(serviceCreateSchema,input);
+      correlation(requestId);
+      return repository.transaction(async tx=>{
+        const {actor,household}=await context(tx,auth);
+        editable(household);
+        const action='SERVICE_DRAFT_CREATE';
+        const hash=idempotencyKey ? digest({profile, initialOffer:initialOffer??null, ...(extraOffers.length ? {extraOffers} : {})}) : null;
+        if(idempotencyKey){
+          const prior=await tx.idempotency(actor.id,action,idempotencyKey);
+          if(prior){
+            if(prior.request_hash.toLowerCase()!==hash)throw new AppError('IDEMPOTENCY_CONFLICT');
+            const root=await tx.ownedRoot(json(prior.response_body).serviceId,household.id);
+            if(!root)throw new AppError('NOT_FOUND');
+            return view(tx,root);
+          }
+        }
+        await validateReferences(tx,household.id,profile);
+        const root=await tx.createRoot(household.id,`SV-${randomBytes(12).toString('hex').toUpperCase()}`,profile);
+        const revision=await tx.createServiceRevision(root.id,1,profile,actor.id);
+        await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:root.id,action:'SERVICE_CREATED',to:'DRAFT',requestId,after:{revisionId:String(revision.id),version:1}});
+        for(const configuration of [...(initialOffer ? [initialOffer] : []), ...extraOffers]){
+          const offer=await tx.createOffer(root.id,household.id,configuration);
+          await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offer.id,action:'SERVICE_OFFER_CREATED',requestId,after:offerOf(offer)});
+        }
+        if(idempotencyKey)await tx.saveIdempotency(actor.id,action,idempotencyKey,hash,{serviceId:String(root.id)},new Date(),201);
+        return view(tx,root,revision);
+      });
     },
     async list(auth,input){
       paging(input);return repository.transaction(async tx=>{const {household}=await context(tx,auth);const {rows,total}=await tx.ownedServices(household.id,input);
         const ids=rows.map(root=>root.id);const revisions=await tx.serviceViewRevisions(ids),offers=await tx.offers(ids);
         return page(rows.map(root=>{const relevant=revisions.filter(r=>String(r.service_id)===String(root.id));const latest=relevant.reduce((a,b)=>!a||b.version>a.version?b:a,null);
-          return loadedView(root,latest,relevant.find(r=>String(r.id)===String(root.published_revision_id)),offers.filter(o=>String(o.service_id)===String(root.id)));}),total,input);});
+          return {...loadedView(root,latest,relevant.find(r=>String(r.id)===String(root.published_revision_id)),offers.filter(o=>String(o.service_id)===String(root.id))),coverUrl:root.cover_key?`/media/${root.cover_key}`:null};}),total,input);});
     },
     async mine(auth,serviceId){id(serviceId);return repository.transaction(async tx=>{const {root}=await context(tx,auth,serviceId);return view(tx,root);});},
     async save(auth,serviceId,input,requestId){

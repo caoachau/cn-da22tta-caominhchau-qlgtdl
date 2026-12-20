@@ -1,0 +1,318 @@
+[
+  {
+    "run": "capture-customer-edge.json",
+    "section": "Trạng thái",
+    "id": "profile-save-error",
+    "label": "Sửa hồ sơ khi mất kết nối lúc lưu",
+    "reason": "page.waitForEvent: Timeout 9000ms exceeded while waiting for event \"requestfailed\"",
+    "aria": "- heading \"Cá nhân\" [level=2]\n- group:\n  - text: T Tên thử giao diện Khách thành viên\n  - button \"Chỉnh sửa hồ sơ\"\n  - button \"Địa điểm đã lưu\"\n  - button \"Chuyến đi của tôi\"\n  - button \"Chuyến đi đã hoàn thành\"\n  - button \"Phản ánh đã gửi\"\n  - button \"Đổi mật khẩu\"\n  - button \"Đăng ký trở thành hộ dân\"\n  - text: \"khach1.nepdemo@example.invalid 0900000000 Tài khoản: Đang hoạt động\"\n  - button \"Cập nhật thông tin và quyền\"\n  - button \"Đăng xuất\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+  },
+  {
+    "run": "capture-customer-extra.json",
+    "section": "Liên kết công khai",
+    "id": "public-product",
+    "label": "Chi tiết sản phẩm địa phương",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-customer-homepage.json",
+    "section": "Khám phá",
+    "id": "phone-end-9",
+    "label": "Khám phá trên điện thoại phần 9",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-customer-homepage.json",
+    "section": "Khám phá",
+    "id": "phone-end-10",
+    "label": "Khám phá trên điện thoại phần 10",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-customer-more.json",
+    "section": "Khám phá",
+    "id": "filters",
+    "label": "Bộ lọc tìm kiếm",
+    "reason": "Không mở được /^Bộ lọc|^Mở bộ lọc|^Lọc/ / - button \"Quay lại\" | - banner: |   - textbox \"Tên dịch vụ, điểm đến…\" |   - button \"Xóa tìm kiếm\" | - group: |   - button \"Tất cả\" |   - button \"Hộ dân\" |   - button \"Lưu trú\" |   - button \"Trải nghiệm\" |   - button \"Đặt món\" |   - button \"Điểm phục vụ\" |   - button \"Đặc sản\" |   - button",
+    "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 32 kết quả\n  - group \"Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh\":\n    - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tối đa 4 khách Giá phòng mỗi đêm 540.000đ /đêm\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bếp và bàn thủ công (demo)\":\n    - group \"Bếp và bàn thủ công (demo) Khu v"
+  },
+  {
+    "run": "capture-customer-more.json",
+    "section": "Đặt chỗ",
+    "id": "food-pick",
+    "label": "Bảng lựa chọn /^Ẩm thực$|^Đặt món$/",
+    "reason": "Không mở được /^Đặt ngay$|^Chọn lịch$/ / - group: |   - img \"Ảnh do hộ dân cung cấp\" |   - button \"Quay lại\" |   - button \"Lưu trên thiết bị\" |   - button \"Chia sẻ liên kết\" |   - group: |     - img \"Ảnh giới thiệu\" |   - 'banner \"Trải nghiệm Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.0",
+    "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Trải nghiệm Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi. Hộ chuẩn bị bữa ăn 145.000đ / người 1–8 người / hạng mục Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Bao gồm: Phục vụ tại điểm Không bao gồm: Đi lại Đặt món Du lịch cộng đồng Trà Vinh 90 phút\"':\n    - button \"Xem trang hộ cung cấp\"\n    - checkbox \"Bán ghép\"\n    - checkbox \"Theo người\"\n    - checkbox \"Đang mở bán\"\n- button \"Nhắn tin\"\n- text: Từ 145.000đ /người\n- button \"Chọn giờ\""
+  },
+  {
+    "run": "capture-customer-more.json",
+    "section": "Khám phá",
+    "id": "experience-item",
+    "label": "Chi tiết mục đầu của Trải nghiệm",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-customer-more.json",
+    "section": "Đặt chỗ",
+    "id": "experience-pick",
+    "label": "Bảng lựa chọn Trải nghiệm",
+    "reason": "Không mở được /^Đặt ngay$|^Chọn lịch$/ / - group: |   - img \"Ảnh do hộ dân cung cấp\" |   - button \"Quay lại\" |   - button \"Lưu trên thiết bị\" |   - button \"Chia sẻ liên kết\" |   - group: |     - img \"Ảnh giới thiệu\" |   - 'banner \"Trải nghiệm Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.0",
+    "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Trải nghiệm Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi. Hộ chuẩn bị bữa ăn 145.000đ / người 1–8 người / hạng mục Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Bao gồm: Phục vụ tại điểm Không bao gồm: Đi lại Đặt món Du lịch cộng đồng Trà Vinh 90 phút\"':\n    - button \"Xem trang hộ cung cấp\"\n    - checkbox \"Bán ghép\"\n    - checkbox \"Theo người\"\n    - checkbox \"Đang mở bán\"\n- button \"Nhắn tin\"\n- text: Từ 145.000đ /người\n- button \"Chọn giờ\""
+  },
+  {
+    "run": "capture-customer-more.json",
+    "section": "Khám phá",
+    "id": "products-list",
+    "label": "Trang danh mục /^Sản phẩm địa phương$|^Sản phẩm$/",
+    "reason": "Không mở được /^Sản phẩm địa phương$|^Sản phẩm$/ / - button \"Về trang Khám phá nếp.\" | - button \"Mở giỏ đặt chỗ\" | - button \"Mở thông báo, 8 chưa đọc\" | - group: |   - button \"Khám phá Việt Nam\" |   - button \"Bản đồ\" |   - button \"Tìm hộ dân, lưu trú, trải nghiệm…\" |   - group: |     - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải",
+    "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo, 8 chưa đọc\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba"
+  },
+  {
+    "run": "capture-customer-states.json",
+    "section": "Khám phá",
+    "id": "products-search-detail",
+    "label": "Chi tiết sản phẩm địa phương",
+    "reason": "Không mở được /^Xem chi tiết/ / - button \"Quay lại\" | - banner: |   - textbox \"Tên dịch vụ, điểm đến…\" |   - button \"Xóa tìm kiếm\" | - group: |   - button \"Tất cả\" |   - button \"Hộ dân\" |   - button \"Lưu trú\" |   - button \"Trải nghiệm\" |   - button \"Đặt món\" |   - button \"Điểm phục vụ\" |   - button \"Đặc sản\" |   - button",
+    "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 4 kết quả\n  - group \"Hộp muối gia vị mẫu (demo) 80.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Giỏ đan mẫu (demo) 75.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trà thảo mộc của vườn (demo) 70.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Mứt dừa dùng thử (demo) 65.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trang 1\":\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]"
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Chuyến đi",
+    "id": "dc-000001",
+    "label": "Chi tiết DC-000001",
+    "reason": "Không mở được /DC-000001/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+    "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Chuyến đi",
+    "id": "dc-000003",
+    "label": "Chi tiết DC-000003",
+    "reason": "Không mở được /DC-000003/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+    "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Chuyến đi",
+    "id": "dc-000005",
+    "label": "Chi tiết DC-000005",
+    "reason": "Không mở được /DC-000005/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+    "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Chuyến đi",
+    "id": "dc-000007",
+    "label": "Chi tiết DC-000007",
+    "reason": "Không mở được /DC-000007/ / - heading \"Chuyến đi\" [level=2] | - button \"Xem đơn theo ngày\" | - button \"Tất cả đơn đặt và kiểm tra thao tác\" | - group: |   - checkbox \"Cần xử lý (0)\" [checked] |   - checkbox \"Sắp tới (1)\" |   - checkbox \"Theo lịch hôm nay (0)\" |   - checkbox \"Yêu cầu (0)\" |   - checkbox \"Lịch sử (2)\" ",
+    "aria": "- heading \"Chuyến đi\" [level=2]\n- button \"Xem đơn theo ngày\"\n- button \"Tất cả đơn đặt và kiểm tra thao tác\"\n- group:\n  - checkbox \"Cần xử lý (0)\" [checked]\n  - checkbox \"Sắp tới (1)\"\n  - checkbox \"Theo lịch hôm nay (0)\"\n  - checkbox \"Yêu cầu (0)\"\n  - checkbox \"Lịch sử (2)\"\n- group:\n  - group \"Bạn đã xử lý xong các việc cần làm. Đơn sắp tới vẫn nằm trong nhóm Sắp tới.\":\n    - button \"Xem chuyến sắp tới\"\n    - button \"Xem tất cả đơn đặt\"\n- button \"Khám phá\"\n- button \"Đã lưu\"\n- button \"Chuyến đi\"\n- button \"Tin nhắn\"\n- button \"Cá nhân\""
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Khám phá",
+    "id": "search",
+    "label": "Tìm kiếm khách",
+    "reason": "Không mở được /^Tìm kiếm/ / - button \"Về trang Khám phá nếp.\" | - button \"Mở giỏ đặt chỗ\" | - button \"Mở thông báo, 8 chưa đọc\" | - group: |   - button \"Khám phá Việt Nam\" |   - button \"Bản đồ\" |   - button \"Tìm hộ dân, lưu trú, trải nghiệm…\" |   - group: |     - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải",
+    "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo, 8 chưa đọc\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba"
+  },
+  {
+    "run": "capture-customer.json",
+    "section": "Đặt chỗ",
+    "id": "cart-empty",
+    "label": "Giỏ đặt chỗ trống",
+    "reason": "Không mở được /^Giỏ đặt chỗ|^Giỏ của bạn/ / - button \"Về trang Khám phá nếp.\" | - button \"Mở giỏ đặt chỗ\" | - button \"Mở thông báo, 8 chưa đọc\" | - group: |   - button \"Khám phá Việt Nam\" |   - button \"Bản đồ\" |   - button \"Tìm hộ dân, lưu trú, trải nghiệm…\" |   - group: |     - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải",
+    "aria": "- button \"Về trang Khám phá nếp.\"\n- button \"Mở giỏ đặt chỗ\"\n- button \"Mở thông báo, 8 chưa đọc\"\n- group:\n  - button \"Khám phá Việt Nam\"\n  - button \"Bản đồ\"\n  - button \"Tìm hộ dân, lưu trú, trải nghiệm…\"\n  - group:\n    - text: Đi gần hơn. Hiểu nhiều hơn. Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.\n    - button \"Khám phá ngay\"\n  - button \"Xem ảnh giới thiệu 1\"\n  - button \"Xem ảnh giới thiệu 2\"\n  - button \"Xem ảnh giới thiệu 3\"\n  - button \"Lưu trú\"\n  - button \"Đặt món\"\n  - button \"Trải nghiệm\"\n  - button \"Đặc sản\"\n  - button \"Hướng dẫn\"\n  - button \"Thuê xe\"\n  - button \"Hộ dân\"\n  - button \"Tất cả\"\n  - button \"Nội dung nổi bật Xem tất cả\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Lưu trú\"\n  - checkbox \"Trải nghiệm\"\n  - checkbox \"Điểm phục vụ\"\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Phòng đôi Ven Gió (demo)\":\n    - group \"Phòng đôi Ven Gió (demo) Khu vực Ba"
+  },
+  {
+    "run": "capture-customer.json",
+    "fatal": true,
+    "reason": "Không mở được Khám phá / - group: |   - img \"Ảnh do hộ dân cung cấp\" |   - button \"Quay lại Quay lại\" |   - button \"Lưu trên thiết bị\" |   - button \"Chia sẻ liên kết\" |   - group: |     - img \"Ảnh giới thiệu\" |   - 'banner \"Lưu trú Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm",
+    "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Lưu trú Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) 540.000đ /đêm Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa gồm: Đưa đón Tối đa 4 khách\"':\n    - button \"Xem trang hộ cung cấp\"\n  - button \"Giới thiệu\"\n  - button \"Tiện nghi\"\n  - button \"Đánh giá\"\n  - button \"Vị trí\"\n  - group \"Phòng riêng hai giường, có khăn, nước uống và cửa sổ. Nhận từ 14 giờ, trả trước 12 giờ. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.\":\n    - button \"Nhắn tin với hộ\"\n    - button \"Hỏi lịch riêng\"\n    - button \"Báo sai thông tin\"\n- button \"Nhắn tin\"\n- text: 540.000đ /đêm\n- button \"Đặt ngay\""
+  },
+  {
+    "run": "capture-household-extra.json",
+    "section": "Lịch",
+    "id": "month-final",
+    "label": "Tháng trên lịch hộ",
+    "reason": "Không xác định trạng thái tháng",
+    "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+  },
+  {
+    "run": "capture-household-extra.json",
+    "fatal": true,
+    "reason": "Không mở được Lịch / - button \"Bỏ qua\" | - button \"Phòng lưu trú\" | - button \"Dịch vụ\" | - button \"Tài nguyên\"",
+    "aria": "- button \"Bỏ qua\"\n- button \"Phòng lưu trú\"\n- button \"Dịch vụ\"\n- button \"Tài nguyên\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "month-view",
+    "label": "Xem lịch theo tháng",
+    "reason": "Không mở được /^Tháng$/ / - heading \"Lịch\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - button \"Ngày\" | - button \"Tuần\" | - button \"Tháng\" | - button \"Khoảng trước\" | - button \"14/12 đến 20/12\" | - button \"Khoảng sau\" | - group: |   ",
+    "aria": "- heading \"Lịch\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Ngày\"\n- button \"Tuần\"\n- button \"Tháng\"\n- button \"Khoảng trước\"\n- button \"14/12 đến 20/12\"\n- button \"Khoảng sau\"\n- group:\n  - button \"Lọc lịch\"\n  - button \"Điểm, nguồn và trạng thái\"\n  - button \"Tải lại lịch\"\n  - button \"Khung giờ\"\n  - button \"Lịch chặn\"\n  - text: \"Gói một buổi · Vườn mát Cồn Chim (demo): Đã hết sức chứa của khung giờ. 2026-12-18\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-18 09:00 Đến 2026-12-18 11:00 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Bữa cơm nhà theo mùa (demo) Khung giờ · 2026-12-18 12:00 Đến 2026-12-18 13:30 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Gói một buổi · Vườn mát Cồn Chim (demo) Khung giờ · 2026-12-18 15:00 Đến 2026-12-18 17:00 5 / 5 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - text: 2026-12-19\n  - button \"Dạo vườn vùng nước lợ (demo) Lịch trải nghiệm · 2026-12-19 09:00 Đến 2026-12-19 11:00 Lan (demo) · 2 khách Hiên bếp theo mù"
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "calendar-slot",
+    "label": "Khung giờ",
+    "reason": "Không mở được getByRole('checkbox', { name: 'Khung giờ', exact: true }) / - button \"Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - button \"Tất cả điểm phục vụ\" |   - button \"16/12 – 22/12\" |   - button \"Tạo khung giờ\" |   - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:",
+    "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"Tất cả điểm phục vụ\"\n  - button \"16/12 – 22/12\"\n  - button \"Tạo khung giờ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "calendar-equipment",
+    "label": "Đồ dùng",
+    "reason": "Không mở được getByRole('checkbox', { name: 'Đồ dùng', exact: true }) / - button \"Quay lại Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - button \"Tất cả điểm phục vụ\" |   - button \"16/12 – 22/12\" |   - button \"Tạo khung giờ\" |   - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (",
+    "aria": "- button \"Quay lại Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"Tất cả điểm phục vụ\"\n  - button \"16/12 – 22/12\"\n  - button \"Tạo khung giờ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "equipment-create",
+    "label": "Biểu mẫu đồ dùng",
+    "reason": "Không mở được /^Thêm đồ dùng/ / - button \"Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - button \"Tất cả điểm phục vụ\" |   - button \"16/12 – 22/12\" |   - button \"Tạo khung giờ\" |   - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:",
+    "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"Tất cả điểm phục vụ\"\n  - button \"16/12 – 22/12\"\n  - button \"Tạo khung giờ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "calendar-block",
+    "label": "Tạm ngưng",
+    "reason": "Không mở được getByRole('checkbox', { name: 'Tạm ngưng', exact: true }) / - button \"Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - button \"Tất cả điểm phục vụ\" |   - button \"16/12 – 22/12\" |   - button \"Tạo khung giờ\" |   - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:",
+    "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"Tất cả điểm phục vụ\"\n  - button \"16/12 – 22/12\"\n  - button \"Tạo khung giờ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Lịch",
+    "id": "block-create",
+    "label": "Biểu mẫu tạm ngưng",
+    "reason": "Không mở được /^Lên lịch tạm ngưng/ / - button \"Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - button \"Tất cả điểm phục vụ\" |   - button \"16/12 – 22/12\" |   - button \"Tạo khung giờ\" |   - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:",
+    "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - button \"Tất cả điểm phục vụ\"\n  - button \"16/12 – 22/12\"\n  - button \"Tạo khung giờ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ\"\n  - button \"Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ\""
+  },
+  {
+    "run": "capture-household-more.json",
+    "section": "Quản lý",
+    "id": "payout-statement",
+    "label": "Điểm vào bảng kê và chứng từ",
+    "reason": "Không mở được /^Bảng kê|^Đối soát|^Chứng từ/ / - button \"Quay lại\" | - heading \"Tài chính và giải ngân\" [level=2] | - group: |   - text: Số dư trên Nếp. tại 2026-12-16 07:35 · Mô phỏng Chờ phục vụ xong 920.000đ Chờ quyết toán 0đ Đủ điều kiện giải ngân 0đ Đã dành để giải ngân 0đ Đã nhận mô phỏng 0đ Đang tranh chấp 0đ Phí giao dịch 0đ Cô",
+    "aria": "- button \"Quay lại\"\n- heading \"Tài chính và giải ngân\" [level=2]\n- group:\n  - text: Số dư trên Nếp. tại 2026-12-16 07:35 · Mô phỏng Chờ phục vụ xong 920.000đ Chờ quyết toán 0đ Đủ điều kiện giải ngân 0đ Đã dành để giải ngân 0đ Đã nhận mô phỏng 0đ Đang tranh chấp 0đ Phí giao dịch 0đ Công nợ cần hoàn trả 0đ Bảng kê giải ngân Lọc theo ngày lập lệnh. Giờ Việt Nam.\n  - button \"Chọn khoảng ngày\"\n  - text: Chưa có lệnh giải ngân."
+  },
+  {
+    "run": "capture-household-states.json",
+    "section": "Lịch",
+    "id": "physical-month",
+    "label": "Lịch hộ theo Tháng",
+    "reason": "Tháng chưa được chọn",
+    "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+  },
+  {
+    "run": "capture-household-states.json",
+    "section": "Lịch",
+    "id": "agenda-filter",
+    "label": "Bộ lọc lịch",
+    "reason": "Không mở được /^Lọc lịch$|^Điểm, nguồn và trạng thái/ / - button \"Quay lại\" | - heading \"Thông báo\" [level=2] | - button \"Đánh dấu tất cả đã đọc\" | - button \"Tải lại\" | - group: |   - text: 10 thông báo chưa đọc |   - switch \"Chỉ chưa đọc\" |   - checkbox \"Tất cả\" [checked] |   - checkbox \"Đơn đặt\" |   - checkbox \"Yêu cầu\" |   - checkbox \"Thu và",
+    "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+  },
+  {
+    "run": "capture-household-states.json",
+    "section": "Lịch",
+    "id": "block-list",
+    "label": "Danh sách Lịch chặn",
+    "reason": "Không mở được Lịch chặn / - button \"Quay lại\" | - heading \"Thông báo\" [level=2] | - button \"Đánh dấu tất cả đã đọc\" | - button \"Tải lại\" | - group: |   - text: 10 thông báo chưa đọc |   - switch \"Chỉ chưa đọc\" |   - checkbox \"Tất cả\" [checked] |   - checkbox \"Đơn đặt\" |   - checkbox \"Yêu cầu\" |   - checkbox \"Thu và",
+    "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+  },
+  {
+    "run": "capture-household-states.json",
+    "section": "Lịch",
+    "id": "block-create",
+    "label": "Tạo lịch tạm ngưng",
+    "reason": "Không mở được /^Lên lịch tạm ngưng/ / - button \"Quay lại\" | - heading \"Thông báo\" [level=2] | - button \"Đánh dấu tất cả đã đọc\" | - button \"Tải lại\" | - group: |   - text: 10 thông báo chưa đọc |   - switch \"Chỉ chưa đọc\" |   - checkbox \"Tất cả\" [checked] |   - checkbox \"Đơn đặt\" |   - checkbox \"Yêu cầu\" |   - checkbox \"Thu và",
+    "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Tổng quan",
+    "id": "dashboard-part-2",
+    "label": "Tổng quan phần 2",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Đơn đặt",
+    "id": "dc-000003",
+    "label": "Hộ · Chi tiết DC-000003",
+    "reason": "Không mở được /DC-000003/ / - heading \"Đơn đặt\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - button \"Danh sách đơn\" | - button \"Yêu cầu riêng\" | - button \"Ghi đơn trực tiếp\" | - group: |   - textbox \"Tên khách, điện thoại hoặc mã đơn\" ",
+    "aria": "- heading \"Đơn đặt\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Danh sách đơn\"\n- button \"Yêu cầu riêng\"\n- button \"Ghi đơn trực tiếp\"\n- group:\n  - textbox \"Tên khách, điện thoại hoặc mã đơn\"\n  - button \"Tìm đơn\"\n  - button \"Lọc theo ngày\"\n  - button \"T?i l?i đến ??t\"\n  - button \"Lọc theo trạng thái Tất cả\"\n  - group \"Trang 1 · 2 kết quả\":\n    - button \"Minh (demo) DC-000002 Chờ hộ xác nhận Trả lời trước 2026-12-17 06:51 Giá trị đơn 480.000đ\"\n    - button \"Lan (demo) DC-000001 Đã xác nhận Lịch sử dụng 2026-12-19 09:00 Giá trị đơn 920.000đ\"\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Đơn đặt",
+    "id": "dc-000004",
+    "label": "Hộ · Chi tiết DC-000004",
+    "reason": "Không mở được /DC-000004/ / - heading \"Đơn đặt\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - button \"Danh sách đơn\" | - button \"Yêu cầu riêng\" | - button \"Ghi đơn trực tiếp\" | - group: |   - textbox \"Tên khách, điện thoại hoặc mã đơn\" ",
+    "aria": "- heading \"Đơn đặt\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Danh sách đơn\"\n- button \"Yêu cầu riêng\"\n- button \"Ghi đơn trực tiếp\"\n- group:\n  - textbox \"Tên khách, điện thoại hoặc mã đơn\"\n  - button \"Tìm đơn\"\n  - button \"Lọc theo ngày\"\n  - button \"T?i l?i đến ??t\"\n  - button \"Lọc theo trạng thái Tất cả\"\n  - group \"Trang 1 · 2 kết quả\":\n    - button \"Minh (demo) DC-000002 Chờ hộ xác nhận Trả lời trước 2026-12-17 06:51 Giá trị đơn 480.000đ\"\n    - button \"Lan (demo) DC-000001 Đã xác nhận Lịch sử dụng 2026-12-19 09:00 Giá trị đơn 920.000đ\"\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Lịch",
+    "id": "agenda-month",
+    "label": "Lịch theo Tháng",
+    "reason": "Không mở được Tháng / - heading \"Lịch\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - button \"Ngày\" | - button \"Tuần\" | - button \"Tháng\" | - button \"Khoảng trước\" | - button \"14/12 đến 20/12\" | - button \"Khoảng sau\" | - group: |   ",
+    "aria": "- heading \"Lịch\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- button \"Ngày\"\n- button \"Tuần\"\n- button \"Tháng\"\n- button \"Khoảng trước\"\n- button \"14/12 đến 20/12\"\n- button \"Khoảng sau\"\n- group:\n  - button \"Lọc lịch\"\n  - button \"Điểm, nguồn và trạng thái\"\n  - button \"Tải lại lịch\"\n  - button \"Khung giờ\"\n  - button \"Lịch chặn\"\n  - text: \"Gói một buổi · Vườn mát Cồn Chim (demo): Đã hết sức chứa của khung giờ. 2026-12-18\"\n  - button \"Dạo vườn vùng nước lợ (demo) Khung giờ · 2026-12-18 09:00 Đến 2026-12-18 11:00 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Bữa cơm nhà theo mùa (demo) Khung giờ · 2026-12-18 12:00 Đến 2026-12-18 13:30 12 / 12 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - button \"Gói một buổi · Vườn mát Cồn Chim (demo) Khung giờ · 2026-12-18 15:00 Đến 2026-12-18 17:00 5 / 5 chỗ theo sức chứa Hiên bếp theo mùa (demo) OPEN\"\n  - text: 2026-12-19\n  - button \"Dạo vườn vùng nước lợ (demo) Lịch trải nghiệm · 2026-12-19 09:00 Đến 2026-12-19 11:00 Lan (demo) · 2 khách Hiên bếp theo mù"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Dịch vụ",
+    "id": "services-list",
+    "label": "Danh sách services",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Dịch vụ",
+    "id": "services-create",
+    "label": "Biểu mẫu tạo services",
+    "reason": "Không mở được /^Thêm dịch vụ|^Tạo dịch vụ/ / - heading \"Dịch vụ\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - group: |   - text: Nội dung hộ cung cấp |   - button \"Phòng lưu trú Phòng, giá theo đêm và số khách\" |   - button \"Dịch vụ Ăn uống, trải nghiệ",
+    "aria": "- heading \"Dịch vụ\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- group:\n  - text: Nội dung hộ cung cấp\n  - button \"Phòng lưu trú Phòng, giá theo đêm và số khách\"\n  - button \"Dịch vụ Ăn uống, trải nghiệm và dịch vụ bổ trợ\"\n  - button \"Sản phẩm Giới thiệu sản phẩm địa phương\"\n  - button \"Tài nguyên Đồ dùng, phương tiện và số lượng phục vụ\"\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Dịch vụ",
+    "id": "resources-create",
+    "label": "Biểu mẫu tạo resources",
+    "reason": "Không mở được /^Thêm tài nguyên|^Tạo tài nguyên/ / - button \"Quay lại\" | - heading \"Lịch phục vụ\" [level=2] | - button \"Tải lại lịch\" | - button \"Tùy chọn danh sách\" | - group: |   - textbox \"Tên hoặc mã tài nguyên\" |   - button \"Tìm tài nguyên\" |   - button \"Thêm đồ dùng\" |   - text: Chưa có đồ dùng. Thêm xe, thuyền hoặc dụng cụ để chọn k",
+    "aria": "- button \"Quay lại\"\n- heading \"Lịch phục vụ\" [level=2]\n- button \"Tải lại lịch\"\n- button \"Tùy chọn danh sách\"\n- group:\n  - textbox \"Tên hoặc mã tài nguyên\"\n  - button \"Tìm tài nguyên\"\n  - button \"Thêm đồ dùng\"\n  - text: Chưa có đồ dùng. Thêm xe, thuyền hoặc dụng cụ để chọn khi sắp lịch."
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Quản lý",
+    "id": "manage-part-2",
+    "label": "Quản lý phần 2",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Quản lý",
+    "id": "manage-part-3",
+    "label": "Quản lý phần 3",
+    "reason": "Ảnh pixel trùng, cần bước điều hướng riêng"
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Quản lý",
+    "id": "finance",
+    "label": "Tài chính qua Nếp",
+    "reason": "Không mở được /^Tài chính qua Nếp/ / - heading \"Quản lý\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - group: |   - text: Kinh doanh |   - button \"Tài chính và giải ngân Chờ giải ngân 0đ\" |   - button \"Mã ưu đãi của hộ\" |   - button \"Hợp tác và ",
+    "aria": "- heading \"Quản lý\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- group:\n  - text: Kinh doanh\n  - button \"Tài chính và giải ngân Chờ giải ngân 0đ\"\n  - button \"Mã ưu đãi của hộ\"\n  - button \"Hợp tác và gia hạn Đang hoạt động\"\n  - button \"Báo cáo và chi phí Tổng hợp hoạt động theo khoảng ngày\"\n  - button \"Sổ thu và hoàn tiền Tiền cọc, khoản thu và tiền cần hoàn\"\n  - text: Hồ sơ và quảng bá\n  - button \"Hồ sơ hộ dân Giới thiệu, ảnh và thông tin liên hệ\"\n  - button \"Điểm phục vụ Địa chỉ, vị trí và thông tin nơi đón khách\"\n  - button \"Bài viết địa phương Giới thiệu văn hóa và câu chuyện của hộ\"\n  - button \"Xem trang của hộ Nội dung hiện đang hiển thị với khách\"\n  - text: Đánh giá và phản hồi\n  - button \"Đánh giá của khách Xem, trả lời và theo dõi kiểm duyệt\"\n  - text: Tài khoản và hỗ trợ\n  - button \"Cá nhân và đăng xuất Chỉnh thông tin tài khoản\"\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+  },
+  {
+    "run": "capture-household.json",
+    "section": "Quản lý",
+    "id": "vouchers",
+    "label": "Quản lý Voucher",
+    "reason": "Không mở được /^Mã giảm giá|^Voucher/ / - heading \"Quản lý\" [level=1] | - button \"Tin nhắn\" | - button \"Mở thông báo, 10 chưa đọc\" | - button \"Hồ sơ của tôi\": |   - img \"Ảnh đại diện\" | - group: |   - text: Kinh doanh |   - button \"Tài chính và giải ngân Chờ giải ngân 0đ\" |   - button \"Mã ưu đãi của hộ\" |   - button \"Hợp tác và ",
+    "aria": "- heading \"Quản lý\" [level=1]\n- button \"Tin nhắn\"\n- button \"Mở thông báo, 10 chưa đọc\"\n- button \"Hồ sơ của tôi\":\n  - img \"Ảnh đại diện\"\n- group:\n  - text: Kinh doanh\n  - button \"Tài chính và giải ngân Chờ giải ngân 0đ\"\n  - button \"Mã ưu đãi của hộ\"\n  - button \"Hợp tác và gia hạn Đang hoạt động\"\n  - button \"Báo cáo và chi phí Tổng hợp hoạt động theo khoảng ngày\"\n  - button \"Sổ thu và hoàn tiền Tiền cọc, khoản thu và tiền cần hoàn\"\n  - text: Hồ sơ và quảng bá\n  - button \"Hồ sơ hộ dân Giới thiệu, ảnh và thông tin liên hệ\"\n  - button \"Điểm phục vụ Địa chỉ, vị trí và thông tin nơi đón khách\"\n  - button \"Bài viết địa phương Giới thiệu văn hóa và câu chuyện của hộ\"\n  - button \"Xem trang của hộ Nội dung hiện đang hiển thị với khách\"\n  - text: Đánh giá và phản hồi\n  - button \"Đánh giá của khách Xem, trả lời và theo dõi kiểm duyệt\"\n  - text: Tài khoản và hỗ trợ\n  - button \"Cá nhân và đăng xuất Chỉnh thông tin tài khoản\"\n- button \"Tổng quan\"\n- button \"Đơn đặt, 1 đơn và yêu cầu cần xử lý\"\n- button \"Lịch\"\n- button \"Dịch vụ\"\n- button \"Quản lý\""
+  }
+]

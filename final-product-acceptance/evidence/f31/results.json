@@ -1,0 +1,472 @@
+{
+  "commit": "bba4e3765c5b42f4cdcc520a670f83329fc6e71a",
+  "base": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+  "unit": {
+    "mysql": {
+      "tests": 245,
+      "pass": 245,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "lastObserved": 245,
+      "status": "PASS"
+    },
+    "backend": {
+      "tests": 137,
+      "pass": 137,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "lastObserved": 137,
+      "status": "PASS"
+    },
+    "react": {
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "lastObserved": 12,
+      "status": "PASS"
+    },
+    "tourism_ui": {
+      "status": "PASS",
+      "pass": 107
+    },
+    "flutter_khach": {
+      "status": "PASS",
+      "pass": 1
+    },
+    "flutter_ho": {
+      "status": "PASS",
+      "pass": 1
+    }
+  },
+  "browserRuns": {
+    "admin": {
+      "sourceSha256": "6dd09daf06a7e6e169d1bb25fb22cc9df1f0fd89415a8f7af46fe8fea2ffc32d",
+      "cases": [
+        {
+          "title": "admin receives a customer report, marks it in review and then resolves it with a visible response",
+          "status": "PASSED",
+          "durationMs": 11606
+        },
+        {
+          "title": "Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account",
+          "status": "PASSED",
+          "durationMs": 19537
+        },
+        {
+          "title": "Admin can find and delete a customer without accessing household review",
+          "status": "PASSED",
+          "durationMs": 6319
+        },
+        {
+          "title": "Admin rejects a submitted version with a reason and cannot enter using a CUSTOMER account",
+          "status": "PASSED",
+          "durationMs": 9912
+        },
+        {
+          "title": "Admin previews private submitted photographs and approval publishes the same image",
+          "status": "PASSED",
+          "durationMs": 7346
+        }
+      ]
+    },
+    "close-dispute": {
+      "sourceSha256": "5b582dd543a39d9c87173e35b0bb65d897608e986af0c1df11e1c8eed4280327",
+      "cases": [
+        {
+          "title": "Flutter guest and household submit a dispute and Admin resolves it in both roles using the isolated Mock clock",
+          "status": "PASSED",
+          "durationMs": 27549,
+          "evidence": [
+            "f31-dispute-proof.json"
+          ]
+        },
+        {
+          "title": "Offline booking revenue appears in the direct household report",
+          "status": "PASSED",
+          "durationMs": 15981,
+          "evidence": [
+            "f31-offline-report-proof.json"
+          ]
+        }
+      ]
+    },
+    "close-payout": {
+      "sourceSha256": "1f5e616a6fb64d414587bf56c0fefdf6a43fac7a835995da9f03dcc6a24e5443",
+      "cases": [
+        {
+          "title": "Admin settles and reconciles a payout after fulfillment in both roles using the isolated Mock clock",
+          "status": "FAILED",
+          "durationMs": 27148,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('checkbox', { name: 'Tất cả', exact: true })\n    - locator resolved to <flt-semantics tabindex=\"0\" flt-tappable=\"\" role=\"checkbox\" aria-label=\"Tất cả\" aria-checked=\"false\" id=\"flt-semantic-node-132\"></flt-semantics>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <flt-semantics tabindex=\"0\" flt-tappable=\"\" role=\"checkbox\" aria-label=\"Yêu cầu\" aria-checked=\"false\" id=\"flt-semantic-node-130\"></flt-semantics> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <flt-semantics tabindex=\"0\" role=\"button\" flt-tappable=\"\" id=\"flt-semantic-node-139\">Kiểm tra thao tác chưa rõ kết quả</flt-semantics> from <flt-semantics id=\"flt-semantic-node-136\">…</flt-semantics> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n     "
+        }
+      ]
+    },
+    "close-refund": {
+      "sourceSha256": "430d0639c81fd2daecfcc57055239c260cedebc7232689e967935e39d2780b7c",
+      "cases": [
+        {
+          "title": "Flutter cancellation and Admin Mock refund reconcile across roles",
+          "status": "PASSED",
+          "durationMs": 32464,
+          "evidence": [
+            "f31-refund-proof.json"
+          ]
+        }
+      ]
+    },
+    "close-review": {
+      "sourceSha256": "334eb40f8bb4d2c21c174d8360a620c916aea9be6c7cd37d5f789100e5e27f45",
+      "cases": [
+        {
+          "title": "Flutter and Admin approve guest review and host reply after arrival in both roles using the isolated Mock clock",
+          "status": "PASSED",
+          "durationMs": 31610,
+          "evidence": [
+            "f31-review-proof.json",
+            "finish-journeys-fulfillment.json"
+          ]
+        }
+      ]
+    },
+    "close-supplement": {
+      "sourceSha256": "4f9d55fb889c354bfc478fafa5df49715eac7011453b79b261bf07d2bd5c6af2",
+      "cases": [
+        {
+          "title": "Flutter supplement decision accept",
+          "status": "FAILED",
+          "durationMs": 24285,
+          "failure": "TypeError: Cannot read properties of undefined (reading 'requiredVnd')"
+        },
+        {
+          "title": "Flutter supplement decision reject",
+          "status": "PASSED",
+          "durationMs": 23057,
+          "evidence": [
+            "f31-supplement-reject.json"
+          ]
+        }
+      ]
+    },
+    "direct": {
+      "sourceSha256": "0ed09ed936643df5805cfcbde4d21b2ad9a50a463a1b19797a20f4fefdd8648a",
+      "cases": [
+        {
+          "title": "Flutter creates a mixed booking, host confirms and records money, React Admin reads the same records",
+          "status": "PASSED",
+          "durationMs": 51934,
+          "evidence": [
+            "booking-cross-role.json"
+          ]
+        },
+        {
+          "title": "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement",
+          "status": "PASSED",
+          "durationMs": 26183
+        },
+        {
+          "title": "a customer asks about a service and sees the household reply without creating a booking",
+          "status": "PASSED",
+          "durationMs": 24456
+        },
+        {
+          "title": "one cart keeps two households separate and creates no booking until each group submits",
+          "status": "PASSED",
+          "durationMs": 20131
+        },
+        {
+          "title": "host dashboard separates an overlapping stay from a new arrival in Vietnam time",
+          "status": "PASSED",
+          "durationMs": 10511
+        },
+        {
+          "title": "Flutter recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 25273,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Chọn lịch Phòng Booking A Khôi phục độc lập', exact: true })\n"
+        },
+        {
+          "title": "Offline booking from household screen uses the shared room availability and cash ledger",
+          "status": "PASSED",
+          "durationMs": 15829
+        },
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 25506,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Chọn lịch Phòng Booking A Khôi phục độc lập', exact: true })\n"
+        }
+      ]
+    },
+    "extra-retry": {
+      "sourceSha256": "74efd44339d9510d7321e10b8a0d53d8c1d70556aa73aa7fbb40bb07afff645e",
+      "cases": [
+        {
+          "title": "room, experience and meal menu flow through one Flutter cart",
+          "status": "PASSED",
+          "durationMs": 30502,
+          "evidence": [
+            "f31-mixed-menu.json"
+          ]
+        },
+        {
+          "title": "Offline booking revenue appears in the direct household report",
+          "status": "FAILED",
+          "durationMs": 21805,
+          "failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText('150.000đ', { exact: true }).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText('150.000đ', { exact: true }).first() with timeout 5000ms\n  - waiting for getByText('150.000đ', { exact: true }).first()\n"
+        }
+      ]
+    },
+    "extra": {
+      "sourceSha256": "0656170d66fbf6911bca7f10b71d5ffe6aa4aba48e4a9fed928192e15b5084cb",
+      "cases": [
+        {
+          "title": "room, experience and meal menu flow through one Flutter cart",
+          "status": "FAILED",
+          "durationMs": 33231,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /Tăng cá kho/i }).first()\n"
+        },
+        {
+          "title": "Offline booking revenue appears in the direct household report",
+          "status": "FAILED",
+          "durationMs": 31209,
+          "failure": "TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event \"response\""
+        }
+      ]
+    },
+    "mock": {
+      "sourceSha256": "4a6c14f608e921ceb38e8785855dfeeb029e9dcc32b5742a583db9cb07e3ae5d",
+      "cases": [
+        {
+          "title": "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement",
+          "status": "PASSED",
+          "durationMs": 27989
+        },
+        {
+          "title": "Flutter completes arrival and service in both roles using the isolated Mock clock",
+          "status": "PASSED",
+          "durationMs": 23749,
+          "evidence": [
+            "finish-journeys-fulfillment.json"
+          ]
+        },
+        {
+          "title": "Flutter registers a customer, submits a household and room, then shows the approved room publicly",
+          "status": "PASSED",
+          "durationMs": 50910,
+          "evidence": [
+            "finish-direct-service-calendar.json"
+          ]
+        },
+        {
+          "title": "One room through Flutter with Mock payment on the Admin screen",
+          "status": "PASSED",
+          "durationMs": 26377,
+          "evidence": [
+            "one-room-proof.json"
+          ]
+        }
+      ]
+    },
+    "recover-verified": {
+      "sourceSha256": "dd8baa2ad9993c3dc9c1e409009b5d02d10bdb205e21ac007dd7af8c5cd18bef",
+      "cases": [
+        {
+          "title": "Flutter recovers a committed hold when the HTTP response is lost",
+          "status": "PASSED",
+          "durationMs": 20909,
+          "evidence": [
+            "quote-change-visually-confirmed.png",
+            "quote-change-visually-confirmed.png",
+            "finish-quote-changed.png",
+            "finish-hold-recovery.json"
+          ]
+        },
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "PASSED",
+          "durationMs": 16008,
+          "evidence": [
+            "finish-hold-recovery.json"
+          ]
+        }
+      ]
+    },
+    "recover": {
+      "sourceSha256": "5f7f22736d0415a830dd027434ca53077b4e7b47408c65bf1e09b876b1168574",
+      "cases": [
+        {
+          "title": "Flutter recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 19564,
+          "failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText(/Giá cũ 400.000đ · Giá mới 450.000đ/)\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText(/Giá cũ 400.000đ · Giá mới 450.000đ/) with timeout 5000ms\n  - waiting for getByText(/Giá cũ 400.000đ · Giá mới 450.000đ/)\n"
+        },
+        {
+          "title": "Flutter independent response loss: recovers a committed hold when the HTTP response is lost",
+          "status": "FAILED",
+          "durationMs": 19686,
+          "failure": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator:  getByRole('button', { name: 'Xem chi tiết Phòng Booking A Khôi phục độc lập', exact: true })\nExpected: 1\nReceived: 2\nTimeout:  5000ms\n\nCall log:\n  - Expect \"toHaveCount\" getByRole('button', { name: 'Xem chi tiết Phòng Booking A Khôi phục độc lập', exact: true }) with timeout 5000ms\n  - waiting for getByRole('button', { name: 'Xem chi tiết Phòng Booking A Khôi phục độc lập', exact: true })\n    13 × locator resolved to 2 elements\n       - unexpected value \"2\"\n"
+        }
+      ]
+    },
+    "review": {
+      "sourceSha256": "3295f354aae5100a51129dbc415ea04d33eadbc1d08c9e510c738f1b0e5d8fd0",
+      "cases": [
+        {
+          "title": "Flutter and Admin complete a paid date change, host sends a proposal and customer accepts the exact replacement",
+          "status": "PASSED",
+          "durationMs": 35476,
+          "evidence": [
+            "f31-adjustment-proof.json"
+          ]
+        },
+        {
+          "title": "Flutter guest and household submit a dispute and Admin resolves it in both roles using the isolated Mock clock",
+          "status": "FAILED",
+          "durationMs": 40588,
+          "failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText(/Đã xem phản hồi và khôi phục nghĩa vụ ban đầu./).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText(/Đã xem phản hồi và khôi phục nghĩa vụ ban đầu./).first() with timeout 5000ms\n  - waiting for getByText(/Đã xem phản hồi và khôi phục nghĩa vụ ban đầu./).first()\n"
+        },
+        {
+          "title": "Admin settles and reconciles a payout after fulfillment in both roles using the isolated Mock clock",
+          "status": "FAILED",
+          "durationMs": 48731,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Quyết toán và tiền ra', exact: true })\n"
+        },
+        {
+          "title": "Flutter cancellation and Admin Mock refund reconcile across roles",
+          "status": "FAILED",
+          "durationMs": 47236,
+          "failure": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: 'Quyết toán và tiền ra', exact: true })\n"
+        },
+        {
+          "title": "Flutter and Admin approve guest review and host reply after arrival in both roles using the isolated Mock clock",
+          "status": "FAILED",
+          "durationMs": 1211,
+          "failure": "Error: POST /auth/login: RATE_LIMITED\n\nexpect(received).toBeTruthy()\n\nReceived: false"
+        },
+        {
+          "title": "Flutter supplement decision accept",
+          "status": "FAILED",
+          "durationMs": 1365,
+          "failure": "Error: POST /auth/login: RATE_LIMITED\n\nexpect(received).toBeTruthy()\n\nReceived: false"
+        },
+        {
+          "title": "Flutter supplement decision reject",
+          "status": "FAILED",
+          "durationMs": 1221,
+          "failure": "Error: POST /auth/login: RATE_LIMITED\n\nexpect(received).toBeTruthy()\n\nReceived: false"
+        }
+      ]
+    },
+    "startup-blocked-dispute": {
+      "sourceSha256": "e17f92542ec348051255d1409c807d3301b1598caca33d1d626cf3194cdd88cb",
+      "cases": [],
+      "startupOrRunnerErrors": [
+        "Error: Process from config.webServer was not able to start. Exit code: 1"
+      ]
+    },
+    "startup-blocked-payout": {
+      "sourceSha256": "d3fda47ff93cf3285b93b965cb89a437b1470ae2cf9cc928f201a0b5946cc54b",
+      "cases": [],
+      "startupOrRunnerErrors": [
+        "Error: Process from config.webServer was not able to start. Exit code: 1"
+      ]
+    },
+    "startup-blocked-refund": {
+      "sourceSha256": "43af7ec062bf7c3626d82971c255321cdfaaad867586a69b05e79c6f462fc95e",
+      "cases": [],
+      "startupOrRunnerErrors": [
+        "Error: Process from config.webServer was not able to start. Exit code: 1"
+      ]
+    },
+    "startup-blocked-review": {
+      "sourceSha256": "b73595d57a2f2cb0ebc9a987b93955363004d216176a4b9eb6a19ea7a31e741e",
+      "cases": [],
+      "startupOrRunnerErrors": [
+        "Error: Process from config.webServer was not able to start. Exit code: 1"
+      ]
+    },
+    "startup-blocked-supplement": {
+      "sourceSha256": "84b60789abc1478b23518370ab3be7b0e09ed6b01be7a65e210a8dcb961cafe0",
+      "cases": [],
+      "startupOrRunnerErrors": [
+        "Error: Process from config.webServer was not able to start. Exit code: 1"
+      ]
+    },
+    "sync-supplement": {
+      "sourceSha256": "7e071f71001409d2ce3cc2ab53456d389ea59b4e44884c8f687df08040a4ef95",
+      "cases": [
+        {
+          "title": "Flutter supplement decision accept",
+          "status": "PASSED",
+          "durationMs": 28377,
+          "evidence": [
+            "f31-supplement-accept.json"
+          ]
+        }
+      ]
+    },
+    "verify-payout": {
+      "sourceSha256": "a0a9af9e27ae7fd80f4637a53cf37e1f085ad153779d27d2c9c6f2acdad863f7",
+      "cases": [
+        {
+          "title": "Admin settles and reconciles a payout after fulfillment in both roles using the isolated Mock clock",
+          "status": "FAILED",
+          "durationMs": 35277,
+          "failure": "Error: expect(locator).toBeVisible() failed\n\nLocator: getByText(/388\\.000đ/).first()\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText(/388\\.000đ/).first() with timeout 5000ms\n  - waiting for getByText(/388\\.000đ/).first()\n",
+          "evidence": [
+            "f31-payout-admin-navigation.png"
+          ]
+        }
+      ]
+    },
+    "prove-payout-ledger": {
+      "sourceSha256": "9f4a7e40683a8f461d43262e5bfef1f424cd8bfdead38d9ec4e51f2d3e403113",
+      "cases": [
+        {
+          "title": "Admin settles and reconciles a payout after fulfillment in both roles using the isolated Mock clock",
+          "status": "PASSED",
+          "durationMs": 30540,
+          "evidence": [
+            "f31-payout-admin-navigation.png",
+            "f31-payout-household-ledger.png",
+            "f31-payout-proof.json",
+            "finish-journeys-fulfillment.json"
+          ]
+        }
+      ]
+    }
+  },
+  "originalPlaywright": {
+    "Flutter independent response loss: recovers a committed hold when the HTTP response is lost": "PASSED",
+    "Flutter recovers a committed hold when the HTTP response is lost": "PASSED",
+    "Offline booking from household screen uses the shared room availability and cash ledger": "PASSED",
+    "Flutter registers a customer, submits a household and room, then shows the approved room publicly": "PASSED",
+    "admin receives a customer report, marks it in review and then resolves it with a visible response": "PASSED",
+    "Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account": "PASSED",
+    "Admin can find and delete a customer without accessing household review": "PASSED",
+    "Admin rejects a submitted version with a reason and cannot enter using a CUSTOMER account": "PASSED",
+    "Admin previews private submitted photographs and approval publishes the same image": "PASSED",
+    "Flutter creates a mixed booking, host confirms and records money, React Admin reads the same records": "PASSED",
+    "Flutter customer requests a date change, host sends a proposal and customer accepts the exact replacement": "PASSED",
+    "a customer asks about a service and sees the household reply without creating a booking": "PASSED",
+    "one cart keeps two households separate and creates no booking until each group submits": "PASSED",
+    "host dashboard separates an overlapping stay from a new arrival in Vietnam time": "PASSED",
+    "Flutter completes arrival and service in both roles using the isolated Mock clock": "PASSED",
+    "One room through Flutter with Mock payment on the Admin screen": "PASSED"
+  },
+  "additionalPlaywright": {
+    "Flutter guest and household submit a dispute and Admin resolves it in both roles using the isolated Mock clock": "PASSED",
+    "Offline booking revenue appears in the direct household report": "PASSED",
+    "Admin settles and reconciles a payout after fulfillment in both roles using the isolated Mock clock": "PASSED",
+    "Flutter cancellation and Admin Mock refund reconcile across roles": "PASSED",
+    "Flutter and Admin approve guest review and host reply after arrival in both roles using the isolated Mock clock": "PASSED",
+    "Flutter supplement decision accept": "PASSED",
+    "Flutter supplement decision reject": "PASSED",
+    "room, experience and meal menu flow through one Flutter cart": "PASSED",
+    "Flutter and Admin complete a paid date change, host sends a proposal and customer accepts the exact replacement": "PASSED"
+  }
+}

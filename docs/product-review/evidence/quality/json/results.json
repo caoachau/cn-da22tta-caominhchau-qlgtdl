@@ -1,0 +1,62 @@
+{
+  "mysqlFullBeforeFinalUiAndAgendaFix": {
+    "tests": 245,
+    "pass": 245,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "mysqlWorkspaceFinal": {
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "backendUnit": {
+    "tests": 137,
+    "pass": 137,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "reactUnit": {
+    "tests": 12,
+    "pass": 12,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "flutterFinal": {
+    "pass": 106,
+    "fail": 0
+  },
+  "browserBaselineFirst": {
+    "pass": 6,
+    "fail": 3
+  },
+  "browserBookingBatch": {
+    "pass": 3,
+    "fail": 2
+  },
+  "browserAdminBatch": {
+    "pass": 5,
+    "fail": 0
+  },
+  "browserMockAdjustment": {
+    "pass": 1,
+    "fail": 0
+  },
+  "browserFinalMixedAndArrival": {
+    "pass": 1,
+    "fail": 1
+  },
+  "pr03MockPassed": true,
+  "browserFinalArrival": {
+    "pass": 1,
+    "fail": 0
+  },
+  "device": "NOT RUN",
+  "sepayLive": "NOT RUN",
+  "financeBaseline": "e5cd9da5ebba35d72c641fa1e7e6a7303c3e47d2"
+}

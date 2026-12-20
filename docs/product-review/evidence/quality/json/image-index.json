@@ -1,0 +1,118 @@
+[
+  {
+    "path": "after/admin-desktop.png",
+    "sha256": "08292072336b0228894fbe2873858eb80dd7c17488dc7aee7ce4e670e5607941"
+  },
+  {
+    "path": "after/admin-order-context.png",
+    "sha256": "e7fbb98b1647bc94d3cb2d6dcc70eb5a9603cb50038fd24b740e384196e27f12"
+  },
+  {
+    "path": "after/admin-phone.png",
+    "sha256": "57891a9bf083774f0797c940ffc62501bc3d3927428c462a37e082cf915417c5"
+  },
+  {
+    "path": "after/admin-queue-desktop.png",
+    "sha256": "2c7c0c0637acd3299ad0f674f57ab7b43fe29abf800caea3dd60a211b0ddaeca"
+  },
+  {
+    "path": "after/admin-queue-phone.png",
+    "sha256": "6db25713977b7b9dbccb9c8bd535c41c507adbc919f63fc83baffe4360f24d66"
+  },
+  {
+    "path": "after/admin-queue-tablet.png",
+    "sha256": "05067609aeab3effb242e7949cd0ea0f6943455274c5f3fb346ea4b7bd798a2d"
+  },
+  {
+    "path": "after/admin-tablet.png",
+    "sha256": "f4ff90ea79c33fd49e9f52fe841a907f26550b570afc4a40f2762c38eae2e08f"
+  },
+  {
+    "path": "after/PR-01-focus-guest-confirmed-order.png",
+    "sha256": "26e58cc5518d15b91214551f8eb13e1fce01e09afb3b7b711bd125242fd1e579"
+  },
+  {
+    "path": "after/PR-01-focus-household-confirmed-order.png",
+    "sha256": "3153856ec81cf449dd4a50686db17e55d658c475e36e790dbe027d3ecf76bd35"
+  },
+  {
+    "path": "after/PR-02-bookings-upcoming-order.png",
+    "sha256": "a36fd8f0425014cb150dd21aed5e693e6e1bbb726c76b13cda8e3b1935f2eab3"
+  },
+  {
+    "path": "after/PR-02-mock-final-upcoming-order.png",
+    "sha256": "e353507819098bbccaa6eb71d375b623576632ac1200e7e68aa748ee9a4b002c"
+  },
+  {
+    "path": "after/PR-03-mock-household-application-review.png",
+    "sha256": "89b4cda99d8ec89fdf789389075c304c2ef4343ec979a26c0d72ac4ced53b8b9"
+  },
+  {
+    "path": "after/UX-03-arrivals-host-arrivals-and-stays.png",
+    "sha256": "5160aff16e70926e455063de5fafd970ce5f9652c851635cfbaf637648661076"
+  },
+  {
+    "path": "before/admin-before.png",
+    "sha256": "b2f195b3e7cec4a49eb38a6cff4e4faf87b54677543e1f9d1860c88029617b7c"
+  },
+  {
+    "path": "before/profile-before.png",
+    "sha256": "95330481392323114e48ca63c8ce28a0c7ce44b8e625fac148b4fd4d7865b2af"
+  },
+  {
+    "path": "before/trips-before.png",
+    "sha256": "6dcf8d8edd9301b0f94d935dd0c6c9ef3fe4c7e75f8274a216974668fdd68d1d"
+  },
+  {
+    "path": "before/UX-03-before.png",
+    "sha256": "c341dc894b854cbe7daaadb2950ddf06011af951c4a077d500c6859040c73da0"
+  },
+  {
+    "path": "traces/MULTI-HOST-r2-failed.png",
+    "sha256": "357ef895712820dbfa2d3da027b0f0432e19c48c7f899489d98b723137bc4ef1"
+  },
+  {
+    "path": "traces/PR-01-bookings-failed.png",
+    "sha256": "26b8a33fd52d1a4a9ce187b7af7805953419536a27cfad0ef543b28ce26de3b9"
+  },
+  {
+    "path": "traces/PR-01-r2-failed.png",
+    "sha256": "f1753000f25a00dd7142a07bb6e2964d24b809c12a5440fb4216ac32e02e71e4"
+  },
+  {
+    "path": "traces/PR-01-r3-failed.png",
+    "sha256": "35c3ef111c3df1bc1527e12e51fc9a9647455e8524bb95fd20e08ba87e57a171"
+  },
+  {
+    "path": "traces/PR-02-mock-failed.png",
+    "sha256": "3878570f4a62a0d65f57cf1754e0269e56ec797f4e36e26b44c172eb6e800401"
+  },
+  {
+    "path": "traces/PR-02-r2-failed.png",
+    "sha256": "30617965fdef2c1f95266e00203d803f1d36c370ca375ebb3861884cfa0cbeab"
+  },
+  {
+    "path": "traces/PR-02-r3-failed.png",
+    "sha256": "4bb9b9063cc42d0e9c3c71b4ac6a084f06d936c725e7bb0187f33db707f123e8"
+  },
+  {
+    "path": "traces/PR-03-r2-failed.png",
+    "sha256": "f8539706249c44a162a3840fd2e047f2f6943dbffaa60d19a0c78e6fd11433fc"
+  },
+  {
+    "path": "traces/PR-03-r3-failed.png",
+    "sha256": "89b4cda99d8ec89fdf789389075c304c2ef4343ec979a26c0d72ac4ced53b8b9"
+  },
+  {
+    "path": "traces/UX-03-bookings-failed.png",
+    "sha256": "97652b83a0bb7c24467e784dc28c83f884b25ce74f01fefe0b10c2ce0f93afcb"
+  },
+  {
+    "path": "traces/UX-03-focus-failed.png",
+    "sha256": "6354a17760760888d5fb21f751518550814c945d6a46f84d178d764c3ed752aa"
+  },
+  {
+    "path": "traces/UX-03-r3-failed.png",
+    "sha256": "3878570f4a62a0d65f57cf1754e0269e56ec797f4e36e26b44c172eb6e800401"
+  }
+]

@@ -1,0 +1,280 @@
+[
+  {
+    "code": "G01",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 01",
+    "loginAlias": "guest-01@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Tự đi"
+  },
+  {
+    "code": "G02",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 02",
+    "loginAlias": "guest-02@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Gia đình ít người"
+  },
+  {
+    "code": "G03",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 03",
+    "loginAlias": "guest-03@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Nhóm bạn"
+  },
+  {
+    "code": "G04",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 04",
+    "loginAlias": "guest-04@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Người quan tâm văn hóa"
+  },
+  {
+    "code": "G05",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 05",
+    "loginAlias": "guest-05@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Khách hỏi lịch hoặc hỗ trợ"
+  },
+  {
+    "code": "G06",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 06",
+    "loginAlias": "guest-06@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Tự đi"
+  },
+  {
+    "code": "G07",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 07",
+    "loginAlias": "guest-07@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Gia đình ít người"
+  },
+  {
+    "code": "G08",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 08",
+    "loginAlias": "guest-08@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Nhóm bạn"
+  },
+  {
+    "code": "G09",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 09",
+    "loginAlias": "guest-09@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Người quan tâm văn hóa"
+  },
+  {
+    "code": "G10",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 10",
+    "loginAlias": "guest-10@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Khách hỏi lịch hoặc hỗ trợ"
+  },
+  {
+    "code": "G11",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 11",
+    "loginAlias": "guest-11@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Tự đi"
+  },
+  {
+    "code": "G12",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 12",
+    "loginAlias": "guest-12@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Gia đình ít người"
+  },
+  {
+    "code": "G13",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 13",
+    "loginAlias": "guest-13@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Nhóm bạn"
+  },
+  {
+    "code": "G14",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 14",
+    "loginAlias": "guest-14@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Người quan tâm văn hóa"
+  },
+  {
+    "code": "G15",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER",
+    "displayName": "Khách mô phỏng 15",
+    "loginAlias": "guest-15@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói",
+    "profileUse": "Khách hỏi lịch hoặc hỗ trợ"
+  },
+  {
+    "code": "OWNER-H01",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H01",
+    "displayName": "Nhà Bờ Rạch (mô phỏng)",
+    "loginAlias": "owner-h01@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H02",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H02",
+    "displayName": "Bếp Lá Non (mô phỏng)",
+    "loginAlias": "owner-h02@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H03",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H03",
+    "displayName": "Vườn Gió Cù Lao (mô phỏng)",
+    "loginAlias": "owner-h03@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H04",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H04",
+    "displayName": "Xưởng Sợi Mộc (mô phỏng)",
+    "loginAlias": "owner-h04@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H05",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H05",
+    "displayName": "Sân Lúa Bếp Ấm (mô phỏng)",
+    "loginAlias": "owner-h05@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H06",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H06",
+    "displayName": "Hiên Muối Gió (mô phỏng)",
+    "loginAlias": "owner-h06@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H07",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H07",
+    "displayName": "Bếp Giồng Đất (mô phỏng)",
+    "loginAlias": "owner-h07@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H08",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H08",
+    "displayName": "Nhà Hai Bến (mô phỏng)",
+    "loginAlias": "owner-h08@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H09",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H09",
+    "displayName": "Gian Trà Cây Bàng (mô phỏng)",
+    "loginAlias": "owner-h09@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H10",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H10",
+    "displayName": "Vườn Lá Soi (mô phỏng)",
+    "loginAlias": "owner-h10@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H11",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H11",
+    "displayName": "Hộ Tập Sự Lá Sáng (mô phỏng)",
+    "loginAlias": "owner-h11@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "OWNER-H12",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED",
+    "household": "H12",
+    "displayName": "Bếp Sân Đón (mô phỏng)",
+    "loginAlias": "owner-h12@nep-demo.invalid",
+    "secretProvision": "Tạo khi dựng schema thử, không ghi vào gói"
+  },
+  {
+    "code": "ADM01",
+    "kind": "ACCOUNT",
+    "label": "MÔ PHỎNG NẾP.",
+    "role": "ADMIN",
+    "displayName": "Quản trị viên thử",
+    "secretProvision": "Admin dựng bởi harness có kiểm soát"
+  }
+]

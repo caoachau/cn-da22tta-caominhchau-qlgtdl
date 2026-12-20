@@ -1,0 +1,174 @@
+[
+  {
+    "code": "Z01",
+    "tourismArea": "Cồn Chim",
+    "formerScope": "Xã Hòa Minh, huyện Châu Thành, Trà Vinh",
+    "administrativeName": "Xã Hòa Minh, tỉnh Vĩnh Long",
+    "aliases": "Cồn Chim Trà Vinh; Cồn Chim Hòa Minh",
+    "sources": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "topic": "Cảnh quan ven sông, sinh hoạt vùng nước lợ",
+    "remainingVerification": "Xác nhận tên ấp/chỗ đón theo người phụ trách, giờ phà và quy định quay/chụp",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29410",
+    "assetWardLabel": "Xã Hòa Minh"
+  },
+  {
+    "code": "Z02",
+    "tourismArea": "Cồn Hô",
+    "formerScope": "Xã Đức Mỹ, huyện Càng Long, Trà Vinh",
+    "administrativeName": "Xã Nhị Long, tỉnh Vĩnh Long",
+    "aliases": "Cồn Hô Đức Mỹ; Cồn Hô Nhị Long",
+    "sources": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "topic": "Vườn nhỏ và cộng đồng ven sông",
+    "remainingVerification": "Xác minh phương thức tiếp cận và mùa trải nghiệm; không dẫn đường tới nhà dân",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29302",
+    "assetWardLabel": "Xã Nhị Long"
+  },
+  {
+    "code": "Z03",
+    "tourismArea": "Ao Bà Om và không gian Khmer",
+    "formerScope": "Phường 8, thành phố Trà Vinh (bảo tàng/khu Ao Bà Om)",
+    "administrativeName": "Phường Nguyệt Hóa, tỉnh Vĩnh Long",
+    "aliases": "Ao Bà Om Trà Vinh; Chùa Âng",
+    "sources": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "topic": "Ký ức văn hóa, thói quen tham quan nơi tôn nghiêm",
+    "remainingVerification": "Kiểm tra quyền kể chuyện, nội quy và giờ mở cửa trực tiếp trước khi công bố",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29254",
+    "assetWardLabel": "Phường Nguyệt Hoá"
+  },
+  {
+    "code": "Z04",
+    "tourismArea": "Ba Động",
+    "formerScope": "Xã Trường Long Hòa, thị xã Duyên Hải, Trà Vinh",
+    "administrativeName": "Phường Trường Long Hòa, tỉnh Vĩnh Long",
+    "aliases": "Biển Ba Động; Ba Động Duyên Hải",
+    "sources": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "topic": "Cảnh quan bờ biển và nghề ven bờ",
+    "remainingVerification": "Kiểm tra lối tiếp cận, mùa gió, vùng được phép quay chụp; không đăng hướng dẫn tắm dựa trên demo",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29516",
+    "assetWardLabel": "Phường Trường Long Hoà"
+  },
+  {
+    "code": "Z05",
+    "tourismArea": "Trà Cuôn",
+    "formerScope": "Khu vực Trà Cuôn, huyện Cầu Ngang, Trà Vinh",
+    "administrativeName": "Xã Vinh Kim, tỉnh Vĩnh Long",
+    "aliases": "Bánh tét Trà Cuôn; Trà Cuôn Vinh Kim",
+    "sources": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "topic": "Câu chuyện nghề và dụng cụ gói bánh",
+    "remainingVerification": "Chốt xã cũ ở cấp từng địa chỉ dựa trên hồ sơ địa phương; cấm gán sơ đồ cho cơ sở thật",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29431",
+    "assetWardLabel": "Xã Vinh Kim"
+  },
+  {
+    "code": "Z06",
+    "tourismArea": "Cà Hom",
+    "formerScope": "Xã Hàm Tân, huyện Trà Cú, Trà Vinh",
+    "administrativeName": "Xã Hàm Giang, tỉnh Vĩnh Long",
+    "aliases": "Chiếu Cà Hom; Cà Hom Hàm Giang",
+    "sources": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "topic": "Đồ dùng sợi/tấm đan và mạch kể nghề",
+    "remainingVerification": "Đối chiếu tên công đoạn và tiếng Khmer; xác minh đồng ý nếu chụp nghệ nhân",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29489",
+    "assetWardLabel": "Xã Hàm Giang"
+  },
+  {
+    "code": "Z07",
+    "tourismArea": "Cồn Ông",
+    "formerScope": "Xã Dân Thành, thị xã Duyên Hải, Trà Vinh",
+    "administrativeName": "Phường Duyên Hải, tỉnh Vĩnh Long",
+    "aliases": "Cồn Ông Dân Thành; Cồn Ông Duyên Hải",
+    "sources": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "topic": "Du lịch nông nghiệp ven biển",
+    "remainingVerification": "Xác minh cung đường công cộng, không sử dụng nhà thật làm điểm hẹn",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29512",
+    "assetWardLabel": "Phường Duyên Hải"
+  },
+  {
+    "code": "Z08",
+    "tourismArea": "Trung tâm Trà Vinh",
+    "formerScope": "Thành phố Trà Vinh cũ, chưa đối chiếu từng địa chỉ",
+    "administrativeName": "Phường Trà Vinh, tỉnh Vĩnh Long",
+    "aliases": "Trung tâm Trà Vinh; Trà Vinh cũ",
+    "sources": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "topic": "Chuyện chợ và ẩm thực đô thị",
+    "remainingVerification": "Xác nhận tên chợ/mốc công cộng và đường tiếp cận nếu đưa vào bản phát hành",
+    "areaVerification": "VERIFIED_AREA_ONLY",
+    "businessVenueVerification": "UNVERIFIED_SIMULATED",
+    "coordinates": null,
+    "mapUrl": null,
+    "assetProvinceCode": "86",
+    "assetWardCode": "29242",
+    "assetWardLabel": "Phường Trà Vinh"
+  }
+]

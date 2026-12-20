@@ -1,0 +1,62 @@
+MySQL integration, frozen baseline through migration 009
+# tests 233
+# pass 233
+# fail 0
+# cancelled 0
+# skipped 0
+
+MySQL integration through migration 011
+# tests 235
+# pass 235
+# fail 0
+# cancelled 0
+# skipped 0
+
+Booking and finance integration
+# tests 41
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+
+Migration 008 to 011 and preservation/replay
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+
+Sandbox adapter fixture, shared Mock core, cooperation and ledger source checks
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+
+Backend unit
+# tests 133
+# pass 133
+# fail 0
+# cancelled 0
+# skipped 0
+
+React Admin unit
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+
+Flutter tourism_ui: 00:43 +99: All tests passed!
+
+Flutter host: 00:02 +1: All tests passed!
+
+Flutter guest: 00:03 +1: All tests passed!
+
+No issues found!
+
+Syntax check passed (110 backend files)
+
+Tái kiểm sau rà soát cuối: webhook fixture, phí định kỳ Mock và sổ 009 cùng đạt 3/3.
+Trình duyệt: Flutter hộ gửi hồ sơ và đóng phí, React Admin xác minh và ghi nhận, khách và hộ cập nhật cùng một giao dịch booking.
+MySQL: ledger-example.json đối chiếu bốn dòng sổ, một kỳ phí và 0 dòng trong sổ hộ cho booking.

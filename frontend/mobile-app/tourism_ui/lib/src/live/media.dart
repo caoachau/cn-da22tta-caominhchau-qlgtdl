@@ -1,9 +1,358 @@
+import 'dart:math' show Random;
+import 'dart:typed_data' show BytesBuilder;
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'common.dart';
+
+const _imageExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+const _imageLimit = 12;
+const _batchLimit = 24 * 1024 * 1024;
+final _batchRandom = Random.secure();
+String _newBatchKey() => List.generate(
+  16,
+  (_) => _batchRandom.nextInt(256).toRadixString(16).padLeft(2, '0'),
+).join();
+
+Future<Uint8List> _imageBytes(PlatformFile file) async {
+  const limit = 8 * 1024 * 1024;
+  if (((await file.length()) ?? 0) > limit) {
+    throw const ApiFailure('PAYLOAD_TOO_LARGE');
+  }
+  final bytes = await file.readAsBytes();
+  if (bytes.isEmpty) throw const ApiFailure('INVALID_IMAGE');
+  if (bytes.length > limit) throw const ApiFailure('PAYLOAD_TOO_LARGE');
+  return bytes;
+}
+
+Json _imageReference(Json snapshot) => {
+  'revisionId': snapshot['revisionId'],
+  'version': snapshot['version'],
+  'expectedToken': snapshot['mediaToken'],
+};
+
+class DraftImages extends ChangeNotifier {
+  final files = <PlatformFile>[];
+  final previews = <PlatformFile, Future<Uint8List>>{};
+  PlatformFile? avatar, cover;
+  String? _batchKey, _keyRevision;
+  bool busy = false;
+  Object? error;
+  int uploaded = 0;
+  bool _disposed = false;
+  bool get canChange => !busy && _batchKey == null;
+
+  void changed() {
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> pick({bool forAvatar = false}) async {
+    if (!canChange) return;
+    busy = true;
+    error = null;
+    changed();
+    try {
+      if (forAvatar) {
+        final selected = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: _imageExtensions,
+        );
+        if (selected == null || _disposed) return;
+        if (((await selected.length()) ?? 0) > 8 * 1024 * 1024) {
+          throw const ApiFailure('PAYLOAD_TOO_LARGE');
+        }
+        if (_disposed) return;
+        if (avatar case final previous?) previews.remove(previous);
+        avatar = selected;
+        return;
+      }
+      final picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: _imageExtensions,
+      );
+      if (_disposed) return;
+      final remaining = _imageLimit - uploaded - files.length;
+      if (picked.length > remaining) {
+        throw const ApiFailure('IMAGE_LIMIT');
+      }
+      for (final file in picked) {
+        if (((await file.length()) ?? 0) > 8 * 1024 * 1024) {
+          if (_disposed) return;
+          error = const ApiFailure('PAYLOAD_TOO_LARGE');
+          continue;
+        }
+        if (_disposed) return;
+        files.add(file);
+      }
+    } catch (failure) {
+      error = failure is ApiFailure
+          ? failure
+          : const ApiFailure('INVALID_IMAGE');
+    } finally {
+      busy = false;
+      changed();
+    }
+  }
+
+  Future<void> upload(
+    TourismApi api,
+    String path, {
+    Json? initial,
+    ValueChanged<Json>? onBatch,
+  }) async {
+    if (busy) throw const ApiFailure('INVALID_STATE');
+    if (files.isEmpty && avatar == null) return;
+    busy = true;
+    changed();
+    final epoch = api.epoch;
+    try {
+      var snapshot = initial ?? await api.request('GET', '$path/images');
+      while (files.isNotEmpty || avatar != null) {
+        final headshot = avatar;
+        final payload = BytesBuilder(copy: false);
+        final sizes = <int>[];
+        int? coverIndex;
+        var galleryCount = 0;
+        if (headshot != null) {
+          final bytes = await (previews[headshot] ?? _imageBytes(headshot));
+          payload.add(bytes);
+          sizes.add(bytes.length);
+        }
+        for (final file in files) {
+          final bytes = await (previews[file] ?? _imageBytes(file));
+          if (payload.length + bytes.length > _batchLimit) break;
+          payload.add(bytes);
+          sizes.add(bytes.length);
+          galleryCount++;
+          if (identical(file, cover)) coverIndex = galleryCount;
+        }
+        if (api.epoch != epoch || _disposed) {
+          throw const ApiFailure('SESSION_CHANGED');
+        }
+        final revision = snapshot['revisionId']?.toString();
+        if (_keyRevision != revision) {
+          _batchKey = null;
+          _keyRevision = revision;
+        }
+        final key = _batchKey ??= _newBatchKey();
+        snapshot = await api.request(
+          'POST',
+          '$path/images/batch',
+          query: {
+            ..._imageReference(snapshot),
+            'sizes': sizes.join(','),
+            'batchKey': key,
+            'cover': ?coverIndex,
+            if (headshot != null) 'avatar': true,
+          },
+          bytes: payload.takeBytes(),
+        );
+        _batchKey = null;
+        if (headshot != null) {
+          previews.remove(headshot);
+          avatar = null;
+        }
+        for (var index = 0; index < galleryCount; index++) {
+          previews.remove(files.removeAt(0));
+        }
+        uploaded += galleryCount;
+        onBatch?.call(snapshot);
+        changed();
+      }
+    } on ApiFailure catch (failure) {
+      if (!const {
+        'TIMEOUT',
+        'NETWORK_ERROR',
+        'INVALID_RESPONSE',
+      }.contains(failure.code)) {
+        _batchKey = null;
+      }
+      rethrow;
+    } finally {
+      busy = false;
+      changed();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+class DraftImagesField extends StatelessWidget {
+  const DraftImagesField(this.images, {super.key, this.showAvatar = false});
+  final DraftImages images;
+  final bool showAvatar;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: images,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showAvatar) ...[
+          Text(
+            'Ảnh đại diện của hộ',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: _draftPreview(images, images.avatar, circle: true),
+            title: Text(images.avatar?.name ?? 'Chọn một ảnh đại diện'),
+            trailing: TextButton(
+              onPressed: images.canChange
+                  ? () => images.pick(forAvatar: true)
+                  : null,
+              child: Text(images.avatar == null ? 'Chọn ảnh' : 'Đổi ảnh'),
+            ),
+          ),
+        ],
+        Text(
+          'Hình ảnh · ${images.files.length + images.uploaded}/$_imageLimit',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        const Text('Gạt công tắc ở ảnh muốn làm bìa. Mặc định dùng ảnh số 1.'),
+        if (images.busy) const LinearProgressIndicator(),
+        if (images.error case final error?) ErrorPanel(error),
+        if (images.uploaded > 0) Text('Đã tải ${images.uploaded} ảnh.'),
+        for (final (index, file) in images.files.indexed)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: _draftPreview(images, file),
+            title: Text(
+              '${images.uploaded + index + 1}. ${file.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  label:
+                      'Chọn ảnh số ${images.uploaded + index + 1} làm ảnh bìa',
+                  child: Switch(
+                    value: identical(images.cover ?? images.files.first, file),
+                    onChanged: !images.canChange
+                        ? null
+                        : (value) {
+                            if (value) images.cover = file;
+                            if (!value && identical(images.cover, file)) {
+                              images.cover = null;
+                            }
+                            images.changed();
+                          },
+                  ),
+                ),
+                const Flexible(child: Text('Ảnh bìa')),
+              ],
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ImagePosition(
+                  index: index,
+                  total: images.files.length,
+                  offset: images.uploaded,
+                  onSelect: !images.canChange
+                      ? null
+                      : (target) {
+                          images.files.insert(
+                            target,
+                            images.files.removeAt(index),
+                          );
+                          images.changed();
+                        },
+                ),
+                IconButton(
+                  tooltip: 'Bỏ ảnh đã chọn',
+                  onPressed: !images.canChange
+                      ? null
+                      : () {
+                          final removed = images.files.removeAt(index);
+                          images.previews.remove(removed);
+                          if (identical(images.cover, removed)) {
+                            images.cover = null;
+                          }
+                          images.changed();
+                        },
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed:
+              !images.canChange ||
+                  images.files.length + images.uploaded >= _imageLimit
+              ? null
+              : images.pick,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          label: const Text('Chọn ảnh từ thiết bị'),
+        ),
+        const SizedBox(height: 16),
+      ],
+    ),
+  );
+}
+
+Widget _draftPreview(
+  DraftImages images,
+  PlatformFile? file, {
+  bool circle = false,
+}) => SizedBox(
+  width: 52,
+  height: 52,
+  child: ClipRRect(
+    borderRadius: BorderRadius.circular(circle ? 26 : 8),
+    child: file == null
+        ? const Icon(Icons.account_circle_outlined)
+        : FutureBuilder<Uint8List>(
+            future: images.previews.putIfAbsent(file, () => _imageBytes(file)),
+            builder: (context, preview) => preview.hasData
+                ? Image.memory(
+                    preview.data!,
+                    fit: BoxFit.cover,
+                    cacheWidth: 160,
+                    errorBuilder: (_, _, _) =>
+                        const Icon(Icons.broken_image_outlined),
+                  )
+                : const Icon(Icons.image_outlined),
+          ),
+  ),
+);
+
+class _ImagePosition extends StatelessWidget {
+  const _ImagePosition({
+    required this.index,
+    required this.total,
+    required this.onSelect,
+    this.offset = 0,
+  });
+  final int index, total, offset;
+  final ValueChanged<int>? onSelect;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+    tooltip: 'Đổi vị trí ảnh',
+    enabled: onSelect != null && total > 1,
+    initialValue: index,
+    onSelected: onSelect,
+    itemBuilder: (_) => [
+      for (var position = 0; position < total; position++)
+        PopupMenuItem(
+          value: position,
+          child: Text('Ảnh số ${offset + position + 1}'),
+        ),
+    ],
+    icon: const Icon(Icons.swap_vert),
+  );
+}
 
 class ApiPhoto extends StatefulWidget {
   const ApiPhoto({
@@ -208,6 +557,32 @@ class _PublicGalleryState extends State<PublicGallery> {
   );
 }
 
+class HouseholdAvatar extends StatelessWidget {
+  const HouseholdAvatar({
+    super.key,
+    required this.api,
+    this.url,
+    this.authenticated = true,
+  });
+  final TourismApi api;
+  final String? url;
+  final bool authenticated;
+
+  @override
+  Widget build(BuildContext context) => url == null
+      ? const CircleAvatar(radius: 23, child: Icon(Icons.person_outline))
+      : ClipOval(
+          child: ApiPhoto(
+            api: api,
+            url: url!,
+            authenticated: authenticated,
+            height: 46,
+            width: 46,
+            label: 'Ảnh đại diện của hộ',
+          ),
+        );
+}
+
 class MediaManager extends StatefulWidget {
   const MediaManager({
     super.key,
@@ -215,11 +590,13 @@ class MediaManager extends StatefulWidget {
     required this.path,
     required this.profile,
     required this.editable,
+    this.prepareDraft,
   });
   final TourismApi api;
   final String path;
   final Json profile;
   final bool editable;
+  final Future<Json> Function()? prepareDraft;
   @override
   State<MediaManager> createState() => _MediaManagerState();
 }
@@ -232,6 +609,12 @@ class _MediaManagerState extends State<MediaManager> {
   bool get canEdit =>
       widget.editable &&
       data?['status'] == 'DRAFT' &&
+      epoch == widget.api.epoch;
+  bool get canPrepare =>
+      widget.editable &&
+      widget.prepareDraft != null &&
+      data != null &&
+      data!['status'] != 'PENDING' &&
       epoch == widget.api.epoch;
   Json get reference => {
     'revisionId': data!['revisionId'],
@@ -288,39 +671,59 @@ class _MediaManagerState extends State<MediaManager> {
     }
   }
 
-  Future<void> upload() async {
-    if (!canEdit || busy) return;
+  Future<void> upload({bool forAvatar = false}) => run(() async {
+    var snapshot = data!;
+    final selection = DraftImages();
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
-      );
-      if (file == null || !mounted) return;
-      final size = await file.length();
-      if ((size ?? 0) > 8 * 1024 * 1024) {
-        if (mounted) {
-          setState(() => error = const ApiFailure('PAYLOAD_TOO_LARGE'));
-        }
-        return;
+      await selection.pick(forAvatar: forAvatar);
+      if (selection.error case final failure?) throw failure;
+      if ((selection.files.isEmpty && selection.avatar == null) ||
+          !mounted ||
+          epoch != widget.api.epoch) {
+        return snapshot;
       }
-      final bytes = await file.readAsBytes();
-      if (!mounted || !canEdit) return;
-      await run(
-        () => widget.api.request(
-          'POST',
-          '${widget.path}/images',
-          query: reference,
-          bytes: bytes,
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        setState(
-          () => error = e is ApiFailure ? e : const ApiFailure('INVALID_IMAGE'),
-        );
+      if (selection.files.length + records(snapshot['images']).length >
+          _imageLimit) {
+        throw const ApiFailure('IMAGE_LIMIT');
       }
+      if (!canEdit && canPrepare) {
+        snapshot = await widget.prepareDraft!();
+        if (!mounted || epoch != widget.api.epoch) return snapshot;
+        setState(() => data = snapshot);
+      }
+      await selection.upload(
+        widget.api,
+        widget.path,
+        initial: snapshot,
+        onBatch: (updated) {
+          snapshot = updated;
+          if (mounted && canEdit) setState(() => data = updated);
+        },
+      );
+      return snapshot;
+    } finally {
+      selection.dispose();
     }
-  }
+  });
+
+  Widget avatarControls(Json avatar) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: HouseholdAvatar(api: widget.api, url: avatar['url'] as String?),
+    title: const Text('Ảnh đại diện của hộ'),
+    subtitle: TextButton(
+      onPressed: busy || (!canEdit && !canPrepare)
+          ? null
+          : () => upload(forAvatar: true),
+      child: Text(avatar.isEmpty ? 'Tải ảnh đại diện' : 'Đổi ảnh đại diện'),
+    ),
+    trailing: avatar.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Gỡ ảnh đại diện',
+            onPressed: busy || !canEdit ? null : () => remove(avatar),
+          ),
+  );
 
   Future<void> arrange(List<Json> images, String coverId) => run(
     () => widget.api.request(
@@ -390,14 +793,27 @@ class _MediaManagerState extends State<MediaManager> {
         children: [
           if (busy) const LinearProgressIndicator(),
           if (error != null) ErrorPanel(error!, retry: reload),
-          if (!widget.editable || (data != null && !canEdit))
+          if (canPrepare && !canEdit)
             const Notice(
-              'Ảnh của phiên bản này chỉ được xem. Chọn sửa hồ sơ và lưu bản nháp mới để thay đổi ảnh.',
+              'Tải ảnh sẽ tạo một bản chỉnh sửa. Gửi bản đó xét duyệt để cập nhật ảnh khách nhìn thấy.',
+            )
+          else if (!widget.editable || (data != null && !canEdit))
+            const Notice('Ảnh của phiên bản này chỉ được xem.'),
+          if (!canEdit &&
+              canPrepare &&
+              (images.isNotEmpty || data?['avatar'] != null))
+            OutlinedButton(
+              onPressed: busy ? null : () => run(widget.prepareDraft!),
+              child: const Text('Sắp xếp hoặc gỡ ảnh hiện có'),
             ),
+          if (widget.path == '/households/me')
+            avatarControls(object(data?['avatar'])),
           Text('${images.length}/12 ảnh · JPEG, PNG, WebP · Tối đa 8 MB/ảnh'),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: busy || !canEdit || images.length >= 12 ? null : upload,
+            onPressed: busy || (!canEdit && !canPrepare) || images.length >= 12
+                ? null
+                : upload,
             icon: const Icon(Icons.add_photo_alternate_outlined),
             label: const Text('Tải ảnh lên'),
           ),
@@ -427,19 +843,27 @@ class _MediaManagerState extends State<MediaManager> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('Ảnh ${index + 1}'),
-                        IconButton(
-                          tooltip: image['isCover'] == true
-                              ? 'Ảnh bìa'
-                              : 'Đặt làm ảnh bìa',
-                          onPressed: busy || !canEdit
+                        _ImagePosition(
+                          index: index,
+                          total: images.length,
+                          onSelect: busy || !canEdit
                               ? null
-                              : () => arrange(images, image['id'] as String),
-                          icon: Icon(
-                            image['isCover'] == true
-                                ? Icons.star
-                                : Icons.star_outline,
+                              : (target) => move(index, target - index),
+                        ),
+                        Semantics(
+                          label: 'Đặt ảnh số ${index + 1} làm ảnh bìa',
+                          child: Switch(
+                            value: image['isCover'] == true,
+                            onChanged: busy || !canEdit
+                                ? null
+                                : (selected) {
+                                    if (selected) {
+                                      arrange(images, image['id'] as String);
+                                    }
+                                  },
                           ),
                         ),
+                        const Text('Ảnh bìa'),
                         IconButton(
                           tooltip: 'Đưa ảnh lên trước',
                           onPressed: busy || !canEdit || index == 0
@@ -499,7 +923,7 @@ class _ArchiveActionState extends State<ArchiveAction> {
   Future<void> change() async {
     final reason = await askReason(
       context,
-      widget.archived ? 'Khôi phục hồ sơ' : 'Xóa và lưu trữ hồ sơ',
+      widget.archived ? 'Khôi phục hồ sơ' : 'Lưu trữ hồ sơ',
       description: widget.archived
           ? 'Khôi phục hồ sơ về trạng thái trước khi lưu trữ. Nội dung đủ điều kiện có thể được công khai trở lại.'
           : 'Hồ sơ sẽ ngừng hiển thị công khai. Lịch sử, hình ảnh và các cam kết đã có được giữ lại; bạn có thể khôi phục sau.',
@@ -534,13 +958,13 @@ class _ArchiveActionState extends State<ArchiveAction> {
       if (error != null) ErrorPanel(error!),
       OutlinedButton.icon(
         onPressed: busy || !widget.enabled ? null : change,
-        icon: Icon(widget.archived ? Icons.restore : Icons.delete_outline),
+        icon: Icon(widget.archived ? Icons.restore : Icons.archive_outlined),
         label: Text(
           busy
               ? 'Đang xử lý…'
               : widget.archived
               ? 'Khôi phục hồ sơ'
-              : 'Xóa / lưu trữ',
+              : 'Lưu trữ',
         ),
       ),
     ],

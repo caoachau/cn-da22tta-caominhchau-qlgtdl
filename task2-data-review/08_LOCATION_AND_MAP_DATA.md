@@ -1,0 +1,9 @@
+# Địa lý, vị trí và tìm kiếm
+
+- Asset vietnam-addresses.json chứa **34** mã tỉnh/thành và **3.321** mã xã/phường/đặc khu riêng. Cấp xã lưu dưới dạng cặp mã–tên, không có tầng huyện trong picker hiện tại. Asset tự khai nguồn diachiviet.com, CC BY 4.0 và mốc 20/09/2026. Đây là metadata trong repo, chưa thẩm định hành chính hoặc giấy phép ngoài repo trong khảo sát này.
+- Picker Flutter ghép tên cấp xã và tỉnh vào locality. Backend lưu locality/address là chuỗi trong content_revisions.details, không có bảng tỉnh/xã để join hay mã địa lý chuẩn hóa trên mỗi điểm. Các mô tả Trà Vinh cũ vẫn có thể tồn tại như cách gọi địa phương.
+- Hồ sơ hộ chứa địa chỉ hộ và liên hệ. Điểm phục vụ có địa chỉ và địa phương riêng, mô tả chỉ đường, link Google Maps và tọa độ tùy chọn. Room.place_id và Service.default_place_id chỉ tới điểm thuộc hộ, slot có thể dùng điểm khác hợp lệ. Đơn chốt điểm đón trong snapshot theo từng item.
+- API /public/places nhận locality so khớp chuỗi và q tìm địa chỉ/địa phương; người dùng phải phân biệt lọc đúng tên chuỗi với tìm gần đúng. Flutter màn Bản đồ gọi danh sách điểm, không có API map riêng. Danh sách trên tìm kiếm có thể giới hạn trong trang kết quả hiện có.
+- _directions ưu tiên mapUrl Google Maps hợp lệ rồi mới tọa độ. Tại snapshot 5/5 hồ sơ và 9/9 điểm có địa chỉ/địa phương dạng chuỗi. 0/9 điểm có tọa độ hay mapUrl ở revision công bố. Cả 9 vẫn có thể xuất hiện trong danh sách, chức năng chỉ đường thiếu điểm đến đáng tin cậy. Không phát hiện tìm theo bán kính, sắp thứ tự khoảng cách hoặc tiền xử lý geocoding trong mốc mã đã đọc.
+
+Chưa gắn bất kỳ tọa độ mới nào. Xem [ảnh danh sách chỉ đường](screenshots/task2-customer-directions-430.png) và [chi tiết một điểm](screenshots/task2-customer-place-detail-430.png).

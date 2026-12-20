@@ -71,7 +71,7 @@ export function createRoomService({repository}) {
         return page(rows.map(room=>{
           const relevant=revisions.filter(r=>String(r.room_id)===String(room.id));
           const latest=relevant.reduce((a,b)=>!a||b.version>a.version?b:a,null);
-          return loadedView(room,latest,relevant.find(r=>String(r.id)===String(room.published_revision_id)));
+          return {...loadedView(room,latest,relevant.find(r=>String(r.id)===String(room.published_revision_id))),coverUrl:room.cover_key?`/media/${room.cover_key}`:null};
         }),total,input);
       });
     },

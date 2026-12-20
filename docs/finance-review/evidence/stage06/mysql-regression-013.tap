@@ -1,0 +1,1212 @@
+TAP version 13
+# Subtest: admin lists accounts and removes login identity while retaining related history
+ok 1 - admin lists accounts and removes login identity while retaining related history
+  ---
+  duration_ms: 81548.3794
+  ...
+# Subtest: registration/login/me/refresh/logout work end to end on the survey MySQL schema
+ok 2 - registration/login/me/refresh/logout work end to end on the survey MySQL schema
+  ---
+  duration_ms: 2525.3761
+  ...
+# Subtest: public signup rejects elevated roles/unknown fields and duplicate normalized email safely
+ok 3 - public signup rejects elevated roles/unknown fields and duplicate normalized email safely
+  ---
+  duration_ms: 845.311
+  ...
+# Subtest: all three roles can sign in; HOUSEHOLD inherits CUSTOMER and only manages its own household
+ok 4 - all three roles can sign in; HOUSEHOLD inherits CUSTOMER and only manages its own household
+  ---
+  duration_ms: 5128.0768
+  ...
+# Subtest: household revocation preserves customer and existing management access but blocks new commitments
+ok 5 - household revocation preserves customer and existing management access but blocks new commitments
+  ---
+  duration_ms: 8942.461
+  ...
+# Subtest: invalid passwords, nonexistent and blocked accounts return the same public login failure
+ok 6 - invalid passwords, nonexistent and blocked accounts return the same public login failure
+  ---
+  duration_ms: 3037.522
+  ...
+# Subtest: live account blocking, disabling and role changes take effect before access JWT expiry
+ok 7 - live account blocking, disabling and role changes take effect before access JWT expiry
+  ---
+  duration_ms: 1328.1913
+  ...
+# Subtest: expired sessions immediately reject both tokens without cleanup jobs
+ok 8 - expired sessions immediately reject both tokens without cleanup jobs
+  ---
+  duration_ms: 1055.8933
+  ...
+# Subtest: a correctly signed token cannot bind one account to another account session
+ok 9 - a correctly signed token cannot bind one account to another account session
+  ---
+  duration_ms: 1095.1363
+  ...
+# Subtest: two concurrent refreshes of one token produce exactly one rotation
+ok 10 - two concurrent refreshes of one token produce exactly one rotation
+  ---
+  duration_ms: 1088.5818
+  ...
+# Subtest: refresh racing logout cannot leave a usable session
+ok 11 - refresh racing logout cannot leave a usable session
+  ---
+  duration_ms: 990.8914
+  ...
+# Subtest: duplicate registration races create one account and one session; session failure rolls back signup
+ok 12 - duplicate registration races create one account and one session; session failure rolls back signup
+  ---
+  duration_ms: 1801.4294
+  ...
+# Subtest: registration service never trusts a directly supplied elevated role
+ok 13 - registration service never trusts a directly supplied elevated role
+  ---
+  duration_ms: 884.2397
+  ...
+# Subtest: every registered ownership lookup executes safely on the current schema
+ok 14 - every registered ownership lookup executes safely on the current schema
+  ---
+  duration_ms: 218.4785
+  ...
+# Subtest: nested ownership uses the actual household/customer, not creator/uploader or a claimed household ID
+ok 15 - nested ownership uses the actual household/customer, not creator/uploader or a claimed household ID
+  ---
+  duration_ms: 3351.7844
+  ...
+# Subtest: offline bookings confer no customer ownership; platform articles confer no household ownership
+ok 16 - offline bookings confer no customer ownership; platform articles confer no household ownership
+  ---
+  duration_ms: 1141.2371
+  ...
+# Subtest: notifications are scoped to their actual user for all three roles
+ok 17 - notifications are scoped to their actual user for all three roles
+  ---
+  duration_ms: 1979.7717
+  ...
+# Subtest: only ADMIN can change account status and a reason is mandatory; self-block is forbidden
+ok 18 - only ADMIN can change account status and a reason is mandatory; self-block is forbidden
+  ---
+  duration_ms: 2929.4038
+  ...
+# Subtest: blocking revokes every device atomically, audits once and unblocking never revives tokens or changes household approval
+ok 19 - blocking revokes every device atomically, audits once and unblocking never revives tokens or changes household approval
+  ---
+  duration_ms: 4272.7667
+  ...
+# Subtest: status, session revocation and audit roll back together if the audit write fails
+ok 20 - status, session revocation and audit roll back together if the audit write fails
+  ---
+  duration_ms: 1688.0966
+  ...
+# Subtest: a stale admin context cannot bypass a role change or session revocation inside the status transaction
+ok 21 - a stale admin context cannot bypass a role change or session revocation inside the status transaction
+  ---
+  duration_ms: 965.0996
+  ...
+# Subtest: concurrent admins blocking each other leave exactly one active account
+ok 22 - concurrent admins blocking each other leave exactly one active account
+  ---
+  duration_ms: 1953.4577
+  ...
+# Subtest: blocking against login or refresh cannot leave a usable session after unblock
+ok 23 - blocking against login or refresh cannot leave a usable session after unblock
+  ---
+  duration_ms: 2533.7031
+  ...
+# Subtest: adjustment preserves old rooms until full supplement and archives unpaid proposals without losing deposits
+ok 24 - adjustment preserves old rooms until full supplement and archives unpaid proposals without losing deposits
+  ---
+  duration_ms: 172965.0319
+  ...
+# FINANCE_EVIDENCE {"adjustment":{"originalVnd":400000,"waitingVnd":100000,"raisedVnd":500000,"loweredVnd":450000,"refundDecreaseVnd":50000,"refundAfterExpiryVnd":10000,"oldCommitmentPreserved":true}}
+# Subtest: private fulfillment images use storage validation and require booking ownership
+ok 25 - private fulfillment images use storage validation and require booking ownership
+  ---
+  duration_ms: 1613.371
+  ...
+# Subtest: fulfillment check-in, completion exceptions and dispute funds share a booking transaction
+ok 26 - fulfillment check-in, completion exceptions and dispute funds share a booking transaction
+  ---
+  duration_ms: 12981.3161
+  ...
+# FINANCE_EVIDENCE {"both":{"stage":"AWAITING_SETTLEMENT","method":"BOTH","verified":true},"silence":{"hostOnly":"NEEDS_REVIEW","customerOnly":"CUSTOMER_TIMEOUT"},"noShow":{"status":"NO_SHOW","id":"3","cause":"NO_SHOW","basisAt":"2036-11-15T08:00:00.000Z","refundVnd":280000,"compensationVnd":120000},"dispute":{"initialVnd":400000,"closedDisputedVnd":0,"refundVnd":90000,"serviceVnd":310000},"cancellation":{"id":"6","cause":"CUSTOMER","basisAt":"2036-11-23T07:00:00.000Z","refundVnd":340000,"compensationVnd":60000}}
+# Subtest: cancellation examples round integer VND and respect exact 24 and 72 hour boundaries
+ok 27 - cancellation examples round integer VND and respect exact 24 and 72 hour boundaries
+  ---
+  duration_ms: 1.8025
+  ...
+# Subtest: check-in rejects foreign and expired codes, partial service is explicit, and silence goes to review
+ok 28 - check-in rejects foreign and expired codes, partial service is explicit, and silence goes to review
+  ---
+  duration_ms: 2774.4421
+  ...
+# Subtest: Sandbox webhook uses a canonical provider transaction ID shared with reconciliation and preserves cash isolation
+ok 29 - Sandbox webhook uses a canonical provider transaction ID shared with reconciliation and preserves cash isolation
+  ---
+  duration_ms: 2494.4183
+  ...
+# Subtest: Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights
+ok 30 - Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights
+  ---
+  duration_ms: 1983.9698
+  ...
+# Subtest: finance ledger preserves legacy receipts, versions policy and reserves funds atomically
+ok 31 - finance ledger preserves legacy receipts, versions policy and reserves funds atomically
+  ---
+  duration_ms: 2927.26
+  ...
+# Subtest: isolated mock payments confirm only after sufficient funds and preserve duplicate, late and excess receipts
+ok 32 - isolated mock payments confirm only after sufficient funds and preserve duplicate, late and excess receipts
+  ---
+  duration_ms: 2311.7269
+  ...
+# Subtest: mounting booking routes preserves anonymous authentication and unrelated public routes
+ok 33 - mounting booking routes preserves anonymous authentication and unrelated public routes
+  ---
+  duration_ms: 801.3356
+  ...
+# Subtest: approved dining offers price dishes and keep dietary notes on the booked item
+ok 34 - approved dining offers price dishes and keep dietary notes on the booked item
+  ---
+  duration_ms: 775.2232
+  ...
+# Subtest: owner records an agreed direct booking without a guest account or money movement
+ok 35 - owner records an agreed direct booking without a guest account or money movement
+  ---
+  duration_ms: 819.4626
+  ...
+# Subtest: online holds and direct commitments contend for one room in the same transaction scope
+ok 36 - online holds and direct commitments contend for one room in the same transaction scope
+  ---
+  duration_ms: 1002.6021
+  ...
+# Subtest: owner queue can order closest live expiry and earliest start independently
+ok 37 - owner queue can order closest live expiry and earliest start independently
+  ---
+  duration_ms: 1156.6589
+  ...
+# Subtest: cart quotes do not reserve a slot and report the affected line after another guest books
+ok 38 - cart quotes do not reserve a slot and report the affected line after another guest books
+  ---
+  duration_ms: 1542.3728
+  ...
+# Subtest: atomic mixed basket snapshots two rooms, two slots, addons and server computed VND
+ok 39 - atomic mixed basket snapshots two rooms, two slots, addons and server computed VND
+  ---
+  duration_ms: 796.3845
+  ...
+# Subtest: two customers racing for the last room produce one hold and no partial basket
+ok 40 - two customers racing for the last room produce one hold and no partial basket
+  ---
+  duration_ms: 423.037
+  ...
+# Subtest: service capacity, exclusive bookings and per-unit resource quotas are enforced
+ok 41 - service capacity, exclusive bookings and per-unit resource quotas are enforced
+  ---
+  duration_ms: 1088.1624
+  ...
+# Subtest: expired holds stop consuming capacity before worker runs; confirmation persists expiry
+ok 42 - expired holds stop consuming capacity before worker runs; confirmation persists expiry
+  ---
+  duration_ms: 417.0172
+  ...
+# Subtest: expiry worker releases held items and records one system transition on repeated sweeps
+ok 43 - expiry worker releases held items and records one system transition on repeated sweeps
+  ---
+  duration_ms: 310.9587
+  ...
+# Subtest: price changes require a new quote but never rewrite held snapshots
+ok 44 - price changes require a new quote but never rewrite held snapshots
+  ---
+  duration_ms: 349.0674
+  ...
+# Subtest: rejection and owner cancellation release the basket; legacy customer cancellation is blocked
+ok 45 - rejection and owner cancellation release the basket; legacy customer cancellation is blocked
+  ---
+  duration_ms: 642.7787
+  ...
+# Subtest: cash ledger is append only, idempotent, caps receipts/refunds and distinguishes agreements
+ok 46 - cash ledger is append only, idempotent, caps receipts/refunds and distinguishes agreements
+  ---
+  duration_ms: 681.9506
+  ...
+# Subtest: only booking customer can review completed visits; moderation hides and restores public review
+ok 47 - only booking customer can review completed visits; moderation hides and restores public review
+  ---
+  duration_ms: 907.6052
+  ...
+# Subtest: household replies require separate admin approval; edits, rejection and hiding never leak publicly
+ok 48 - household replies require separate admin approval; edits, rejection and hiding never leak publicly
+  ---
+  duration_ms: 976.8482
+  ...
+# Subtest: reply submission and moderation roll back when audit fails
+ok 49 - reply submission and moderation roll back when audit fails
+  ---
+  duration_ms: 105.2877
+  ...
+# Subtest: owner/customer/admin boundaries and cross-household baskets cannot leak or mutate data
+ok 50 - owner/customer/admin boundaries and cross-household baskets cannot leak or mutate data
+  ---
+  duration_ms: 583.7519
+  ...
+# Subtest: audit failure rolls back bookings, holds, items and financial writes
+ok 51 - audit failure rolls back bookings, holds, items and financial writes
+  ---
+  duration_ms: 458.7801
+  ...
+# Subtest: room blocks forbid occupied intervals while adjacent check-out/check-in dates remain bookable
+ok 52 - room blocks forbid occupied intervals while adjacent check-out/check-in dates remain bookable
+  ---
+  duration_ms: 119.4903
+  ...
+# Subtest: concurrent last-person holds and duplicate network retries each produce one reservation
+ok 53 - concurrent last-person holds and duplicate network retries each produce one reservation
+  ---
+  duration_ms: 655.9269
+  ...
+# Subtest: shared-once resources are charged once per session while their people limit still applies
+ok 54 - shared-once resources are charged once per session while their people limit still applies
+  ---
+  duration_ms: 704.0793
+  ...
+# Subtest: racing confirmation and cancellation serialize with one successful transition
+ok 55 - racing confirmation and cancellation serialize with one successful transition
+  ---
+  duration_ms: 270.9686
+  ...
+# Subtest: refund adjustments preserve settled refunds and enable correction without deleting obligations
+ok 56 - refund adjustments preserve settled refunds and enable correction without deleting obligations
+  ---
+  duration_ms: 838.6333
+  ...
+# Subtest: the active hold limit is per customer and only confirmed cancellation frees an allowance
+ok 57 - the active hold limit is per customer and only confirmed cancellation frees an allowance
+  ---
+  duration_ms: 3033.1752
+  ...
+# Subtest: live account block and household suspension prohibit acquisition without altering old snapshots
+ok 58 - live account block and household suspension prohibit acquisition without altering old snapshots
+  ---
+  duration_ms: 1295.1805
+  ...
+# Subtest: confirmed cancellation keeps capacity and cash until host acknowledgment; duplicates are replayed
+ok 59 - confirmed cancellation keeps capacity and cash until host acknowledgment; duplicates are replayed
+  ---
+  duration_ms: 1320.2447
+  ...
+# Subtest: withdrawal keeps the original hold deadline and races safely with host acknowledgment
+ok 60 - withdrawal keeps the original hold deadline and races safely with host acknowledgment
+  ---
+  duration_ms: 816.5248
+  ...
+# Subtest: pending cancellation expires and closes atomically at the exact deadline
+ok 61 - pending cancellation expires and closes atomically at the exact deadline
+  ---
+  duration_ms: 330.5707
+  ...
+# Subtest: confirmed pending cancellation survives old hold deadline and allows late acknowledgment before any actual service
+ok 62 - confirmed pending cancellation survives old hold deadline and allows late acknowledgment before any actual service
+  ---
+  duration_ms: 502.6015
+  ...
+# Subtest: actual service prevents blanket cancellation and unauthorized callers cannot process a request
+ok 63 - actual service prevents blanket cancellation and unauthorized callers cannot process a request
+  ---
+  duration_ms: 533.7147
+  ...
+# Subtest: audit, notification and idempotency persistence failures roll back cancellation including release
+ok 64 - audit, notification and idempotency persistence failures roll back cancellation including release
+  ---
+  duration_ms: 1021.7218
+  ...
+# Subtest: hold policy is enforced by the server at 30-minute boundary and retries never extend it
+ok 65 - hold policy is enforced by the server at 30-minute boundary and retries never extend it
+  ---
+  duration_ms: 302.8973
+  ...
+# Subtest: notifications are scoped, paginated, readable once and cannot be read across accounts
+ok 66 - notifications are scoped, paginated, readable once and cannot be read across accounts
+  ---
+  duration_ms: 382.892
+  ...
+# Subtest: cancelling one shared booking preserves the other booking and the shared resource assignment
+ok 67 - cancelling one shared booking preserves the other booking and the shared resource assignment
+  ---
+  duration_ms: 1117.8062
+  ...
+# Subtest: requesting cancellation closes pending rescheduling and only releases its supplemental hold
+ok 68 - requesting cancellation closes pending rescheduling and only releases its supplemental hold
+  ---
+  duration_ms: 488.3683
+  ...
+# Subtest: an outstanding asset handover prevents cancellation even without a recorded outcome
+ok 69 - an outstanding asset handover prevents cancellation even without a recorded outcome
+  ---
+  duration_ms: 549.6022
+  ...
+# Subtest: calendar resource CRUD and token conflict follow the Swagger contract
+ok 70 - calendar resource CRUD and token conflict follow the Swagger contract
+  ---
+  duration_ms: 63251.5126
+  ...
+# Subtest: slots require confirmed readiness and approved offers before opening; public data is restricted
+ok 71 - slots require confirmed readiness and approved offers before opening; public data is restricted
+  ---
+  duration_ms: 601.7353
+  ...
+# Subtest: adjacent resource reservations fit; overlap and preparation buffers conflict
+ok 72 - adjacent resource reservations fit; overlap and preparation buffers conflict
+  ---
+  duration_ms: 286.7023
+  ...
+# Subtest: household calendar identifies services, places and equipment without changing edit tokens
+ok 73 - household calendar identifies services, places and equipment without changing edit tokens
+  ---
+  duration_ms: 444.2049
+  ...
+# Subtest: capacity counts live holds and committed people; expired and released holds do not consume capacity
+ok 74 - capacity counts live holds and committed people; expired and released holds do not consume capacity
+  ---
+  duration_ms: 660.3812
+  ...
+# Subtest: exclusive commitments block all further sales and slot prices remain separate from existing snapshots
+ok 75 - exclusive commitments block all further sales and slot prices remain separate from existing snapshots
+  ---
+  duration_ms: 496.1202
+  ...
+# Subtest: quota rules account for selected units and actual item resource use
+ok 76 - quota rules account for selected units and actual item resource use
+  ---
+  duration_ms: 643.8853
+  ...
+# Subtest: room blocks are half-open and indefinite, can be edited and released without hard deletion
+ok 77 - room blocks are half-open and indefinite, can be edited and released without hard deletion
+  ---
+  duration_ms: 239.8276
+  ...
+# Subtest: resource blocks and capacity reductions consider simultaneous occupancy rather than whole-range sums
+ok 78 - resource blocks and capacity reductions consider simultaneous occupancy rather than whole-range sums
+  ---
+  duration_ms: 293.3048
+  ...
+# Subtest: concurrent allocations of the last resource have one winner
+ok 79 - concurrent allocations of the last resource have one winner
+  ---
+  duration_ms: 195.5236
+  ...
+# Subtest: owner scope, roles, malformed dates and stale versions cannot bypass calendar guards
+ok 80 - owner scope, roles, malformed dates and stale versions cannot bypass calendar guards
+  ---
+  duration_ms: 401.6181
+  ...
+# Subtest: audit failure rolls back slot configuration, blocks and resources atomically
+ok 81 - audit failure rolls back slot configuration, blocks and resources atomically
+  ---
+  duration_ms: 265.3171
+  ...
+# Subtest: closing a slot preserves its commitments while cancellation and archiving are separate
+ok 82 - closing a slot preserves its commitments while cancellation and archiving are separate
+  ---
+  duration_ms: 886.7525
+  ...
+# Subtest: live account and session revocation are rechecked after authentication
+ok 83 - live account and session revocation are rechecked after authentication
+  ---
+  duration_ms: 67.0143
+  ...
+# Subtest: current locking reads see a new allocation even after an older consistent read
+ok 84 - current locking reads see a new allocation even after an older consistent read
+  ---
+  duration_ms: 116.0388
+  ...
+# Subtest: room blocks cannot override live reservations, and expired holds release the room immediately
+ok 85 - room blocks cannot override live reservations, and expired holds release the room immediately
+  ---
+  duration_ms: 187.546
+  ...
+# Subtest: ADMIN manages global typed categories; guests and owners only see active taxonomy
+ok 86 - ADMIN manages global typed categories; guests and owners only see active taxonomy
+  ---
+  duration_ms: 47446.3168
+  ...
+# Subtest: category identity is immutable; duplicate kind/code races have one winner, different kinds remain independent
+ok 87 - category identity is immutable; duplicate kind/code races have one winner, different kinds remain independent
+  ---
+  duration_ms: 143.6879
+  ...
+# Subtest: deactivating categories preserves existing references and concurrent updates cannot overwrite each other
+ok 88 - deactivating categories preserves existing references and concurrent updates cannot overwrite each other
+  ---
+  duration_ms: 1323.676
+  ...
+# Subtest: creating a category rolls back if its audit cannot be written
+ok 89 - creating a category rolls back if its audit cannot be written
+  ---
+  duration_ms: 111.9658
+  ...
+# Subtest: an approved household creates/submits a place; only ADMIN approval makes it public to guests
+ok 90 - an approved household creates/submits a place; only ADMIN approval makes it public to guests
+  ---
+  duration_ms: 1643.8986
+  ...
+# Subtest: incomplete locations cannot be submitted; ownership/state/type injection is rejected
+ok 91 - incomplete locations cannot be submitted; ownership/state/type injection is rejected
+  ---
+  duration_ms: 1994.6312
+  ...
+# Subtest: foreign and missing place IDs give the same denial for every owner operation
+ok 92 - foreign and missing place IDs give the same denial for every owner operation
+  ---
+  duration_ms: 2690.3958
+  ...
+# Subtest: rejection preserves its reason/history and resubmission uses a new version
+ok 93 - rejection preserves its reason/history and resubmission uses a new version
+  ---
+  duration_ms: 4626.0197
+  ...
+# Subtest: guests always see the old approved snapshot during draft/pending/rejected edits
+ok 94 - guests always see the old approved snapshot during draft/pending/rejected edits
+  ---
+  duration_ms: 4591.5185
+  ...
+# Subtest: public lists search only approved data with bounded pagination and literal wildcards
+ok 95 - public lists search only approved data with bounded pagination and literal wildcards
+  ---
+  duration_ms: 1436.1603
+  ...
+# Subtest: public projections require approved household/place pointers and exclude unknown nested JSON fields
+ok 96 - public projections require approved household/place pointers and exclude unknown nested JSON fields
+  ---
+  duration_ms: 1802.1424
+  ...
+# Subtest: operational visibility/supply gates are immediate and retirement cannot be reopened
+ok 97 - operational visibility/supply gates are immediate and retirement cannot be reopened
+  ---
+  duration_ms: 1554.7141
+  ...
+# Subtest: household approval, visibility, publication and active owner are all required on every public query
+ok 98 - household approval, visibility, publication and active owner are all required on every public query
+  ---
+  duration_ms: 2024.8962
+  ...
+# Subtest: concurrent saves and submit/edit races have a single valid revision winner
+ok 99 - concurrent saves and submit/edit races have a single valid revision winner
+  ---
+  duration_ms: 1109.9652
+  ...
+# Subtest: repeat submit/review is idempotent while two conflicting reviewers produce one decision
+ok 100 - repeat submit/review is idempotent while two conflicting reviewers produce one decision
+  ---
+  duration_ms: 1589.0692
+  ...
+# Subtest: review cannot target a wrong content type or an outdated revision/version
+ok 101 - review cannot target a wrong content type or an outdated revision/version
+  ---
+  duration_ms: 1617.6394
+  ...
+# Subtest: failed notification rolls back publication, review and audit as one transaction
+ok 102 - failed notification rolls back publication, review and audit as one transaction
+  ---
+  duration_ms: 1488.1599
+  ...
+# Subtest: revoked households keep private history but cannot create/submit/approve new publication
+ok 103 - revoked households keep private history but cannot create/submit/approve new publication
+  ---
+  duration_ms: 1342.4914
+  ...
+# Subtest: live role, blocked account and revoked session are rechecked after authentication before writes
+ok 104 - live role, blocked account and revoked session are rechecked after authentication before writes
+  ---
+  duration_ms: 2557.9133
+  ...
+# Subtest: households: upload, cover, order, moderation, immutable copies and removal work through HTTP
+ok 105 - households: upload, cover, order, moderation, immutable copies and removal work through HTTP
+  ---
+  duration_ms: 56234.0978
+  ...
+# Subtest: households: archive and restore preserve records and hide public content and photos
+ok 106 - households: archive and restore preserve records and hide public content and photos
+  ---
+  duration_ms: 1260.3262
+  ...
+# Subtest: rooms: upload, cover, order, moderation, immutable copies and removal work through HTTP
+ok 107 - rooms: upload, cover, order, moderation, immutable copies and removal work through HTTP
+  ---
+  duration_ms: 1959.2946
+  ...
+# Subtest: rooms: archive and restore preserve records and hide public content and photos
+ok 108 - rooms: archive and restore preserve records and hide public content and photos
+  ---
+  duration_ms: 2180.4534
+  ...
+# Subtest: services: upload, cover, order, moderation, immutable copies and removal work through HTTP
+ok 109 - services: upload, cover, order, moderation, immutable copies and removal work through HTTP
+  ---
+  duration_ms: 7514.7005
+  ...
+# Subtest: services: archive and restore preserve records and hide public content and photos
+ok 110 - services: archive and restore preserve records and hide public content and photos
+  ---
+  duration_ms: 1421.3438
+  ...
+# Subtest: untrusted image data, cross-owner revision/IDs, unauthenticated and admin mutations are rejected
+ok 111 - untrusted image data, cross-owner revision/IDs, unauthenticated and admin mutations are rejected
+  ---
+  duration_ms: 1540.6954
+  ...
+# Subtest: approved places keep the public gallery while the owner edits photos and attaches a map
+ok 112 - approved places keep the public gallery while the owner edits photos and attaches a map
+  ---
+  duration_ms: 1517.8355
+  ...
+# Subtest: one household review publishes the first place and an independent avatar
+ok 113 - one household review publishes the first place and an independent avatar
+  ---
+  duration_ms: 1470.4537
+  ...
+# Subtest: local products support draft media, admin review, public listing and separate discard
+ok 114 - local products support draft media, admin review, public listing and separate discard
+  ---
+  duration_ms: 1886.8093
+  ...
+# Subtest: pending images are immutable; rejected drafts copy pictures without leaking them to the public
+ok 115 - pending images are immutable; rejected drafts copy pictures without leaking them to the public
+  ---
+  duration_ms: 1263.4816
+  ...
+# Subtest: concurrent image uploads have one winner and discard the losing storage object
+ok 116 - concurrent image uploads have one winner and discard the losing storage object
+  ---
+  duration_ms: 1067.5121
+  ...
+# Subtest: a failed audit rolls back image registration/archive and removes the newly uploaded object
+ok 117 - a failed audit rolls back image registration/archive and removes the newly uploaded object
+  ---
+  duration_ms: 1089.1822
+  ...
+# Subtest: archive and new draft creation serialize and never overwrite a newer revision
+ok 118 - archive and new draft creation serialize and never overwrite a newer revision
+  ---
+  duration_ms: 955.1645
+  ...
+# Subtest: image limit is enforced under current tokens and removing an image frees a slot
+ok 119 - image limit is enforced under current tokens and removing an image frees a slot
+  ---
+  duration_ms: 1954.7636
+  ...
+# Subtest: room/service ownership, archived parents and live role/session revocation guard every command
+ok 120 - room/service ownership, archived parents and live role/session revocation guard every command
+  ---
+  duration_ms: 2615.6081
+  ...
+# Subtest: archiving a room or its household preserves confirmed reservations and booking snapshots byte-for-byte
+ok 121 - archiving a room or its household preserves confirmed reservations and booking snapshots byte-for-byte
+  ---
+  duration_ms: 1615.357
+  ...
+# Subtest: public household search is accent insensitive, published-only and excludes identity/private fields
+ok 122 - public household search is accent insensitive, published-only and excludes identity/private fields
+  ---
+  duration_ms: 57821.7505
+  ...
+# Subtest: information confirmations require ownership and invalidate when a live price changes
+ok 123 - information confirmations require ownership and invalidate when a live price changes
+  ---
+  duration_ms: 442.698
+  ...
+# Subtest: public estimates share pricing, report missing items and never reserve capacity
+ok 124 - public estimates share pricing, report missing items and never reserve capacity
+  ---
+  duration_ms: 107.9029
+  ...
+# Subtest: customer inquiry is idempotent, private and produces a household notification without a hold
+ok 125 - customer inquiry is idempotent, private and produces a household notification without a hold
+  ---
+  duration_ms: 887.0139
+  ...
+# Subtest: withdraw and reply race accepts exactly one decision and retains private calendar inquiry semantics
+ok 126 - withdraw and reply race accepts exactly one decision and retains private calendar inquiry semantics
+  ---
+  duration_ms: 684.0178
+  ...
+# Subtest: complaint may precede completed booking and only reporter/admin can read or resolve it
+ok 127 - complaint may precede completed booking and only reporter/admin can read or resolve it
+  ---
+  duration_ms: 856.092
+  ...
+# Subtest: customer money projection hides internal references and notifies on real ledger changes
+ok 128 - customer money projection hides internal references and notifies on real ledger changes
+  ---
+  duration_ms: 486.2255
+  ...
+# Subtest: private confirmed-ready slots are held by a proposal and accepted once into a confirmed booking
+ok 129 - private confirmed-ready slots are held by a proposal and accepted once into a confirmed booking
+  ---
+  duration_ms: 1078.0788
+  ...
+# Subtest: replacing a proposal preserves the first deadline; stale versions cannot accept and rejection releases holds
+ok 130 - replacing a proposal preserves the first deadline; stale versions cannot accept and rejection releases holds
+  ---
+  duration_ms: 772.9584
+  ...
+# Subtest: rescheduling preserves old commitment, unchanged service quota and atomically replaces the reservation
+ok 131 - rescheduling preserves old commitment, unchanged service quota and atomically replaces the reservation
+  ---
+  duration_ms: 1585.6465
+  ...
+# Subtest: cancellation closes a sent reschedule and prevents later acceptance without releasing the original booking
+ok 132 - cancellation closes a sent reschedule and prevents later acceptance without releasing the original booking
+  ---
+  duration_ms: 857.7923
+  ...
+# Subtest: expired proposal cannot accept and reading proposals releases expired holds
+ok 133 - expired proposal cannot accept and reading proposals releases expired holds
+  ---
+  duration_ms: 570.7897
+  ...
+# Subtest: expiry sweep releases only the proposal and lets the customer request another change
+ok 134 - expiry sweep releases only the proposal and lets the customer request another change
+  ---
+  duration_ms: 1280.0898
+  ...
+# Subtest: operation recovery finds the original result only for its actor and never replays a mutation
+ok 135 - operation recovery finds the original result only for its actor and never replays a mutation
+  ---
+  duration_ms: 582.756
+  ...
+# Subtest: host can decline a date change and the confirmed booking retains its arrival snapshot after the place is hidden
+ok 136 - host can decline a date change and the confirmed booking retains its arrival snapshot after the place is hidden
+  ---
+  duration_ms: 952.9813
+  ...
+# Subtest: private chat supports bidirectional messages, search, images, replay and read markers
+ok 137 - private chat supports bidirectional messages, search, images, replay and read markers
+  ---
+  duration_ms: 79808.2291
+  ...
+# Subtest: household report distinguishes expense and revenue and never exposes another household
+ok 138 - household report distinguishes expense and revenue and never exposes another household
+  ---
+  duration_ms: 333.1542
+  ...
+# Subtest: agenda checks ownership and uses real blocking and resource allocation totals
+ok 139 - agenda checks ownership and uses real blocking and resource allocation totals
+  ---
+  duration_ms: 137.2373
+  ...
+# Subtest: content requires admin approval of the exact submitted revision
+ok 140 - content requires admin approval of the exact submitted revision
+  ---
+  duration_ms: 267.3556
+  ...
+# Subtest: homepage banners require admin, obey publication windows and reject stale changes
+ok 141 - homepage banners require admin, obey publication windows and reject stale changes
+  ---
+  duration_ms: 220.4514
+  ...
+# Subtest: preferences persist per user and password changes revoke other sessions
+ok 142 - preferences persist per user and password changes revoke other sessions
+  ---
+  duration_ms: 3693.1869
+  ...
+# Subtest: CUSTOMER opens a private DRAFT, submits, receives approval and uses the same JWT as HOUSEHOLD and CUSTOMER
+ok 143 - CUSTOMER opens a private DRAFT, submits, receives approval and uses the same JWT as HOUSEHOLD and CUSTOMER
+  ---
+  duration_ms: 57557.1058
+  ...
+# Subtest: incomplete drafts can be saved but cannot be submitted or bypass validation with identity/status fields
+ok 144 - incomplete drafts can be saved but cannot be submitted or bypass validation with identity/status fields
+  ---
+  duration_ms: 1186.798
+  ...
+# Subtest: rejection requires a reason; editing and resubmitting preserves the rejected version and does not grant a role early
+ok 145 - rejection requires a reason; editing and resubmitting preserves the rejected version and does not grant a role early
+  ---
+  duration_ms: 1326.1422
+  ...
+# Subtest: an approved revision remains public during draft/pending/rejected edits; a later accepted edit switches the pointer
+ok 146 - an approved revision remains public during draft/pending/rejected edits; a later accepted edit switches the pointer
+  ---
+  duration_ms: 1666.6894
+  ...
+# Subtest: unauthenticated, non-admin and cross-owner access is denied; drafts never appear in admin applications
+ok 147 - unauthenticated, non-admin and cross-owner access is denied; drafts never appear in admin applications
+  ---
+  duration_ms: 2349.7448
+  ...
+# Subtest: concurrent opens create exactly one household and one initial revision
+ok 148 - concurrent opens create exactly one household and one initial revision
+  ---
+  duration_ms: 1008.915
+  ...
+# Subtest: concurrent profile saves cannot silently overwrite each other
+ok 149 - concurrent profile saves cannot silently overwrite each other
+  ---
+  duration_ms: 1030.0683
+  ...
+# Subtest: submit vs edit of the same version has one valid winner; pending content is immutable
+ok 150 - submit vs edit of the same version has one valid winner; pending content is immutable
+  ---
+  duration_ms: 1047.6825
+  ...
+# Subtest: repeated submission and identical review are safe no-ops with one notification
+ok 151 - repeated submission and identical review are safe no-ops with one notification
+  ---
+  duration_ms: 1270.9932
+  ...
+# Subtest: two admins deciding approve vs reject produce one final decision without duplicate effects
+ok 152 - two admins deciding approve vs reject produce one final decision without duplicate effects
+  ---
+  duration_ms: 1079.3787
+  ...
+# Subtest: stale revision/version cannot be reviewed and pending queue includes edits of approved households
+ok 153 - stale revision/version cannot be reviewed and pending queue includes edits of approved households
+  ---
+  duration_ms: 1215.7079
+  ...
+# Subtest: blocking owner/admin or revoking a session after authentication is rechecked inside the transaction
+ok 154 - blocking owner/admin or revoking a session after authentication is rechecked inside the transaction
+  ---
+  duration_ms: 2378.2511
+  ...
+# Subtest: failure after the role update rolls back publication, role, audit and notification together
+ok 155 - failure after the role update rolls back publication, role, audit and notification together
+  ---
+  duration_ms: 1088.889
+  ...
+# Subtest: archived household cannot edit/submit/review; reapproval of a revoked household does not restore old requests
+ok 156 - archived household cannot edit/submit/review; reapproval of a revoked household does not restore old requests
+  ---
+  duration_ms: 2180.798
+  ...
+# Subtest: read-only plan sees a missing target without creating database or history
+ok 157 - read-only plan sees a missing target without creating database or history
+  ---
+  duration_ms: 119.5977
+  ...
+# Subtest: applying to a missing database requires the separate creation flag
+ok 158 - applying to a missing database requires the separate creation flag
+  ---
+  duration_ms: 18.9473
+  ...
+# Subtest: real deployment runner creates 41 business tables plus history with all keys and no seed
+ok 159 - real deployment runner creates 41 business tables plus history with all keys and no seed
+  ---
+  duration_ms: 38555.1907
+  ...
+# Subtest: replaying an applied migration is a no-op and preserves existing business data
+ok 160 - replaying an applied migration is a no-op and preserves existing business data
+  ---
+  duration_ms: 174.9843
+  ...
+# Subtest: migration advisory lock rejects a second writer
+ok 161 - migration advisory lock rejects a second writer
+  ---
+  duration_ms: 14.6314
+  ...
+# Subtest: history checksum mismatches stop deployment before writes
+ok 162 - history checksum mismatches stop deployment before writes
+  ---
+  duration_ms: 24.6941
+  ...
+# Subtest: an unmanaged nonempty schema is refused without modifying its table or data
+ok 163 - an unmanaged nonempty schema is refused without modifying its table or data
+  ---
+  duration_ms: 114.3495
+  ...
+# Subtest: partial DDL failure records progress and the next run refuses automatic replay
+ok 164 - partial DDL failure records progress and the next run refuses automatic replay
+  ---
+  duration_ms: 632.9402
+  ...
+# Subtest: verification detects a missing foreign key even when all tables still exist
+ok 165 - verification detects a missing foreign key even when all tables still exist
+  ---
+  duration_ms: 620.8959
+  ...
+# Subtest: room draft, submission, admin approval and public nightly price follow the complete HTTP contract
+ok 166 - room draft, submission, admin approval and public nightly price follow the complete HTTP contract
+  ---
+  duration_ms: 76629.6503
+  ...
+# Subtest: household ownership is enforced for every room command and admin cannot manage on behalf of owner
+ok 167 - household ownership is enforced for every room command and admin cannot manage on behalf of owner
+  ---
+  duration_ms: 3824.0587
+  ...
+# Subtest: submission requires complete content and a ready owned place; invalid prices and times never reach SQL
+ok 168 - submission requires complete content and a ready owned place; invalid prices and times never reach SQL
+  ---
+  duration_ms: 1829.6825
+  ...
+# Subtest: editing and rejecting room content preserves the published place, capacity, times and terms
+ok 169 - editing and rejecting room content preserves the published place, capacity, times and terms
+  ---
+  duration_ms: 1828.3234
+  ...
+# Subtest: nightly price updates are immediate and preserve submitted revisions and actual room reservation snapshots
+ok 170 - nightly price updates are immediate and preserve submitted revisions and actual room reservation snapshots
+  ---
+  duration_ms: 1445.4525
+  ...
+# Subtest: submission detects stale prices, pending price changes do not rewrite submitted price and approval keeps the live price
+ok 171 - submission detects stale prices, pending price changes do not rewrite submitted price and approval keeps the live price
+  ---
+  duration_ms: 1560.1596
+  ...
+# Subtest: capacity/location/check-in/out changes are blocked by committed room items but content-only edits remain possible
+ok 172 - capacity/location/check-in/out changes are blocked by committed room items but content-only edits remain possible
+  ---
+  duration_ms: 2000.8034
+  ...
+# Subtest: admin approval rechecks newly created holds; expired holds do not block even if background status is still HELD
+ok 173 - admin approval rechecks newly created holds; expired holds do not block even if background status is still HELD
+  ---
+  duration_ms: 1561.2818
+  ...
+# Subtest: room commitment check sees a reservation committed after an earlier consistent read in the same transaction
+ok 174 - room commitment check sees a reservation committed after an earlier consistent read in the same transaction
+  ---
+  duration_ms: 2169.873
+  ...
+# Subtest: released and finished room reservations do not lock future room configuration
+ok 175 - released and finished room reservations do not lock future room configuration
+  ---
+  duration_ms: 3089.5895
+  ...
+# Subtest: concurrent edits and concurrent prices cannot overwrite a newer version
+ok 176 - concurrent edits and concurrent prices cannot overwrite a newer version
+  ---
+  duration_ms: 1255.7467
+  ...
+# Subtest: concurrent conflicting reviews produce one decision, and duplicate accepted decisions do not repeat audit or notification
+ok 177 - concurrent conflicting reviews produce one decision, and duplicate accepted decisions do not repeat audit or notification
+  ---
+  duration_ms: 3618.44
+  ...
+# Subtest: review and price failures roll back root, revision, audit and notification atomically
+ok 178 - review and price failures roll back root, revision, audit and notification atomically
+  ---
+  duration_ms: 4658.6234
+  ...
+# Subtest: public price/capacity filters use inclusive boundaries, escaped literal search and strict pagination
+ok 179 - public price/capacity filters use inclusive boundaries, escaped literal search and strict pagination
+  ---
+  duration_ms: 1608.6861
+  ...
+# Subtest: public reads hide rooms whenever the household, owner, place or room is not eligible
+ok 180 - public reads hide rooms whenever the household, owner, place or room is not eligible
+  ---
+  duration_ms: 2552.1355
+  ...
+# Subtest: revoked households retain room history and old commitments but cannot publish, edit prices or reopen supply
+ok 181 - revoked households retain room history and old commitments but cannot publish, edit prices or reopen supply
+  ---
+  duration_ms: 1574.9085
+  ...
+# Subtest: retired rooms cannot reopen; status conflicts and archived room commands preserve history
+ok 182 - retired rooms cannot reopen; status conflicts and archived room commands preserve history
+  ---
+  duration_ms: 1491.9466
+  ...
+# Subtest: review rechecks household/place/owner state and rejects stale revisions
+ok 183 - review rechecks household/place/owner state and rejects stale revisions
+  ---
+  duration_ms: 1611.1708
+  ...
+# Subtest: live authority and session are rechecked under transaction locks after authentication
+ok 184 - live authority and session are rechecked under transaction locks after authentication
+  ---
+  duration_ms: 1992.5578
+  ...
+# Subtest: atomic v3 swap preserves v1 history and all old tables; replay preserves new data
+ok 185 - atomic v3 swap preserves v1 history and all old tables; replay preserves new data
+  ---
+  duration_ms: 84722.593
+  ...
+# Subtest: a nonempty v2 schema is rejected without losing its record or history
+ok 186 - a nonempty v2 schema is rejected without losing its record or history
+  ---
+  duration_ms: 30999.8256
+  ...
+# Subtest: a write arriving after preflight is detected under locks and is preserved
+ok 187 - a write arriving after preflight is detected under locks and is preserved
+  ---
+  duration_ms: 57981.0953
+  ...
+# Subtest: verification failure after swap rolls back the table sets before releasing write locks
+ok 188 - verification failure after swap rolls back the table sets before releasing write locks
+  ---
+  duration_ms: 79929.6623
+  ...
+# Subtest: the real MySQL 8.4 migration creates 41 tables, 101 FKs and 140 enforced CHECKs
+ok 189 - the real MySQL 8.4 migration creates 41 tables, 101 FKs and 140 enforced CHECKs
+  ---
+  duration_ms: 55671.6136
+  ...
+# Subtest: test fixtures preserve Vietnamese text and the two resource allocation levels
+ok 190 - test fixtures preserve Vietnamese text and the two resource allocation levels
+  ---
+  duration_ms: 94.7917
+  ...
+# Subtest: fixtures roll back even when the test callback throws
+ok 191 - fixtures roll back even when the test callback throws
+  ---
+  duration_ms: 105.9788
+  ...
+# Subtest: composite ownership FKs reject booking items from another household
+ok 192 - composite ownership FKs reject booking items from another household
+  ---
+  duration_ms: 119.2472
+  ...
+# Subtest: resource usage cannot refer to an assignment in a different slot
+ok 193 - resource usage cannot refer to an assignment in a different slot
+  ---
+  duration_ms: 149.4368
+  ...
+# Subtest: content CHECKs require one owner of the declared type and a matching published revision
+ok 194 - content CHECKs require one owner of the declared type and a matching published revision
+  ---
+  duration_ms: 115.435
+  ...
+# Subtest: price CHECKs distinguish participant count and quantity and round hourly prices from exact duration
+ok 195 - price CHECKs distinguish participant count and quantity and round hourly prices from exact duration
+  ---
+  duration_ms: 125.4316
+  ...
+# Subtest: incomplete item outcomes require an actor, reason and served/unserved details
+ok 196 - incomplete item outcomes require an actor, reason and served/unserved details
+  ---
+  duration_ms: 191.4131
+  ...
+# Subtest: a request can have only one SENT proposal version
+ok 197 - a request can have only one SENT proposal version
+  ---
+  duration_ms: 104.316
+  ...
+# Subtest: cancelling a booking does not erase a deposit or automatically create a refund
+ok 198 - cancelling a booking does not erase a deposit or automatically create a refund
+  ---
+  duration_ms: 103.0024
+  ...
+# Subtest: catalog edits leave the accepted item snapshot intact
+ok 199 - catalog edits leave the accepted item snapshot intact
+  ---
+  duration_ms: 119.1653
+  ...
+# Subtest: schema cleanup removes only the schema created by that harness instance
+ok 200 - schema cleanup removes only the schema created by that harness instance
+  ---
+  duration_ms: 28389.6186
+  ...
+# Subtest: service, scoped offers and submitted snapshot become public only after ADMIN approval
+ok 201 - service, scoped offers and submitted snapshot become public only after ADMIN approval
+  ---
+  duration_ms: 79741.6275
+  ...
+# Subtest: submission requires a complete profile, an approved owned place and active scoped offers
+ok 202 - submission requires a complete profile, an approved owned place and active scoped offers
+  ---
+  duration_ms: 5784.3351
+  ...
+# Subtest: first service offer and draft are created together, retry safely and wait for place approval
+ok 203 - first service offer and draft are created together, retry safely and wait for place approval
+  ---
+  duration_ms: 1618.6252
+  ...
+# Subtest: category kind/activity and place ownership are checked rather than trusting request IDs
+ok 204 - category kind/activity and place ownership are checked rather than trusting request IDs
+  ---
+  duration_ms: 3797.1286
+  ...
+# Subtest: offers validate six pricing types, group/unit limits and explicit resource-free addons
+ok 205 - offers validate six pricing types, group/unit limits and explicit resource-free addons
+  ---
+  duration_ms: 2167.9037
+  ...
+# Subtest: root and offer operations reject foreign households and foreign offers even within an owned service
+ok 206 - root and offer operations reject foreign households and foreign offers even within an owned service
+  ---
+  duration_ms: 4312.1688
+  ...
+# Subtest: offer tokens prevent lost updates, and the submission token covers configuration changes since the owner last read
+ok 207 - offer tokens prevent lost updates, and the submission token covers configuration changes since the owner last read
+  ---
+  duration_ms: 2370.8567
+  ...
+# Subtest: two concurrent offers cannot exceed the 32-active-offer limit
+ok 208 - two concurrent offers cannot exceed the 32-active-offer limit
+  ---
+  duration_ms: 1994.134
+  ...
+# Subtest: base/addon prices roll back together when the audit write fails
+ok 209 - base/addon prices roll back together when the audit write fails
+  ---
+  duration_ms: 1819.4879
+  ...
+# Subtest: unsubmitted structural edits are allowed; pending structure is frozen but live prices can change
+ok 210 - unsubmitted structural edits are allowed; pending structure is frozen but live prices can change
+  ---
+  duration_ms: 2004.6422
+  ...
+# Subtest: published offer structures require replacement and new active offers cannot bypass moderation
+ok 211 - published offer structures require replacement and new active offers cannot bypass moderation
+  ---
+  duration_ms: 2692.9147
+  ...
+# Subtest: price/addon changes are immediate without rewriting reviewed or committed historical prices
+ok 212 - price/addon changes are immediate without rewriting reviewed or committed historical prices
+  ---
+  duration_ms: 3271.5927
+  ...
+# Subtest: offer structures referenced by a slot are locked even before content submission
+ok 213 - offer structures referenced by a slot are locked even before content submission
+  ---
+  duration_ms: 1616.3075
+  ...
+# Subtest: draft/rejected category, place and duration changes do not alter public metadata until accepted
+ok 214 - draft/rejected category, place and duration changes do not alter public metadata until accepted
+  ---
+  duration_ms: 2374.012
+  ...
+# Subtest: public filters match the same approved active offer and escape search wildcards
+ok 215 - public filters match the same approved active offer and escape search wildcards
+  ---
+  duration_ms: 1858.3131
+  ...
+# Subtest: public reads gate owner/household/category/place/service publication and effective offers
+ok 216 - public reads gate owner/household/category/place/service publication and effective offers
+  ---
+  duration_ms: 2430.6863
+  ...
+# Subtest: same-admin retries are no-ops, conflicting reviews commit one decision and stale revisions are rejected
+ok 217 - same-admin retries are no-ops, conflicting reviews commit one decision and stale revisions are rejected
+  ---
+  duration_ms: 1845.0537
+  ...
+# Subtest: concurrent profile edits cannot overwrite each other
+ok 218 - concurrent profile edits cannot overwrite each other
+  ---
+  duration_ms: 1365.9465
+  ...
+# Subtest: review failure rolls publication, category/default changes, audit and notification back together
+ok 219 - review failure rolls publication, category/default changes, audit and notification back together
+  ---
+  duration_ms: 1964.2442
+  ...
+# Subtest: revocation preserves history and only permits disabling offers, while retired services cannot reopen
+ok 220 - revocation preserves history and only permits disabling offers, while retired services cannot reopen
+  ---
+  duration_ms: 1844.8056
+  ...
+# Subtest: live user role, block and session are rechecked inside transactions after authentication
+ok 221 - live user role, block and session are rechecked inside transactions after authentication
+  ---
+  duration_ms: 2590.4355
+  ...
+# Subtest: survey upgrade requires maintenance acknowledgement before any schema change
+ok 222 - survey upgrade requires maintenance acknowledgement before any schema change
+  ---
+  duration_ms: 212229.1355
+  ...
+# Subtest: empty installation verifies the full manifest without seed; replay is a no-op
+ok 223 - empty installation verifies the full manifest without seed; replay is a no-op
+  ---
+  duration_ms: 181386.8074
+  ...
+# Subtest: populated upgrade preserves all old columns, IDs, sessions, quoted prices, holds and refund history
+ok 224 - populated upgrade preserves all old columns, IDs, sessions, quoted prices, holds and refund history
+  ---
+  duration_ms: 70897.8675
+  ...
+# Subtest: review moderation upgrade preserves existing review evidence and queues it for admin approval
+ok 225 - review moderation upgrade preserves existing review evidence and queues it for admin approval
+  ---
+  duration_ms: 76393.7223
+  ...
+# Subtest: inconsistent legacy booking is reported before migration 003 writes; no invented commitments
+ok 226 - inconsistent legacy booking is reported before migration 003 writes; no invented commitments
+  ---
+  duration_ms: 46799.6061
+  ...
+# Subtest: partial survey DDL failure preserves business facts and blocks automatic replay
+ok 227 - partial survey DDL failure preserves business facts and blocks automatic replay
+  ---
+  duration_ms: 53930.0628
+  ...
+# Subtest: survey model and declared extensions cover precisely the current migration tables
+ok 228 - survey model and declared extensions cover precisely the current migration tables
+  ---
+  duration_ms: 44274.7787
+  ...
+# Subtest: place references cannot cross households; revision belongs to exactly one of six roots
+ok 229 - place references cannot cross households; revision belongs to exactly one of six roots
+  ---
+  duration_ms: 137.4174
+  ...
+# Subtest: requests keep inquiry distinct from rescheduling and permit offline evidence without a fake customer
+ok 230 - requests keep inquiry distinct from rescheduling and permit offline evidence without a fake customer
+  ---
+  duration_ms: 141.1308
+  ...
+# Subtest: readiness confirmation requires an actor/time; an unknown repair end can remain blocked
+ok 231 - readiness confirmation requires an actor/time; an unknown repair end can remain blocked
+  ---
+  duration_ms: 99.8843
+  ...
+# Subtest: reschedule holds coexist with the old commitment; accepting switches current version atomically
+ok 232 - reschedule holds coexist with the old commitment; accepting switches current version atomically
+  ---
+  duration_ms: 234.3399
+  ...
+# Subtest: preparation and actual attendance do not overwrite committed quantities or prices
+ok 233 - preparation and actual attendance do not overwrite committed quantities or prices
+  ---
+  duration_ms: 178.6972
+  ...
+# Subtest: deposit credit has a real deposit source, explicit expiry agreement and household ownership
+ok 234 - deposit credit has a real deposit source, explicit expiry agreement and household ownership
+  ---
+  duration_ms: 126.1695
+  ...
+# Subtest: credit application/partial restoration retains origins and does not create new cash receipts
+ok 235 - credit application/partial restoration retains origins and does not create new cash receipts
+  ---
+  duration_ms: 133.0793
+  ...
+# Subtest: refund obligation has exactly one source; actual refunds must match their credit or booking root
+ok 236 - refund obligation has exactly one source; actual refunds must match their credit or booking root
+  ---
+  duration_ms: 132.3979
+  ...
+# Subtest: handover histories support multiple partial returns and prohibit wrong origins or duplicate operations
+ok 237 - handover histories support multiple partial returns and prohibit wrong origins or duplicate operations
+  ---
+  duration_ms: 117.4998
+  ...
+# Subtest: only incidents can attach item detail; household incident access does not expose complaints
+ok 238 - only incidents can attach item detail; household incident access does not expose complaints
+  ---
+  duration_ms: 116.9974
+  ...
+# Subtest: two independent connections enforce household row locks and reread the committed state
+ok 239 - two independent connections enforce household row locks and reread the committed state
+  ---
+  duration_ms: 20176.4368
+  ...
+# Subtest: concurrent idempotency inserts have one committed winner and one duplicate
+ok 240 - concurrent idempotency inserts have one committed winner and one duplicate
+  ---
+  duration_ms: 48.6169
+  ...
+1..240
+# tests 240
+# suites 0
+# pass 240
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2251779.9581

@@ -1,0 +1,254 @@
+TAP version 13
+# Subtest: adjustment preserves old rooms until full supplement and archives unpaid proposals without losing deposits
+ok 1 - adjustment preserves old rooms until full supplement and archives unpaid proposals without losing deposits
+  ---
+  duration_ms: 73741.8235
+  ...
+# FINANCE_EVIDENCE {"adjustment":{"originalVnd":400000,"waitingVnd":100000,"raisedVnd":500000,"loweredVnd":450000,"refundDecreaseVnd":50000,"refundAfterExpiryVnd":10000,"oldCommitmentPreserved":true}}
+# Subtest: private fulfillment images use storage validation and require booking ownership
+ok 2 - private fulfillment images use storage validation and require booking ownership
+  ---
+  duration_ms: 727.6061
+  ...
+# Subtest: fulfillment check-in, completion exceptions and dispute funds share a booking transaction
+ok 3 - fulfillment check-in, completion exceptions and dispute funds share a booking transaction
+  ---
+  duration_ms: 6828.4691
+  ...
+# FINANCE_EVIDENCE {"both":{"stage":"AWAITING_SETTLEMENT","method":"BOTH","verified":true},"silence":{"hostOnly":"NEEDS_REVIEW","customerOnly":"CUSTOMER_TIMEOUT"},"noShow":{"status":"NO_SHOW","id":"3","cause":"NO_SHOW","basisAt":"2036-11-15T08:00:00.000Z","refundVnd":280000,"compensationVnd":120000},"dispute":{"initialVnd":400000,"closedDisputedVnd":0,"refundVnd":90000,"serviceVnd":310000},"cancellation":{"id":"6","cause":"CUSTOMER","basisAt":"2036-11-23T07:00:00.000Z","refundVnd":340000,"compensationVnd":60000}}
+# Subtest: cancellation examples round integer VND and respect exact 24 and 72 hour boundaries
+ok 4 - cancellation examples round integer VND and respect exact 24 and 72 hour boundaries
+  ---
+  duration_ms: 2.253
+  ...
+# Subtest: check-in rejects foreign and expired codes, partial service is explicit, and silence goes to review
+ok 5 - check-in rejects foreign and expired codes, partial service is explicit, and silence goes to review
+  ---
+  duration_ms: 2095.9315
+  ...
+# Subtest: Sandbox webhook uses a canonical provider transaction ID shared with reconciliation and preserves cash isolation
+ok 6 - Sandbox webhook uses a canonical provider transaction ID shared with reconciliation and preserves cash isolation
+  ---
+  duration_ms: 3193.007
+  ...
+# Subtest: Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights
+ok 7 - Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights
+  ---
+  duration_ms: 3314.2929
+  ...
+# Subtest: finance ledger preserves legacy receipts, versions policy and reserves funds atomically
+ok 8 - finance ledger preserves legacy receipts, versions policy and reserves funds atomically
+  ---
+  duration_ms: 3577.6461
+  ...
+# Subtest: isolated mock payments confirm only after sufficient funds and preserve duplicate, late and excess receipts
+ok 9 - isolated mock payments confirm only after sufficient funds and preserve duplicate, late and excess receipts
+  ---
+  duration_ms: 2212.7177
+  ...
+# Subtest: mounting booking routes preserves anonymous authentication and unrelated public routes
+ok 10 - mounting booking routes preserves anonymous authentication and unrelated public routes
+  ---
+  duration_ms: 860.1104
+  ...
+# Subtest: approved dining offers price dishes and keep dietary notes on the booked item
+ok 11 - approved dining offers price dishes and keep dietary notes on the booked item
+  ---
+  duration_ms: 851.8117
+  ...
+# Subtest: owner records an agreed direct booking without a guest account or money movement
+ok 12 - owner records an agreed direct booking without a guest account or money movement
+  ---
+  duration_ms: 1353.3516
+  ...
+# Subtest: online holds and direct commitments contend for one room in the same transaction scope
+ok 13 - online holds and direct commitments contend for one room in the same transaction scope
+  ---
+  duration_ms: 1065.4438
+  ...
+# Subtest: owner queue can order closest live expiry and earliest start independently
+ok 14 - owner queue can order closest live expiry and earliest start independently
+  ---
+  duration_ms: 1560.881
+  ...
+# Subtest: cart quotes do not reserve a slot and report the affected line after another guest books
+ok 15 - cart quotes do not reserve a slot and report the affected line after another guest books
+  ---
+  duration_ms: 1477.1249
+  ...
+# Subtest: atomic mixed basket snapshots two rooms, two slots, addons and server computed VND
+ok 16 - atomic mixed basket snapshots two rooms, two slots, addons and server computed VND
+  ---
+  duration_ms: 1445.4131
+  ...
+# Subtest: two customers racing for the last room produce one hold and no partial basket
+ok 17 - two customers racing for the last room produce one hold and no partial basket
+  ---
+  duration_ms: 546.5792
+  ...
+# Subtest: service capacity, exclusive bookings and per-unit resource quotas are enforced
+ok 18 - service capacity, exclusive bookings and per-unit resource quotas are enforced
+  ---
+  duration_ms: 1568.4236
+  ...
+# Subtest: expired holds stop consuming capacity before worker runs; confirmation persists expiry
+ok 19 - expired holds stop consuming capacity before worker runs; confirmation persists expiry
+  ---
+  duration_ms: 359.8766
+  ...
+# Subtest: expiry worker releases held items and records one system transition on repeated sweeps
+ok 20 - expiry worker releases held items and records one system transition on repeated sweeps
+  ---
+  duration_ms: 242.4947
+  ...
+# Subtest: price changes require a new quote but never rewrite held snapshots
+ok 21 - price changes require a new quote but never rewrite held snapshots
+  ---
+  duration_ms: 291.3793
+  ...
+# Subtest: rejection and owner cancellation release the basket; legacy customer cancellation is blocked
+ok 22 - rejection and owner cancellation release the basket; legacy customer cancellation is blocked
+  ---
+  duration_ms: 466.3254
+  ...
+# Subtest: cash ledger is append only, idempotent, caps receipts/refunds and distinguishes agreements
+ok 23 - cash ledger is append only, idempotent, caps receipts/refunds and distinguishes agreements
+  ---
+  duration_ms: 604.1068
+  ...
+# Subtest: only booking customer can review completed visits; moderation hides and restores public review
+ok 24 - only booking customer can review completed visits; moderation hides and restores public review
+  ---
+  duration_ms: 761.4687
+  ...
+# Subtest: household replies require separate admin approval; edits, rejection and hiding never leak publicly
+ok 25 - household replies require separate admin approval; edits, rejection and hiding never leak publicly
+  ---
+  duration_ms: 795.2261
+  ...
+# Subtest: reply submission and moderation roll back when audit fails
+ok 26 - reply submission and moderation roll back when audit fails
+  ---
+  duration_ms: 94.9632
+  ...
+# Subtest: owner/customer/admin boundaries and cross-household baskets cannot leak or mutate data
+ok 27 - owner/customer/admin boundaries and cross-household baskets cannot leak or mutate data
+  ---
+  duration_ms: 432.357
+  ...
+# Subtest: audit failure rolls back bookings, holds, items and financial writes
+ok 28 - audit failure rolls back bookings, holds, items and financial writes
+  ---
+  duration_ms: 378.0915
+  ...
+# Subtest: room blocks forbid occupied intervals while adjacent check-out/check-in dates remain bookable
+ok 29 - room blocks forbid occupied intervals while adjacent check-out/check-in dates remain bookable
+  ---
+  duration_ms: 117.5317
+  ...
+# Subtest: concurrent last-person holds and duplicate network retries each produce one reservation
+ok 30 - concurrent last-person holds and duplicate network retries each produce one reservation
+  ---
+  duration_ms: 651.3439
+  ...
+# Subtest: shared-once resources are charged once per session while their people limit still applies
+ok 31 - shared-once resources are charged once per session while their people limit still applies
+  ---
+  duration_ms: 633.3378
+  ...
+# Subtest: racing confirmation and cancellation serialize with one successful transition
+ok 32 - racing confirmation and cancellation serialize with one successful transition
+  ---
+  duration_ms: 263.7162
+  ...
+# Subtest: refund adjustments preserve settled refunds and enable correction without deleting obligations
+ok 33 - refund adjustments preserve settled refunds and enable correction without deleting obligations
+  ---
+  duration_ms: 544.2848
+  ...
+# Subtest: the active hold limit is per customer and only confirmed cancellation frees an allowance
+ok 34 - the active hold limit is per customer and only confirmed cancellation frees an allowance
+  ---
+  duration_ms: 2101.8094
+  ...
+# Subtest: live account block and household suspension prohibit acquisition without altering old snapshots
+ok 35 - live account block and household suspension prohibit acquisition without altering old snapshots
+  ---
+  duration_ms: 897.2385
+  ...
+# Subtest: confirmed cancellation keeps capacity and cash until host acknowledgment; duplicates are replayed
+ok 36 - confirmed cancellation keeps capacity and cash until host acknowledgment; duplicates are replayed
+  ---
+  duration_ms: 876.718
+  ...
+# Subtest: withdrawal keeps the original hold deadline and races safely with host acknowledgment
+ok 37 - withdrawal keeps the original hold deadline and races safely with host acknowledgment
+  ---
+  duration_ms: 851.6218
+  ...
+# Subtest: pending cancellation expires and closes atomically at the exact deadline
+ok 38 - pending cancellation expires and closes atomically at the exact deadline
+  ---
+  duration_ms: 481.1695
+  ...
+# Subtest: confirmed pending cancellation survives old hold deadline and allows late acknowledgment before any actual service
+ok 39 - confirmed pending cancellation survives old hold deadline and allows late acknowledgment before any actual service
+  ---
+  duration_ms: 737.5272
+  ...
+# Subtest: actual service prevents blanket cancellation and unauthorized callers cannot process a request
+ok 40 - actual service prevents blanket cancellation and unauthorized callers cannot process a request
+  ---
+  duration_ms: 662.9966
+  ...
+# Subtest: audit, notification and idempotency persistence failures roll back cancellation including release
+ok 41 - audit, notification and idempotency persistence failures roll back cancellation including release
+  ---
+  duration_ms: 1044.2604
+  ...
+# Subtest: hold policy is enforced by the server at 30-minute boundary and retries never extend it
+ok 42 - hold policy is enforced by the server at 30-minute boundary and retries never extend it
+  ---
+  duration_ms: 340.8898
+  ...
+# Subtest: notifications are scoped, paginated, readable once and cannot be read across accounts
+ok 43 - notifications are scoped, paginated, readable once and cannot be read across accounts
+  ---
+  duration_ms: 451.8854
+  ...
+# Subtest: cancelling one shared booking preserves the other booking and the shared resource assignment
+ok 44 - cancelling one shared booking preserves the other booking and the shared resource assignment
+  ---
+  duration_ms: 1542.2889
+  ...
+# Subtest: requesting cancellation closes pending rescheduling and only releases its supplemental hold
+ok 45 - requesting cancellation closes pending rescheduling and only releases its supplemental hold
+  ---
+  duration_ms: 533.3538
+  ...
+# Subtest: an outstanding asset handover prevents cancellation even without a recorded outcome
+ok 46 - an outstanding asset handover prevents cancellation even without a recorded outcome
+  ---
+  duration_ms: 726.1833
+  ...
+# Subtest: outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+ok 47 - outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt
+  ---
+  duration_ms: 13952.1456
+  ...
+# OUTBOUND_EVIDENCE {"settled":{"serviceVnd":2000000,"householdVnd":1940000,"feeVnd":60000},"inFlightDispute":"UNKNOWN","afterPayout":{"refundVnd":500000,"debtVnd":485000,"feeReductionVnd":15000},"recovery":[200000,285000],"reserve":{"fundedVnd":100000,"replenishedVnd":100000},"refund":{"amountVnd":500000,"status":"COMPLETED"},"batch":{"beforeOffsetVnd":4850000,"offsetVnd":485000,"amountVnd":4365000,"lines":2,"disputedStatus":"BLOCKED","variance":"MISMATCH"}}
+# Subtest: Phase 06 validates regenerated check-in, unchanged 72-hour deadline, competing dispute and item-wise settlement
+ok 48 - Phase 06 validates regenerated check-in, unchanged 72-hour deadline, competing dispute and item-wise settlement
+  ---
+  duration_ms: 5848.6761
+  ...
+# OUTBOUND_PHASE04_EVIDENCE {"checkInConcurrentWinners":1,"confirmationDeadlineUnchanged":true,"unpaidBalanceVnd":280000,"partial":{"serviceVnd":600000,"householdVnd":582000,"feeVnd":18000,"refundVnd":200000}}
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 150126.0347

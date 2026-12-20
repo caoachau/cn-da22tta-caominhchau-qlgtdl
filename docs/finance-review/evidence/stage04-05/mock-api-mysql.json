@@ -1,0 +1,42 @@
+{
+  "source": "DEMO",
+  "adjustment": {
+    "originalVnd": 400000,
+    "waitingVnd": 100000,
+    "raisedVnd": 500000,
+    "loweredVnd": 450000,
+    "refundDecreaseVnd": 50000,
+    "refundAfterExpiryVnd": 10000,
+    "oldCommitmentPreserved": true
+  },
+  "both": {
+    "stage": "AWAITING_SETTLEMENT",
+    "method": "BOTH",
+    "verified": true
+  },
+  "silence": {
+    "hostOnly": "NEEDS_REVIEW",
+    "customerOnly": "CUSTOMER_TIMEOUT"
+  },
+  "noShow": {
+    "status": "NO_SHOW",
+    "id": "3",
+    "cause": "NO_SHOW",
+    "basisAt": "2036-11-15T08:00:00.000Z",
+    "refundVnd": 280000,
+    "compensationVnd": 120000
+  },
+  "dispute": {
+    "initialVnd": 400000,
+    "closedDisputedVnd": 0,
+    "refundVnd": 90000,
+    "serviceVnd": 310000
+  },
+  "cancellation": {
+    "id": "6",
+    "cause": "CUSTOMER",
+    "basisAt": "2036-11-23T07:00:00.000Z",
+    "refundVnd": 340000,
+    "compensationVnd": 60000
+  }
+}

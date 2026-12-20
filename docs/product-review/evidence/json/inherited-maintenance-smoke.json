@@ -1,0 +1,230 @@
+{
+  "scope": "Existing isolated Mock over a loopback proxy. Product smoke and authorization checks.",
+  "checks": [
+    {
+      "check": "Authentication required for bookings",
+      "status": 401,
+      "expected": 401,
+      "passed": true
+    },
+    {
+      "check": "Public rooms",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Public places",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Public categories",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Public reviews",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Public services",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Login guest",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Role guest",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Login household",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Role household",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Login admin",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Role admin",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Guest quote without creating a booking",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Customer requests",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Guest denied from administration",
+      "status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "Guest denied from household management",
+      "status": 403,
+      "expected": 403,
+      "passed": true
+    },
+    {
+      "check": "Household requests",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Guest booking detail",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Customer notifications",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin booking detail",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin complaints",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin reviews",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household applications",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin place submissions",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin service submissions",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin room submissions",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin payout report",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin incoming payment receipts",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household booking detail",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household calendar",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household reviews",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household places",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household rooms",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Household services",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Customer refund statement",
+      "status": 200,
+      "expected": 200,
+      "passed": true
+    },
+    {
+      "check": "Guest Web",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Household Web",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "check": "Admin Web",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

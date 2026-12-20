@@ -124,7 +124,7 @@ export async function loadMigrations(directory = new URL('../migrations/', impor
     if (!match || Number(match[1]) !== migrations.length + 1) fail('INVALID_MIGRATION_SEQUENCE');
     const source = normalize(await readFile(new URL(file, directory), 'utf8'));
     const replacement = file === '002_compact_v3.sql';
-    const evolution = ['003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql'].includes(file);
+    const evolution = ['003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql', '010_provider_payments.sql', '014_settlement_disbursements.sql', '016_finance_vouchers.sql'].includes(file);
     migrations.push({ version: Number(match[1]), file, checksum: digest(source),
       ...(replacement ? { mode: 'REPLACE_EMPTY' } : {}),
       ...(evolution ? { mode: file === '003_survey_schema.sql' ? 'SURVEY_UPGRADE' : 'ADDITIVE_UPGRADE' } : {}),
@@ -193,11 +193,11 @@ function addDefinition(table, part, modify = false) {
     table.indexes.push({ name: index[2], unique: Boolean(index[1]), columns: index[3].split(',').map((c) => c.trim()) });
     return;
   }
-  const column = /^(\w+)\s+((?:BIGINT|INT|SMALLINT|TINYINT|VARCHAR|CHAR|VARBINARY|BINARY|DECIMAL|DATETIME|TIMESTAMP|TIME|DATE|LONGTEXT|TEXT|JSON)(?:\(\d+(?:,\d+)?\))?(?: UNSIGNED)?)(?:\s|$)/i.exec(part);
+  const column = /^(\w+)\s+((?:BIGINT|INT|SMALLINT|TINYINT|BOOLEAN|VARCHAR|CHAR|VARBINARY|BINARY|DECIMAL|DATETIME|TIMESTAMP|TIME|DATE|LONGTEXT|TEXT|JSON)(?:\(\d+(?:,\d+)?\))?(?: UNSIGNED)?)(?:\s|$)/i.exec(part);
   if (!column) return;
   const generated = /GENERATED ALWAYS AS/i.test(part);
   const nullability = generated ? part.split(/GENERATED ALWAYS AS/i)[0] : part;
-  const value = { name: column[1], type: column[2].toLowerCase(), nullable: !/\bNOT NULL\b/i.test(nullability), generated };
+  const value = { name: column[1], type: column[2].toUpperCase() === 'BOOLEAN' ? 'tinyint(1)' : column[2].toLowerCase(), nullable: !/\bNOT NULL\b/i.test(nullability), generated };
   const previous = table.columns.findIndex((c) => c.name === value.name);
   if (modify) {
     if (previous < 0) fail('UNKNOWN_MIGRATION_COLUMN'); table.columns[previous] = value;

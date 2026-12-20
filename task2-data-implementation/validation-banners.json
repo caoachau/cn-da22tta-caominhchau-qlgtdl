@@ -1,0 +1,75 @@
+{
+  "identity": {
+    "run": "cc3569521e92a73a62",
+    "day": "2026-12-16",
+    "commit": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+    "markerHash": "e2f5469ffec53e7539cd227970ee8d7910e14a109da0bc43e4558d682c87b5e2",
+    "migrationHash": "8cd964bbccb8208b0f9e5861e1873f30d3736e9c47446b3b608825728b1a832b",
+    "schema": "ctp_test_28160_f2e9997ab209bffe",
+    "driver": "MOCK",
+    "finance": "DEMO",
+    "cooperation": true,
+    "fulfillment": true,
+    "outbound": true,
+    "mysql": "8.4.11"
+  },
+  "results": [
+    {
+      "code": "BN01",
+      "status": "PASS API",
+      "id": "1",
+      "title": "Đi giữa vùng nước lợ (mô phỏng)",
+      "body": "Cảnh quan vùng Trà Vinh cũ. Kênh 3 · Phuc Tran Hoang · CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/ · ảnh thu nhỏ.",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/K%C3%AAnh_3_-_panoramio.jpg/960px-K%C3%AAnh_3_-_panoramio.jpg",
+      "target": "places",
+      "order": 10,
+      "active": true,
+      "startsAt": "2026-12-16T00:00:00.000Z",
+      "endsAt": "2026-12-27T14:00:00.000Z",
+      "version": 1,
+      "visible": true,
+      "imageSha256": "a0445f93f54278a4ce2ba97d8367e26abff21b8c43d6bcd0d468361a0fa1bb59"
+    },
+    {
+      "code": "BN02",
+      "status": "BLOCKED",
+      "target": "rooms",
+      "order": 20,
+      "startsAt": "2026-12-17T00:00:00.000Z",
+      "endsAt": "2026-12-28T14:00:00.000Z",
+      "active": false,
+      "reason": "Chưa có ảnh đúng chủ thể với quyền sử dụng và URL HTTPS đã xác minh."
+    },
+    {
+      "code": "BN03",
+      "status": "BLOCKED",
+      "target": "meals",
+      "order": 30,
+      "startsAt": "2026-12-18T00:00:00.000Z",
+      "endsAt": "2026-12-29T14:00:00.000Z",
+      "active": false,
+      "reason": "Chưa có ảnh đúng chủ thể với quyền sử dụng và URL HTTPS đã xác minh."
+    },
+    {
+      "code": "BN04",
+      "status": "BLOCKED",
+      "target": "services",
+      "order": 40,
+      "startsAt": "2026-12-19T00:00:00.000Z",
+      "endsAt": "2026-12-30T14:00:00.000Z",
+      "active": false,
+      "reason": "Chưa có ảnh đúng chủ thể với quyền sử dụng và URL HTTPS đã xác minh."
+    },
+    {
+      "code": "BN05",
+      "status": "BLOCKED",
+      "target": "products",
+      "order": 50,
+      "startsAt": "2026-12-20T00:00:00.000Z",
+      "endsAt": "2026-12-31T14:00:00.000Z",
+      "active": false,
+      "reason": "Chưa có ảnh đúng chủ thể với quyền sử dụng và URL HTTPS đã xác minh."
+    }
+  ],
+  "submitted": 0
+}

@@ -1,0 +1,14 @@
+- button "Quay lại"
+- heading "Lịch phục vụ" [level=2]
+- button "Tải lại lịch"
+- button "Tùy chọn danh sách"
+- group:
+  - button "Tất cả điểm phục vụ"
+  - button "16/12 – 22/12"
+  - button "Tạo khung giờ"
+  - button "Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ"
+  - button "Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 18/12/2026 Tối đa 12 khách Đang nhận đặt chỗ"
+  - button "Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 18/12/2026 Tối đa 5 khách Đang nhận đặt chỗ"
+  - button "Hiên bếp theo mùa (demo) Dạo vườn vùng nước lợ (demo) 09:00 – 11:00, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ"
+  - button "Hiên bếp theo mùa (demo) Bữa cơm nhà theo mùa (demo) 12:00 – 13:30, 19/12/2026 Tối đa 12 khách Đang nhận đặt chỗ"
+  - button "Hiên bếp theo mùa (demo) Gói một buổi · Vườn mát Cồn Chim (demo) 15:00 – 17:00, 19/12/2026 Tối đa 5 khách Đang nhận đặt chỗ"

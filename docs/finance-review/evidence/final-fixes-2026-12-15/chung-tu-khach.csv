@@ -1,0 +1,4 @@
+﻿"booking","source","statement","subject","kind","kindLabel","reference","at","timeLabel","basisAt","reconciledAt","status","amountVnd","appliedVnd"
+"DC-000006","DEMO","Chứng từ mô phỏng Nếp.","Khách minh chứng Mock","PAYMENT","Khoản thanh toán","RC-7","2026-12-15T01:12:56.636+07:00","Thời điểm nhận tiền","","","APPLIED","400000","400000"
+"DC-000006","DEMO","Chứng từ mô phỏng Nếp.","Khách minh chứng Mock","REFUND_ENTITLEMENT","Quyền được hoàn","QH-2","2026-12-15T01:12:57.115+07:00","Thời điểm ghi nhận nghĩa vụ","2026-12-15T01:12:56.842+07:00","","COVERED","400000",""
+"DC-000006","DEMO","Chứng từ mô phỏng Nếp.","Khách minh chứng Mock","REFUND","Giao dịch đã hoàn","NC-A7B2F3191CE4030CF4AFE640","2026-12-15T01:12:57.445+07:00","Thời điểm ghi giao dịch Mock","","2026-12-15T01:12:57.505+07:00","COMPLETED","400000",""

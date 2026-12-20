@@ -19,6 +19,11 @@ export function createCalendarRouter(service,authService) {
     router.put(`/${path}/:${singular}Id`,validate({params,body:updateSchema}),async(_req,res)=>sendSuccess(res,await service[`update${name}`](res.locals.auth,res.locals.validated.params[`${singular}Id`],res.locals.validated.body,res.locals.requestId)));
     router.delete(`/${path}/:${singular}Id`,validate({params,body:schemas.commandSchema}),async(_req,res)=>sendSuccess(res,await service[remove](res.locals.auth,res.locals.validated.params[`${singular}Id`],res.locals.validated.body,res.locals.requestId)));
   }
+  const slotParams=z.strictObject({slotId:databaseIdSchema});
+  for(const action of ['close','cancel']){
+    router.post(`/slots/:slotId/${action}`,validate({params:slotParams,body:schemas.commandSchema}),async(_req,res)=>
+      sendSuccess(res,await service.changeSlotSales(res.locals.auth,res.locals.validated.params.slotId,action,res.locals.validated.body,res.locals.requestId)));
+  }
   return router;
 }
 export function createPublicCalendarRouter(service) {

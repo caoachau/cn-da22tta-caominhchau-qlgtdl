@@ -1,0 +1,20 @@
+{
+  "directActions": [
+    "Mở chi tiết sau duyệt",
+    "Tải lại sau duyệt",
+    "Tạo khung giờ cho dịch vụ",
+    "Xem lại lịch",
+    "Mở nhận đặt chỗ"
+  ],
+  "fields": 4,
+  "createActions": [
+    "Dịch vụ",
+    "Tất cả dịch vụ",
+    "Thêm dịch vụ / trải nghiệm",
+    "Mở danh mục",
+    "Chọn danh mục",
+    "Tiếp tục",
+    "Gửi Admin duyệt"
+  ],
+  "publicSlot": "1"
+}

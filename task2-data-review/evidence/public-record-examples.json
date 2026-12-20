@@ -1,0 +1,110 @@
+{
+  "synthetic": true,
+  "source": "Public catalogue and slots from existing 5097 loopback demo. No real records and no raw IDs.",
+  "household": {
+    "sampleAlias": "DEMO-HOME-A",
+    "title": "Vườn mát Cồn Chim (demo)",
+    "description": "Dạo bờ mương, nghe kể chuyện sinh hoạt vùng nước lợ và dùng rau hái trong ngày. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+    "displayLocality": "Khu vực Cồn Chim, Trà Vinh"
+  },
+  "venue": {
+    "sampleAlias": "DEMO-VENUE-A",
+    "title": "Nhà vườn ven mương (demo)",
+    "description": "Dạo bờ mương, nghe kể chuyện sinh hoạt vùng nước lợ và dùng rau hái trong ngày. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+    "displayLocality": "Khu vực Cồn Chim, Trà Vinh",
+    "hasMapUrl": false,
+    "hasCoordinates": false
+  },
+  "room": {
+    "sampleAlias": "DEMO-ROOM-A",
+    "title": "Phòng tre hướng vườn (demo)",
+    "description": "Phòng riêng hai giường, có khăn, nước uống và cửa sổ. Nhận từ 14 giờ, trả trước 12 giờ. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+    "displayLocality": null,
+    "nightlyPriceVnd": 390000,
+    "maxGuests": 4,
+    "checkInTime": "14:00",
+    "checkOutTime": "12:00"
+  },
+  "services": [
+    {
+      "title": "Bữa cơm nhà theo mùa (demo)",
+      "description": "Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+      "displayLocality": null,
+      "durationMinutes": 90,
+      "offers": [
+        {
+          "name": "Hộ chuẩn bị bữa ăn",
+          "pricingType": "PER_PERSON",
+          "participationMode": "SHARED",
+          "unitPriceVnd": 145000,
+          "unitLabel": "người",
+          "mealMode": "HOST_CHOICE",
+          "addons": []
+        }
+      ]
+    },
+    {
+      "title": "Mâm cơm trái vườn (demo)",
+      "description": "Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+      "displayLocality": null,
+      "durationMinutes": 90,
+      "offers": [
+        {
+          "name": "Khách chọn món",
+          "pricingType": "PER_PERSON",
+          "participationMode": "SHARED",
+          "unitPriceVnd": 0,
+          "unitLabel": "người",
+          "mealMode": "MENU",
+          "addons": [
+            {
+              "name": "Rau vườn xào",
+              "unitPriceVnd": 55000,
+              "maxQuantity": 12
+            },
+            {
+              "name": "Món kho theo mùa",
+              "unitPriceVnd": 125000,
+              "maxQuantity": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Gói một buổi · Vườn mát Cồn Chim (demo)",
+      "description": "Gói cho nhóm 2–5 người, gồm trải nghiệm cùng hộ, đồ dùng và bữa nhẹ tại điểm. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+      "displayLocality": null,
+      "durationMinutes": 120,
+      "offers": [
+        {
+          "name": "Gói trọn nhóm",
+          "pricingType": "FIXED_PACKAGE",
+          "participationMode": "EXCLUSIVE",
+          "unitPriceVnd": 480000,
+          "unitLabel": "gói",
+          "mealMode": null,
+          "addons": []
+        }
+      ]
+    }
+  ],
+  "firstMealSlot": {
+    "startsAt": "2026-12-18T05:00:00.000Z",
+    "endsAt": "2026-12-18T06:30:00.000Z",
+    "remainingCapacity": 8
+  },
+  "product": {
+    "title": "Mứt dừa dùng thử (demo)",
+    "description": "Đặc sản giới thiệu để khách tìm hiểu và liên hệ trực tiếp với hộ. Đây là nội dung minh họa Nếp. Khách báo trước nhu cầu hỗ trợ, món kiêng hoặc dị ứng. Điểm đón và ảnh chỉ dành cho trình diễn.",
+    "displayLocality": "Khu vực Cồn Chim, Trà Vinh",
+    "referencePriceVnd": 65000,
+    "priceUnit": "phần",
+    "bookingRole": "INTRODUCTION_ONLY"
+  },
+  "measured": {
+    "articleTotal": 0,
+    "visibleBanners": 0,
+    "approvedReviewsAcrossNepQualityHouseholds": 0
+  }
+}

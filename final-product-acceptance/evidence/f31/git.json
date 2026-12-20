@@ -1,0 +1,21 @@
+{
+  "base": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+  "head": "bba4e3765c5b42f4cdcc520a670f83329fc6e71a",
+  "branch": "review/nep-f3-1",
+  "previousRefs": {
+    "review/finance-phase07": "7e858ad444ac0aa62870e73c02f5c483a486e265",
+    "review/finance-phase07-final": "e5cd9da5ebba35d72c641fa1e7e6a7303c3e47d2",
+    "review/product-quality": "a8a869b0159aa1117fe028e0d5742f364680c83a",
+    "implementation/nep-ui-ux-v2": "027b7731e865b58c7c82e59c49cc62bcb59501a4"
+  },
+  "cleanApprovedWorktree": true,
+  "allPreviousRefsPreserved": true,
+  "originalMainChangesPreserved": true,
+  "pathsChanged": [
+    "frontend/admin-web/e2e/bookings.spec.js",
+    "frontend/admin-web/e2e/mobile.spec.js",
+    "frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart",
+    "frontend/mobile-app/tourism_ui/lib/src/live/management.dart",
+    "frontend/mobile-app/tourism_ui/test/bookings_test.dart"
+  ]
+}

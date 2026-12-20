@@ -1,0 +1,759 @@
+[
+  {
+    "code": "H01-R01",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng cửa vườn (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà bờ rạch. Có lối vào bằng phẳng trong kịch bản, ghế thấp, đèn ngủ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 375000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Lối vào bằng phẳng trong kịch bản",
+          "Ghế thấp",
+          "Đèn ngủ"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-R02",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng hiên rạch (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà bờ rạch. Có giường đôi, màn chống côn trùng, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 405000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Giường đôi",
+          "Màn chống côn trùng",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-R03",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng gác gỗ (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà bờ rạch. Có quạt, nước uống, khăn sạch. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 330000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Quạt",
+          "Nước uống",
+          "Khăn sạch"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-R04",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng gia đình tre (mô phỏng)",
+      "body": "Phòng cho tối đa 4 khách tại Nhà bờ rạch. Có cửa sổ mở, bàn nhỏ, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 4,
+      "nightlyPriceVnd": 590000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Cửa sổ mở",
+          "Bàn nhỏ",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-R05",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng đôi sân sau (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà bờ rạch. Có lối vào bằng phẳng trong kịch bản, ghế thấp, đèn ngủ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 355000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Lối vào bằng phẳng trong kịch bản",
+          "Ghế thấp",
+          "Đèn ngủ"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-R01",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng nhìn tán cây (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà nghỉ đầu vườn. Có quạt, nước uống, khăn sạch. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 395000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Quạt",
+          "Nước uống",
+          "Khăn sạch"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-R02",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng đôi hiên thấp (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà nghỉ đầu vườn. Có cửa sổ mở, bàn nhỏ, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 425000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Cửa sổ mở",
+          "Bàn nhỏ",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-R01",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng hiên Nam (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà hiên lúa. Có lối vào bằng phẳng trong kịch bản, ghế thấp, đèn ngủ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 415000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Lối vào bằng phẳng trong kịch bản",
+          "Ghế thấp",
+          "Đèn ngủ"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-R02",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng đôi trước vườn (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà hiên lúa. Có giường đôi, màn chống côn trùng, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 445000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Giường đôi",
+          "Màn chống côn trùng",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-R03",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng gia đình Bếp Ấm (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà hiên lúa. Có quạt, nước uống, khăn sạch. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 370000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Quạt",
+          "Nước uống",
+          "Khăn sạch"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-R04",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng gác sáng (mô phỏng)",
+      "body": "Phòng cho tối đa 4 khách tại Nhà hiên lúa. Có cửa sổ mở, bàn nhỏ, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 4,
+      "nightlyPriceVnd": 630000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Cửa sổ mở",
+          "Bàn nhỏ",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H06-R01",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng đôi rèm vải (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Hiên nghỉ gió. Có giường đôi, màn chống côn trùng, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 425000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Giường đôi",
+          "Màn chống côn trùng",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H06-R02",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng gia đình hiên thấp (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Hiên nghỉ gió. Có quạt, nước uống, khăn sạch. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 455000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Quạt",
+          "Nước uống",
+          "Khăn sạch"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H06-R03",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng nghỉ sân trong (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Hiên nghỉ gió. Có cửa sổ mở, bàn nhỏ, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 380000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Cửa sổ mở",
+          "Bàn nhỏ",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H08-R01",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng tre mái thấp (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà nghỉ bến nhỏ. Có cửa sổ mở, bàn nhỏ, nước uống. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 445000,
+      "checkInTime": "14:00",
+      "checkOutTime": "12:00",
+      "details": {
+        "amenities": [
+          "Cửa sổ mở",
+          "Bàn nhỏ",
+          "Nước uống"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H08-R02",
+    "kind": "ROOM",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P01",
+    "referenceField": "placeId",
+    "categoryCode": null,
+    "plannedGroup": "STAY",
+    "publicState": "APPROVED",
+    "unitLabel": "đêm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "conditions": "Nhận theo giờ, số người bằng hoặc dưới sức chứa; báo trước khi đến muộn.",
+    "payloadDraft": {
+      "title": "Phòng hai giường (mô phỏng)",
+      "body": "Phòng cho tối đa 2 khách tại Nhà nghỉ bến nhỏ. Có lối vào bằng phẳng trong kịch bản, ghế thấp, đèn ngủ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "maxGuests": 2,
+      "nightlyPriceVnd": 475000,
+      "checkInTime": "15:00",
+      "checkOutTime": "11:00",
+      "details": {
+        "amenities": [
+          "Lối vào bằng phẳng trong kịch bản",
+          "Ghế thấp",
+          "Đèn ngủ"
+        ],
+        "houseRules": [
+          "Giữ yên tĩnh sau 22:00",
+          "Sử dụng phòng theo số khách đã xác nhận"
+        ]
+      },
+      "terms": {
+        "includedItems": [
+          "Nước uống",
+          "Bộ khăn"
+        ],
+        "excludedItems": [
+          "Đưa đón",
+          "Món ăn gọi thêm"
+        ]
+      }
+    }
+  }
+]

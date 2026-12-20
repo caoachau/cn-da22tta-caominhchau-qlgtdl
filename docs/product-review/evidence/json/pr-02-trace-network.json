@@ -1,0 +1,381 @@
+{
+  "case": "PR-02",
+  "network": [
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/households",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/products",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/articles",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/places",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/home-banners",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/services",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/3/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/places/1/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/services/1/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/1/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/services/2/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/places/2/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/2/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/4/images",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/products",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/households",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/home-banners",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/places",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/services",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/articles",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": -1,
+      "mime": "x-unknown"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": -1,
+      "mime": "x-unknown"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/chat/unread-count",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/chat/unread-count",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/schedule-requests",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/bookings",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/changes",
+      "status": -1,
+      "mime": "x-unknown"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/submissions",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/household-applications/6/review",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/places",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/places/2/submissions",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/place-submissions/7/review",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/rooms",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/rooms/3/submissions",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/room-submissions/8/review",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/rooms",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/rooms/4/submissions",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/room-submissions/9/review",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/categories",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/services",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/services/2/offers",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/households/me/services/2",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/services/2/submissions",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/service-submissions/10/review",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/calendar/slots",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/public/rooms/3",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bookings/quote",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bookings",
+      "status": 201,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/households/me/bookings/1/confirm",
+      "status": 200,
+      "mime": "application/json; charset=utf-8"
+    }
+  ],
+  "failedActions": [
+    {
+      "api": null,
+      "error": "TimeoutError: locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: /DC-000001/ })\u001b[22m\n"
+    },
+    {
+      "api": null,
+      "error": "Timeout 15000ms exceeded."
+    }
+  ]
+}

@@ -23,7 +23,7 @@ export function roomsOpenApi({reference,jsonResponse,successSchema}) {
     publishedRevisionId:{...id,nullable:true},archivedAt:{...date,nullable:true},createdAt:date});
   const viewProperties = {room:root,profile:{...profile,nullable:true},publishedProfile:{...profile,nullable:true}};
   const view = object(viewProperties);
-  const locationDetails = object({address:text(500),locality:text(200),directions:text(4000),contactPhone:text(32),coordinates:object({latitude:{type:'number',minimum:-90,maximum:90},longitude:{type:'number',minimum:-180,maximum:180}})},[]);
+  const locationDetails = object({address:text(500),locality:text(200),directions:text(4000),contactPhone:text(32),mapUrl:{...text(2048),format:'uri'},coordinates:object({latitude:{type:'number',minimum:-90,maximum:90},longitude:{type:'number',minimum:-180,maximum:180}})},[]);
   const publicRoom = object({id:reference('DatabaseId'),code:text(40),householdId:reference('DatabaseId'),householdName:text(200),revisionId:reference('DatabaseId'),version,...profileProperties,
     nightlyPriceVnd:reference('VndAmount'),pricingType:{type:'string',enum:['PER_NIGHT']},timeZone:{type:'string',enum:['Asia/Ho_Chi_Minh']},
     place:object({id:reference('DatabaseId'),code:text(40),title:text(200),details:locationDetails}),publishedAt:date});
@@ -40,7 +40,7 @@ export function roomsOpenApi({reference,jsonResponse,successSchema}) {
   const roomParams=[param('roomId')],revisionParams=[param('revisionId')];
   return {
     paths:{
-      [own]:{get:operation('getOwnedRooms','Danh sách phòng của hộ','OwnedRoomListResponse',{parameters:paging}),
+      [own]:{get:operation('getOwnedRooms','Danh sách phòng của hộ','OwnedRoomListResponse',{parameters:[...paging,{name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'state',in:'query',schema:{type:'string',enum:['ACTIVE','PAUSED','REVIEW','ARCHIVED','HIDDEN']}}]}),
         post:operation('createRoom','Tạo phòng và nội dung nháp','OwnedRoomResponse',{body:'RoomDraftRequest',status:201,description:'Requires an approved household. A room is one individually reservable unit, not an inventory count. An optional draft place must belong to this household.'})},
       [`${own}/{roomId}`]:{get:operation('getOwnedRoom','Xem phòng của chính hộ','OwnedRoomResponse',{parameters:roomParams})},
       [`${own}/{roomId}/profile`]:{put:operation('saveRoomProfile','Lưu phiên bản nội dung phòng mới','OwnedRoomResponse',{parameters:roomParams,body:'RoomSaveRequest',description:'Creates a new immutable DRAFT using the latest revision reference. Pending revisions cannot be edited. Approved content remains public until the next approval.'})},
@@ -64,7 +64,7 @@ export function roomsOpenApi({reference,jsonResponse,successSchema}) {
       RoomPriceRequest:object({expectedToken:token,nightlyPriceVnd:reference('VndAmount'),reason:text(2000)}),
       RoomStatusRequest:object({...stateProperties,expectedState:state,reason:text(2000)}),RoomReviewRequest:reference('PlaceReviewRequest'),
       OwnedRoomResponse:successSchema(view),RoomChangeResponse:successSchema(object({...viewProperties,changed:{type:'boolean'}})),
-      OwnedRoomListResponse:successSchema(page(view)),RoomRevisionListResponse:successSchema(page(profile)),
+      OwnedRoomListResponse:successSchema(page(object({...viewProperties,coverUrl:{type:'string',nullable:true}}))),RoomRevisionListResponse:successSchema(page(profile)),
       PublicRoomResponse:successSchema(object({room:publicRoom})),PublicRoomListResponse:successSchema(page(publicRoom)),
       RoomSubmissionListResponse:successSchema(page(object({revisionId:reference('DatabaseId'),roomId:reference('DatabaseId'),householdId:reference('DatabaseId'),version,title:text(200),status:{type:'string',enum:['PENDING','APPROVED','REJECTED']},submittedAt:date,reviewedAt:{...date,nullable:true}}))),
     },

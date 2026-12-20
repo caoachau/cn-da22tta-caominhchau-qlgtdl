@@ -1,0 +1,346 @@
+[
+  {
+    "code": "H01-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "contextPlace": "H01-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H01-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H01-Q02",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "contextPlace": "H01-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H01-Q02",
+      "name": "Bàn thao tác của điểm (mô phỏng)",
+      "resourceType": "SINGLE",
+      "totalQuantity": 1,
+      "maxPeoplePerUnit": null,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H02-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "contextPlace": "H02-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H02-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H03-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "contextPlace": "H03-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H03-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H03-Q02",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "contextPlace": "H03-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H03-Q02",
+      "name": "Bàn thao tác của điểm (mô phỏng)",
+      "resourceType": "SINGLE",
+      "totalQuantity": 1,
+      "maxPeoplePerUnit": null,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H04-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "contextPlace": "H04-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H04-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H04-Q02",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "contextPlace": "H04-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H04-Q02",
+      "name": "Bàn thao tác của điểm (mô phỏng)",
+      "resourceType": "SINGLE",
+      "totalQuantity": 1,
+      "maxPeoplePerUnit": null,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H05-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "contextPlace": "H05-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H05-Q01",
+      "name": "Xe đạp trong hoạt động có người dẫn (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H05-Q02",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "contextPlace": "H05-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H05-Q02",
+      "name": "Bộ bàn và vật dụng khu bếp (mô phỏng)",
+      "resourceType": "SINGLE",
+      "totalQuantity": 1,
+      "maxPeoplePerUnit": null,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H06-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "contextPlace": "H06-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H06-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H07-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "contextPlace": "H07-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H07-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H07-Q02",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "contextPlace": "H07-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H07-Q02",
+      "name": "Bàn thao tác của điểm (mô phỏng)",
+      "resourceType": "SINGLE",
+      "totalQuantity": 1,
+      "maxPeoplePerUnit": null,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H08-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "contextPlace": "H08-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H08-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H09-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "contextPlace": "H09-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H09-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H10-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H10",
+    "contextPlace": "H10-P01",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H10-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  },
+  {
+    "code": "H12-Q01",
+    "kind": "RESOURCE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H12",
+    "contextPlace": "H12-P02",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "purpose": "Tài nguyên theo hộ, điểm xác định qua phân bổ cho slot; không có placeId ở API tài nguyên.",
+    "payloadDraft": {
+      "code": "H12-Q01",
+      "name": "Bộ thực hành dùng chung (mô phỏng)",
+      "resourceType": "POOL",
+      "totalQuantity": 8,
+      "maxPeoplePerUnit": 1,
+      "supplyContact": null
+    }
+  }
+]

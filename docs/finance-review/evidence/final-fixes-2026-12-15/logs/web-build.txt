@@ -1,0 +1,14 @@
+Building flutter_ho with API http://127.0.0.1:5074/api/v1
+Compiling lib\main.dart for the Web...                          
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 27688 bytes (98.3% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 1472 bytes (99.4% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Compiling lib\main.dart for the Web...                            119.2s
+√ Built ..\..\..\.cache\mobile-web-build\flutter_ho
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-final-mobile\flutter_ho
+Building flutter_khach with API http://127.0.0.1:5074/api/v1
+Compiling lib\main.dart for the Web...                          
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 1472 bytes (99.4% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 27688 bytes (98.3% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Compiling lib\main.dart for the Web...                             97.0s
+√ Built ..\..\..\.cache\mobile-web-build\flutter_khach
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-final-mobile\flutter_khach

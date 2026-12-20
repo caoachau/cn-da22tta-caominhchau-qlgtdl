@@ -1,0 +1,134 @@
+{
+  "sections": 27,
+  "numberedRequirements": 86,
+  "counts": {
+    "PARTIAL": 37,
+    "ISSUE": 3,
+    "NOT IMPLEMENTED": 37,
+    "MOCK": 8,
+    "UI ONLY": 1
+  },
+  "groups": {
+    "I": {
+      "title": "MỤC TIÊU VÀ PHẠM VI",
+      "PARTIAL": 2,
+      "ISSUE": 1
+    },
+    "II": {
+      "title": "MÔ HÌNH KINH DOANH VÀ DOANH THU",
+      "NOT IMPLEMENTED": 3
+    },
+    "III": {
+      "title": "HỢP TÁC VÀ PHÍ ĐỊNH KỲ",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 3
+    },
+    "IV": {
+      "title": "THANH TOÁN ĐƠN DỊCH VỤ",
+      "MOCK": 3
+    },
+    "V": {
+      "title": "TÍCH HỢP SEPAY VÀ XÁC THỰC GIAO DỊCH",
+      "MOCK": 3,
+      "NOT IMPLEMENTED": 1
+    },
+    "VI": {
+      "title": "QUẢN LÝ KHOẢN TIỀN CHỜ GIẢI NGÂN",
+      "NOT IMPLEMENTED": 1
+    },
+    "VII": {
+      "title": "XÁC THỰC QUÁ TRÌNH PHỤC VỤ",
+      "PARTIAL": 3,
+      "NOT IMPLEMENTED": 1
+    },
+    "VIII": {
+      "title": "XÁC NHẬN HOÀN THÀNH",
+      "ISSUE": 1,
+      "NOT IMPLEMENTED": 2
+    },
+    "IX": {
+      "title": "CHÍNH SÁCH HỦY VÀ HOÀN TIỀN",
+      "PARTIAL": 4,
+      "NOT IMPLEMENTED": 2
+    },
+    "X": {
+      "title": "THAY ĐỔI ĐƠN VÀ THANH TOÁN BỔ SUNG",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XI": {
+      "title": "TRANH CHẤP VÀ BẰNG CHỨNG",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XII": {
+      "title": "QUYẾT TOÁN ĐƠN",
+      "NOT IMPLEMENTED": 3
+    },
+    "XIII": {
+      "title": "GIẢI NGÂN CHO HỘ DÂN",
+      "NOT IMPLEMENTED": 4
+    },
+    "XIV": {
+      "title": "HOÀN TIỀN SAU GIẢI NGÂN",
+      "NOT IMPLEMENTED": 3
+    },
+    "XV": {
+      "title": "CÔNG NỢ VÀ QUẢN LÝ NGUỒN TIỀN",
+      "NOT IMPLEMENTED": 2
+    },
+    "XVI": {
+      "title": "KHUYẾN MÃI VÀ VOUCHER",
+      "UI ONLY": 1,
+      "NOT IMPLEMENTED": 1
+    },
+    "XVII": {
+      "title": "SỔ GIAO DỊCH VÀ ĐỐI SOÁT",
+      "PARTIAL": 1,
+      "NOT IMPLEMENTED": 2
+    },
+    "XVIII": {
+      "title": "GIAO DIỆN PHÍA KHÁCH DU LỊCH",
+      "PARTIAL": 3
+    },
+    "XIX": {
+      "title": "GIAO DIỆN PHÍA HỘ DÂN",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XX": {
+      "title": "GIAO DIỆN ADMIN",
+      "PARTIAL": 1,
+      "NOT IMPLEMENTED": 3
+    },
+    "XXI": {
+      "title": "KIỂM SOÁT QUYỀN HẠN VÀ RỦI RO",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XXII": {
+      "title": "KIẾN TRÚC BACKEND VÀ DỮ LIỆU",
+      "PARTIAL": 5
+    },
+    "XXIII": {
+      "title": "CHỨNG TỪ VÀ BÁO CÁO",
+      "PARTIAL": 2
+    },
+    "XXIV": {
+      "title": "KIỂM THỬ VÀ NGHIỆM THU",
+      "MOCK": 2,
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XXV": {
+      "title": "PHẠM VI VÀ THỨ TỰ TRIỂN KHAI",
+      "PARTIAL": 2,
+      "NOT IMPLEMENTED": 1
+    },
+    "XXVI": {
+      "title": "AN TOÀN TRIỂN KHAI VÀ YÊU CẦU BÀN GIAO",
+      "PARTIAL": 2,
+      "ISSUE": 1
+    }
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "role": "customer",
+    "code": "DC-000001",
+    "state": "CONFIRMED",
+    "householdId": "1",
+    "totalVnd": 1100000,
+    "netReceivedVnd": 150000
+  },
+  {
+    "role": "household",
+    "code": "DC-000001",
+    "state": "CONFIRMED",
+    "householdId": "1",
+    "totalVnd": 1100000,
+    "netReceivedVnd": 150000
+  },
+  {
+    "role": "admin",
+    "code": "DC-000001",
+    "state": "CONFIRMED",
+    "householdId": "1",
+    "totalVnd": 1100000,
+    "netReceivedVnd": 150000
+  }
+]

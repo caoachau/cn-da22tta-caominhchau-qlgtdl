@@ -7,7 +7,7 @@ export function householdOpenApi({ reference, jsonResponse, successSchema }) {
   const details = {
     type:'object', additionalProperties:false, required:['introductionSections'],
     properties:{ aliases:{type:'array',maxItems:12,items:text(200)},address:text(500), locality:text(200), contactPhone:{ type:'string', minLength:8, maxLength:32, pattern:'^\\+?[0-9 ()-]+$' },
-      zaloContact:text(200), introductionSections:{ type:'array', maxItems:20, items:{ type:'object', additionalProperties:false,
+      zaloContact:text(200), businessPlan:text(4000), initialPlaceName:{...text(200),minLength:3}, mapUrl:{type:'string',format:'uri',maxLength:2048}, introductionSections:{ type:'array', maxItems:20, items:{ type:'object', additionalProperties:false,
         required:['heading','text'], properties:{ heading:text(150), text:text(4000) } } } },
   };
   const draftDetails = { ...details };
@@ -19,7 +19,7 @@ export function householdOpenApi({ reference, jsonResponse, successSchema }) {
     properties:{ ...referenceFields, title:text(200), body:{ type:'string', maxLength:20000 }, details,
       status:{ type:'string', enum:['DRAFT','PENDING','APPROVED','REJECTED'] }, schemaVersion:{ type:'integer', minimum:1 },
       submittedAt:{ ...date, nullable:true }, reviewedAt:{ ...date, nullable:true }, reviewedBy:{ ...id, nullable:true },
-      reviewNote:{ ...text(2000), nullable:true }, createdAt:date },
+      reviewNote:{ ...text(2000), nullable:true }, createdAt:date, avatarUrl:text(100) },
   };
   const household = {
     type:'object', additionalProperties:false,

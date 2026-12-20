@@ -38,6 +38,7 @@ export function publicRoomOf(row) {
   const profile=profileInput(row,row),data=json(row.place_details)??{};
   const location=Object.fromEntries([['address',data.address],['locality',data.locality],['directions',data.directions],['contactPhone',data.contact_phone]].filter(([,value])=>typeof value==='string'));
   if(data.coordinates && Number.isFinite(data.coordinates.latitude) && Math.abs(data.coordinates.latitude)<=90 && Number.isFinite(data.coordinates.longitude) && Math.abs(data.coordinates.longitude)<=180) location.coordinates={latitude:data.coordinates.latitude,longitude:data.coordinates.longitude};
+  if(typeof data.mapUrl==='string') location.mapUrl=data.mapUrl;
   return {id:String(row.id),code:row.code,householdId:String(row.household_id),householdName:row.household_name,revisionId:String(row.revision_id),version:row.revision_version,
     ...profile,nightlyPriceVnd:Number(row.nightly_price_vnd),pricingType:'PER_NIGHT',timeZone:'Asia/Ho_Chi_Minh',
     place:{id:String(row.place_id),code:row.place_code,title:row.place_name,details:location},publishedAt:timestamp(row.published_at)};

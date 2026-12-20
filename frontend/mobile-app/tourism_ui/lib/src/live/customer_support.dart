@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'address_input.dart' show googleMapsLink;
+
 /// Device-local public references only. Never store tokens, contacts or prices.
 class SavedCatalog extends ChangeNotifier {
   SavedCatalog({Future<SharedPreferences> Function()? preferences})
@@ -78,6 +80,8 @@ const publicSegments = {
   'rooms': 'phong',
   'services': 'dich-vu',
   'places': 'diem',
+  'products': 'dac-san',
+  'articles': 'cau-chuyen',
 };
 bool validPublicReference(dynamic type, dynamic id) =>
     publicSegments.containsKey(type) &&
@@ -159,6 +163,8 @@ Uri? zaloUri(String? value) {
 }
 
 Uri? directionsUri(Map<String, dynamic> details) {
+  final mapLink = googleMapsLink(details['mapUrl']?.toString() ?? '');
+  if (mapLink != null) return mapLink;
   final coords = details['coordinates'];
   if (coords is! Map ||
       coords['latitude'] is! num ||

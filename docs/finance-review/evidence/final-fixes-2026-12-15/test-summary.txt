@@ -1,0 +1,17 @@
+Nep | Final fixes following Phase 07 | 2026-12-15 (Vietnam)
+Isolated Mock and MySQL 8.4.11 with Migration 016.
+
+Backend unit: 137/137. Syntax checked 125 files.
+Flutter: 99/99 shared tests and 1/1 in each application. Dart analyze: no issues.
+React Admin: 12/12.
+MySQL main run: 226 passed before the schema/migration suite. Docker interrupted cases 228 and 229.
+MySQL schema and migration after Docker restarted: 17 passed, 0 failed, ended=True.
+Regression by unique case across the main and resumed runs: 245/245 passed.
+Focused MySQL financial gate: 4 passed, 0 failed, ended=True.
+Customer request HTTP and OpenAPI: 15/15 in the focused run.
+MySQL transaction runner: 2 passed, 0 failed, ended=True.
+Chrome: 16 distinct real captures. DC-000005 checked across three roles. DC-000006 statement checked in the customer app.
+CSV: 3 files. Report and statement timestamps formatted as UTC+07:00.
+Android: two debug APKs built. Device and emulator run: NOT RUN.
+Direct SePay Test Mode: NOT RUN. Test account configuration pending.
+Focused runs are not added to the overall regression totals.

@@ -1,0 +1,346 @@
+{
+  "environment": "Mock MySQL isolated UI harness",
+  "fixtureVersion": "2026-12-16",
+  "origin": "http://127.0.0.1:5097/api/v1",
+  "household": [
+    {
+      "id": "1",
+      "title": "Vườn mát Cồn Chim (demo)",
+      "email": "conchim.nepdemo@example.invalid",
+      "places": [
+        "1",
+        "2"
+      ],
+      "roomId": "1",
+      "services": [
+        {
+          "id": "1",
+          "offerId": "1",
+          "slots": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": "HOST_CHOICE"
+        },
+        {
+          "id": "2",
+          "offerId": "2",
+          "slots": [
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": null
+        },
+        {
+          "id": "3",
+          "offerId": "3",
+          "slots": [
+            "11",
+            "12",
+            "13",
+            "14",
+            "15"
+          ],
+          "pricingType": "FIXED_PACKAGE",
+          "mealMode": null
+        }
+      ],
+      "productId": "1",
+      "images": [
+        "eco",
+        "bedroom",
+        "food",
+        "craft"
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Nhà vườn Bờ Bãi (demo)",
+      "email": "longtri.nepdemo@example.invalid",
+      "places": [
+        "3",
+        "4"
+      ],
+      "roomId": "2",
+      "services": [
+        {
+          "id": "4",
+          "offerId": "4",
+          "slots": [
+            "16",
+            "17",
+            "18",
+            "19",
+            "20"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": "MENU"
+        },
+        {
+          "id": "5",
+          "offerId": "5",
+          "slots": [
+            "21",
+            "22",
+            "23",
+            "24",
+            "25"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": null
+        },
+        {
+          "id": "6",
+          "offerId": "6",
+          "slots": [
+            "26",
+            "27",
+            "28",
+            "29",
+            "30"
+          ],
+          "pricingType": "FIXED_PACKAGE",
+          "mealMode": null
+        }
+      ],
+      "productId": "2",
+      "images": [
+        "woodhouse",
+        "private_room",
+        "detail",
+        "valley"
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Bếp Mùa Hội (demo)",
+      "email": "khmer.nepdemo@example.invalid",
+      "places": [
+        "5",
+        "6"
+      ],
+      "roomId": "3",
+      "services": [
+        {
+          "id": "7",
+          "offerId": "7",
+          "slots": [
+            "31",
+            "32",
+            "33",
+            "34",
+            "35"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": "HOST_CHOICE"
+        },
+        {
+          "id": "8",
+          "offerId": "8",
+          "slots": [
+            "36",
+            "37",
+            "38",
+            "39",
+            "40"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": null
+        },
+        {
+          "id": "9",
+          "offerId": "9",
+          "slots": [
+            "41",
+            "42",
+            "43",
+            "44",
+            "45"
+          ],
+          "pricingType": "FIXED_PACKAGE",
+          "mealMode": null
+        }
+      ],
+      "productId": "3",
+      "images": [
+        "craft",
+        "room",
+        "food",
+        "detail"
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Nhà Ven Gió (demo)",
+      "email": "badong.nepdemo@example.invalid",
+      "places": [
+        "7",
+        "8"
+      ],
+      "roomId": "4",
+      "services": [
+        {
+          "id": "10",
+          "offerId": "10",
+          "slots": [
+            "46",
+            "47",
+            "48",
+            "49",
+            "50"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": "MENU"
+        },
+        {
+          "id": "11",
+          "offerId": "11",
+          "slots": [
+            "51",
+            "52",
+            "53",
+            "54",
+            "55"
+          ],
+          "pricingType": "PER_PERSON",
+          "mealMode": null
+        },
+        {
+          "id": "12",
+          "offerId": "12",
+          "slots": [
+            "56",
+            "57",
+            "58",
+            "59",
+            "60"
+          ],
+          "pricingType": "FIXED_PACKAGE",
+          "mealMode": null
+        }
+      ],
+      "productId": "4",
+      "images": [
+        "valley",
+        "private_room",
+        "food",
+        "eco"
+      ]
+    }
+  ],
+  "bookings": [
+    {
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "code": "DC-000001",
+      "householdId": "1",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 920000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói trọn nhóm",
+      "code": "DC-000002",
+      "householdId": "1",
+      "status": "PENDING",
+      "displayStatus": "PENDING",
+      "paymentStage": "AWAITING_HOST",
+      "totalVnd": 480000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "code": "DC-000003",
+      "householdId": "2",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 820000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói trọn nhóm",
+      "code": "DC-000004",
+      "householdId": "2",
+      "status": "CONFIRMED",
+      "displayStatus": "CANCEL_REQUESTED",
+      "paymentStage": "PAID",
+      "totalVnd": 510000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "code": "DC-000005",
+      "householdId": "3",
+      "status": "CONFIRMED",
+      "displayStatus": "CONFIRMED",
+      "paymentStage": "PAID",
+      "totalVnd": 1080000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói trọn nhóm",
+      "code": "DC-000006",
+      "householdId": "3",
+      "status": "REJECTED",
+      "displayStatus": "REJECTED",
+      "paymentStage": "CLOSED",
+      "totalVnd": 540000,
+      "kinds": [
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói giỏ phòng + ăn + trải nghiệm",
+      "code": "DC-000007",
+      "householdId": "4",
+      "status": "PENDING",
+      "displayStatus": "PENDING",
+      "paymentStage": "AWAITING_ADVANCE",
+      "totalVnd": 980000,
+      "kinds": [
+        "ROOM",
+        "SERVICE",
+        "SERVICE"
+      ]
+    },
+    {
+      "scenario": "Gói trọn nhóm",
+      "code": "DC-000008",
+      "householdId": "4",
+      "status": "CANCELLED",
+      "displayStatus": "CANCELLED",
+      "paymentStage": "CLOSED",
+      "totalVnd": 570000,
+      "kinds": [
+        "SERVICE"
+      ]
+    }
+  ],
+  "photoNote": "Ảnh minh họa có sẵn trong dự án. Tên, khoảng giá, vị trí đón và liên hệ là dữ liệu tổng hợp."
+}

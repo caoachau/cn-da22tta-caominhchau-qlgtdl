@@ -123,9 +123,22 @@ void main() {
         'displayStatus': 'PENDING',
         'totalVnd': 450000,
         'firstStartsAt': '2035-12-01T07:00:00Z',
+        'holdExpiresAt': '2035-11-30T07:00:00Z',
+        'contact': {'name': 'Lan'},
       };
       final api = await apiWith((r) async {
         paths.add(r.url.path);
+        if (r.url.path.endsWith('/households/me/bookings/7/confirm')) {
+          expect(r.method, 'POST');
+          expect(object(jsonDecode(r.body))['expectedToken'], 'b' * 64);
+          return ok(detail());
+        }
+        if (r.url.path.endsWith('/households/me/bookings/7')) {
+          return ok({
+            ...detail(status: 'PENDING'),
+            'allowedActions': ['confirm'],
+          });
+        }
         if (r.url.path.endsWith('/auth/me')) {
           return ok({
             'user': {
@@ -143,11 +156,16 @@ void main() {
             'profile': {'title': 'Hộ An Bình', 'details': {}},
           });
         }
+        final status = r.url.queryParameters['status'];
+        final showIncoming =
+            r.url.path.endsWith('/households/me/bookings') &&
+            (status == null || status == 'PENDING');
+        if (status == 'PENDING') {
+          expect(r.url.queryParameters['sort'], 'HOLD_EXPIRY');
+        }
         return ok({
-          'items': r.url.path.endsWith('/households/me/bookings')
-              ? [incoming]
-              : [],
-          'total': r.url.path.endsWith('/households/me/bookings') ? 1 : 0,
+          'items': showIncoming ? [incoming] : [],
+          'total': showIncoming ? 1 : 0,
           'page': 1,
           'pageSize': 20,
         });
@@ -157,12 +175,24 @@ void main() {
         MaterialApp(home: LiveShell(api: api, initialHost: true)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('BK-INCOMING-CUSTOMER'), findsOneWidget);
-      await tapText(tester, 'Yêu cầu');
-      expect(find.text('Yêu cầu của khách'), findsOneWidget);
+      expect(find.textContaining('Trả lời trước'), findsOneWidget);
+      expect(find.text('Khách xin hủy'), findsNothing);
+      expect(find.text('Trao đổi cần trả lời'), findsNothing);
+      await tapText(tester, 'Đơn mới · Lan');
+      expect(find.text('Quản lý'), findsNothing);
+      await tapText(tester, 'Xác nhận nhận khách');
+      expect(find.byType(TextField), findsNothing);
+      await tapText(tester, 'Xác nhận');
+      expect(find.text('Đã xác nhận'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đơn đặt').last);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Yêu cầu riêng');
+      expect(find.text('Chỉ hiện yêu cầu đang chờ'), findsOneWidget);
       expect(find.text('Trao đổi với hộ'), findsNothing);
-      await tapText(tester, 'Đơn đặt');
-      expect(find.text('BK-INCOMING-CUSTOMER'), findsOneWidget);
+      await tapText(tester, 'Danh sách đơn');
+      expect(find.text('Lan'), findsOneWidget);
       expect(paths, contains('/api/v1/households/me/schedule-requests'));
       expect(paths, contains('/api/v1/households/me/bookings'));
       expect(paths, isNot(contains('/api/v1/schedule-requests')));
@@ -171,9 +201,10 @@ void main() {
     },
   );
   testWidgets(
-    'household can switch to the customer interface without changing account permissions',
+    'household stays in the household interface when launched from the customer app',
     (tester) async {
       largeScreen(tester);
+      tester.view.physicalSize = const Size(360, 1400);
       final paths = <String>[];
       final api = await apiWith((r) async {
         paths.add(r.url.path);
@@ -198,15 +229,75 @@ void main() {
       }, role: 'HOUSEHOLD');
       addTearDown(api.dispose);
       await tester.pumpWidget(
+        MaterialApp(home: LiveShell(api: api, initialHost: false)),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Quản lý');
+      expect(find.text('Sổ thu và hoàn tiền'), findsOneWidget);
+      await tapText(tester, 'Sổ thu và hoàn tiền');
+      expect(find.text('Quản lý'), findsNothing);
+      expect(find.text('Chưa có chứng từ.'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Cá nhân và đăng xuất');
+      expect(find.text('Chuyển sang giao diện khách'), findsNothing);
+      expect(find.text('Quản lý'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đơn đặt').last);
+      await tester.pumpAndSettle();
+      expect(paths, contains('/api/v1/households/me/bookings'));
+      expect(paths, isNot(contains('/api/v1/bookings')));
+      expect(find.text('Danh sách đơn'), findsOneWidget);
+      expect(api.isHousehold, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'customer launched from the household app opens only customer navigation',
+    (tester) async {
+      largeScreen(tester);
+      final paths = <String>[];
+      final api = await apiWith((request) async {
+        paths.add(request.url.path);
+        if (request.url.path.endsWith('/auth/me')) {
+          return ok({
+            'user': {
+              'id': '1',
+              'role': 'CUSTOMER',
+              'status': 'ACTIVE',
+              'displayName': 'Khách kiểm thử',
+              'email': 'guest@example.invalid',
+            },
+          });
+        }
+        return ok({'items': [], 'total': 0, 'page': 1, 'pageSize': 20});
+      });
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
         MaterialApp(home: LiveShell(api: api, initialHost: true)),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Khám phá'), findsWidgets);
+      expect(find.text('Tổng quan'), findsNothing);
+      expect(find.text('Đơn đặt'), findsNothing);
       await tapText(tester, 'Cá nhân');
-      await tapText(tester, 'Chuyển sang giao diện khách');
-      await tapText(tester, 'Chuyến đi');
+      expect(find.text('Đăng ký trở thành hộ dân'), findsOneWidget);
+      final shell = tester.widget<Scaffold>(find.byType(Scaffold).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byWidget(shell.bottomNavigationBar!),
+          matching: find.text('Chuyến đi'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Chuyến đi'), findsWidgets);
+      expect(find.text('Cần xử lý'), findsOneWidget);
       expect(paths, contains('/api/v1/bookings'));
-      expect(find.text('Chuyến đi của tôi'), findsOneWidget);
-      expect(api.isHousehold, isTrue);
+      expect(
+        paths.where((path) => path.startsWith('/api/v1/households/me')),
+        isEmpty,
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -386,34 +477,31 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tapText(tester, 'Khách đề nghị hủy booking');
-      expect(find.text('BK-TEST'), findsOneWidget);
+      expect(find.text('Mã đơn BK-TEST'), findsOneWidget);
       await api.clearSession();
       await tester.pumpAndSettle();
-      expect(find.text('BK-TEST'), findsNothing);
+      expect(find.text('Mã đơn BK-TEST'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     },
   );
-  test('cart prevents mixing households, replaces a room selection and clears with the session', () async {
-    final api = await apiWith((_) async => ok({}));
-    addTearDown(api.dispose);
-    api.addBookingItem('2', 'Phòng', line);
-    api.addBookingItem('2', 'Phòng', {...line, 'participants': 3});
-    assert(api.bookingCart.length == 1);
-    expect(object(api.bookingCart.first['payload'])['participants'], 3);
-    expect(
-      () => api.addBookingItem('4', 'Hộ khác', line),
-      throwsA(
-        isA<ApiFailure>().having(
-          (e) => e.code,
-          'code',
-          'CART_HOUSEHOLD_MISMATCH',
-        ),
-      ),
-    );
-    await api.clearSession();
-    expect(api.bookingCart, isEmpty);
-    expect(api.bookingHouseholdId, isNull);
-  });
+  test(
+    'one cart groups separate households and replaces a room selection',
+    () async {
+      final api = await apiWith((_) async => ok({}));
+      addTearDown(api.dispose);
+      api.addBookingItem('2', 'Phòng', line);
+      api.addBookingItem('2', 'Phòng', {...line, 'participants': 3});
+      assert(api.bookingCart.length == 1);
+      expect(object(api.bookingCart.first['payload'])['participants'], 3);
+      api.addBookingItem('4', 'Phòng hộ khác', {...line, 'roomId': '5'});
+      expect(api.bookingGroups.keys, ['2', '4']);
+      api.finishBookingGroup('2');
+      expect(api.bookingGroups.keys, ['4']);
+      await api.clearSession();
+      expect(api.bookingCart, isEmpty);
+      expect(api.pendingBookings, isEmpty);
+    },
+  );
   testWidgets(
     'checkout retries the same request after network failure and after leaving the screen',
     (tester) async {
@@ -442,7 +530,7 @@ void main() {
       );
       await tapText(tester, 'Gửi yêu cầu giữ chỗ');
       expect(bodies.length, 1);
-      expect(api.pendingBookingRequest, isNotNull);
+      expect(api.pendingBookings['2'], isNotNull);
       expect(
         () => api.addBookingItem('2', 'Phòng', line),
         throwsA(isA<ApiFailure>()),
@@ -455,9 +543,88 @@ void main() {
       expect(bodies.length, 2);
       expect(bodies[1], bodies[0]);
       expect(api.bookingCart, isEmpty);
-      expect(api.pendingBookingRequest, isNull);
+      expect(api.pendingBookings, isEmpty);
       expect(find.text('Đã xác nhận'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'open cart detects a filled slot without holding and still lets the other household book',
+    (tester) async {
+      largeScreen(tester);
+      final holds = <Json>[];
+      int? remaining;
+      final api = await apiWith((r) async {
+        if (r.url.path.endsWith('/bookings/quote')) {
+          final input = object(jsonDecode(r.body));
+          if (input['householdId'] == '2' && remaining != null) {
+            return http.Response(
+              jsonEncode({
+                'success': false,
+                'error': {
+                  'code': 'AVAILABILITY_CONFLICT',
+                  'availability': {
+                    'itemIndex': 0,
+                    'remainingCapacity': remaining,
+                  },
+                },
+              }),
+              409,
+            );
+          }
+          return ok({'quote': quote});
+        }
+        if (r.method == 'POST' && r.url.path.endsWith('/bookings')) {
+          holds.add(object(jsonDecode(r.body)));
+        }
+        return ok(detail(status: 'PENDING'));
+      });
+      addTearDown(api.dispose);
+      api.addBookingItem('2', 'Trải nghiệm hộ A', {
+        'kind': 'SERVICE',
+        'slotId': '3',
+        'offerId': '1',
+        'participants': 4,
+        'units': 1,
+        'addons': [],
+      }, householdName: 'Hộ A');
+      api.addBookingItem('4', 'Phòng hộ B', line, householdName: 'Hộ B');
+      await tester.pumpWidget(MaterialApp(home: BookingCheckoutPage(api: api)));
+      await tester.pumpAndSettle();
+      expect(holds, isEmpty);
+      await tapText(tester, 'Kiểm tra và lấy báo giá');
+      await tapText(
+        tester,
+        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
+      );
+      remaining = 2;
+      await tester.pump(const Duration(seconds: 25));
+      await tester.pumpAndSettle();
+      expect(find.text('Chỉ còn 2 chỗ cho hạng mục này.'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Gửi yêu cầu giữ chỗ'),
+            )
+            .onPressed,
+        isNull,
+      );
+      remaining = 0;
+      await tester.pump(const Duration(seconds: 25));
+      await tester.pumpAndSettle();
+      expect(find.text('Khung giờ đã hết chỗ.'), findsOneWidget);
+      expect(holds, isEmpty);
+      await tapText(tester, 'Tiếp tục đặt với Hộ B');
+      await tapText(
+        tester,
+        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
+      );
+      await tapText(tester, 'Gửi yêu cầu giữ chỗ');
+      expect(holds.single['householdId'], '4');
+      expect(holds.single['items'], [line]);
+      expect(api.bookingGroups.keys, ['2']);
+      expect(find.text('Mã đơn BK-TEST'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     },
   );
   testWidgets(
@@ -471,10 +638,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('BK-TEST'), findsOneWidget);
+      expect(find.text('Mã đơn BK-TEST'), findsOneWidget);
       await api.clearSession();
       await tester.pumpAndSettle();
-      expect(find.text('BK-TEST'), findsNothing);
+      expect(find.text('Mã đơn BK-TEST'), findsNothing);
       expect(find.textContaining('Phiên đã thay đổi'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     },

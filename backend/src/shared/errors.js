@@ -5,6 +5,8 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   VALIDATION_ERROR: [422, 'Request validation failed'],
   UNAUTHENTICATED: [401, 'Authentication is required'],
   ACCOUNT_BLOCKED: [403, 'This account is blocked or disabled'],
+  ACCOUNT_DELETED: [409, 'This account has been deleted'],
+  ACCOUNT_HAS_COMMITMENTS: [409, 'Resolve active bookings and proposals before deleting this account'],
   INVALID_CREDENTIALS: [401, 'Email or password is incorrect'],
   EMAIL_ALREADY_EXISTS: [409, 'An account with this email already exists'],
   FORBIDDEN: [403, 'You do not have permission to perform this action'],
@@ -25,6 +27,7 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   ROOM_CONFIGURATION_LOCKED: [409, 'Room location, capacity and check-in/out times cannot change while active commitments remain'],
   NOT_FOUND: [404, 'Route or resource not found'],
   INVALID_STATE: [409, 'Action is not allowed in the current state'],
+  CONTENT_DELETE_UNAVAILABLE: [409, 'Only drafts that have not been submitted or referenced can be deleted'],
   HOLD_EXPIRED: [409, 'The reservation hold has expired'],
   HOLD_WINDOW_TOO_SHORT: [409, 'At least 30 minutes to respond before the two-hour cutoff are required'],
   CANCELLATION_REQUEST_REQUIRED: [409, 'Submit a cancellation request and wait for the household to confirm'],
@@ -32,11 +35,18 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   SERVICE_ALREADY_STARTED: [409, 'Recorded service or resource handover requires outcome processing'],
   HOLD_LIMIT: [429, 'At most five unexpired booking holds are allowed per customer'],
   QUOTE_CHANGED: [409, 'Prices or terms have changed; request and accept a new quote'],
+  VOUCHER_UNAVAILABLE: [409, 'Voucher is unavailable for this booking or its limit was reached'],
   FINANCIAL_CONFLICT: [409, 'The entry conflicts with receipts, refund obligations or previous reversals'],
+  COOPERATION_INACTIVE: [409, 'Hộ dân hiện tạm dừng nhận đơn trực tuyến mới'],
+  BOOKING_DISPUTED: [409, 'Đơn đang được xác minh phản ánh'],
+  CHECK_IN_CODE_INVALID: [422, 'Mã xác thực không đúng'],
+  CHECK_IN_CODE_EXPIRED: [409, 'Mã xác thực đã hết hạn hoặc đã được sử dụng'],
   REVIEW_ALREADY_EXISTS: [409, 'This booking already has a review'],
   STALE_VERSION: [409, 'The version is no longer current'],
   AVAILABILITY_CONFLICT: [409, 'The requested availability is no longer available'],
   SLOT_NOT_READY: [409, 'Open slots require published service offers, an available place and confirmed readiness'],
+  MEAL_SELECTION_INVALID: [422, 'Choose an available meal option and at least one dish when ordering from the menu'],
+  SLOT_START_IN_PAST: [422, 'The slot must start after the current time'],
   CALENDAR_COMMITMENT_CONFLICT: [409, 'This change conflicts with active reservations or resource allocations'],
   RESOURCE_CODE_EXISTS: [409, 'A resource with this code already exists in this household'],
   IDEMPOTENCY_CONFLICT: [409, 'The idempotency key was used with different input'],
@@ -47,11 +57,12 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   UNSUPPORTED_MEDIA_TYPE: [415, 'Request media type or encoding is not supported'],
   RATE_LIMITED: [429, 'Too many requests'],
   DATABASE_UNAVAILABLE: [503, 'Service is not ready'],
+  DATABASE_BUSY: [503, 'The database is temporarily busy'],
   INTERNAL_ERROR: [500, 'Internal server error'],
 }).map(([code, [status, message]]) => [code, Object.freeze({ status, message })])));
 
 export class AppError extends Error {
-  constructor(code, { details, cause } = {}) {
+  constructor(code, { details, cause, availability } = {}) {
     const definition = ERROR_DEFINITIONS[code];
     if (!Object.hasOwn(ERROR_DEFINITIONS, code)) throw new TypeError('Unknown application error code');
     super(definition.message, { cause });
@@ -59,6 +70,14 @@ export class AppError extends Error {
     this.code = code;
     // Details are only for sanitized schema issues, never arbitrary driver errors.
     if (code === 'VALIDATION_ERROR') this.details = details;
+    if (code === 'AVAILABILITY_CONFLICT' &&
+        Number.isInteger(availability?.itemIndex) && availability.itemIndex >= 0 && availability.itemIndex < 20) {
+      const { itemIndex, remainingCapacity } = availability;
+      this.availability = { itemIndex };
+      if (Number.isInteger(remainingCapacity) && remainingCapacity >= 0) {
+        this.availability.remainingCapacity = remainingCapacity;
+      }
+    }
   }
 }
 
@@ -71,11 +90,26 @@ const parserErrors = Object.freeze({
   'request.size.invalid': 'INVALID_REQUEST',
 });
 
+const databaseErrors = Object.freeze({
+  DATABASE_ACQUIRE_TIMEOUT: 'DATABASE_BUSY',
+  DATABASE_POOL_BUSY: 'DATABASE_BUSY',
+  ER_LOCK_DEADLOCK: 'DATABASE_BUSY',
+  ER_LOCK_WAIT_TIMEOUT: 'DATABASE_BUSY',
+  PROTOCOL_SEQUENCE_TIMEOUT: 'DATABASE_BUSY',
+  ETIMEDOUT: 'DATABASE_UNAVAILABLE',
+  ECONNRESET: 'DATABASE_UNAVAILABLE',
+  ECONNREFUSED: 'DATABASE_UNAVAILABLE',
+  PROTOCOL_CONNECTION_LOST: 'DATABASE_UNAVAILABLE',
+  ENOTFOUND: 'DATABASE_UNAVAILABLE',
+  EAI_AGAIN: 'DATABASE_UNAVAILABLE',
+});
+
 export function normalizeError(error) {
   let code = 'INTERNAL_ERROR';
   if (error instanceof AppError && Object.hasOwn(ERROR_DEFINITIONS, error.code)) code = error.code;
   else if (Object.hasOwn(parserErrors, error?.type)) code = parserErrors[error.type];
   else if (error instanceof URIError) code = 'INVALID_REQUEST';
+  else if (Object.hasOwn(databaseErrors, error?.code)) code = databaseErrors[error.code];
 
   const definition = ERROR_DEFINITIONS[code];
   return {
@@ -83,5 +117,6 @@ export function normalizeError(error) {
     code,
     message: definition.message,
     ...(code === 'VALIDATION_ERROR' && error.details ? { details: error.details } : {}),
+    ...(code === 'AVAILABILITY_CONFLICT' && error.availability ? { availability: error.availability } : {}),
   };
 }

@@ -1,0 +1,95 @@
+TAP version 13
+# Subtest: survey upgrade requires maintenance acknowledgement before any schema change
+ok 1 - survey upgrade requires maintenance acknowledgement before any schema change
+  ---
+  duration_ms: 55905.6824
+  ...
+# Subtest: empty installation verifies the full manifest without seed; replay is a no-op
+ok 2 - empty installation verifies the full manifest without seed; replay is a no-op
+  ---
+  duration_ms: 144732.747
+  ...
+# Subtest: populated upgrade preserves all old columns, IDs, sessions, quoted prices, holds and refund history
+ok 3 - populated upgrade preserves all old columns, IDs, sessions, quoted prices, holds and refund history
+  ---
+  duration_ms: 129073.2111
+  ...
+# Subtest: review moderation upgrade preserves existing review evidence and queues it for admin approval
+ok 4 - review moderation upgrade preserves existing review evidence and queues it for admin approval
+  ---
+  duration_ms: 105937.518
+  ...
+# Subtest: inconsistent legacy booking is reported before migration 003 writes; no invented commitments
+ok 5 - inconsistent legacy booking is reported before migration 003 writes; no invented commitments
+  ---
+  duration_ms: 41954.8971
+  ...
+# Subtest: partial survey DDL failure preserves business facts and blocks automatic replay
+ok 6 - partial survey DDL failure preserves business facts and blocks automatic replay
+  ---
+  duration_ms: 52915.6024
+  ...
+# Subtest: survey model and declared extensions cover precisely the current migration tables
+ok 7 - survey model and declared extensions cover precisely the current migration tables
+  ---
+  duration_ms: 91716.8586
+  ...
+# Subtest: place references cannot cross households; revision belongs to exactly one of six roots
+ok 8 - place references cannot cross households; revision belongs to exactly one of six roots
+  ---
+  duration_ms: 167.7792
+  ...
+# Subtest: requests keep inquiry distinct from rescheduling and permit offline evidence without a fake customer
+ok 9 - requests keep inquiry distinct from rescheduling and permit offline evidence without a fake customer
+  ---
+  duration_ms: 106.6163
+  ...
+# Subtest: readiness confirmation requires an actor/time; an unknown repair end can remain blocked
+ok 10 - readiness confirmation requires an actor/time; an unknown repair end can remain blocked
+  ---
+  duration_ms: 80.2294
+  ...
+# Subtest: reschedule holds coexist with the old commitment; accepting switches current version atomically
+ok 11 - reschedule holds coexist with the old commitment; accepting switches current version atomically
+  ---
+  duration_ms: 130.8189
+  ...
+# Subtest: preparation and actual attendance do not overwrite committed quantities or prices
+ok 12 - preparation and actual attendance do not overwrite committed quantities or prices
+  ---
+  duration_ms: 339.6819
+  ...
+# Subtest: deposit credit has a real deposit source, explicit expiry agreement and household ownership
+ok 13 - deposit credit has a real deposit source, explicit expiry agreement and household ownership
+  ---
+  duration_ms: 140.3087
+  ...
+# Subtest: credit application/partial restoration retains origins and does not create new cash receipts
+ok 14 - credit application/partial restoration retains origins and does not create new cash receipts
+  ---
+  duration_ms: 137.199
+  ...
+# Subtest: refund obligation has exactly one source; actual refunds must match their credit or booking root
+ok 15 - refund obligation has exactly one source; actual refunds must match their credit or booking root
+  ---
+  duration_ms: 136.0699
+  ...
+# Subtest: handover histories support multiple partial returns and prohibit wrong origins or duplicate operations
+ok 16 - handover histories support multiple partial returns and prohibit wrong origins or duplicate operations
+  ---
+  duration_ms: 142.868
+  ...
+# Subtest: only incidents can attach item detail; household incident access does not expose complaints
+ok 17 - only incidents can attach item detail; household incident access does not expose complaints
+  ---
+  duration_ms: 137.8174
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 686752.3142

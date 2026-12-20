@@ -1,0 +1,30 @@
+- button "Quay lại"
+- banner:
+  - textbox "Tên dịch vụ, điểm đến…"
+  - button "Xóa tìm kiếm"
+- group:
+  - button "Tất cả"
+  - button "Hộ dân"
+  - button "Lưu trú"
+  - button "Trải nghiệm"
+  - button "Đặt món"
+  - button "Điểm phục vụ"
+  - button "Đặc sản"
+  - button "Bài viết"
+- button "Bản đồ"
+- group:
+  - text: Tìm thấy 32 kết quả
+  - group "Chưa có ảnh thực tế Bếp Mùa Hội (demo) Khu vực trung tâm Trà Vinh":
+    - button "Lưu trên thiết bị"
+  - button "Xem chi tiết Bữa cơm nhà theo mùa (demo)":
+    - group "Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người":
+      - img "Ảnh do hộ dân cung cấp"
+      - button "Lưu trên thiết bị"
+  - button "Xem chi tiết Phòng đôi Ven Gió (demo)":
+    - group "Phòng đôi Ven Gió (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Tối đa 4 khách Giá phòng mỗi đêm 540.000đ /đêm":
+      - img "Ảnh do hộ dân cung cấp"
+      - button "Lưu trên thiết bị"
+  - button "Xem chi tiết Bếp và bàn thủ công (demo)":
+    - group "Bếp và bàn thủ công (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Điểm phục vụ Giá tham khảo Liên hệ hộ":
+      - img "Ảnh do hộ dân cung cấp"
+      - button "Lưu trên thiết bị"

@@ -1,0 +1,666 @@
+[
+  {
+    "code": "H01-S03-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H01-S03-T02",
+    "resource": "H01-Q01",
+    "household": "H01",
+    "place": "H01-P02",
+    "rules": [
+      {
+        "offer": "H01-S03-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H01-S03-T02-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H01-S03-T02",
+    "resource": "H01-Q02",
+    "household": "H01",
+    "place": "H01-P02",
+    "rules": [
+      {
+        "offer": "H01-S03-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H01-S03-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H01-S03-T03",
+    "resource": "H01-Q01",
+    "household": "H01",
+    "place": "H01-P02",
+    "rules": [
+      {
+        "offer": "H01-S03-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H01-S03-T03-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H01-S03-T03",
+    "resource": "H01-Q02",
+    "household": "H01",
+    "place": "H01-P02",
+    "rules": [
+      {
+        "offer": "H01-S03-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H02-S05-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H02-S05-T02",
+    "resource": "H02-Q01",
+    "household": "H02",
+    "place": "H02-P01",
+    "rules": [
+      {
+        "offer": "H02-S05-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H02-S05-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H02-S05-T03",
+    "resource": "H02-Q01",
+    "household": "H02",
+    "place": "H02-P01",
+    "rules": [
+      {
+        "offer": "H02-S05-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H03-S02-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H03-S02-T02",
+    "resource": "H03-Q01",
+    "household": "H03",
+    "place": "H03-P02",
+    "rules": [
+      {
+        "offer": "H03-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      },
+      {
+        "offer": "H03-S02-O02",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H03-S02-T02-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H03-S02-T02",
+    "resource": "H03-Q02",
+    "household": "H03",
+    "place": "H03-P02",
+    "rules": [
+      {
+        "offer": "H03-S02-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      },
+      {
+        "offer": "H03-S02-O02",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H03-S02-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H03-S02-T03",
+    "resource": "H03-Q01",
+    "household": "H03",
+    "place": "H03-P02",
+    "rules": [
+      {
+        "offer": "H03-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      },
+      {
+        "offer": "H03-S02-O02",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H03-S02-T03-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H03-S02-T03",
+    "resource": "H03-Q02",
+    "household": "H03",
+    "place": "H03-P02",
+    "rules": [
+      {
+        "offer": "H03-S02-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      },
+      {
+        "offer": "H03-S02-O02",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H04-S02-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H04-S02-T02",
+    "resource": "H04-Q01",
+    "household": "H04",
+    "place": "H04-P01",
+    "rules": [
+      {
+        "offer": "H04-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H04-S02-T02-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H04-S02-T02",
+    "resource": "H04-Q02",
+    "household": "H04",
+    "place": "H04-P01",
+    "rules": [
+      {
+        "offer": "H04-S02-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H04-S02-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H04-S02-T03",
+    "resource": "H04-Q01",
+    "household": "H04",
+    "place": "H04-P01",
+    "rules": [
+      {
+        "offer": "H04-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H04-S02-T03-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H04-S02-T03",
+    "resource": "H04-Q02",
+    "household": "H04",
+    "place": "H04-P01",
+    "rules": [
+      {
+        "offer": "H04-S02-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H05-S05-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H05-S05-T02",
+    "resource": "H05-Q01",
+    "household": "H05",
+    "place": "H05-P02",
+    "rules": [
+      {
+        "offer": "H05-S05-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 4,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Giới hạn bố trí 4 xe cho suất có sức chứa 8. Phân bổ điều kiện theo người, dùng lại cùng pool ở suất khác."
+    }
+  },
+  {
+    "code": "H05-S05-T02-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H05-S05-T02",
+    "resource": "H05-Q02",
+    "household": "H05",
+    "place": "H05-P02",
+    "rules": [
+      {
+        "offer": "H05-S05-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H05-S05-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H05-S05-T03",
+    "resource": "H05-Q01",
+    "household": "H05",
+    "place": "H05-P02",
+    "rules": [
+      {
+        "offer": "H05-S05-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 4,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Giới hạn bố trí 4 xe cho suất có sức chứa 8. Phân bổ điều kiện theo người, dùng lại cùng pool ở suất khác."
+    }
+  },
+  {
+    "code": "H05-S05-T03-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H05-S05-T03",
+    "resource": "H05-Q02",
+    "household": "H05",
+    "place": "H05-P02",
+    "rules": [
+      {
+        "offer": "H05-S05-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H06-S03-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H06-S03-T02",
+    "resource": "H06-Q01",
+    "household": "H06",
+    "place": "H06-P02",
+    "rules": [
+      {
+        "offer": "H06-S03-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H06-S03-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H06-S03-T03",
+    "resource": "H06-Q01",
+    "household": "H06",
+    "place": "H06-P02",
+    "rules": [
+      {
+        "offer": "H06-S03-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H07-S04-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H07-S04-T02",
+    "resource": "H07-Q01",
+    "household": "H07",
+    "place": "H07-P01",
+    "rules": [
+      {
+        "offer": "H07-S04-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H07-S04-T02-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H07-S04-T02",
+    "resource": "H07-Q02",
+    "household": "H07",
+    "place": "H07-P01",
+    "rules": [
+      {
+        "offer": "H07-S04-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H07-S04-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H07-S04-T03",
+    "resource": "H07-Q01",
+    "household": "H07",
+    "place": "H07-P01",
+    "rules": [
+      {
+        "offer": "H07-S04-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H07-S04-T03-Q02",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H07-S04-T03",
+    "resource": "H07-Q02",
+    "household": "H07",
+    "place": "H07-P01",
+    "rules": [
+      {
+        "offer": "H07-S04-O01",
+        "usageBasis": "SHARED_ONCE",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 1,
+      "allocationMode": "SESSION_SHARED",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H08-S02-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H08-S02-T02",
+    "resource": "H08-Q01",
+    "household": "H08",
+    "place": "H08-P02",
+    "rules": [
+      {
+        "offer": "H08-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H08-S02-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H08-S02-T03",
+    "resource": "H08-Q01",
+    "household": "H08",
+    "place": "H08-P02",
+    "rules": [
+      {
+        "offer": "H08-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H09-S02-T02-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H09-S02-T02",
+    "resource": "H09-Q01",
+    "household": "H09",
+    "place": "H09-P01",
+    "rules": [
+      {
+        "offer": "H09-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  },
+  {
+    "code": "H09-S02-T03-Q01",
+    "kind": "SETUP_ASSIGNMENT",
+    "label": "MÔ PHỎNG NẾP.",
+    "slot": "H09-S02-T03",
+    "resource": "H09-Q01",
+    "household": "H09",
+    "place": "H09-P01",
+    "rules": [
+      {
+        "offer": "H09-S02-O01",
+        "usageBasis": "PER_PERSON",
+        "unitsRequired": 1
+      }
+    ],
+    "payloadDraft": {
+      "quantity": 8,
+      "allocationMode": "PER_BOOKING_QUOTA",
+      "preparationMinutes": 15,
+      "cleanupMinutes": 15,
+      "note": "Đồ dùng bố trí tại điểm theo lịch mô phỏng"
+    }
+  }
+]

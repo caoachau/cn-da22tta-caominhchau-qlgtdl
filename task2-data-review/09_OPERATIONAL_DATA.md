@@ -1,0 +1,12 @@
+# Dữ liệu vận hành và cách sinh hợp lệ
+
+1. Tạo tài khoản thử qua Auth, nộp hồ sơ kèm điểm đầu tiên và duyệt qua Admin. Tạo thêm điểm, phòng và dịch vụ cùng hộ. Dịch vụ chọn category hợp lệ, điểm mặc định, thời lượng và một hoặc nhiều offer. Tạo product riêng nếu chỉ giới thiệu.
+2. Duyệt phiên bản trước khi khách thấy. Offer cấu trúc đã duyệt có snapshot và token; thay đổi giá/trạng thái đi qua lệnh dành riêng. Giá slot có thể ghi đè giá offer nếu được cấu hình. Phòng dùng giá mỗi đêm, maxGuests và giờ nhận/trả thực tế.
+3. Hộ tạo slot bằng API calendar với thời điểm ISO có offset và giây nguyên. Khung phải kết thúc sau bắt đầu, tối đa 7 ngày. Truy vấn cửa sổ có giới hạn 93 ngày. Slot OPEN yêu cầu PUBLIC, xác nhận sẵn sàng và đủ điều kiện cung cấp. Đồ dùng có SINGLE/POOL, slot assignment và quy tắc quota riêng. Lịch chặn áp phòng hoặc đồ dùng; kiểm tra cam kết còn hiệu lực.
+4. Khách thêm giỏ, quote kiểm tra giá/công suất/đồ dùng/snapshot. Quote không giữ chỗ. Gửi booking có idempotency key và xác nhận báo giá tạo reservation set và các item theo hộ. Giữ chỗ tối đa 24 giờ, kết thúc trước giờ dùng 2 giờ và cần ít nhất 30 phút phản hồi. Khách yêu cầu hủy đơn xác nhận, hộ xác nhận thì mới giải phóng theo luồng hiện hành.
+5. Đổi lịch dùng proposal và reservation set mới. Đơn giữ current_reservation_set_id, phân biệt dữ liệu lịch sử với cam kết hiện hành. Kết quả phục vụ theo booking_fulfillment và outcome của từng item. Mã đến nơi, sự kiện phục vụ, kết quả một phần và khiếu nại đi qua API có quyền.
+6. Tài chính thử chỉ dùng Mock qua intent, receipt, quyết toán và lệnh tiền ra theo flow. Đơn trực tiếp ghi với nguồn OFFLINE và sổ trực tiếp. Không dùng số thu trực tiếp thay thế receipt, Ledger hoặc tiền thực nhận từ nền tảng. Voucher chỉ theo API và chính sách đã nghiệm thu.
+
+Trong snapshot, **0** lỗi liên kết ở bốn phép đối chiếu phòng → điểm, dịch vụ → điểm, slot → điểm, đơn → current set. **0** slot lệch thời lượng mặc định trong phép đo 61 slot. Chênh lệch độ dài có thể là cập nhật vận hành hợp lệ tùy cấu hình. **3** dịch vụ đã duyệt chưa có slot OPEN đủ tín hiệu trong 30 ngày, gồm mẫu để trống lịch và mẫu có slot sau cửa sổ. Kết quả sàng lọc này không thay API availability hoặc điều kiện hợp tác.
+
+Mã nguồn chính bao gồm backend/src/calendar/service.js, backend/src/bookings/availability-service.js, hold-policy.js, service.js, operations-repository.js và backend/src/finance/router.js. Đối chiếu [thống kê](evidence/inventory.json) và [quan hệ](02_DATABASE_AND_RELATIONSHIPS.md).

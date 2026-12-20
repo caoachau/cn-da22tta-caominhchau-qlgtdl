@@ -1,15 +1,24 @@
-import { statuses } from './schemas.js';
+import { bookingSorts, notificationGroups, offlineChannels, statuses } from './schemas.js';
+import { financeAccounts } from '../finance/ledger.js';
+import { outboundKind, outboundStatus } from '../finance/outbound-orders.js';
+import { moneyFields, platformExpenseKinds } from '../finance/reporting.js';
 
 export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
-  const obj=(properties,required=Object.keys(properties))=>({type:'object',additionalProperties:false,properties,required});
+  const obj=(properties,required=Object.keys(properties))=>({type:'object',additionalProperties:false,properties,
+    ...(required.length?{required}:{})});
   const arr=items=>({type:'array',items}),id=r('DatabaseId'),vnd=r('VndAmount'),text={type:'string'},date={type:'string',format:'date-time'},nilDate={...date,nullable:true};
   const nilId={type:'string',pattern:'^[1-9][0-9]*$',nullable:true},nullableText={type:'string',nullable:true},integer={type:'integer',minimum:1,maximum:100000};
   const token={type:'string',pattern:'^[a-f0-9]{64}$'},key={type:'string',minLength:16,maxLength:100,pattern:'^[A-Za-z0-9_-]+$'},reason={type:'string',minLength:1,maxLength:2000};
   const choice=values=>({type:'string',enum:values}),opaque={type:'object',additionalProperties:true};
   const room=obj({kind:choice(['ROOM']),roomId:id,checkInDate:{type:'string',format:'date'},checkOutDate:{type:'string',format:'date'},participants:{...integer,maximum:1000}});
   const addon=obj({key:{type:'string',pattern:'^[A-Za-z0-9_-]{1,64}$'},quantity:integer});
-  const service=obj({kind:choice(['SERVICE']),slotId:id,offerId:id,participants:{...integer,maximum:1000},units:integer,addons:{...arr(addon),maxItems:32}},['kind','slotId','offerId','participants']);
+  const service=obj({kind:choice(['SERVICE']),slotId:id,offerId:id,participants:{...integer,maximum:1000},units:integer,addons:{...arr(addon),maxItems:32},dietaryNotes:{type:'string',maxLength:1000}},['kind','slotId','offerId','participants']);
   const cart={householdId:id,items:{type:'array',minItems:1,maxItems:20,items:{oneOf:[room,service]}}};
+  const voucherCodeDoc={type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'};
+  const voucherSponsor=choice(['HOUSEHOLD','PLATFORM']),voucherKind=choice(['FIXED','PERCENT']);
+  const voucherFields={code:voucherCodeDoc,kind:voucherKind,value:vnd,maxDiscountVnd:vnd,minimumVnd:vnd,budgetVnd:vnd,useLimit:integer,startsAt:date,endsAt:date};
+  const voucherView=obj({...voucherFields,id,householdId:id,sponsor:voucherSponsor});
+  const voucherSnapshot=obj({programId:id,code:voucherCodeDoc,sponsor:voucherSponsor,reservedDiscountVnd:vnd,grossVnd:vnd,discountVnd:vnd,customerVnd:vnd});
   const contact=obj({name:{type:'string',minLength:1,maxLength:150},phone:{type:'string',pattern:'^\\+?[0-9][0-9 ()-]{6,30}$'},email:{type:'string',format:'email',nullable:true}},['name','phone']);
   const addonSnapshot=obj({key:text,name:text,quantity:integer,unit_price_vnd:vnd,amount_vnd:vnd});
   const itemFields={kind:choice(['ROOM','SERVICE']),roomId:nilId,serviceId:nilId,offerId:nilId,slotId:nilId,participants:integer,quantity:{type:'number',minimum:0.0001},
@@ -17,9 +26,83 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     startsAt:date,endsAt:date,unitPriceVnd:vnd,baseAmountVnd:vnd,addonsAmountVnd:vnd,totalVnd:vnd,snapshot:opaque,addons:arr(addonSnapshot)};
   const summary=obj(Object.fromEntries(['receivedVnd','refundedVnd','netReceivedVnd','refundAgreedVnd','refundDueVnd','balanceDueVnd'].map(k=>[k,vnd])));
   const cancellation=obj({id,status:choice(['OPEN','ACCEPTED','WITHDRAWN','CLOSED']),reason:text,createdAt:date,closedAt:nilDate,closedReason:nullableText,resolutionCode:nullableText});
+  const sources=choice(['DEMO','SEPAY_SANDBOX']);
+  const instructions={...obj({mode:choice(['MOCK','SANDBOX']),bank:nullableText,accountNumber:nullableText,qrUrl:nullableText}),nullable:true};
+  const intentFields={id,purpose:choice(['BOOKING_ADVANCE','BOOKING_BALANCE','BOOKING_ADJUSTMENT']),referenceCode:text,requiredVnd:vnd,paidVnd:vnd,expiresAt:date,canApply:{type:'boolean'}};
+  const paymentFields={mode:sources,totalVnd:vnd,appliedVnd:vnd,outstandingVnd:vnd,unappliedVnd:vnd,
+    needsReview:{type:'boolean'},canSimulate:{type:'boolean'},
+    intents:arr(obj({...intentFields,mode:choice(['STANDARD','FULL'])},Object.keys(intentFields))),
+    transactions:arr(obj({id,intentId:id,receivedVnd:vnd,appliedVnd:vnd,receivedAt:date}))};
+  const payment=obj({...paymentFields,reviewUnallocatedVnd:vnd,instructions,adjustment:obj({dueVnd:vnd,totalVnd:vnd,paidVnd:vnd,expiresAt:date})},Object.keys(paymentFields));
+  const policyTerms={advancePercent:{...integer,maximum:100},paymentMinutes:{...integer,maximum:1440},
+    monthlyFeeVnd:vnd,transactionFeeBps:{type:'integer',minimum:0,maximum:10000},
+    agreementMonths:{...integer,maximum:120},effectiveAt:date};
+  const financePolicy=obj({id,source:sources,...policyTerms});
+  const reservationKind=choice(['REFUND','PAYOUT']);
+  const financeReservation=obj({id,code:text,kind:reservationKind,amountVnd:vnd,status:choice(['RESERVED','RELEASED','SPENT']),createdAt:date,releasedAt:nilDate});
+  const financeLedger={...obj({source:sources,bookId:id,subjectReference:text,policyId:id,receivedVnd:vnd,
+    accounts:obj(Object.fromEntries(financeAccounts.map(account=>[account,vnd]))),
+    postings:arr(obj({id,from:choice(['FUNDING_INPUT','DEBT_CONTROL','TREASURY_INPUT',...financeAccounts]),to:choice(['DEBT_CONTROL',...financeAccounts]),
+      amountVnd:vnd,reference:text,reason:text,actorId:nilId,createdAt:date})),
+    reservations:arr(financeReservation)},['source','bookId','subjectReference','receivedVnd','accounts']),nullable:true};
+  const cooperationRevenue=obj(Object.fromEntries(['paidVnd','recognizedVnd','deferredVnd']
+    .map(field=>[field,{type:'string',pattern:'^[0-9]+$'}])));
+  const cooperationInvoice=obj({claimId:id,months:{type:'integer',enum:[1,3,6,12]},monthlyFeeVnd:vnd,
+    amountVnd:vnd,appliedVnd:vnd,expiresAt:date,paidAt:nilDate,status:choice(['PAID','OPEN','EXPIRED']),referenceCode:text,intentId:id,instructions});
+  const cooperationDetail=obj({
+    householdId:id,source:sources,status:choice(['NOT_ACTIVATED','ACTIVE','EXPIRING','EXPIRED','PAUSED','SUSPENDED','TERMINATED']),
+    acceptsBookings:{type:'boolean'},paidThrough:nilDate,policy:{...financePolicy,nullable:true},
+    terms:{...obj({id,body:text,effectiveAt:date}),nullable:true},
+    agreement:{...obj({id,termsId:id,body:text,acceptedAt:date,endsAt:date}),nullable:true},
+    payout:{...obj({bank:text,last4:text,version:{type:'integer',minimum:1,maximum:4294967295},verifiedAt:nilDate,
+      recipient:obj({bank:text,accountNumber:text,holder:text})},['bank','last4','version','verifiedAt']),nullable:true},
+    invoices:arr(cooperationInvoice),revenue:cooperationRevenue,
+  });
+  const cancellationEstimate=obj({guaranteeVnd:vnd,rate:{type:'integer',minimum:0,maximum:100},refundVnd:vnd,compensationVnd:vnd});
+  const percent={type:'integer',minimum:0,maximum:100};
+  const policyHours={...integer,maximum:720},policyIds={...arr(id),maxItems:100};
+  const fulfillmentTerms={standardGuarantee:percent,specialGuarantee:percent,specialServiceIds:policyIds,
+    earlyHours:policyHours,middleHours:policyHours,middleRate:percent,lateRate:percent,noShowRate:percent,
+    waitMinutes:{...integer,maximum:1440},confirmHours:policyHours,exceptionHours:policyHours,cancellationHours:policyHours};
+  const unallocatedRefunds=arr(obj({receiptId:id,receivedAt:date,amountVnd:vnd}));
+  const fulfillment=obj({stage:text,actions:arr(text),arrivalAt:nilDate,arrivalMethod:nullableText,
+    customerConfirmedAt:nilDate,householdConfirmedAt:nilDate,responseDue:nilDate,completionMethod:nullableText,
+    reviewReason:nullableText,noShowReplyDue:nilDate,handledItems:{type:'integer',minimum:0},itemCount:{type:'integer',minimum:0},
+    events:arr(obj({id,type:text,itemId:nilId,at:date,note:nullableText,details:{...opaque,nullable:true}})),
+    cancellationPreview:{...cancellationEstimate,nullable:true},
+    decisions:arr(obj({id,cause:text,basisAt:date,recordedAt:date,refundVnd:vnd,compensationVnd:vnd})),disputes:arr(opaque)});
+  fulfillment.properties.unallocatedRefunds=unallocatedRefunds;
+  const settlement=obj({id,bookingId:id,version:integer,serviceVnd:vnd,feeBps:{type:'integer',minimum:0,maximum:10000},feeVnd:vnd,
+    compensationVnd:vnd,householdVnd:vnd,refundVnd:vnd,debtVnd:vnd,reason:text,evidence:opaque,at:date,actorId:id});
+  const orderFields={id,code:text,kind:choice(outboundKind),status:choice(outboundStatus),amountVnd:vnd,source:choice(['DEMO']),dueAt:date,createdAt:date,completedAt:nilDate};
+  const order=obj({...orderFields,transferredAt:nilDate},Object.keys(orderFields));
+  const recipient=obj({bank:text,holder:text,accountNumber:{type:'string',pattern:'^[0-9]{5,32}$'}});
+  const recipientFields={version:integer,last4:text,verifiedAt:nilDate};
+  const orderLine={bookingId:id,amountVnd:vnd};
+  const orderDetailFields={...orderFields,householdId:id,recipientLast4:text,claimedBy:nilId,claimedAt:nilDate,actions:arr(text),
+    noTransferAllowed:{type:'boolean'},lines:arr(obj({...orderLine,settlementId:nilId,reservationCode:text,obligationIds:arr(id),
+      reservationStatus:choice(['RESERVED','RELEASED','SPENT'])})),events:arr(obj({type:text,actorId:nilId,reason:nullableText,at:date})),
+    mockTransfer:{...obj({reference:text,outcome:choice(['TRANSFERRED','FAILED']),amountVnd:vnd,matchesRecipient:{type:'boolean'},at:date}),nullable:true}};
+  const orderDetail=obj({...orderDetailFields,recipient},Object.keys(orderDetailFields));
+  const refundFields={refundVnd:vnd,refundPaidVnd:vnd,refundUnfundedVnd:vnd,refundReasons:arr(text),
+    refundRecipient:{...obj(recipientFields),nullable:true},orders:arr(order)};
+  const outbound=obj({...refundFields,settlement:{...settlement,nullable:true},
+    pendingVnd:vnd,disputedVnd:vnd,payoutDueVnd:vnd,payoutReservedVnd:vnd,payoutSentVnd:vnd,debtVnd:vnd,refundDueVnd:vnd,platformRefundUnfundedVnd:vnd},Object.keys(refundFields));
   const notification=obj({id,type:text,title:text,body:text,navigation:opaque,createdAt:date,readAt:nilDate});
-  const booking=obj({id,code:text,householdId:id,customerId:nilId,status:choice(statuses),displayStatus:choice([...statuses,'CANCEL_REQUESTED']),pendingCancellation:{...cancellation,nullable:true},source:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL']),contact,totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,
-    holdExpiresAt:nilDate,confirmedAt:nilDate,closedAt:nilDate,closedReason:nullableText,createdAt:date,summary,token});
+  const localDate={type:'string',format:'date'},decimalVnd={type:'string',pattern:'^-?[0-9]+$'},count={type:'integer',minimum:0};
+  const reportingMoney={...Object.fromEntries(moneyFields.map(name=>[name,decimalVnd])),bookingCount:count,cancelledCount:count,disputedCount:count};
+  const expenseEvent=choice(['PAID','VOID']),expenseCategory=choice(platformExpenseKinds);
+  const expenseFields={category:expenseCategory,description:text,evidence:text,amountVnd:vnd,incurredAt:date};
+  const platformExpense=obj({...expenseFields,source:sources,id,amountVnd:decimalVnd,createdAt:date,actorId:id,paidAt:nilDate,voidedAt:nilDate,
+    events:arr(obj({kind:expenseEvent,reason:text,actorId:id,at:date}))});
+  const bookingFields={id,code:text,householdId:id,customerId:nilId,status:choice(statuses),displayStatus:choice([...statuses,'CANCEL_REQUESTED']),pendingCancellation:{...cancellation,nullable:true},source:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL']),contact,totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,
+    holdExpiresAt:nilDate,confirmedAt:nilDate,closedAt:nilDate,closedReason:nullableText,createdAt:date,summary,token};
+  const booking=obj({...bookingFields,referenceCode:text,offlineChannel:text,paymentStage:choice(['AWAITING_HOST','AWAITING_ADVANCE','AWAITING_BALANCE','PAID','CLOSED']),
+    paymentOverview:obj({mode:sources,appliedVnd:vnd,dueVnd:vnd,expiresAt:nilDate}),fulfillmentStage:text,customerActionRequired:{type:'boolean'},
+    financeStatus:obj({service:text,payment:text,settlement:text,dispute:text,refund:text,payout:text,refundAmountVnd:vnd,refundPaidVnd:vnd},
+      ['service','payment','settlement','dispute','refund','refundAmountVnd','refundPaidVnd']),
+    firstItemTitle:{...text,nullable:true},householdTitle:{...text,nullable:true},hasReview:{type:'boolean'},
+  },[...Object.keys(bookingFields),'referenceCode']);
   const entry=obj({id,bookingId:id,householdId:id,type:choice(['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT','OTHER_INCOME','EXPENSE']),amountVnd:{type:'integer'},
     paymentMethod:nullableText,receiptPurpose:nullableText,agreementId:nilId,reversesEntryId:nilId,occurredAt:date,note:text,externalReference:nullableText,createdAt:date});
   const moderationStatus=choice(['PENDING','APPROVED','REJECTED','HIDDEN']);
@@ -27,14 +110,104 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token,
     moderationStatus,moderationReason:nullableText,moderatedAt:nilDate,version:integer,
     reply:{...obj({comment:text,status:moderationStatus,createdAt:date,moderationReason:nullableText,moderatedAt:nilDate}),nullable:true}});
-  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
-    history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry};
+  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange','proposeChange','proposeSupplement'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
+    history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry,payment,financeLedgerEnabled:{type:'boolean'},fulfillment,outbound,complaintId:id};
   const paged=item=>obj({items:arr(item),total:{type:'integer',minimum:0},page:integer,pageSize:{...integer,maximum:100}});
+  const quoteFields={householdId:id,householdTitle:text,items:arr(obj({...itemFields,usages:arr(obj({assignmentId:id,quantity:integer,snapshot:opaque}))})),
+    totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,timeZone:choice(['Asia/Ho_Chi_Minh']),token};
   const schemas={
-    BookingCart:obj(cart),BookingHold:obj({...cart,contact,expectedQuoteToken:token,idempotencyKey:key}),BookingCommand:obj({expectedToken:token,reason}),BookingCancellationCommand:obj({expectedToken:token,idempotencyKey:key,reason}),
+    DemoBookingTransfer:obj({amountVnd:{...vnd,description:'Positive simulated VND amount.'},idempotencyKey:key}),
+    DemoFinanceLedger:successSchema(obj({source:choice(['DEMO','SEPAY_SANDBOX','HOUSEHOLD_MANUAL']),ledger:financeLedger})),
+    DemoFinanceReserve:obj({kind:reservationKind,amountVnd:{...vnd,minimum:1},idempotencyKey:{...key,minLength:8}}),
+    DemoFinanceReservationResult:successSchema(obj({reservation:financeReservation,replayed:{type:'boolean'}})),
+    DemoFinancePolicyInput:obj(policyTerms),DemoFinancePolicy:successSchema(financePolicy),
+    DemoFinancePolicies:successSchema(obj({items:arr(financePolicy)})),
+    ProviderPaymentAttempt:obj({mode:choice(['STANDARD','FULL']),idempotencyKey:key}),
+    ProviderPaymentAttemptResult:successSchema(obj({intentId:id,amountVnd:vnd,referenceCode:text,expiresAt:date,instructions})),
+    SePayWebhookEvent:{type:'object',required:['id','transferType','accountNumber','transferAmount','referenceCode','transactionDate'],
+      properties:{id:{oneOf:[integer,text]},transferType:choice(['in']),accountNumber:text,transferAmount:vnd,
+        referenceCode:text,transactionDate:text,content:text,code:nullableText}},
+    ProviderReceipts:successSchema(obj({source:sources,cooperationEnabled:{type:'boolean'},outboundEnabled:{type:'boolean'},nextBefore:nilId,items:arr(obj({id,provider:text,transactionId:text,
+      bankReference:nullableText,paymentCode:nullableText,receivedVnd:vnd,appliedVnd:vnd,disposition:text,receivedAt:date,bookingId:nilId,subjectName:nullableText,purpose:nullableText}))},['source','cooperationEnabled','nextBefore','items'])),
+    MockSettlementInput:obj({idempotencyKey:key,reason,itemAwards:{...arr(obj({itemId:id,amountVnd:vnd,reason})),maxItems:20}},['idempotencyKey','reason']),
+    MockSettlementResult:successSchema(obj({settlement,replayed:{type:'boolean'}})),
+    MockSettlementQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,totalVnd:vnd})),nextBefore:nilId})),
+    MockOutboundBalanceQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,amountVnd:vnd,basis:nullableText,reviewedBy:nilId,dueAt:nilDate})),nextBefore:nilId})),
+    MockOutboundHousehold:successSchema(obj({source:choice(['DEMO']),asOf:date,from:{...localDate,nullable:true},to:{...localDate,nullable:true},
+      nextBefore:nilId,...Object.fromEntries(['pendingServiceVnd','pendingSettlementVnd','payoutDueVnd',
+      'payoutReservedVnd','payoutSentVnd','disputedVnd','feeVnd','debtVnd'].map(field=>[field,{type:'string',pattern:'^[0-9]+$'}])),
+      orders:arr(obj({...orderFields,lines:arr(obj({...orderLine,grossVnd:vnd,feeVnd:vnd,adjustmentVnd:{type:'integer'},offsetVnd:vnd,receivedVnd:vnd}))}))})),
+    MockRefundRecipientInput:recipient,MockRefundRecipientResult:successSchema(obj(recipientFields)),
+    MockRefundRecipientDetails:successSchema(obj({...recipientFields,recipient})),
+    MockRefundRecipientVerify:obj({version:integer,last4:{type:'string',pattern:'^[0-9]{4}$'},reason}),
+    MockOutboundCreate:obj({kind:choice(outboundKind),bookingIds:{...arr(id),minItems:1,maxItems:20},idempotencyKey:key}),
+    MockOutboundResult:successSchema(obj({order:orderDetail,replayed:{type:'boolean'}},['order'])),
+    MockOutboundQueue:successSchema(obj({items:arr(obj({...orderFields,householdId:id,recipientLast4:text,claimedBy:nilId,basis:nullableText})),nextBefore:nilId})),
+    MockOutboundEmpty:obj({}),MockOutboundReason:obj({reason}),
+    MockOutboundVerify:obj({finding:choice(['NOTE','NO_TRANSFER']),reason}),
+    FinanceDashboard:successSchema(obj({source:sources,from:localDate,to:localDate,asOf:date,period:obj(reportingMoney),
+      series:arr(obj({day:localDate,...reportingMoney})),balances:{type:'object',additionalProperties:decimalVnd},
+      expenses:arr(obj({category:expenseCategory,recognizedVnd:decimalVnd,paidVnd:decimalVnd})),bookingKinds:arr(obj({kind:text,amountVnd:decimalVnd})),
+      actions:arr(obj({kind:choice(outboundKind),status:choice(outboundStatus),count,overdue:count})),disputes:count,fulfillmentReviews:count,
+      includesPlatformExpenses:{type:'boolean'}})),
+    PlatformExpenseCreate:obj({...expenseFields,source:sources,idempotencyKey:key},[...Object.keys(expenseFields),'idempotencyKey']),
+    PlatformExpenseAction:obj({kind:expenseEvent,reason}),PlatformExpense:successSchema(platformExpense),
+    PlatformExpenseList:successSchema(obj({source:sources,items:arr(platformExpense),nextBefore:nilId})),
+    FinanceStatement:successSchema(obj({reference:text,source:sources,asOf:date,subject:text,label:text,
+      rows:arr(obj({kind:text,kindLabel:text,reference:text,at:date,timeLabel:text,basisAt:date,reconciledAt:nilDate,status:text,
+        amountVnd:decimalVnd,appliedVnd:decimalVnd},['kind','kindLabel','reference','at','timeLabel','status','amountVnd']))})),
+    FinanceVoucherInvite:obj(voucherFields),FinanceVoucherPlatform:obj({...voucherFields,householdId:id}),
+    FinanceVoucher:successSchema(voucherView),FinanceVouchers:successSchema(obj({items:arr(voucherView)})),
+    FulfillmentPolicyVersions:successSchema(obj({currentId:nilId,items:arr(obj({id,effectiveAt:date,terms:opaque}))})),
+    MockOutboundRecord:obj({reference:{type:'string',pattern:'^[A-Za-z0-9_-]{8,80}$'},outcome:choice(['MATCH','FAIL','SHORT','EXCESS','WRONG_RECIPIENT'])}),
+    MockDebtClaim:successSchema(obj({intentId:id,referenceCode:text,amountVnd:vnd,receivedVnd:vnd,expiresAt:date,instructions})),
+    MockDebtConsent:obj({earningBookingId:id,amountVnd:vnd,reason}),MockDebtConsentResult:successSchema(obj({consentId:id})),
+    MockDebtConsentAction:obj({earningBookingId:id,reason,action:choice(['DECLINE','REVOKE','REPORT'])},['reason','action']),
+    MockDebtConsentActionResult:successSchema(obj({status:choice(['DECLINE','REVOKE','REPORT']),replayed:{type:'boolean'}})),
+    MockDebtConsents:successSchema(obj({items:arr(obj({id,earningBookingId:id,amountVnd:vnd,usedAt:nilDate,
+      status:choice(['ACTIVE','USED','REVOKED','DECLINED','REPORTED'])}))})),
+    MockDebtOffset:obj({earningBookingId:id}),MockDebtReserve:obj({amountVnd:vnd,reason,idempotencyKey:key,responsibility:choice(['HOUSEHOLD','PLATFORM'])},['amountVnd','reason','idempotencyKey']),
+    MockDebtActionResult:successSchema(obj({amountVnd:vnd,replayed:{type:'boolean'}})),
+    ProviderReconcileInput:obj({transactionId:{type:'string',format:'uuid'}}),
+    ProviderReceiptResult:successSchema(obj({receiptId:id,applied:vnd,disposition:text,replayed:{type:'boolean'}})),
+    CooperationTermsInput:obj({body:{type:'string',minLength:30,maxLength:12000},effectiveAt:date}),
+    CooperationAcceptInput:obj({termsId:id}),
+    CooperationPayoutInput:obj({bank:text,accountNumber:{type:'string',pattern:'^[0-9]{5,32}$'},holder:text}),
+    CooperationVerifyInput:obj({version:integer,last4:{type:'string',pattern:'^[0-9]{4}$'}}),
+    CooperationOperationInput:obj({operation:choice(['NORMAL','PAUSED','SUSPENDED','TERMINATED']),reason:text}),
+    CooperationInvoiceInput:obj({months:{type:'integer',enum:[1,3,6,12]},idempotencyKey:{...key,maxLength:64}}),
+    CooperationInvoiceResult:successSchema(cooperationInvoice),
+    CooperationDetail:successSchema(cooperationDetail),
+    CooperationQueue:successSchema(obj({items:arr(obj({id,title:text,status:text,renewalAt:nilDate,paidThrough:nilDate})),nextBefore:nilId,asOf:date})),
+    CooperationRevenue:successSchema(cooperationRevenue),
+    CooperationRecognition:successSchema(obj({updated:{type:'integer',minimum:0},revenue:cooperationRevenue})),
+    CooperationTermsResult:successSchema(obj({id,effectiveAt:date})),
+    FulfillmentEmpty:obj({}),FulfillmentCheckIn:obj({code:{type:'string',pattern:'^[0-9]{8}$'}}),
+    FulfillmentCode:successSchema(obj({code:{type:'string',pattern:'^[0-9]{8}$'},expiresAt:date})),
+    FulfillmentNote:obj({note:{type:'string',minLength:5,maxLength:2000},itemId:id,idempotencyKey:key},['note','idempotencyKey']),
+    FulfillmentOutcomes:obj({items:{...arr({oneOf:[
+      obj({id,outcome:choice(['SERVED'])}),
+      obj({id,outcome:choice(['PARTIALLY_SERVED','NOT_SERVED']),reason:choice(['WEATHER','PROVIDER_FAILURE','CUSTOMER_LEFT','OTHER']),
+        detail:obj({reason:text,served:text,unserved:text})}),
+    ]}),minItems:1,maxItems:20}}),
+    FulfillmentReview:obj({decision:choice(['VERIFY_ARRIVAL','CONFIRM_SERVICE','ACCEPT_NO_SHOW','DECLINE_NO_SHOW']),reason:text}),
+    FulfillmentDispute:obj({kind:choice(['SERVICE','NO_SHOW','CANCELLATION','PAYMENT','OTHER']),subject:text,
+      description:text,requestedResolution:text,itemId:id,idempotencyKey:key},['kind','subject','description','requestedResolution','idempotencyKey']),
+    FulfillmentDisputeReply:obj({complaintId:id,note:text,idempotencyKey:key}),
+    FulfillmentUnallocatedRefund:obj({receiptId:id,reason:text}),
+    FulfillmentDisputeResolve:obj({complaintId:id,decision:choice(['RESTORE','FULL_REFUND','PARTIAL_REFUND']),reason:text,refundVnd:vnd,responsibility:choice(['HOUSEHOLD','PLATFORM'])},
+      ['complaintId','decision','reason']),
+    FulfillmentPolicy:obj({effectiveAt:date,terms:obj({...fulfillmentTerms,specialCategoryIds:policyIds,
+      refundBusinessDays:{...integer,maximum:30},payoutBusinessDays:{...integer,maximum:30}},Object.keys(fulfillmentTerms))}),
+    FulfillmentQueue:successSchema(obj({items:arr(obj({bookingId:id,householdId:id,reason:text,openedAt:date,totalVnd:vnd}))})),
+    BookingCart:obj({...cart,voucherCode:voucherCodeDoc},Object.keys(cart)),BookingHold:obj({...cart,contact,expectedQuoteToken:token,idempotencyKey:key,voucherCode:voucherCodeDoc},[...Object.keys(cart),'contact','expectedQuoteToken','idempotencyKey']),BookingCommand:obj({expectedToken:token,reason}),BookingCancellationCommand:obj({expectedToken:token,idempotencyKey:key,reason}),
+    OfflineBookingQuote:obj({items:cart.items}),
+    OfflineBookingCreate:obj({items:cart.items,contact,channel:choice(offlineChannels),agreementNote:reason,expectedQuoteToken:token,idempotencyKey:key}),
+    OfflineBookingQuoteResponse:successSchema(obj({quote:obj(quoteFields)})),
     BookingNotifications:successSchema(obj({...paged(notification).properties,unreadCount:{type:'integer',minimum:0}})),BookingNotification:successSchema(obj({notification})),
-    BookingQuoteResponse:successSchema(obj({quote:obj({householdId:id,householdTitle:text,items:arr(obj({...itemFields,usages:arr(obj({assignmentId:id,quantity:integer,snapshot:opaque}))})),
-      totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,timeZone:choice(['Asia/Ho_Chi_Minh']),token,canHold:{type:'boolean'},holdExpiresAt:date,holdPolicyVersion:text,holdUnavailableReason:nullableText,serverNow:date})})),
+    NotificationsReadAll:successSchema(obj({unreadCount:{type:'integer',minimum:0}})),
+    BookingQuoteResponse:successSchema(obj({quote:obj({...quoteFields,canHold:{type:'boolean'},holdExpiresAt:date,holdPolicyVersion:text,holdUnavailableReason:nullableText,serverNow:date,
+      voucher:voucherSnapshot,voucherEligible:{type:'boolean'}},[...Object.keys(quoteFields),'canHold','holdExpiresAt','holdPolicyVersion','holdUnavailableReason','serverNow'])})),
     BookingDetail:successSchema(obj(detail,['booking','items','entries','review','terms','history','cancellations','serverNow','allowedActions'])),BookingList:successSchema(paged(booking)),
     BookingFinancialEntry:obj({expectedToken:token,idempotencyKey:key,type:choice(['RECEIPT','REFUND_AGREEMENT','REFUND_ADJUSTMENT','REFUND']),amountVnd:{type:'integer',minimum:-999999999999999,maximum:999999999999999,description:'Nonzero; negative only for REFUND_ADJUSTMENT.'},
       paymentMethod:{type:'string',enum:['CASH','BANK_TRANSFER','OTHER',null],nullable:true},receiptPurpose:{type:'string',enum:['DEPOSIT','BALANCE',null],nullable:true},agreementId:nilId,
@@ -51,23 +224,28 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const householdFilter={name:'householdId',in:'query',schema:id};
   const op=(operationId,summary,response,{body,parameters=[],status=200,publicRoute=false}={})=>({operationId,summary,tags:['Bookings'],security:publicRoute?[]:[{BearerAuth:[]}],parameters,
     ...(body?{requestBody:{required:true,content:{'application/json':{schema:r(body)}}}}:{}),responses:{[status]:jsonResponse('Success; Cache-Control: no-store',r(response)),default:{$ref:'#/components/responses/ApiError'}}});
-  const rangeFilters=[{name:'from',in:'query',schema:date},{name:'to',in:'query',schema:date},{name:'source',in:'query',schema:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL'])}];
+  const rangeFilters=[{name:'from',in:'query',schema:date},{name:'to',in:'query',schema:date},{name:'source',in:'query',schema:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL'])},
+    {name:'sort',in:'query',schema:choice(bookingSorts),description:'HOLD_EXPIRY ưu tiên đơn giữ chỗ còn hạn gần nhất; START_TIME xếp theo giờ bắt đầu tăng dần. ACTION ưu tiên yêu cầu hủy và đơn sắp hết hạn.'},
+    {name:'needsHostResponse',in:'query',schema:choice(['true']),description:'Chỉ trả đơn giữ chỗ đang cần hộ phản hồi.'}];
   const paths={
     '/api/v1/bookings/quote':{post:op('booking-quote','Báo giá và kiểm tra toàn bộ giỏ; không giữ chỗ','BookingQuoteResponse',{body:'BookingCart'})},
-    '/api/v1/bookings':{get:op('booking-mine','Booking khách đã đặt, bao gồm khách có vai trò HOUSEHOLD','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]}),
+    '/api/v1/bookings':{get:op('booking-mine','Booking khách đã đặt, bao gồm khách có vai trò HOUSEHOLD','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]}),
       post:op('booking-hold','Giữ chỗ tối đa 24 giờ, kết thúc trước sử dụng 2 giờ, cần ít nhất 30 phút phản hồi; chấp nhận báo giá và khóa chống trùng; idempotencyKey cố định khi thử lại','BookingDetail',{body:'BookingHold',status:201})},
   };
   for(const [base,name]of [['/bookings','customer'],['/households/me/bookings','host'],['/admin/bookings','admin']]){
-    if(name!=='customer')paths[`/api/v1${base}`]={get:op(`booking-list-${name}`,'Danh sách booking theo quyền; quản trị chỉ đọc','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]})};
+    if(name!=='customer')paths[`/api/v1${base}`]={get:op(`booking-list-${name}`,'Danh sách booking theo quyền; quản trị chỉ đọc','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]})};
     paths[`/api/v1${base}/{bookingId}`]={get:op(`booking-detail-${name}`,'Booking, các hạng mục, điều kiện chốt, lịch sử, sổ tiền và review','BookingDetail',{parameters:[param('bookingId')]})};
   }
+  paths['/api/v1/households/me/bookings/offline/quote']={post:op('booking-offline-quote','Chủ hộ kiểm tra sức chứa và giá đang áp dụng; chưa giữ chỗ','OfflineBookingQuoteResponse',{body:'OfflineBookingQuote'})};
+  paths['/api/v1/households/me/bookings/offline']={post:op('booking-offline-record','Chủ hộ ghi đơn khách đã đồng ý; xác nhận và trừ chỗ ngay, cùng hạn mức với khách đặt trên app','BookingDetail',{body:'OfflineBookingCreate',status:201})};
   for(const action of ['confirm','reject','cancel','complete'])paths[`/api/v1${action==='cancel'?'/bookings':'/households/me/bookings'}/{bookingId}/${action}`]={post:op(`booking-${action}`,`${action}: kiểm tra trạng thái, quyền, thời điểm và expectedToken`,'BookingDetail',{body:'BookingCommand',parameters:[param('bookingId')]})};
   paths['/api/v1/households/me/bookings/{bookingId}/cancel']={post:op('booking-host-cancel','Hộ chủ động hủy trước giờ sử dụng, khi chưa có yêu cầu hủy đang mở','BookingDetail',{body:'BookingCommand',parameters:[param('bookingId')]})};
   paths['/api/v1/bookings/{bookingId}/cancel'].post.summary='Legacy: khách nhận CANCELLATION_REQUEST_REQUIRED; dùng cancellation-requests';
   paths['/api/v1/bookings/{bookingId}/cancel'].post.deprecated=true;
   paths['/api/v1/bookings/{bookingId}/cancellation-requests']={post:op('booking-cancellation-request','Gửi yêu cầu hủy; giữ cam kết cho đến khi hộ xác nhận. Không kéo dài hạn đơn PENDING.','BookingDetail',{body:'BookingCancellationCommand',parameters:[param('bookingId')],status:201})};
   for(const [base,action] of [['bookings','withdraw'],['households/me/bookings','confirm']])paths[`/api/v1/${base}/{bookingId}/cancellation-requests/{requestId}/${action}`]={post:op(`booking-cancellation-${action}`,'Rút yêu cầu hoặc hộ xác nhận hủy; idempotent, kiểm token và cam kết gốc','BookingDetail',{body:'BookingCancellationCommand',parameters:[param('bookingId'),param('requestId')]})};
-  paths['/api/v1/notifications']={get:op('booking-notifications','Thông báo riêng của tài khoản hiện tại','BookingNotifications',{parameters:[...paging,{name:'unreadOnly',in:'query',schema:choice(['true','false'])}]})};
+  paths['/api/v1/notifications']={get:op('booking-notifications','Thông báo riêng của tài khoản hiện tại','BookingNotifications',{parameters:[...paging,{name:'unreadOnly',in:'query',schema:choice(['true','false'])},{name:'group',in:'query',schema:choice(notificationGroups)}]})};
+  paths['/api/v1/notifications/read-all']={post:op('booking-notifications-read-all','Đánh dấu tất cả thông báo của tài khoản hiện tại đã đọc','NotificationsReadAll')};
   paths['/api/v1/notifications/{notificationId}/read']={post:op('booking-notification-read','Đánh dấu thông báo của chính tài khoản là đã đọc','BookingNotification',{parameters:[param('notificationId')]})};
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries']={post:op('booking-entry','Ghi thu tiền, thỏa thuận hoàn (không phải thực chi) hoặc thực hoàn; chỉ chủ hộ','BookingDetail',{body:'BookingFinancialEntry',parameters:[param('bookingId')],status:201})};
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries/{entryId}/reverse']={post:op('booking-reversal','Đảo dòng thu/hoàn bằng bút toán mới; không xóa lịch sử','BookingDetail',{body:'BookingReversal',parameters:[param('bookingId'),param('entryId')],status:201})};
@@ -79,5 +257,137 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   paths['/api/v1/public/households/{householdId}/reviews']={get:op('public-booking-reviews','Chỉ đánh giá và phản hồi đã được Admin duyệt; điểm trung bình không tính đánh giá chưa công khai','PublicBookingReviews',{publicRoute:true,parameters:[param('householdId'),...paging,...reviewFilters]})};
   paths['/api/v1/admin/reviews']={get:op('admin-booking-reviews','Hàng đợi kiểm duyệt đánh giá và phản hồi, lọc theo đối tượng và trạng thái','BookingReviews',{parameters:[...paging,householdFilter,...reviewFilters]})};
   paths['/api/v1/admin/reviews/{reviewId}']={patch:op('admin-booking-review-moderate','Duyệt, từ chối, ẩn hoặc khôi phục từng đánh giá/phản hồi; bắt buộc lý do, token và audit','BookingReviewResponse',{body:'BookingReviewModerate',parameters:[param('reviewId')]})};
+  paths['/api/v1/admin/bookings/{bookingId}/demo-payments/{intentId}']={post:op('admin-demo-booking-transfer','Ghi tiền vào mô phỏng trên môi trường kiểm thử cô lập, chống ghi trùng theo mã yêu cầu','BookingDetail',{body:'DemoBookingTransfer',parameters:[param('bookingId'),param('intentId')]})};
+  const adminLedger='/api/v1/admin/bookings/{bookingId}/finance-ledger';
+  paths[adminLedger]={get:op('admin-demo-finance-ledger','Sổ đối ứng của đơn trong môi trường demo','DemoFinanceLedger',{parameters:[param('bookingId')]})};
+  paths['/api/v1/households/me/bookings/{bookingId}/finance-ledger']={get:op('host-demo-finance-ledger','Tổng hợp sổ mô phỏng của đơn thuộc hộ','DemoFinanceLedger',{parameters:[param('bookingId')]})};
+  paths[`${adminLedger}/sync-demo`]={post:op('admin-sync-demo-finance','Đồng bộ giao dịch mô phỏng cũ theo mã tham chiếu gốc','DemoFinanceLedger',{parameters:[param('bookingId')]})};
+  paths[`${adminLedger}/reservations`]={post:op('admin-reserve-demo-finance','Dành tiền mô phỏng trong phạm vi nghĩa vụ đã có','DemoFinanceReservationResult',{body:'DemoFinanceReserve',parameters:[param('bookingId')]})};
+  paths[`${adminLedger}/reservations/{reservationId}/release`]={post:op('admin-release-demo-finance','Bỏ dành tiền mô phỏng','DemoFinanceReservationResult',{parameters:[param('bookingId'),param('reservationId')]})};
+  paths['/api/v1/admin/finance/policies']={
+    get:op('admin-demo-finance-policies','Danh sách phiên bản chính sách demo','DemoFinancePolicies'),
+    post:op('admin-create-demo-finance-policy','Thêm chính sách demo có hiệu lực trong tương lai','DemoFinancePolicy',{body:'DemoFinancePolicyInput',status:201}),
+  };
+  paths['/api/v1/bookings/{bookingId}/payment-attempts']={post:op('provider-payment-attempt','Tạo mã chuyển tiền cho khoản đang có, cùng nghĩa vụ thanh toán','ProviderPaymentAttemptResult',{body:'ProviderPaymentAttempt',parameters:[param('bookingId')]})};
+  paths['/api/v1/payments/sepay/sandbox/webhook']={post:{
+    operationId:'sepay-sandbox-webhook',summary:'Thông báo tiền vào SePay Test Mode, đối chứng qua Sandbox API v2',
+    tags:['Bookings'],security:[{SePayWebhookKey:[]}],requestBody:{required:true,content:{'application/json':{schema:r('SePayWebhookEvent')}}},
+    responses:{201:jsonResponse('Đã nhận sự kiện',obj({success:{type:'boolean',enum:[true]}})),default:{$ref:'#/components/responses/ApiError'}},
+  }};
+  paths['/api/v1/admin/finance/receipts']={get:op('provider-receipts','Sổ tiền vào và giao dịch cần đối soát, theo nguồn đang bật','ProviderReceipts',{
+    parameters:[{name:'before',in:'query',schema:id},{name:'needsReview',in:'query',schema:choice(['true','false'])}]} )};
+  paths['/api/v1/admin/finance/reconcile']={post:op('provider-reconcile','Khôi phục giao dịch Sandbox thiếu webhook qua ID giao dịch API v2','ProviderReceiptResult',{body:'ProviderReconcileInput'})};
+  const cooperationRoutes=[
+    ['get','households/me/cooperation','host-cooperation','Điều khoản, kỳ đã thanh toán và hóa đơn của hộ','CooperationDetail'],
+    ['post','households/me/cooperation/agreement','host-cooperation-accept','Chấp thuận phiên bản điều khoản','CooperationDetail','CooperationAcceptInput'],
+    ['put','households/me/cooperation/payout-account','host-payout-account','Gửi tài khoản nhận tiền cho Admin xác minh','CooperationDetail','CooperationPayoutInput'],
+    ['post','households/me/cooperation/invoices','host-cooperation-invoice','Tạo khoản phải đóng theo kỳ','CooperationInvoiceResult','CooperationInvoiceInput'],
+    ['get','admin/cooperation/{householdId}','admin-cooperation','Hồ sơ hợp tác theo hộ','CooperationDetail',null,['householdId']],
+    ['post','admin/cooperation/{householdId}/verify-payout','admin-cooperation-verify','Xác minh tài khoản nhận tiền đã gửi','CooperationDetail','CooperationVerifyInput',['householdId']],
+    ['patch','admin/cooperation/{householdId}/operation','admin-cooperation-operation','Quản lý trạng thái hoạt động','CooperationDetail','CooperationOperationInput',['householdId']],
+    ['post','admin/cooperation/terms','admin-cooperation-terms','Lưu phiên bản điều khoản hiệu lực tương lai','CooperationTermsResult','CooperationTermsInput'],
+    ['get','admin/cooperation/revenue','admin-cooperation-revenue','Tổng tiền phí và doanh thu theo kỳ','CooperationRevenue'],
+    ['post','admin/cooperation/revenue/recognize','admin-cooperation-recognize','Chạy lại phân bổ doanh thu các kỳ đã kết thúc','CooperationRecognition'],
+    ['post','admin/finance/demo-fees/{intentId}','admin-cooperation-mock-fee','Mô phỏng giao dịch phí định kỳ','ProviderReceiptResult','DemoBookingTransfer',['intentId']],
+  ];
+  for(const [method,path,opId,title,result,body,params=[]] of cooperationRoutes){
+    paths[`/api/v1/${path}`]={[method]:op(opId,title,result,{body,parameters:params.map(param)})};
+  }
+  paths['/api/v1/admin/cooperation']={get:op('admin-cooperation-queue','Tìm hồ sơ hợp tác và kỳ gia hạn','CooperationQueue',{
+    parameters:[{name:'before',in:'query',schema:id},{name:'q',in:'query',schema:text},
+      {name:'status',in:'query',schema:choice(['ACTIVE','EXPIRING','EXPIRED','NOT_ACTIVATED','PAUSED','SUSPENDED','TERMINATED'])},
+      {name:'renewBefore',in:'query',schema:localDate}]})};
+  const fulfillmentOperations={
+    'issue-code':['Cấp mã khách đến','FulfillmentEmpty','FulfillmentCode'],
+    'check-in':['Xác thực mã do khách cung cấp','FulfillmentCheckIn'],
+    'arrival-exception':['Đề nghị Admin xác minh việc tiếp nhận','FulfillmentNote'],
+    'late':['Ghi nhận khách báo đến trễ','FulfillmentNote'],'evidence':['Gắn căn cứ dạng văn bản vào tiến trình','FulfillmentNote'],
+    'no-show':['Báo khách chưa đến sau thời gian chờ','FulfillmentNote'],'confirm':['Xác nhận kết quả phục vụ','FulfillmentEmpty'],
+    'outcomes':['Ghi kết quả các hạng mục đã chọn','FulfillmentOutcomes'],
+    'admin-review':['Xử lý ngoại lệ có căn cứ','FulfillmentReview'],
+    'dispute':['Gửi phản ánh và tạm giữ khoản liên quan','FulfillmentDispute'],
+    'dispute-reply':['Phản hồi hồ sơ tranh chấp','FulfillmentDisputeReply'],
+    'dispute-resolve':['Giải quyết tranh chấp và phân bổ nghĩa vụ, chưa thực chi','FulfillmentDisputeResolve'],
+    'unallocated-refund':['Xác định hoàn số chưa phân bổ của giao dịch đã khớp đơn','FulfillmentUnallocatedRefund'],
+  };
+  for(const [audience,base,actions] of [
+    ['customer','bookings',['issue-code','late','confirm','evidence','dispute','dispute-reply']],
+    ['host','households/me/bookings',['check-in','arrival-exception','outcomes','no-show','confirm','evidence','dispute','dispute-reply']],
+    ['admin','admin/bookings',['admin-review','dispute-resolve','unallocated-refund']],
+  ]){
+    for(const action of actions){
+      const [summary,body,result='BookingDetail']=fulfillmentOperations[action];
+      paths[`/api/v1/${base}/{bookingId}/fulfillment/${action}`]={post:op(`fulfillment-${audience}-${action}`,summary,result,{body,parameters:[param('bookingId')]})};
+    }
+    const imagePath=`/api/v1/${base}/{bookingId}/fulfillment/images`;
+    if(audience!=='admin')paths[imagePath]={post:{
+      ...op(`fulfillment-${audience}-upload`,'Đính kèm ảnh riêng tư của đơn','FulfillmentImageResult',{
+        status:201,parameters:[param('bookingId'),{name:'itemId',in:'query',schema:id},{name:'note',in:'query',schema:text}]}),
+      requestBody:{required:true,content:Object.fromEntries(['application/octet-stream','image/jpeg','image/png','image/webp']
+        .map(mime=>[mime,{schema:{type:'string',format:'binary'}}]))},
+    }};
+    paths[`${imagePath}/{imageId}`]={get:{
+      ...op(`fulfillment-${audience}-image`,'Chỉ những bên có quyền với đơn mới xem được ảnh','BookingDetail',{parameters:[param('bookingId'),param('imageId')]}),
+      responses:{200:{description:'Ảnh WebP riêng tư',content:{'image/webp':{schema:{type:'string',format:'binary'}}}},
+        default:{$ref:'#/components/responses/ApiError'}},
+    }};
+  }
+  schemas.FulfillmentImageResult=successSchema(obj({id}));
+  paths['/api/v1/admin/finance/fulfillment-queue']={get:op('fulfillment-queue','Hàng đợi xác minh phục vụ và No-show','FulfillmentQueue')};
+  paths['/api/v1/admin/finance/fulfillment-policies']={get:op('fulfillment-policy-history','Chính sách hiện hành, tương lai và lịch sử','FulfillmentPolicyVersions'),
+    post:op('fulfillment-policy-new','Thêm chính sách hủy và phục vụ có hiệu lực tương lai',
+    'CooperationTermsResult',{body:'FulfillmentPolicy',status:201})};
+  const previous={name:'before',in:'query',schema:id},out='/api/v1/admin/finance/outbound-orders';
+  const adminBooking='/api/v1/admin/bookings/{bookingId}',bid=[param('bookingId')];
+  paths['/api/v1/admin/finance/settlements']={get:op('mock-settlement-queue','Đơn đủ trạng thái đưa vào hàng chờ quyết toán','MockSettlementQueue',{parameters:[previous]})};
+  paths['/api/v1/households/me/finance/outbound']={get:op('mock-household-outbound','Phiếu giải ngân, số dư hiện tại và lọc theo kỳ của hộ','MockOutboundHousehold',{
+    parameters:[previous,...['from','to'].map(name=>({name,in:'query',schema:localDate})),{name:'status',in:'query',schema:choice(outboundStatus)},
+      {name:'pageSize',in:'query',schema:{type:'integer',minimum:1,maximum:50,default:25}}]})};
+  paths['/api/v1/admin/finance/outbound-balances/{kind}']={get:op('mock-outbound-balances','Khoản phải trả, hoàn và công nợ theo đơn','MockOutboundBalanceQueue',
+    {parameters:[{name:'kind',in:'path',required:true,schema:choice(['payout','refund','debt'])},previous,householdFilter]})};
+  paths[`${adminBooking}/settlement`]={post:op('mock-settlement-create','Chốt quyết toán theo snapshot và kết quả phục vụ','MockSettlementResult',{body:'MockSettlementInput',parameters:bid})};
+  paths['/api/v1/bookings/{bookingId}/refund-recipient']={put:op('mock-refund-recipient-save','Khách khai tài khoản thử nhận hoàn','MockRefundRecipientResult',{body:'MockRefundRecipientInput',parameters:bid})};
+  paths[`${adminBooking}/refund-recipient`]={get:op('mock-refund-recipient-check','Xem tài khoản thử để xác minh, theo quyền','MockRefundRecipientDetails',{parameters:bid})};
+  paths[`${adminBooking}/refund-recipient/verify`]={post:op('mock-refund-recipient-verify','Xác minh phiên bản tài khoản thử','MockRefundRecipientResult',{body:'MockRefundRecipientVerify',parameters:bid})};
+  paths[out]={get:op('mock-outbound-queue','Danh sách lệnh chi mô phỏng','MockOutboundQueue',{parameters:[previous,householdFilter,
+    {name:'code',in:'query',schema:text},{name:'kind',in:'query',schema:choice(outboundKind)},{name:'status',in:'query',schema:choice(outboundStatus)},
+    {name:'exceptions',in:'query',schema:choice(['true'])},{name:'overdue',in:'query',schema:choice(['true'])}]}),
+    post:op('mock-outbound-create','Lập lệnh và dành tiền đồng thời','MockOutboundResult',{body:'MockOutboundCreate'})};
+  paths[`${out}/{orderId}`]={get:op('mock-outbound-detail','Chi tiết lệnh, nghĩa vụ và lịch sử mô phỏng','MockOutboundResult',{parameters:[param('orderId')]})};
+  for(const [action,body] of Object.entries({start:'MockOutboundEmpty',cancel:'MockOutboundReason',unknown:'MockOutboundReason',record:'MockOutboundRecord',reconcile:'MockOutboundEmpty',verify:'MockOutboundVerify'})){
+    paths[`${out}/{orderId}/${action}`]={post:op(`mock-outbound-${action}`,'Xử lý lệnh chi thử theo quyền và trạng thái','MockOutboundResult',{body,parameters:[param('orderId')]})};
+  }
+  paths['/api/v1/households/me/bookings/{bookingId}/debt/payment-claim']={post:op('mock-debt-claim','Hộ lấy mã thu hồi công nợ mô phỏng','MockDebtClaim',{body:'MockOutboundEmpty',parameters:bid})};
+  const offsetConsent='/api/v1/households/me/bookings/{bookingId}/debt/offset-consent';
+  paths[offsetConsent]={get:op('mock-debt-consents','Hộ xem chấp thuận bù trừ theo đơn','MockDebtConsents',{parameters:bid}),
+    post:op('mock-debt-consent','Hộ đồng ý bù trừ đúng đơn và hạn mức','MockDebtConsentResult',{body:'MockDebtConsent',parameters:bid})};
+  paths[offsetConsent+'/action']={post:op('mock-debt-consent-action','Hộ từ chối, thu hồi trước khi dùng hoặc báo sai lệch','MockDebtConsentActionResult',
+    {body:'MockDebtConsentAction',parameters:bid})};
+  paths[`${adminBooking}/debt/offset`]={post:op('mock-debt-offset','Bù trừ công nợ theo đồng ý của hộ','MockDebtActionResult',{body:'MockDebtOffset',parameters:bid})};
+  paths[`${adminBooking}/debt/fund-refund`]={post:op('mock-debt-reserve','Cấp nguồn dự phòng cho khoản hoàn mô phỏng','MockDebtActionResult',{body:'MockDebtReserve',parameters:bid})};
+  paths['/api/v1/admin/finance/demo-debt-repayments/{intentId}']={post:op('mock-debt-receipt','Đối chiếu tiền vào mô phỏng theo mã trả công nợ','ProviderReceiptResult',
+    {body:'DemoBookingTransfer',parameters:[param('intentId')]})};
+  const sourceFilter={name:'source',in:'query',schema:sources};
+  const reportRange=[...['from','to'].map(name=>({name,in:'query',required:true,schema:localDate})),sourceFilter];
+  const reportParameters=[...reportRange,householdFilter,{name:'locality',in:'query',schema:text},
+    {name:'itemType',in:'query',schema:choice(['ROOM','SERVICE'])},{name:'status',in:'query',schema:choice(statuses)}];
+  paths['/api/v1/admin/finance/report']={get:op('finance-report','Số dư hiện tại và doanh thu, chi phí, tiền ra theo kỳ giờ Việt Nam','FinanceDashboard',{parameters:reportParameters})};
+  paths['/api/v1/admin/finance/report.csv']={get:{...op('finance-report-csv','Tải bảng số liệu theo bộ lọc báo cáo','FinanceDashboard',{parameters:reportParameters}),
+    responses:{200:{description:'Bảng kê CSV UTF-8',content:{'text/csv':{schema:text}}},default:{$ref:'#/components/responses/ApiError'}}}};
+  const expensePath='/api/v1/admin/finance/platform-expenses';
+  paths[expensePath]={get:op('platform-expenses','Danh sách chi phí nền tảng','PlatformExpenseList',{parameters:[...reportRange,previous]}),
+    post:op('platform-expense-create','Ghi chi phí nội bộ, không chuyển tiền','PlatformExpense',{body:'PlatformExpenseCreate'})};
+  paths[`${expensePath}/{id}`]={get:op('platform-expense-detail','Lịch sử khoản chi nội bộ','PlatformExpense',{parameters:[param('id'),sourceFilter]})};
+  paths[`${expensePath}/{id}/events`]={post:op('platform-expense-action','Xác nhận đã thanh toán hoặc hủy bản ghi chưa chi','PlatformExpense',{body:'PlatformExpenseAction',parameters:[param('id')]})};
+  for(const [scope,body] of [['admin','FinanceVoucherPlatform'],['households/me','FinanceVoucherInvite']]){
+    paths[`/api/v1/${scope}/finance/vouchers`]={get:op(`finance-voucher-list-${body}`,'Chương trình voucher Mock','FinanceVouchers'),
+      post:op(`finance-voucher-create-${body}`,'Tạo voucher có hạn mức theo đúng bên tài trợ','FinanceVoucher',{body})};
+  }
+  for(const [base,who] of [['/bookings','customer'],['/households/me/bookings','household'],['/admin/bookings','admin']]){
+    const core=`/api/v1${base}/{bookingId}/finance-statement`;
+    paths[core]={get:op(`finance-statement-${who}`,'Chứng từ nghiệp vụ của đơn theo quyền','FinanceStatement',{parameters:bid})};
+    paths[`${core}.csv`]={get:{...op(`finance-statement-csv-${who}`,'Tải chứng từ nghiệp vụ dạng CSV','FinanceStatement',{parameters:bid}),
+      responses:{200:{description:'Chứng từ CSV UTF-8',content:{'text/csv':{schema:text}}},default:{$ref:'#/components/responses/ApiError'}}}};
+  }
   return {paths,schemas};
 }

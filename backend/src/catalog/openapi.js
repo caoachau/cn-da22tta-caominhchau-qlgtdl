@@ -14,6 +14,7 @@ export function catalogOpenApi({ reference, jsonResponse, successSchema }) {
   } };
   const details = { type:'object',additionalProperties:false,properties:{
     address:text(500),locality:text(200),directions:text(4000),contactPhone:{ type:'string',minLength:8,maxLength:32,pattern:'^\\+?[0-9 ()-]+$' },
+    mapUrl:{type:'string',format:'uri',maxLength:2048},
     coordinates:{ type:'object',nullable:true,additionalProperties:false,required:['latitude','longitude'],properties:{
       latitude:{ type:'number',minimum:-90,maximum:90 },longitude:{ type:'number',minimum:-180,maximum:180 },
     } },

@@ -1,0 +1,45 @@
+Booking API, Swagger và sổ tài chính trên MySQL
+# tests 39
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+
+Survey schema, constraints và migration
+# tests 17
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit backend
+# tests 133
+# pass 133
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit React
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+
+Kiểm tra nâng cấp 008→009 và dữ liệu lịch sử
+ok 1 - empty installation verifies the full manifest without seed; replay is a no-op
+ok 2 - populated upgrade preserves all old columns, IDs, sessions, quoted prices, holds and refund history
+
+Syntax check passed (104 backend files)
+
+React Admin build: ✓ built in 850ms
+
+PASS: Flutter hộ, Activity Center và React Admin nhất quán. Flutter khách cập nhật sang chờ thanh toán còn lại sau tiền vào mô phỏng.
+
+PASS: Admin tự chọn phần còn lại sau khi đủ khoản trả trước, cho phép chọn lại khoản cũ để thử đối soát và tải lại sổ ngay.
+Kiểm lại mapping và ràng buộc trên migration 009 cuối cùng
+# tests 11
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0

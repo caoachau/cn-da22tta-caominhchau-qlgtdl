@@ -5,6 +5,8 @@ import { databaseIdSchema } from '../shared/validation.js';
 import { cancellation, notificationList } from './schemas.js';
 import { notificationOf } from './models.js';
 import { lockCurrentActor } from '../auth/transaction.js';
+import { fulfillmentPolicyOf } from '../finance/fulfillment-policy.js';
+import { assertNoDispute, createCancellationObligation } from '../finance/fulfillment-money.js';
 
 export function cancellationMethods({repository,parse,query,bookingContext,detail,expire,audit,notify}) {
   return {
@@ -26,6 +28,10 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
         const before=await detail(tx,row,state);
         if(before.booking.token!==input.expectedToken)throw new AppError('STALE_VERSION');
         if(!['PENDING','CONFIRMED'].includes(row.status))throw new AppError('INVALID_STATE');
+        if(fulfillmentPolicyOf(row)&&(action==='request'||action==='confirm')){
+          if((await tx.fulfillment(row.id))?.checked_in_at)throw new AppError('SERVICE_ALREADY_STARTED');
+          await assertNoDispute(tx,row);
+        }
         const pending=before.booking.pendingCancellation;
         let cancellationId;
         if(action==='request'){
@@ -42,6 +48,7 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
           if(action==='confirm'){
             if(+request.created_at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
             if(await tx.hasServiceActivity(row.current_reservation_set_id))throw new AppError('SERVICE_ALREADY_STARTED');
+            await createCancellationObligation(tx,row,{cause:'CUSTOMER',basis:request.created_at,actorId:state.actor.id,key:`cancel:${request.id}`});
             await tx.transition(row,'CANCELLED',input.reason,state.at);
             await tx.history(row.household_id,row.id,row.status,'CANCELLED',state.actor.id,'HOUSEHOLD',input.reason);
           }
@@ -75,6 +82,13 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
         if(!await tx.notification(actor.id,id))throw new AppError('NOT_FOUND');
         await tx.readNotification(actor.id,id,(await tx.databaseNow()).now_at);
         return {notification:notificationOf(await tx.notification(actor.id,id))};
+      });
+    },
+    async readAllNotifications(auth){
+      return repository.transaction(async tx=>{
+        const {actor}=await lockCurrentActor(tx,auth,['CUSTOMER','HOUSEHOLD','ADMIN']);
+        await tx.readAllNotifications(actor.id,(await tx.databaseNow()).now_at);
+        return {unreadCount:0};
       });
     },
   };

@@ -1,5 +1,8 @@
+import { ownedListingControls } from '../shared/owned-listing.js';
+import { markChange, userAudience } from '../shared/realtime.js';
 import { createCatalogQueries } from '../catalog/repository.js';
 import { AppError } from '../shared/errors.js';
+import { createIdempotencyQueries } from '../shared/idempotency.js';
 import { encodeOffer, json } from './models.js';
 
 const execute=(c,sql,values=[])=>c.execute({sql,timeout:10000},values);
@@ -16,7 +19,7 @@ const publicFrom=`FROM services s JOIN households h ON h.id=s.household_id JOIN 
   JOIN content_revisions hr ON hr.id=h.published_revision_id AND hr.household_profile_id=h.id AND hr.content_type='HOUSEHOLD' AND hr.status='APPROVED'
   JOIN places p ON p.id=s.default_place_id AND p.household_id=s.household_id
   JOIN content_revisions pr ON pr.id=p.published_revision_id AND pr.place_id=p.id AND pr.content_type='PLACE' AND pr.status='APPROVED'`;
-const publicWhere=`s.supply_status='AVAILABLE' AND s.visibility='VISIBLE' AND s.archived_at IS NULL
+const publicWhere=`s.visibility='VISIBLE' AND s.archived_at IS NULL
   AND h.approval_status='APPROVED' AND h.visibility='VISIBLE' AND h.archived_at IS NULL
   AND u.status='ACTIVE' AND u.disabled_at IS NULL AND u.role='HOUSEHOLD'
   AND p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' AND p.archived_at IS NULL`;
@@ -26,6 +29,9 @@ const offerEligible=(input,values)=>{
   let extra='';
   if(input.pricingType){extra+=' AND o.pricing_type=?';values.push(input.pricingType);}
   if(input.participationMode){extra+=' AND o.participation_mode=?';values.push(input.participationMode);}
+  const mealMode="JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$.meal_mode'))";
+  if(input.meals) extra+=` AND ${mealMode} IN ('MENU','HOST_CHOICE')`;
+  extra+=` AND (${mealMode} IS NULL OR ${mealMode}<>'MENU' OR JSON_CONTAINS(o.addons,JSON_OBJECT('is_active',TRUE),'$.items')=1)`;
   return `EXISTS (SELECT 1 FROM service_offers o WHERE o.service_id=s.id AND o.household_id=s.household_id AND o.is_active=1
     AND JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1${extra})`;
 };
@@ -33,6 +39,7 @@ function queries(connection){
   return {
     // Shared live-auth locks, household/category/place lookups and audit writer.
     ...createCatalogQueries(connection),
+    ...createIdempotencyQueries(connection),
     root:(serviceId,lock=false)=>first(connection,`SELECT ${rootFields} FROM services WHERE id=?${lock?' FOR UPDATE':''}`,[serviceId]),
     ownedRoot:(serviceId,householdId)=>first(connection,`SELECT ${rootFields} FROM services WHERE id=? AND household_id=? FOR UPDATE`,[serviceId,householdId]),
     async createRoot(householdId,code,profile){
@@ -86,8 +93,11 @@ function queries(connection){
       ) protected`,[offerId,offerId,serviceId,offerId]);return Number(row.protected)===1;
     },
     async ownedServices(householdId,paging){
-      const [[count]]=await execute(connection,'SELECT COUNT(*) total FROM services WHERE household_id=?',[householdId]);
-      const [rows]=await execute(connection,`SELECT ${rootFields} FROM services WHERE household_id=? ORDER BY id DESC ${limit(paging)}`,[householdId]);return {rows,total:Number(count.total)};
+      const {clauses,values,cover}=ownedListingControls('services','services',paging);
+      const where=['household_id=?',...clauses].join(' AND '),args=[householdId,...values];
+      const [[count]]=await execute(connection,`SELECT COUNT(*) total FROM services WHERE ${where}`,args);
+      const [rows]=await execute(connection,`SELECT ${rootFields},${cover} cover_key FROM services WHERE ${where} ORDER BY id DESC ${limit(paging)}`,args);
+      return {rows,total:Number(count.total)};
     },
     async serviceViewRevisions(serviceIds){
       if(!serviceIds.length)return [];
@@ -106,17 +116,23 @@ function queries(connection){
       const [rows]=await execute(connection,`SELECT cr.id revision_id,cr.version,cr.title,cr.status,cr.submitted_at,cr.reviewed_at,s.id service_id,s.household_id ${from} WHERE ${where} ORDER BY cr.submitted_at DESC,cr.id DESC ${limit(input)}`,values);return {rows,total:Number(count.total)};
     },
     async publicServices(input,serviceId){
-      let where=publicWhere;const values=[];
+      let where=publicWhere+(serviceId ? " AND s.supply_status IN ('AVAILABLE','PAUSED','RETIRED')" : " AND s.supply_status='AVAILABLE'");const values=[];
       if(serviceId){where+=' AND s.id=?';values.push(serviceId);}
       for(const [key,column] of [['householdId','s.household_id'],['categoryId','s.category_id'],['placeId','s.default_place_id']])if(input[key]){where+=` AND ${column}=?`;values.push(input[key]);}
-      if(input.q){where+=" AND (cr.title LIKE ? ESCAPE '!' OR cr.body LIKE ? ESCAPE '!')";const pattern=`%${input.q.replace(/[!%_]/g,char=>`!${char}`)}%`;values.push(pattern,pattern);}
-      where+=` AND ${offerEligible(input,values)}`;
+      if(input.q){
+        where+=" AND (cr.title LIKE ? ESCAPE '!' OR cr.body LIKE ? ESCAPE '!' OR hr.title LIKE ? ESCAPE '!' OR pr.title LIKE ? ESCAPE '!' OR c.name LIKE ? ESCAPE '!' OR JSON_UNQUOTE(JSON_EXTRACT(pr.details,'$.locality')) COLLATE utf8mb4_0900_ai_ci LIKE ? ESCAPE '!')";
+        const pattern=`%${input.q.replace(/[!%_]/g,char=>`!${char}`)}%`;
+        values.push(pattern,pattern,pattern,pattern,pattern,pattern);
+      }
+      const eligible=offerEligible(input,values);
+      where+=serviceId ? ` AND (s.supply_status<>'AVAILABLE' OR ${eligible})` : ` AND ${eligible}`;
       const [[count]]=await execute(connection,`SELECT COUNT(*) total ${publicFrom} WHERE ${where}`,values);
       const [rows]=await execute(connection,`SELECT ${publicColumns} ${publicFrom} WHERE ${where} ORDER BY cr.title,s.id ${limit(input)}`,values);return {rows,total:Number(count.total)};
     },
     async notifyServiceReview(userId,serviceId,householdId,revisionId,decision){
       await execute(connection,'INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',[userId,`service-review:${revisionId}`,'SERVICE_REVIEW',decision==='APPROVED'?'Dịch vụ đã được duyệt':'Dịch vụ cần điều chỉnh',
         'Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ.',JSON.stringify({screen:'serviceProfile',serviceId:String(serviceId),householdId:String(householdId),revisionId:String(revisionId)})]);
+      markChange(connection, userAudience(userId), 'profiles', 'notifications');
     },
   };
 }

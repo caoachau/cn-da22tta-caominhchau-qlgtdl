@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise';
 import { databaseOptions, DatabaseConfigError } from './config/database.js';
+import { beginChanges, finishChanges } from './shared/realtime.js';
 
 // A timed-out waiter must release a connection if the pool supplies one later.
 export function acquireConnection(pool, timeoutMs = 12_000) {
@@ -15,7 +16,12 @@ export function acquireConnection(pool, timeoutMs = 12_000) {
       else resolve(connection);
     }, (error) => {
       clearTimeout(timer);
-      if (!expired) reject(error);
+      if (expired) return;
+      if (['Queue limit reached.', 'No connections available.'].includes(error?.message)) {
+        reject(new DatabaseConfigError('DATABASE_POOL_BUSY'));
+      } else {
+        reject(error);
+      }
     });
   });
 }
@@ -41,7 +47,7 @@ export async function inspectConnection(connection, expectedDatabase) {
   };
 }
 
-export function databaseAccess(pool) {
+export function databaseAccess(pool, onChanges) {
   async function withConnection(work) {
     const connection = await acquireConnection(pool);
     try {
@@ -53,25 +59,33 @@ export function databaseAccess(pool) {
     withConnection,
     transaction: (work) => withConnection(async (connection) => {
       await connection.beginTransaction();
+      if (onChanges) beginChanges(connection);
+      let committed = false;
       try {
         const result = await work(connection);
         await connection.commit();
+        committed = true;
         return result;
       } catch (error) {
         try { await connection.rollback(); }
         catch { connection.destroy(); }
         throw error;
+      } finally {
+        if (onChanges) {
+          const changes = finishChanges(connection);
+          if (committed && changes.length) onChanges(changes);
+        }
       }
     }),
   };
 }
 
-export function createDatabase(env = process.env) {
+export function createDatabase(env = process.env, onChanges) {
   const options = databaseOptions(env);
   const pool = mysql.createPool(options);
   let currentCheck;
   return {
-    ...databaseAccess(pool),
+    ...databaseAccess(pool, onChanges),
     // Coalesce concurrent probes rather than filling the pool from health traffic.
     check() {
       currentCheck ??= (async () => {

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -29,7 +31,7 @@ const room = <String, dynamic>{
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets(
-    'welcome, saved references and protected requests remain usable on a narrow phone',
+    'the five customer tabs and sign-in prompts work on a narrow phone',
     (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
@@ -43,35 +45,167 @@ void main() {
       await api.restore();
       await tester.pumpWidget(ConnectedTourismApp(api: api));
       await tester.pumpAndSettle();
-      expect(find.text('Khám phá\nViệt Nam thật khác'), findsOneWidget);
-      await tester.tap(find.text('Khám phá ngay'));
-      await tester.pumpAndSettle();
+      expect(find.text('Đi gần hơn.\nHiểu nhiều hơn.'), findsOneWidget);
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
       await tester.tap(find.text('Đã lưu'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Chưa có mục đã lưu'), findsOneWidget);
-      for (final name in ['Yêu cầu', 'Chuyến đi']) {
+      expect(find.textContaining('Chạm vào trái tim'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      for (final name in ['Tin nhắn', 'Chuyến đi']) {
         await tester.tap(find.text(name));
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Đăng nhập'));
+        await tester.pumpAndSettle();
         expect(find.widgetWithText(TextFormField, 'Email *'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
       }
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('welcome shortcuts open the correct public filters', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final requests = <String>[];
+    final api = TourismApi(
+      vault: Vault(),
+      client: MockClient((request) async {
+        requests.add(request.url.path);
+        return ok(empty());
+      }),
+    );
+    addTearDown(api.dispose);
+    await api.restore();
+    const shortcuts = {
+      'Lưu trú': 'rooms',
+      'Trải nghiệm': 'services',
+      'Đặc sản': 'products',
+    };
+    await tester.pumpWidget(ConnectedTourismApp(api: api));
+    await tester.pumpAndSettle();
+    for (final entry in shortcuts.entries) {
+      await tester.ensureVisible(find.text(entry.key).first);
+      await tester.tap(find.text(entry.key).first);
+      await tester.pumpAndSettle();
+      expect(
+        requests.any((path) => path.endsWith('/public/${entry.value}')),
+        isTrue,
+      );
+      requests.clear();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('navigation stays usable on a small phone with larger text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 680);
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(
+      tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+    );
+    final api = TourismApi(
+      vault: Vault(),
+      client: MockClient((_) async => ok(empty())),
+    );
+    addTearDown(api.dispose);
+    await api.restore();
+    await tester.pumpWidget(ConnectedTourismApp(api: api));
+    await tester.pumpAndSettle();
+    expect(find.text('Khám phá').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Cá nhân'));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách vãng lai'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
-    'detail requires authentication before selecting a real booking',
+    'customer expands on iPad and keeps the selected tab on rotation',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(768, 1024);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final api = TourismApi(
+        vault: Vault(),
+        client: MockClient((_) async => ok(empty())),
+      );
+      addTearDown(api.dispose);
+      await api.restore();
+      await tester.pumpWidget(ConnectedTourismApp(api: api));
+      await tester.pumpAndSettle();
+      final home = find.byType(PublicCatalog);
+      expect(tester.getSize(home).width, 768);
+      await tester.tap(find.text('Đã lưu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lưu trú'));
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(1180, 820);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Bạn chưa lưu nội dung thuộc nhóm này.').hitTestable(),
+        findsNothing,
+      );
+      expect(
+        find.widgetWithText(ChoiceChip, 'Lưu trú').evaluate().single.widget,
+        isA<ChoiceChip>().having((chip) => chip.selected, 'selected', true),
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.getSize(home).width, 1080);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'visitor keeps a room selection through sign-in and adds without a hold',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final requests = <String>[];
+      final quotes = <Json>[];
       final api = TourismApi(
         vault: Vault(),
         client: MockClient((r) async {
           requests.add('${r.method} ${r.url.path}');
           if (r.url.path.endsWith('/images')) return ok({'images': []});
+          if (r.url.path.endsWith('/availability')) {
+            expect(r.headers['Authorization'], isNull);
+            return ok({'available': true});
+          }
+          if (r.url.path.endsWith('/auth/login')) {
+            return ok({
+              'user': {
+                'id': '2',
+                'role': 'CUSTOMER',
+                'displayName': 'Khách thử',
+              },
+              'accessToken': 'access',
+              'refreshToken': 'refresh',
+            });
+          }
+          if (r.url.path.endsWith('/bookings/quote')) {
+            quotes.add(object(jsonDecode(r.body)));
+            return ok({
+              'quote': {
+                'token': 'quote',
+                'totalVnd': 400000,
+                'items': [],
+                'canHold': true,
+              },
+            });
+          }
           return ok({'room': room});
         }),
       );
@@ -84,20 +218,42 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Chọn lịch'));
+      await tester.tap(find.text('Đặt ngay'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phòng còn trống'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Email *'), findsNothing);
+      await tester.tap(find.byTooltip('Tăng số khách ở phòng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thêm phòng'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng nhập để thêm vào giỏ'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Phòng còn trống'), findsOneWidget);
+      expect(api.bookingCart, isEmpty);
+      await tester.tap(find.text('Thêm phòng'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đăng nhập'));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextFormField, 'Email *'), findsOneWidget);
-      expect(find.text('Thêm phòng vào giỏ'), findsNothing);
-      expect(requests.first, 'GET /api/v1/public/rooms/31');
-      expect(
-        requests.skip(1),
-        everyElement(
-          anyOf(
-            'GET /api/v1/public/rooms/31/images',
-            'GET /api/v1/public/information/ROOM/31',
-          ),
-        ),
+      await tester.enterText(
+        find.byKey(const ValueKey('field-email')),
+        'guest@example.invalid',
       );
+      await tester.enterText(
+        find.byKey(const ValueKey('field-password')),
+        'isolated test password',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Đăng nhập'));
+      await tester.pumpAndSettle();
+      expect(find.text('Giỏ đặt chỗ'), findsOneWidget);
+      expect(quotes, isNotEmpty);
+      expect(records(quotes.first['items']).single['participants'], 2);
+      expect(records(quotes.first['items']).single['roomId'], '31');
+      expect(api.bookingCart, hasLength(1));
+      expect(requests.first, 'GET /api/v1/public/rooms/31');
+      expect(requests, contains('GET /api/v1/public/rooms/31/availability'));
+      expect(requests, isNot(contains('POST /api/v1/bookings')));
       expect(tester.takeException(), isNull);
     },
   );

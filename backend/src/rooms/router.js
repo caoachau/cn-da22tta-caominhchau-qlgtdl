@@ -1,3 +1,4 @@
+import { ownedListingSchema } from '../shared/owned-listing.js';
 import { Router } from 'express';
 import { authenticate, requireRoles } from '../auth/middleware.js';
 import { validate, paginationSchema } from '../shared/validation.js';
@@ -7,7 +8,7 @@ import { roomCreateSchema, roomSaveSchema, roomSubmitSchema, roomPriceSchema, ro
 
 export function createOwnedRoomRouter(service,authService) {
   const router=Router();router.use(authenticate(authService),requireRoles('HOUSEHOLD'));
-  router.get('/',validate({query:paginationSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
+  router.get('/',validate({query:ownedListingSchema}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
   router.post('/',validate({body:roomCreateSchema}),async(_req,res)=>sendSuccess(res,await service.create(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/:roomId',validate({params:roomParamsSchema}),async(_req,res)=>sendSuccess(res,await service.mine(res.locals.auth,res.locals.validated.params.roomId)));
   router.put('/:roomId/profile',validate({params:roomParamsSchema,body:roomSaveSchema}),async(_req,res)=>{

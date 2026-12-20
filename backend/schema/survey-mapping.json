@@ -1,5 +1,6 @@
 {
   "migration": "003_survey_schema.sql",
+  "throughMigration": "016_finance_vouchers.sql",
   "conceptualModel": "Community_Tourism_Sau_Khao_Sat.cdm",
   "mysql": "8.4",
   "timezone": "Asia/Ho_Chi_Minh",
@@ -35,5 +36,18 @@
     {"code":"credit_booking","tables":["deposit_credit_movements"]}
   ],
   "technicalTables": ["auth_sessions","idempotency_keys","activity_events","notifications"],
+  "extensions": [
+    {"migration":6,"name":"Không gian hộ dân","tables":["chat_threads","chat_messages","household_expenses","user_notification_preferences"]},
+    {"migration":7,"name":"Khám phá","tables":["customer_home_banners"]},
+    {"migration":8,"name":"Thanh toán mô phỏng","tables":["booking_payment_intents","booking_demo_payment_transactions"]},
+    {"migration":9,"name":"Sổ tài chính và chính sách","tables":["finance_policy_versions","finance_books","finance_journal","finance_reservations"]},
+    {"migration":10,"name":"Thanh toán qua nhà cung cấp","tables":["payment_claims","payment_intents","payment_receipts"]},
+    {"migration":11,"name":"Hợp tác và phí định kỳ","tables":["cooperation_profiles","cooperation_terms","cooperation_agreements","cooperation_invoices","cooperation_fee_months"]},
+    {"migration":12,"name":"Phục vụ và tranh chấp tài chính","tables":["fulfillment_policies","booking_fulfillment","fulfillment_events","booking_disputes","booking_obligation_decisions"]},
+    {"migration":13,"name":"Theo dõi khoản bổ sung khi đổi lịch","tables":["booking_adjustments"]},
+    {"migration":14,"name":"Quyết toán, lệnh chi mô phỏng và công nợ","tables":["finance_settlements","finance_refund_recipients","finance_outbound_orders","finance_outbound_lines","finance_outbound_events","finance_mock_outbound_transfers","finance_debt_claims","finance_debt_movements","finance_debt_offset_consents"]},
+    {"migration":15,"name":"Ghi nhận chi phí nền tảng và lịch sử","tables":["finance_platform_expenses","finance_platform_expense_events"]},
+    {"migration":16,"name":"Mã ưu đãi và hạn mức sử dụng Mock","tables":["finance_vouchers","finance_voucher_uses"]}
+  ],
   "migrationHistoryTable": "schema_migrations"
 }

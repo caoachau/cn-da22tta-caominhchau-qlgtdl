@@ -100,6 +100,26 @@ test('submission requires a complete profile, an approved owned place and active
   fixture=await draft(undefined,{configuration:{...config,terms:{}}});result=await request(`${own(fixture.data)}/submissions`,{token:fixture.owner.accessToken,method:'POST',body:ref(fixture.data)});assert.equal(result.body.error.code,'SERVICE_OFFER_INVALID');
 });
 
+test('first service offer and draft are created together, retry safely and wait for place approval',async()=>{
+  const fixture=await household(),token=fixture.owner.accessToken;
+  const place=await catalogService.createPlace(await authService.authenticate(token),{title:'Điểm đón riêng',body:'Điểm đón khách tại vườn đang chờ duyệt.',details:{address:'Ấp Bình Hòa',locality:'Vĩnh Long'}},correlation());
+  const body={title:'Buổi hái nhãn tại vườn',body:'Khách cùng hộ tham quan vườn và tự tay hái nhãn.',categoryId,defaultPlaceId:place.place.id,defaultDurationMinutes:90,initialOffer:config,idempotencyKey:'create-service-with-offer-test'};
+  const create=(input=body)=>request('/households/me/services',{token,method:'POST',body:input});
+  const attempts=await Promise.all([create(),create()]);
+  for(const response of attempts){
+    assert.equal(response.status,201);
+    assert.equal(response.data.profile.status,'DRAFT');
+    assert.equal(response.data.offers.length,1);
+    assert.equal(response.data.offers[0].unitPriceVnd,150000);
+    assert.equal(response.data.service.id,attempts[0].data.service.id);
+  }
+  assert.equal((await create({...body,initialOffer:{...config,unitPriceVnd:160000}})).body.error.code,'IDEMPOTENCY_CONFLICT');
+  const list=await request('/households/me/services',{token});assert.equal(list.data.total,1);
+  const data=attempts[0].data;
+  const submission=await request(`${own(data)}/submissions`,{token,method:'POST',body:ref(data)});
+  assert.equal(submission.body.error.code,'SERVICE_PLACE_NOT_READY');
+});
+
 test('category kind/activity and place ownership are checked rather than trusting request IDs',async()=>{
   const a=await household(),b=await household(),adminAuth=await authService.authenticate(admin.accessToken);
   const product=(await catalogService.createCategory(adminAuth,{kind:'PRODUCT',code:'LOCAL_PRODUCTS',name:'Sản phẩm',isActive:true,reason:'Fixture'},correlation())).category;
@@ -225,10 +245,12 @@ test('public reads gate owner/household/category/place/service publication and e
     ["UPDATE places SET visibility='HIDDEN' WHERE id=?","UPDATE places SET visibility='VISIBLE' WHERE id=?",fixture.placeId],
     ["UPDATE places SET supply_status='PAUSED' WHERE id=?","UPDATE places SET supply_status='AVAILABLE' WHERE id=?",fixture.placeId],
     ["UPDATE services SET visibility='HIDDEN' WHERE id=?","UPDATE services SET visibility='VISIBLE' WHERE id=?",serviceId],
-    ["UPDATE services SET supply_status='PAUSED' WHERE id=?","UPDATE services SET supply_status='AVAILABLE' WHERE id=?",serviceId],
     ["UPDATE service_offers SET is_active=0 WHERE id=?","UPDATE service_offers SET is_active=1 WHERE id=?",fixture.data.offers[0].id],
   ];
   for(const [change,restore,value] of mutations){await sql(c=>c.execute(change,[value]));assert.equal((await request(`/public/services/${serviceId}`)).status,404);assert.equal((await request(`/public/services?householdId=${fixture.householdId}`)).data.total,0);await sql(c=>c.execute(restore,[value]));}
+  await sql(c=>c.execute("UPDATE services SET supply_status='PAUSED' WHERE id=?",[serviceId]));
+  assert.equal((await request(`/public/services/${serviceId}`)).data.service.supplyStatus,'PAUSED');
+  assert.equal((await request(`/public/services?householdId=${fixture.householdId}`)).data.total,0);
 });
 
 test('same-admin retries are no-ops, conflicting reviews commit one decision and stale revisions are rejected',async()=>{

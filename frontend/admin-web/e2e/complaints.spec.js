@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
+import {apiOrigin} from '../../../backend/test/support/ui-addresses.js';
 import {randomUUID} from 'node:crypto';
-const base='http://127.0.0.1:5005/api/v1';
+const base=`${apiOrigin}/api/v1`;
 async function call(request,path,{token,method='GET',body}={}){
   const response=await request.fetch(`${base}${path}`,{method,headers:token?{Authorization:`Bearer ${token}`}:{},...(body?{data:body}:{})});
   const payload=await response.json();expect(response.ok(),`${path}: ${payload.error?.code}`).toBeTruthy();return payload.data;

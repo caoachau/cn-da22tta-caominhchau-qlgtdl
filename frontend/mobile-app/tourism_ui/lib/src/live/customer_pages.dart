@@ -1,13 +1,16 @@
 part of 'app.dart';
 
 Widget _publicTargetPage(TourismApi api, String type, String id) =>
-    type == 'households'
-    ? PublicHouseholdPage(api: api, id: id)
-    : PublicDetail(
+    switch (type) {
+      'households' => PublicHouseholdPage(api: api, id: id),
+      'products' => _PublicProductPage(api: api, id: id),
+      'articles' => _PublicArticlePage(api: api, id: id),
+      _ => PublicDetail(
         api: api,
         kind: PublicKind.values.firstWhere((k) => k.path == type),
         id: id,
-      );
+      ),
+    };
 
 Future<void> _toggleSaved(
   BuildContext context,
@@ -156,12 +159,17 @@ class PublicHouseholdPage extends StatefulWidget {
   State<PublicHouseholdPage> createState() => _PublicHouseholdPageState();
 }
 
-class _PublicHouseholdPageState extends State<PublicHouseholdPage> {
+class _PublicHouseholdPageState extends State<PublicHouseholdPage>
+    with RefreshOnChanges<PublicHouseholdPage> {
   late Future<Json> future;
   @override
   void initState() {
     super.initState();
     load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
   }
 
   void load() {
@@ -195,14 +203,27 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              '${h['title']}',
-              style: Theme.of(context).textTheme.headlineSmall,
+            Row(
+              children: [
+                HouseholdAvatar(
+                  api: widget.api,
+                  url: h['avatarUrl'] as String?,
+                  authenticated: false,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${h['title']}',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+              ],
             ),
             if (_strings(details['aliases']).isNotEmpty)
               Text('Còn gọi: ${_strings(details['aliases']).join(', ')}'),
             Text('${details['locality'] ?? 'Chưa cập nhật địa phương'}'),
             PublicGallery(
+              key: ValueKey(h['revisionId']),
               api: widget.api,
               endpoint: '/public/households/${widget.id}/images',
             ),
@@ -231,6 +252,12 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage> {
               id: widget.id,
             ),
             _HouseholdContact(api: widget.api, householdId: widget.id),
+            TextButton.icon(
+              onPressed: () =>
+                  openChat(context, widget.api, 'HOUSEHOLD', widget.id),
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: const Text('Nhắn tin với hộ'),
+            ),
             TextButton.icon(
               onPressed: () async {
                 if (!widget.api.signedIn) {
@@ -290,7 +317,375 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage> {
                 ),
             ],
             const Divider(),
+            OutlinedButton.icon(
+              onPressed: () => _push(
+                context,
+                _HouseholdProductsPage(api: widget.api, householdId: widget.id),
+              ),
+              icon: const Icon(Icons.storefront_outlined),
+              label: const Text('Sản phẩm của hộ'),
+            ),
             PublicReviewsPanel(api: widget.api, householdId: widget.id),
+            _HouseholdArticleSection(api: widget.api, householdId: widget.id),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _HouseholdArticleSection extends StatefulWidget {
+  const _HouseholdArticleSection({
+    required this.api,
+    required this.householdId,
+  });
+  final TourismApi api;
+  final String householdId;
+  @override
+  State<_HouseholdArticleSection> createState() =>
+      _HouseholdArticleSectionState();
+}
+
+class _HouseholdArticleSectionState extends State<_HouseholdArticleSection>
+    with RefreshOnChanges<_HouseholdArticleSection> {
+  late Future<Json> future;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
+  }
+
+  void load() {
+    future = widget.api.request(
+      'GET',
+      '/public/households/${widget.householdId}/articles',
+      query: {'page': 1, 'pageSize': 6},
+      authenticated: false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: future,
+    builder: (context, snapshot) {
+      final posts = records(snapshot.data?['items']);
+      if (posts.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionTitle('Câu chuyện của hộ'),
+          _CustomerGrid(
+            minWidth: 220,
+            children: [
+              for (final row in posts)
+                _CatalogExtraCard(api: widget.api, type: 'articles', row: row),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _PublicArticlePage extends StatefulWidget {
+  const _PublicArticlePage({required this.api, required this.id});
+  final TourismApi api;
+  final String id;
+  @override
+  State<_PublicArticlePage> createState() => _PublicArticlePageState();
+}
+
+class _PublicArticlePageState extends State<_PublicArticlePage> {
+  late Future<Json> future = load();
+  Future<Json> load() => widget.api.request(
+    'GET',
+    '/public/articles/${widget.id}',
+    authenticated: false,
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Câu chuyện bản địa'),
+      actions: [_SavedButton(api: widget.api, type: 'articles', id: widget.id)],
+    ),
+    body: FutureBuilder<Json>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ErrorPanel(
+            snapshot.error!,
+            retry: () => setState(() => future = load()),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: _CatalogSkeleton(),
+          );
+        }
+        final article = object(snapshot.data!['article']);
+        final title = titleOf(article);
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _push(
+                        context,
+                        PublicHouseholdPage(
+                          api: widget.api,
+                          id: article['householdId'].toString(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.cottage_outlined),
+                      label: Text(article['householdTitle'].toString()),
+                    ),
+                    const Divider(),
+                    SelectableText(
+                      article['body']?.toString() ?? '',
+                      style: const TextStyle(fontSize: 16, height: 1.7),
+                    ),
+                    const SizedBox(height: 20),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          _sharePublic(context, 'articles', widget.id, title),
+                      icon: const Icon(Icons.ios_share),
+                      label: const Text('Chia sẻ'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _PublicProductPage extends StatefulWidget {
+  const _PublicProductPage({required this.api, required this.id});
+  final TourismApi api;
+  final String id;
+
+  @override
+  State<_PublicProductPage> createState() => _PublicProductPageState();
+}
+
+class _PublicProductPageState extends State<_PublicProductPage>
+    with RefreshOnChanges<_PublicProductPage> {
+  late Future<Json> future;
+
+  void load() {
+    future = widget.api.request(
+      'GET',
+      '/public/products/${widget.id}',
+      authenticated: false,
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Đặc sản địa phương'),
+      actions: [_SavedButton(api: widget.api, type: 'products', id: widget.id)],
+    ),
+    body: FutureBuilder<Json>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ErrorPanel(snapshot.error!, retry: () => setState(load));
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: _CatalogSkeleton(),
+          );
+        }
+        final product = object(snapshot.data!['product']);
+        final householdId = product['householdId'].toString();
+        final price = product['referencePriceVnd'];
+        final unit = product['priceUnit'];
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            PublicGallery(
+              key: ValueKey(product['publishedRevisionId']),
+              api: widget.api,
+              endpoint: '/public/products/${widget.id}/images',
+            ),
+            const SizedBox(height: 14),
+            Text(
+              titleOf(product),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            if (price is num)
+              Text(
+                '${money(price.toInt())}${unit == null ? '' : ' / $unit'}',
+                style: const TextStyle(
+                  color: _customerGreen,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text(product['body']?.toString() ?? ''),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cottage_outlined),
+              title: Text(
+                product['householdTitle']?.toString() ?? 'Hộ cung cấp',
+              ),
+              subtitle: product['locality'] == null
+                  ? null
+                  : Text(product['locality'].toString()),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _push(
+                context,
+                PublicHouseholdPage(api: widget.api, id: householdId),
+              ),
+            ),
+            const Text(
+              'Trao đổi với hộ về số lượng, giá và cách nhận sản phẩm.',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () =>
+                      openChat(context, widget.api, 'HOUSEHOLD', householdId),
+                  icon: const Icon(Icons.forum_outlined),
+                  label: const Text('Nhắn tin với hộ'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _sharePublic(
+                    context,
+                    'products',
+                    widget.id,
+                    titleOf(product),
+                  ),
+                  icon: const Icon(Icons.ios_share),
+                  label: const Text('Chia sẻ'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _HouseholdProductsPage extends StatefulWidget {
+  const _HouseholdProductsPage({required this.api, required this.householdId});
+  final TourismApi api;
+  final String householdId;
+
+  @override
+  State<_HouseholdProductsPage> createState() => _HouseholdProductsPageState();
+}
+
+class _HouseholdProductsPageState extends State<_HouseholdProductsPage>
+    with RefreshOnChanges<_HouseholdProductsPage> {
+  int page = 1;
+  late Future<Json> future = load();
+  @override
+  void initState() {
+    super.initState();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(() => future = load());
+      await future;
+    });
+  }
+
+  Future<Json> load() => widget.api.request(
+    'GET',
+    '/public/products',
+    query: {'householdId': widget.householdId, 'page': page, 'pageSize': 20},
+    authenticated: false,
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Sản phẩm của hộ')),
+    body: FutureBuilder<Json>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return ErrorPanel(
+            snapshot.error!,
+            retry: () => setState(() => future = load()),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final rows = records(snapshot.data!['items']);
+        if (rows.isEmpty) {
+          return const EmptyPanel('Hộ chưa có sản phẩm đang giới thiệu.');
+        }
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final product in rows)
+              Card(
+                child: ExpansionTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(titleOf(product)),
+                  subtitle: Text(
+                    product['referencePriceVnd'] is num
+                        ? '${money((product['referencePriceVnd'] as num).toInt())}${product['priceUnit'] == null ? '' : ' / ${product['priceUnit']}'}'
+                        : 'Liên hệ hộ để biết giá',
+                  ),
+                  children: [
+                    PublicGallery(
+                      key: ValueKey(product['publishedRevisionId']),
+                      api: widget.api,
+                      endpoint: '/public/products/${product['id']}/images',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(product['body'].toString()),
+                    ),
+                  ],
+                ),
+              ),
+            PageButtons(
+              page: page,
+              total: snapshot.data!['total'] as int,
+              onPage: (next) => setState(() {
+                page = next;
+                future = load();
+              }),
+            ),
           ],
         );
       },
@@ -305,7 +700,8 @@ class PublicHouseholdsPage extends StatefulWidget {
   State<PublicHouseholdsPage> createState() => _PublicHouseholdsPageState();
 }
 
-class _PublicHouseholdsPageState extends State<PublicHouseholdsPage> {
+class _PublicHouseholdsPageState extends State<PublicHouseholdsPage>
+    with RefreshOnChanges<PublicHouseholdsPage> {
   final search = TextEditingController();
   int page = 1;
   late Future<Json> future;
@@ -313,6 +709,10 @@ class _PublicHouseholdsPageState extends State<PublicHouseholdsPage> {
   void initState() {
     super.initState();
     load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
   }
 
   @override
@@ -438,13 +838,18 @@ class HouseholdCatalogPage extends StatefulWidget {
   State<HouseholdCatalogPage> createState() => _HouseholdCatalogPageState();
 }
 
-class _HouseholdCatalogPageState extends State<HouseholdCatalogPage> {
+class _HouseholdCatalogPageState extends State<HouseholdCatalogPage>
+    with RefreshOnChanges<HouseholdCatalogPage> {
   int page = 1;
   late Future<Json> future;
   @override
   void initState() {
     super.initState();
     load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
   }
 
   void load() {
@@ -642,14 +1047,17 @@ class _PublicInformationState extends State<_PublicInformation> {
 }
 
 class SavedCatalogPage extends StatefulWidget {
-  const SavedCatalogPage({super.key, required this.api});
+  const SavedCatalogPage({super.key, required this.api, this.onBrowse});
   final TourismApi api;
+  final VoidCallback? onBrowse;
   @override
   State<SavedCatalogPage> createState() => _SavedCatalogPageState();
 }
 
 class _SavedCatalogPageState extends State<SavedCatalogPage> {
   late Future<void> future;
+  String? kind;
+  bool newestFirst = true;
   @override
   void initState() {
     super.initState();
@@ -675,21 +1083,70 @@ class _SavedCatalogPageState extends State<SavedCatalogPage> {
           listenable: widget.api.saved,
           builder: (context, _) {
             final refs = widget.api.saved.items;
+            final ordered = newestFirst ? refs.reversed : refs;
+            final filtered = ordered.where(
+              (ref) => kind == null || ref['type'] == kind,
+            );
             final estimable = refs
                 .where((r) => ['rooms', 'services'].contains(r['type']))
                 .toList();
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'Danh sách công khai lưu trên thiết bị này, dùng chung cho người sử dụng thiết bị. Giá và tình trạng được kiểm tra lại khi mở.',
+                const Text('Nội dung được lưu trên thiết bị này.'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (type, label) in <(String?, String)>[
+                              (null, 'Tất cả'),
+                              ('households', 'Hộ dân'),
+                              ('rooms', 'Lưu trú'),
+                              ('services', 'Dịch vụ'),
+                              ('products', 'Đặc sản'),
+                              ('articles', 'Bài viết'),
+                              ('places', 'Điểm phục vụ'),
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(label),
+                                  selected: kind == type,
+                                  onSelected: (_) =>
+                                      setState(() => kind = type),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: newestFirst
+                          ? 'Đang hiển thị mục lưu gần nhất trước'
+                          : 'Đang hiển thị mục lưu lâu nhất trước',
+                      onPressed: () =>
+                          setState(() => newestFirst = !newestFirst),
+                      icon: const Icon(Icons.sort_rounded),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-                if (refs.isEmpty)
-                  const Text(
-                    'Chưa có mục đã lưu. Bấm biểu tượng trái tim ở trang giới thiệu.',
+                if (filtered.isEmpty)
+                  EmptyPanel(
+                    refs.isEmpty
+                        ? 'Chạm vào trái tim ở trang giới thiệu để lưu những nơi bạn muốn ghé.'
+                        : 'Bạn chưa lưu nội dung thuộc nhóm này.',
+                    action: widget.onBrowse == null
+                        ? null
+                        : FilledButton(
+                            onPressed: widget.onBrowse,
+                            child: const Text('Khám phá dịch vụ'),
+                          ),
                   ),
-                for (final ref in refs)
+                for (final ref in filtered)
                   _SavedRow(
                     key: ValueKey('${ref['type']}:${ref['id']}'),
                     api: widget.api,
@@ -706,7 +1163,7 @@ class _SavedCatalogPageState extends State<SavedCatalogPage> {
                             ),
                           )
                         : null,
-                    child: const Text('Tính dự toán các dịch vụ/phòng đã lưu'),
+                    child: const Text('Ước tính chi phí cho nhóm'),
                   ),
                 if (estimable.length > 20)
                   const Text(
@@ -750,9 +1207,15 @@ class _SavedRowState extends State<_SavedRow> {
     future: future,
     builder: (context, s) {
       final type = widget.reference['type']!, id = widget.reference['id']!;
-      final root = type == 'households'
-          ? 'household'
-          : PublicKind.values.firstWhere((k) => k.path == type).root;
+      final (root, label) = switch (type) {
+        'households' => ('household', 'Hộ dân'),
+        'products' => ('product', 'Đặc sản'),
+        'articles' => ('article', 'Bài viết'),
+        _ => (
+          PublicKind.values.firstWhere((k) => k.path == type).root,
+          PublicKind.values.firstWhere((k) => k.path == type).title,
+        ),
+      };
       final unavailable =
           s.error is ApiFailure && (s.error as ApiFailure).code == 'NOT_FOUND';
       return ListTile(
@@ -765,7 +1228,7 @@ class _SavedRowState extends State<_SavedRow> {
               ? 'Chưa tải được · Bấm để thử lại'
               : 'Đang kiểm tra…',
         ),
-        subtitle: Text('${publicSegments[type]} · #$id'),
+        subtitle: Text(label),
         trailing: IconButton(
           tooltip: 'Gỡ mục đã lưu',
           onPressed: () => _toggleSaved(context, widget.api, type, id),

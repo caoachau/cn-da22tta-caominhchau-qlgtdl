@@ -46,9 +46,22 @@ function assertContract(schema, body) {
 test('OpenAPI is valid with resolved references and documents implemented system and auth operations', async () => {
   assert.equal(document.openapi, '3.0.3');
   assert.deepEqual(Object.keys(document.paths).sort(), [
-    '/api/health', '/api/ready', '/api/v1/auth/register', '/api/v1/auth/login',
+    '/api/health', '/api/ready', '/api/v1/changes', '/api/v1/auth/register', '/api/v1/auth/login',
+    '/api/v1/auth/me/password',
+    '/api/v1/chat/unread-count', '/api/v1/chat/threads', '/api/v1/chat/threads/{threadId}',
+    '/api/v1/chat/threads/{threadId}/read', '/api/v1/chat/threads/{threadId}/messages',
+    '/api/v1/chat/threads/{threadId}/images', '/api/v1/chat/threads/{threadId}/images/{messageId}',
+    '/api/v1/households/me/workspace/agenda', '/api/v1/households/me/workspace/report',
+    '/api/v1/households/me/workspace/preferences', '/api/v1/households/me/workspace/expenses',
+    '/api/v1/households/me/workspace/expenses/{expenseId}/void',
+    '/api/v1/households/me/articles', '/api/v1/households/me/articles/{articleId}',
+    '/api/v1/households/me/articles/{articleId}/submit', '/api/v1/admin/article-submissions',
+    '/api/v1/admin/article-submissions/{revisionId}/review', '/api/v1/public/households/{householdId}/articles',
+    '/api/v1/public/articles', '/api/v1/public/articles/{articleId}',
+    '/api/v1/public/home-banners', '/api/v1/admin/home-banners', '/api/v1/admin/home-banners/{id}',
+    '/api/v1/public/products/{resourceId}',
     '/api/v1/auth/refresh', '/api/v1/auth/me', '/api/v1/auth/logout',
-    '/api/v1/admin/users/{userId}/status',
+    '/api/v1/admin/users', '/api/v1/admin/users/{userId}', '/api/v1/admin/users/{userId}/status',
     '/api/v1/households', '/api/v1/households/me', '/api/v1/households/me/profile',
     '/api/v1/households/me/submissions', '/api/v1/households/me/revisions',
     '/api/v1/admin/household-applications', '/api/v1/admin/household-applications/{revisionId}',
@@ -73,12 +86,20 @@ test('OpenAPI is valid with resolved references and documents implemented system
     '/api/v1/households/me/rooms/{roomId}/pricing',
     '/api/v1/admin/room-submissions','/api/v1/admin/room-submissions/{revisionId}','/api/v1/admin/room-submissions/{revisionId}/review',
     '/api/v1/public/rooms','/api/v1/public/rooms/{roomId}',
-    ...['/api/v1/households/me','/api/v1/households/me/rooms/{roomId}','/api/v1/households/me/services/{serviceId}']
-      .flatMap(base=>[`${base}/restore`,`${base}/images`,`${base}/images/order`,`${base}/images/{imageId}`]),
-    ...['households','rooms','services'].map(kind=>`/api/v1/public/${kind}/{resourceId}/images`),
+    '/api/v1/households/me/products','/api/v1/households/me/products/{resourceId}','/api/v1/public/products',
+    '/api/v1/admin/product-submissions','/api/v1/admin/product-submissions/{revisionId}','/api/v1/admin/product-submissions/{revisionId}/review',
+    ...['profile','status','revisions','submissions'].map(part=>`/api/v1/households/me/products/{resourceId}/${part}`),
+    ...['/api/v1/households/me','/api/v1/households/me/places/{placeId}','/api/v1/households/me/rooms/{roomId}','/api/v1/households/me/services/{serviceId}','/api/v1/households/me/products/{resourceId}']
+      .flatMap(base=>[`${base}/restore`,`${base}/images`,`${base}/images/batch`,`${base}/images/order`,`${base}/images/{imageId}`]),
+    ...['places/{placeId}','rooms/{roomId}','services/{serviceId}','products/{resourceId}'].flatMap(path => [
+      `/api/v1/households/me/${path}/discard`, `/api/v1/households/me/${path}/booking-commitments`,
+    ]),
+    ...['households','places','rooms','services','products'].map(kind=>`/api/v1/public/${kind}/{resourceId}/images`),
     '/api/v1/admin/revisions/{revisionId}/images','/api/v1/media/{key}',
     ...[['slots','slotId'],['resources','resourceId'],['blocks','blockId']].flatMap(([path,key])=>[
       `/api/v1/households/me/calendar/${path}`,`/api/v1/households/me/calendar/${path}/{${key}}`]),
+    '/api/v1/households/me/calendar/slots/{slotId}/close',
+    '/api/v1/households/me/calendar/slots/{slotId}/cancel',
     '/api/v1/public/services/{serviceId}/slots','/api/v1/public/rooms/{roomId}/availability',
     ...Object.keys(bookingsOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),
     ...Object.keys(customersOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),

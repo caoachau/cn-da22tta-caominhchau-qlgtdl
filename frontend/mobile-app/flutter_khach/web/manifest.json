@@ -1,11 +1,11 @@
 {
-    "name": "Du lịch cộng đồng - Khám phá",
-    "short_name": "Du lịch cộng đồng - Khám phá",
+    "name": "nếp. | Khám phá",
+    "short_name": "Nếp",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#064e3b",
     "theme_color": "#064e3b",
-    "description": "Giao diện demo theo thiết kế Stitch M1-M10.",
+    "description": "Nếp, nền tảng du lịch cộng đồng.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

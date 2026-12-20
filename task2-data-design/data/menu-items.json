@@ -1,0 +1,662 @@
+[
+  {
+    "code": "H01-S01-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "service": "H01-S01",
+    "offer": "H01-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Thực đơn demo; hỏi hộ về thành phần thực tế",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Canh rau mùa",
+      "unitPriceVnd": 45000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H01-S01-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "service": "H01-S01",
+    "offer": "H01-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Hỏi hộ thành phần trước khi chọn",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Bánh lá dùng thử",
+      "unitPriceVnd": 39000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H01-S01-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "service": "H01-S01",
+    "offer": "H01-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Có đậu; không cam kết loại bỏ dị ứng",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Rau luộc và đậu",
+      "unitPriceVnd": 50000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S02-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S02",
+    "offer": "H02-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất nhỏ",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Khoai hấp",
+      "unitPriceVnd": 33000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S02-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S02",
+    "offer": "H02-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Hỏi hộ về nguyên liệu dùng kèm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Gỏi rau mô phỏng",
+      "unitPriceVnd": 68000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S02-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S02",
+    "offer": "H02-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất dùng được ở điểm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Nước lá vườn",
+      "unitPriceVnd": 29000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S04-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S04",
+    "offer": "H02-S04-O01",
+    "publicState": "APPROVED",
+    "notes": "Bếp mô phỏng dùng chung",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Món kho theo ngày",
+      "unitPriceVnd": 110000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S04-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S04",
+    "offer": "H02-S04-O01",
+    "publicState": "APPROVED",
+    "notes": "Thành phần thay đổi theo mẫu kiểm thử",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Canh củ thanh",
+      "unitPriceVnd": 48000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H02-S04-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "service": "H02-S04",
+    "offer": "H02-S04-O01",
+    "publicState": "APPROVED",
+    "notes": "Món nóng, cần báo trước khi đến",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Cháo rau củ",
+      "unitPriceVnd": 42000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H03-S01-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "service": "H03-S01",
+    "offer": "H03-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Hỏi hộ về mè và đậu",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Bánh gạo nướng",
+      "unitPriceVnd": 36000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H03-S01-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "service": "H03-S01",
+    "offer": "H03-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất sẵn; có thể dùng chung bếp với trứng",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Bánh ướt rau vườn",
+      "unitPriceVnd": 35000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H03-S01-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "service": "H03-S01",
+    "offer": "H03-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Thực đơn demo; hỏi hộ về thành phần thực tế",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Canh rau mùa",
+      "unitPriceVnd": 45000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H05-S01-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "service": "H05-S01",
+    "offer": "H05-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Có cá theo mô tả demo",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Cá kho phần nhỏ",
+      "unitPriceVnd": 95000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H05-S01-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "service": "H05-S01",
+    "offer": "H05-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Một bình nhỏ trong kịch bản",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Trà thảo mộc",
+      "unitPriceVnd": 25000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H05-S01-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "service": "H05-S01",
+    "offer": "H05-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất nhỏ",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Khoai hấp",
+      "unitPriceVnd": 33000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H06-S02-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "service": "H06-S02",
+    "offer": "H06-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Demo nguyên liệu nếp",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Bánh nếp cuốn",
+      "unitPriceVnd": 45000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H06-S02-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "service": "H06-S02",
+    "offer": "H06-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Có cá theo mô tả demo",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Cá hấp cuốn rau",
+      "unitPriceVnd": 115000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H06-S02-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "service": "H06-S02",
+    "offer": "H06-S02-O01",
+    "publicState": "APPROVED",
+    "notes": "Bếp mô phỏng dùng chung",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Món kho theo ngày",
+      "unitPriceVnd": 110000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S01-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S01",
+    "offer": "H07-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất dùng được ở điểm",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Nước lá vườn",
+      "unitPriceVnd": 29000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S01-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S01",
+    "offer": "H07-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Hỏi hộ về mè và đậu",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Bánh gạo nướng",
+      "unitPriceVnd": 36000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S01-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S01",
+    "offer": "H07-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Suất sẵn; có thể dùng chung bếp với trứng",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Bánh ướt rau vườn",
+      "unitPriceVnd": 35000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S03-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S03",
+    "offer": "H07-S03-O01",
+    "publicState": "APPROVED",
+    "notes": "Món nóng, cần báo trước khi đến",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Cháo rau củ",
+      "unitPriceVnd": 42000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S03-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S03",
+    "offer": "H07-S03-O01",
+    "publicState": "APPROVED",
+    "notes": "Có cá theo mô tả demo",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Cá kho phần nhỏ",
+      "unitPriceVnd": 95000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H07-S03-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "service": "H07-S03",
+    "offer": "H07-S03-O01",
+    "publicState": "APPROVED",
+    "notes": "Một bình nhỏ trong kịch bản",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Trà thảo mộc",
+      "unitPriceVnd": 25000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H09-S01-O01-M01",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "service": "H09-S01",
+    "offer": "H09-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Hỏi hộ thành phần trước khi chọn",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "key": "DISH_01",
+      "name": "Bánh lá dùng thử",
+      "unitPriceVnd": 39000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H09-S01-O01-M02",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "service": "H09-S01",
+    "offer": "H09-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Có đậu; không cam kết loại bỏ dị ứng",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "key": "DISH_02",
+      "name": "Rau luộc và đậu",
+      "unitPriceVnd": 50000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  },
+  {
+    "code": "H09-S01-O01-M03",
+    "kind": "ADDON_MENU",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "service": "H09-S01",
+    "offer": "H09-S01-O01",
+    "publicState": "APPROVED",
+    "notes": "Demo nguyên liệu nếp",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "key": "DISH_03",
+      "name": "Bánh nếp cuốn",
+      "unitPriceVnd": 45000,
+      "maxQuantity": 12,
+      "isActive": true,
+      "resourceFree": true
+    }
+  }
+]

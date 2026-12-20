@@ -12,6 +12,7 @@ const householdOf = row => {
   return { id: String(row.id), code: row.code, title: row.title, body: row.body, revisionId: String(row.revision_id),
     details: { address: d.address ?? null, locality: d.locality ?? null, contactPhone: d.contact_phone ?? null, zaloContact: d.zalo_contact ?? null,
       aliases: Array.isArray(d.aliases) ? d.aliases.filter(x => typeof x === 'string') : [], introductionSections: d.introduction_sections ?? [] },
+    ...(row.avatar_key ? {avatarUrl:`/media/${row.avatar_key}`} : {}),
     contentUpdatedAt: timestamp(row.created_at), publishedAt: timestamp(row.reviewed_at), canonicalPath: `/kham-pha/ho/${row.id}` };
 };
 export function createCustomerService({ repository, serviceService, roomService, catalogService, now = () => new Date() }) {

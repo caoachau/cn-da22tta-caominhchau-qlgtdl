@@ -1,0 +1,1759 @@
+[
+  {
+    "code": "H01-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Bữa sáng bánh ướt rau vườn (mô phỏng)",
+      "body": "Bữa sáng bánh ướt rau vườn tại điểm mô phỏng H01-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H01-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Mâm cơm bờ rạch (mô phỏng)",
+      "body": "Mâm cơm bờ rạch tại điểm mô phỏng H01-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H01-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Đi bộ bờ rạch (mô phỏng)",
+      "body": "Đi bộ bờ rạch tại điểm mô phỏng H01-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Quan sát vườn rau theo mùa (mô phỏng)",
+      "body": "Quan sát vườn rau theo mùa tại điểm mô phỏng H01-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Làm món cuốn rau vườn (mô phỏng)",
+      "body": "Làm món cuốn rau vườn tại điểm mô phỏng H01-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H01-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Buổi sáng vườn và bếp (mô phỏng)",
+      "body": "Buổi sáng vườn và bếp tại điểm mô phỏng H01-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H01-S07",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H01",
+    "place": "H01-P02",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Suất chuẩn bị bàn picnic (mô phỏng)",
+      "body": "Suất chuẩn bị bàn picnic tại điểm mô phỏng H01-P02. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H02-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Mâm cơm rau đồng (mô phỏng)",
+      "body": "Mâm cơm rau đồng tại điểm mô phỏng H02-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H02-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Chọn món theo phiên chợ (mô phỏng)",
+      "body": "Chọn món theo phiên chợ tại điểm mô phỏng H02-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H02-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Bánh và trà buổi xế (mô phỏng)",
+      "body": "Bánh và trà buổi xế tại điểm mô phỏng H02-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H02-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Suất chay nhóm nhỏ (mô phỏng)",
+      "body": "Suất chay nhóm nhỏ tại điểm mô phỏng H02-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H02-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Thực hành buộc lá gói bánh (mô phỏng)",
+      "body": "Thực hành buộc lá gói bánh tại điểm mô phỏng H02-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H02-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H02",
+    "place": "H02-P01",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi làm bánh và dùng trà (mô phỏng)",
+      "body": "Một buổi làm bánh và dùng trà tại điểm mô phỏng H02-P01. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H03-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Trái vườn và nước thảo mộc (mô phỏng)",
+      "body": "Trái vườn và nước thảo mộc tại điểm mô phỏng H03-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H03-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Tìm hiểu cách ươm cây (mô phỏng)",
+      "body": "Tìm hiểu cách ươm cây tại điểm mô phỏng H03-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Chăm cây non (mô phỏng)",
+      "body": "Chăm cây non tại điểm mô phỏng H03-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Thu gom và phân loại trái (mô phỏng)",
+      "body": "Thu gom và phân loại trái tại điểm mô phỏng H03-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Vòng quan sát vườn có người dẫn (mô phỏng)",
+      "body": "Vòng quan sát vườn có người dẫn tại điểm mô phỏng H03-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H03-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Vòng nhỏ qua hai góc vườn (mô phỏng)",
+      "body": "Vòng nhỏ qua hai góc vườn tại điểm mô phỏng H03-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H03-S07",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H03",
+    "place": "H03-P02",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Bộ vật liệu làm nhãn cây (mô phỏng)",
+      "body": "Bộ vật liệu làm nhãn cây tại điểm mô phỏng H03-P02. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H04-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Trà nhẹ buổi làm nghề (mô phỏng)",
+      "body": "Trà nhẹ buổi làm nghề tại điểm mô phỏng H04-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H04-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Phân biệt sợi chiếu (mô phỏng)",
+      "body": "Phân biệt sợi chiếu tại điểm mô phỏng H04-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H04-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Dệt mẫu dưới hướng dẫn (mô phỏng)",
+      "body": "Dệt mẫu dưới hướng dẫn tại điểm mô phỏng H04-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H04-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Kể chuyện dụng cụ dệt (mô phỏng)",
+      "body": "Kể chuyện dụng cụ dệt tại điểm mô phỏng H04-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H04-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Từ sợi đến tấm nhỏ (mô phỏng)",
+      "body": "Từ sợi đến tấm nhỏ tại điểm mô phỏng H04-P01. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H04-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H04",
+    "place": "H04-P01",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S09",
+      "S10"
+    ],
+    "payloadDraft": {
+      "title": "Suất chuẩn bị khung thực hành (mô phỏng)",
+      "body": "Suất chuẩn bị khung thực hành tại điểm mô phỏng H04-P01. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H05-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Cơm chiều cùng hộ (mô phỏng)",
+      "body": "Cơm chiều cùng hộ tại điểm mô phỏng H05-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H05-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Menu mùa nước (mô phỏng)",
+      "body": "Menu mùa nước tại điểm mô phỏng H05-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H05-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Góc ruộng và sinh kế (mô phỏng)",
+      "body": "Góc ruộng và sinh kế tại điểm mô phỏng H05-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Thử tạo hình lá (mô phỏng)",
+      "body": "Thử tạo hình lá tại điểm mô phỏng H05-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Đạp xe trong sân mô phỏng (mô phỏng)",
+      "body": "Đạp xe trong sân mô phỏng tại điểm mô phỏng H05-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H05-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi trong sân lúa (mô phỏng)",
+      "body": "Một buổi trong sân lúa tại điểm mô phỏng H05-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H05-S07",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Buổi kể chuyện và trà (mô phỏng)",
+      "body": "Buổi kể chuyện và trà tại điểm mô phỏng H05-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H05-S08",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H05",
+    "place": "H05-P02",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S04"
+    ],
+    "payloadDraft": {
+      "title": "Suất mượn ghế và tấm lót tại sân (mô phỏng)",
+      "body": "Suất mượn ghế và tấm lót tại sân tại điểm mô phỏng H05-P02. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H06-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Cơm ven bờ theo mùa (mô phỏng)",
+      "body": "Cơm ven bờ theo mùa tại điểm mô phỏng H06-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H06-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Thực đơn hải sản minh họa (mô phỏng)",
+      "body": "Thực đơn hải sản minh họa tại điểm mô phỏng H06-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H06-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_EXPERIENCE_CULTURE",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Đi bộ ngắm cảnh trên bờ (mô phỏng)",
+      "body": "Đi bộ ngắm cảnh trên bờ tại điểm mô phỏng H06-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H06-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_EXPERIENCE_CULTURE",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Nhận biết vật dụng ven biển (mô phỏng)",
+      "body": "Nhận biết vật dụng ven biển tại điểm mô phỏng H06-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H06-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi kể chuyện gió biển (mô phỏng)",
+      "body": "Một buổi kể chuyện gió biển tại điểm mô phỏng H06-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H06-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H06",
+    "place": "H06-P02",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03",
+      "S07"
+    ],
+    "payloadDraft": {
+      "title": "Suất khu bàn che nắng (mô phỏng)",
+      "body": "Suất khu bàn che nắng tại điểm mô phỏng H06-P02. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H07-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Bữa trưa rau và món kho (mô phỏng)",
+      "body": "Bữa trưa rau và món kho tại điểm mô phỏng H07-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H07-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Món nhẹ theo nhóm (mô phỏng)",
+      "body": "Món nhẹ theo nhóm tại điểm mô phỏng H07-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H07-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Menu bánh dân dã (mô phỏng)",
+      "body": "Menu bánh dân dã tại điểm mô phỏng H07-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H07-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Đọc họa tiết trên mẫu giấy (mô phỏng)",
+      "body": "Đọc họa tiết trên mẫu giấy tại điểm mô phỏng H07-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H07-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_EXPERIENCE_CRAFT",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Quan sát vật dụng bếp (mô phỏng)",
+      "body": "Quan sát vật dụng bếp tại điểm mô phỏng H07-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H07-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H07",
+    "place": "H07-P01",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S03"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi bếp và chuyện làng (mô phỏng)",
+      "body": "Một buổi bếp và chuyện làng tại điểm mô phỏng H07-P01. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H08-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Cơm vườn chiều (mô phỏng)",
+      "body": "Cơm vườn chiều tại điểm mô phỏng H08-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H08-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Nhận biết cây ven mương (mô phỏng)",
+      "body": "Nhận biết cây ven mương tại điểm mô phỏng H08-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H08-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Ghi chép vườn mùa khô (mô phỏng)",
+      "body": "Ghi chép vườn mùa khô tại điểm mô phỏng H08-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 120,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H08-S04",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Dọn và phân loại dụng cụ (mô phỏng)",
+      "body": "Dọn và phân loại dụng cụ tại điểm mô phỏng H08-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H08-S05",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi hai góc vườn (mô phỏng)",
+      "body": "Một buổi hai góc vườn tại điểm mô phỏng H08-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H08-S06",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Câu chuyện mùa đất khô (mô phỏng)",
+      "body": "Câu chuyện mùa đất khô tại điểm mô phỏng H08-P02. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H08-S07",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H08",
+    "place": "H08-P02",
+    "categoryCode": "N2_SUPPORT_SESSION",
+    "plannedGroup": "SUPPORT",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S11"
+    ],
+    "payloadDraft": {
+      "title": "Suất dụng cụ ghi chép ngoài trời (mô phỏng)",
+      "body": "Suất dụng cụ ghi chép ngoài trời tại điểm mô phỏng H08-P02. Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 60,
+      "details": {
+        "participationConditions": [
+          "Tài liệu hoặc đồ dùng tại chỗ, dùng cùng buổi đã đăng ký; không giao hoặc cho thuê rời.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H09-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "categoryCode": "N2_DINING_MENU",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "title": "Suất trà và bánh nhỏ (mô phỏng)",
+      "body": "Suất trà và bánh nhỏ tại điểm mô phỏng H09-P01. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H09-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "categoryCode": "N2_EXPERIENCE_CULTURE",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "title": "Góc đọc chuyện chợ (mô phỏng)",
+      "body": "Góc đọc chuyện chợ tại điểm mô phỏng H09-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H09-S03",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H09",
+    "place": "H09-P01",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "OPEN",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S12"
+    ],
+    "payloadDraft": {
+      "title": "Buổi trà kể chuyện (mô phỏng)",
+      "body": "Buổi trà kể chuyện tại điểm mô phỏng H09-P01. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H10-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H10",
+    "place": "H10-P01",
+    "categoryCode": "N2_EXPERIENCE_GARDEN",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "APPROVED",
+    "salesTarget": "HISTORY_ONLY",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Nhặt và ép lá lưu niệm (mô phỏng)",
+      "body": "Nhặt và ép lá lưu niệm tại điểm mô phỏng H10-P01. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  },
+  {
+    "code": "H10-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H10",
+    "place": "H10-P01",
+    "categoryCode": "N2_PACKAGE_SESSION",
+    "plannedGroup": "PACKAGE",
+    "publicState": "APPROVED",
+    "salesTarget": "HISTORY_ONLY",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S06"
+    ],
+    "payloadDraft": {
+      "title": "Một buổi phân loại lá (mô phỏng)",
+      "body": "Một buổi phân loại lá tại điểm mô phỏng H10-P01. Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 150,
+      "details": {
+        "participationConditions": [
+          "Một suất nhóm theo giờ, gồm phần giới thiệu và hoạt động do hộ phụ trách; không sử dụng phòng nghỉ.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H12-S01",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H12",
+    "place": "H12-P02",
+    "categoryCode": "N2_DINING_HOME",
+    "plannedGroup": "DINING",
+    "publicState": "APPROVED",
+    "salesTarget": "UNOPENED",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Suất bánh và trà thử (mô phỏng)",
+      "body": "Suất bánh và trà thử tại điểm mô phỏng H12-P02. Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Báo số khách và nhu cầu ăn kiêng. Thành phần thực tế phải hỏi hộ trước khi dùng.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": []
+      }
+    }
+  },
+  {
+    "code": "H12-S02",
+    "kind": "SERVICE",
+    "label": "MÔ PHỎNG NẾP.",
+    "household": "H12",
+    "place": "H12-P02",
+    "categoryCode": "N2_EXPERIENCE_CULTURE",
+    "plannedGroup": "EXPERIENCE",
+    "publicState": "PENDING",
+    "salesTarget": "UNOPENED",
+    "sourceCodes": [
+      "S01",
+      "S02",
+      "S05",
+      "S08"
+    ],
+    "payloadDraft": {
+      "title": "Xem bộ dụng cụ gói bánh (mô phỏng)",
+      "body": "Xem bộ dụng cụ gói bánh tại điểm mô phỏng H12-P02. Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.",
+      "defaultDurationMinutes": 90,
+      "details": {
+        "participationConditions": [
+          "Khách tham gia tại điểm hẹn đã chốt, đi theo hướng dẫn và giữ đồ dùng đúng nơi.",
+          "Dùng trong môi trường trình diễn và theo thời lượng ghi trên lịch."
+        ],
+        "preparationNotes": [
+          "Mang nước cá nhân khi dùng kịch bản ngoài trời"
+        ]
+      }
+    }
+  }
+]

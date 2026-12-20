@@ -1,0 +1,59 @@
+{
+  "booking": {
+    "reference": "DC-000001",
+    "status": "CONFIRMED",
+    "totalVnd": "400000",
+    "householdLedgerEntries": 0
+  },
+  "transfers": [
+    {
+      "source": "DEMO",
+      "purpose": "HOUSEHOLD_FEE",
+      "received_vnd": "100000",
+      "applied_vnd": "100000",
+      "disposition": "APPLIED",
+      "from_account": "FUNDING_INPUT",
+      "to_account": "UNALLOCATED",
+      "amount_vnd": "100000"
+    },
+    {
+      "source": "DEMO",
+      "purpose": "HOUSEHOLD_FEE",
+      "received_vnd": "100000",
+      "applied_vnd": "100000",
+      "disposition": "APPLIED",
+      "from_account": "UNALLOCATED",
+      "to_account": "PLATFORM_FEE",
+      "amount_vnd": "100000"
+    },
+    {
+      "source": "DEMO",
+      "purpose": "BOOKING_ADVANCE",
+      "received_vnd": "120000",
+      "applied_vnd": "120000",
+      "disposition": "APPLIED",
+      "from_account": "FUNDING_INPUT",
+      "to_account": "UNALLOCATED",
+      "amount_vnd": "120000"
+    },
+    {
+      "source": "DEMO",
+      "purpose": "BOOKING_ADVANCE",
+      "received_vnd": "120000",
+      "applied_vnd": "120000",
+      "disposition": "APPLIED",
+      "from_account": "UNALLOCATED",
+      "to_account": "PENDING_SERVICE",
+      "amount_vnd": "120000"
+    }
+  ],
+  "months": [
+    {
+      "month_no": 1,
+      "amount_vnd": "100000",
+      "starts_at": "2026-12-12T08:56:25.639Z",
+      "ends_at": "2027-01-12T08:56:25.639Z",
+      "recognized_at": null
+    }
+  ]
+}

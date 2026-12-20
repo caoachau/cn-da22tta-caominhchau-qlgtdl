@@ -1,0 +1,1429 @@
+{
+  "commit": "a8a869b0159aa1117fe028e0d5742f364680c83a",
+  "comparison": [
+    {
+      "slug": "c-home",
+      "name": "Khám phá",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-home-full.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "c73123c9bc0abccb4df7996bc78633e15c1e410e423daa706084e3b964828eea",
+      "before": "images/before/c-home.png",
+      "after": "images/ui/c-home.png",
+      "comparison": "images/comparisons/c-home.png"
+    },
+    {
+      "slug": "c-search",
+      "name": "Tìm kiếm",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-search.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "597a7796127114e2afbe0131503281b4a9ff3f3cf3b890b2c733ec4ba81bd232",
+      "before": "images/before/c-search.png",
+      "after": "images/ui/c-search.png",
+      "comparison": "images/comparisons/c-search.png"
+    },
+    {
+      "slug": "c-map",
+      "name": "Bản đồ",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-map.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "523e164d1da5bc54f0a6abb095c79c650195213e8145ae73f936711e16f9940a",
+      "before": "images/before/c-map.png",
+      "after": "images/ui/c-map.png",
+      "comparison": "images/comparisons/c-map.png"
+    },
+    {
+      "slug": "c-house",
+      "name": "Hồ sơ hộ dân",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-host.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "aa8a583f7e148ae604e68d91e086a9b409e7b58ae99b5838390a14560cc1cc53",
+      "before": "images/before/c-house.png",
+      "after": "images/ui/c-house.png",
+      "comparison": "images/comparisons/c-house.png"
+    },
+    {
+      "slug": "c-place",
+      "name": "Điểm phục vụ",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-place.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "611fbc6570b22cc5879c7233925331ff8a99307a8e3c27dc7a70e3e9d3987a16",
+      "before": "images/before/c-place.png",
+      "after": "images/ui/c-place.png",
+      "comparison": "images/comparisons/c-place.png"
+    },
+    {
+      "slug": "c-room",
+      "name": "Chi tiết phòng",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-room.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "ea47dbd397342079176a8e41a73b41b162e25240228a7099b183c0ade6dd6b9b",
+      "before": "images/before/c-room.png",
+      "after": "images/ui/c-room.png",
+      "comparison": "images/comparisons/c-room.png"
+    },
+    {
+      "slug": "c-food",
+      "name": "Chi tiết ẩm thực",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-food.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "9bf7da60e8b8b8e612d1ac12aadd850c9a0488fb82e5b53eddcd5cbdf7e427ef",
+      "before": "images/before/c-food.png",
+      "after": "images/ui/c-food.png",
+      "comparison": "images/comparisons/c-food.png"
+    },
+    {
+      "slug": "c-experience",
+      "name": "Chi tiết trải nghiệm",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-experience.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "fdaa9e8f290eeb3ed781db6ba7d1c46984d5de262e7117286daab1189dfb5eb2",
+      "before": "images/before/c-experience.png",
+      "after": "images/ui/c-experience.png",
+      "comparison": "images/comparisons/c-experience.png"
+    },
+    {
+      "slug": "c-package",
+      "name": "Gói kết hợp",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-bundle.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "8bcfd2c618bab3d3d8680fa0c24501375745d876795813d5b8a6a8a2d1f7ddb7",
+      "before": "images/before/c-package.png",
+      "after": "images/ui/c-package.png",
+      "comparison": "images/comparisons/c-package.png"
+    },
+    {
+      "slug": "c-product",
+      "name": "Đặc sản",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-public-product.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "f81cdd9858e8ff2cb24e3b5f60e4ed4bc5faa2126188628978d616c48a18c32f",
+      "before": "images/before/c-product.png",
+      "after": "images/ui/c-product.png",
+      "comparison": "images/comparisons/c-product.png"
+    },
+    {
+      "slug": "c-pick",
+      "name": "Chọn ngày ở",
+      "source": "docs/ui-ux-review/screenshots/flows/customer-stay-dates.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "e6e61afd140fe8e0f1a4da2c01411f82c7e3d7f273267dd3e76794085969b5d1",
+      "before": "images/before/c-pick.png",
+      "after": "images/ui/c-pick.png",
+      "comparison": "images/comparisons/c-pick.png"
+    },
+    {
+      "slug": "c-cart-filled",
+      "name": "Giỏ nhiều hạng mục",
+      "source": "docs/ui-ux-review/screenshots/flows/01-dat-phong-va-gio-hon-hop/customer-0274.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "601f6a43d6a297d5da04efbe9f4876cee61e69f8d9b16464c709d8a4cebfc63e",
+      "before": "images/before/c-cart-filled.jpeg",
+      "after": "images/ui/c-cart-filled.png",
+      "comparison": "images/comparisons/c-cart-filled.png"
+    },
+    {
+      "slug": "c-cart-two-houses",
+      "name": "Giỏ nhiều hộ",
+      "source": "docs/ui-ux-review/screenshots/flows/02-gio-nhieu-ho/customer-1800.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "6de2d476890a94ae66af182b7b5239f186089cc64ac536e8a90e7beb42f86496",
+      "before": "images/before/c-cart-two-houses.jpeg",
+      "after": "images/ui/c-cart-two-houses.png",
+      "comparison": "images/comparisons/c-cart-two-houses.png"
+    },
+    {
+      "slug": "c-sent",
+      "name": "Kết quả sau giữ chỗ",
+      "source": "docs/ui-ux-review/screenshots/flows/01-dat-phong-va-gio-hon-hop/customer-0304.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "390cf45701550dbf102e26eb00b62e91bd9b1184e8a974d90163b454ed9dd495",
+      "before": "images/before/c-sent.jpeg",
+      "after": "images/ui/c-sent.png",
+      "comparison": "images/comparisons/c-sent.png"
+    },
+    {
+      "slug": "c-trips",
+      "name": "Chuyến đi",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-trips.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "e05d2566c97cbd0f9411ce823a8ec66053d5bd074b8f66d70d4c99d9663968c5",
+      "before": "images/before/c-trips.png",
+      "after": "images/ui/c-trips.png",
+      "comparison": "images/comparisons/c-trips.png"
+    },
+    {
+      "slug": "c-order",
+      "name": "Chi tiết đơn khách",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-member-booking.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "30b9a0d0a9c5dd07bd27aaa8ae67dac103e715057a1d347f2cffb82760a88b04",
+      "before": "images/before/c-order.png",
+      "after": "images/ui/c-order.png",
+      "comparison": "images/comparisons/c-order.png"
+    },
+    {
+      "slug": "c-messages",
+      "name": "Tin nhắn",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-messages.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "39a2cff68d469607114f454701b057035d869be5d11eeb82347adfde7194722c",
+      "before": "images/before/c-messages.png",
+      "after": "images/ui/c-messages.png",
+      "comparison": "images/comparisons/c-messages.png"
+    },
+    {
+      "slug": "c-profile",
+      "name": "Cá nhân",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-profile.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "15828361d1c9879b4c95b60febabd62fd0a3532e9fcbc33194d84b930d6204e3",
+      "before": "images/before/c-profile.png",
+      "after": "images/ui/c-profile.png",
+      "comparison": "images/comparisons/c-profile.png"
+    },
+    {
+      "slug": "c-bookmarks",
+      "name": "Đã lưu",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-saved-filled.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "3eef4cb9bcb087002384e6c370d629b506f039154be3df1be76ee6e8ba71e09c",
+      "before": "images/before/c-bookmarks.png",
+      "after": "images/ui/c-bookmarks.png",
+      "comparison": "images/comparisons/c-bookmarks.png"
+    },
+    {
+      "slug": "c-signin",
+      "name": "Đăng nhập khách",
+      "source": "docs/ui-ux-review/screenshots/flows/customer-login.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "fb52c07cb65e68019e4f801d16c823f1ffbd76faff953176361347245cc6434a",
+      "before": "images/before/c-signin.png",
+      "after": "images/ui/c-signin.png",
+      "comparison": "images/comparisons/c-signin.png"
+    },
+    {
+      "slug": "c-register",
+      "name": "Đăng ký khách",
+      "source": "docs/ui-ux-review/screenshots/flows/customer-register.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "1742b4f1dd3c00730319c57f102661b8fb315d9d80422d9fc5f6cb360dcb3278",
+      "before": "images/before/c-register.png",
+      "after": "images/ui/c-register.png",
+      "comparison": "images/comparisons/c-register.png"
+    },
+    {
+      "slug": "c-profile-edit",
+      "name": "Sửa hồ sơ cá nhân",
+      "source": "docs/ui-ux-review/screenshots/flows/customer-profile-edit.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "264d7bce4db89dcd9ba1258f0ab3ee06f6aee5648ade72d64ed856a253b0f1d4",
+      "before": "images/before/c-profile-edit.png",
+      "after": "images/ui/c-profile-edit.png",
+      "comparison": "images/comparisons/c-profile-edit.png"
+    },
+    {
+      "slug": "c-alerts",
+      "name": "Thông báo khách",
+      "source": "docs/ui-ux-review/screenshots/customer/customer-notifications.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "55b388cdbcb9605e9bb2b982e02115a972373455cf3c096a860f8717bddda197",
+      "before": "images/before/c-alerts.png",
+      "after": "images/ui/c-alerts.png",
+      "comparison": "images/comparisons/c-alerts.png"
+    },
+    {
+      "slug": "c-empty",
+      "name": "Danh sách trống",
+      "source": "docs/ui-ux-review/screenshots/states/customer-saved-empty.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "37ed46f1f044943b6c194851ef61fa12db447abce04821e2e3df158fc2c026c2",
+      "before": "images/before/c-empty.png",
+      "after": "images/ui/c-empty.png",
+      "comparison": "images/comparisons/c-empty.png"
+    },
+    {
+      "slug": "c-error",
+      "name": "Lỗi tải",
+      "source": "docs/ui-ux-review/screenshots/states/customer-fetch-error.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "68cc25463da9201805b0940d1a7b06f33102c3746c2fdd99d1738c9556773e82",
+      "before": "images/before/c-error.png",
+      "after": "images/ui/c-error.png",
+      "comparison": "images/comparisons/c-error.png"
+    },
+    {
+      "slug": "c-loading",
+      "name": "Đang tải",
+      "source": "docs/ui-ux-review/screenshots/states/customer-fetch-loading.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "d75743269f49e28242fcb179ab6074f6f23bbaf370ad50f5254346bb78c5fce0",
+      "before": "images/before/c-loading.png",
+      "after": "images/ui/c-loading.png",
+      "comparison": "images/comparisons/c-loading.png"
+    },
+    {
+      "slug": "h-home",
+      "name": "Tổng quan hộ",
+      "source": "docs/ui-ux-review/screenshots/household/household-dashboard.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "46d629f69fba3fc3cc9b62fac1ae3924e077f147f28596723cdf9272a4dca75e",
+      "before": "images/before/h-home.png",
+      "after": "images/ui/h-home.png",
+      "comparison": "images/comparisons/h-home.png"
+    },
+    {
+      "slug": "h-onboard",
+      "name": "Gia nhập hộ",
+      "source": "docs/ui-ux-review/screenshots/flows/05-dang-ky-ho-noi-dung-va-lich/customer-0643.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "ae7e803c35ecb7f5abbf34b8d7fff74d328fdcfcedaed1d6ccfc8097e38a5c7a",
+      "before": "images/before/h-onboard.jpeg",
+      "after": "images/ui/h-onboard.png",
+      "comparison": "images/comparisons/h-onboard.png"
+    },
+    {
+      "slug": "h-profile",
+      "name": "Hồ sơ hộ và điểm",
+      "source": "docs/ui-ux-review/screenshots/flows/05-dang-ky-ho-noi-dung-va-lich/customer-0751.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "2bee0149fd35984ed2a7877be2e178ef0ec726cac9ad5a11c7430a2df578af0d",
+      "before": "images/before/h-profile.jpeg",
+      "after": "images/ui/h-profile.png",
+      "comparison": "images/comparisons/h-profile.png"
+    },
+    {
+      "slug": "h-cooperation",
+      "name": "Hợp tác",
+      "source": "docs/ui-ux-review/screenshots/household/household-cooperation.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "8c6994feacc54b19721d36779cfceaea3ed54cfc9b5d180789dbcd7882abe5ea",
+      "before": "images/before/h-cooperation.png",
+      "after": "images/ui/h-cooperation.png",
+      "comparison": "images/comparisons/h-cooperation.png"
+    },
+    {
+      "slug": "h-services",
+      "name": "Dịch vụ của hộ",
+      "source": "docs/ui-ux-review/screenshots/household/household-services.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "95d6016c20d3e861bcfd96fe2d64f6084db91837e3e10829251b720c75cd0ad7",
+      "before": "images/before/h-services.png",
+      "after": "images/ui/h-services.png",
+      "comparison": "images/comparisons/h-services.png"
+    },
+    {
+      "slug": "h-editor",
+      "name": "Form tạo dịch vụ",
+      "source": "docs/ui-ux-review/screenshots/flows/household-service-create.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "514cea04a8cc877584c6ae9662127df77e760057f81469f72aedbf3a84079003",
+      "before": "images/before/h-editor.png",
+      "after": "images/ui/h-editor.png",
+      "comparison": "images/comparisons/h-editor.png"
+    },
+    {
+      "slug": "h-editor-product",
+      "name": "Form đặc sản",
+      "source": "docs/ui-ux-review/screenshots/flows/household-products-create.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "3c77ffece9ecfbf18f148dc7391216a7678972244314b8e5d98200951aa1d0fd",
+      "before": "images/before/h-editor-product.png",
+      "after": "images/ui/h-editor-product.png",
+      "comparison": "images/comparisons/h-editor-product.png"
+    },
+    {
+      "slug": "h-service-detail",
+      "name": "Tiến độ mở bán",
+      "source": "docs/ui-ux-review/screenshots/household/household-service-detail.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "62a9e6d1d0bfa063b1c1da216f91b56dfec8b7e686d2f97cc3d07d5b2593b584",
+      "before": "images/before/h-service-detail.png",
+      "after": "images/ui/h-service-detail.png",
+      "comparison": "images/comparisons/h-service-detail.png"
+    },
+    {
+      "slug": "h-calendar",
+      "name": "Lịch phục vụ",
+      "source": "docs/ui-ux-review/screenshots/household/household-agenda.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "3741dabad09deb498eaf86a0ee57f1d2175c510eb232693ec9076b32d8e093a4",
+      "before": "images/before/h-calendar.png",
+      "after": "images/ui/h-calendar.png",
+      "comparison": "images/comparisons/h-calendar.png"
+    },
+    {
+      "slug": "h-calendar-selling",
+      "name": "Lịch mở bán",
+      "source": "docs/ui-ux-review/screenshots/household/household-manage-slots.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "8b4cc0e4cfa3770d76eeb25ca6a3aaaf4549acf70ffa28600d332d33e8af39bf",
+      "before": "images/before/h-calendar-selling.png",
+      "after": "images/ui/h-calendar-selling.png",
+      "comparison": "images/comparisons/h-calendar-selling.png"
+    },
+    {
+      "slug": "h-slot",
+      "name": "Tạo lịch mở bán",
+      "source": "docs/ui-ux-review/screenshots/flows/household-slot-create.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "59e53a1e0e73639ada1e9925486bcfdd6b0cf96f08795827d399746d20d12a32",
+      "before": "images/before/h-slot.png",
+      "after": "images/ui/h-slot.png",
+      "comparison": "images/comparisons/h-slot.png"
+    },
+    {
+      "slug": "h-orders",
+      "name": "Đơn đặt",
+      "source": "docs/ui-ux-review/screenshots/household/household-orders.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "95fe1a796032151d24e49ab0ae0948e6f0dd877d9be19ff19caaef9b55a2dcc8",
+      "before": "images/before/h-orders.png",
+      "after": "images/ui/h-orders.png",
+      "comparison": "images/comparisons/h-orders.png"
+    },
+    {
+      "slug": "h-order",
+      "name": "Chi tiết đơn hộ",
+      "source": "docs/ui-ux-review/screenshots/household/household-dc-000002.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "fabc960a4749b7b144e4ff9d65ce5c6fa3796881c3f29bacf5ae23f7403a4bf4",
+      "before": "images/before/h-order.png",
+      "after": "images/ui/h-order.png",
+      "comparison": "images/comparisons/h-order.png"
+    },
+    {
+      "slug": "h-order-confirm",
+      "name": "Xác nhận đơn",
+      "source": "docs/ui-ux-review/screenshots/flows/01-dat-phong-va-gio-hon-hop/household-0377.jpeg",
+      "origin": "Trace hồi quy đúng a8a869b",
+      "sourceSha256": "be4d60dc511bd798151965adf74b61f16d10cfabedf25e029d69de35c39c3151",
+      "before": "images/before/h-order-confirm.jpeg",
+      "after": "images/ui/h-order-confirm.png",
+      "comparison": "images/comparisons/h-order-confirm.png"
+    },
+    {
+      "slug": "h-manage",
+      "name": "Quản lý",
+      "source": "docs/ui-ux-review/screenshots/household/household-manage.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "e07d34bf50b040abd6f617dcb8d48926e302cc47a08847f6dab04134629d169b",
+      "before": "images/before/h-manage.png",
+      "after": "images/ui/h-manage.png",
+      "comparison": "images/comparisons/h-manage.png"
+    },
+    {
+      "slug": "h-money",
+      "name": "Tiền và kinh doanh",
+      "source": "docs/ui-ux-review/screenshots/household/household-finance-open.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "ebbc9348c58029070b2f048ab5e6996fa2ddc8913173076e8054aa772410e88b",
+      "before": "images/before/h-money.png",
+      "after": "images/ui/h-money.png",
+      "comparison": "images/comparisons/h-money.png"
+    },
+    {
+      "slug": "h-money-direct",
+      "name": "Nguồn trực tiếp",
+      "source": "docs/ui-ux-review/screenshots/household/household-ledger.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "628e5513b1575766c9b57352a012638ada1a56cdaafedd0de52bb0b9cf4c3a60",
+      "before": "images/before/h-money-direct.png",
+      "after": "images/ui/h-money-direct.png",
+      "comparison": "images/comparisons/h-money-direct.png"
+    },
+    {
+      "slug": "h-requests",
+      "name": "Yêu cầu riêng của khách",
+      "source": "docs/ui-ux-review/screenshots/household/household-inquiries.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "211f7372254a1b36563e77a8f7e6b15f055a233b5a1d4a3cc4e23192b13f38d1",
+      "before": "images/before/h-requests.png",
+      "after": "images/ui/h-requests.png",
+      "comparison": "images/comparisons/h-requests.png"
+    },
+    {
+      "slug": "h-voucher",
+      "name": "Voucher hộ",
+      "source": "docs/ui-ux-review/screenshots/household/household-voucher-list.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "da20a1e171627bd801f019686dc240bfd3d5c6428f4e1e43139ae3de0b9db095",
+      "before": "images/before/h-voucher.png",
+      "after": "images/ui/h-voucher.png",
+      "comparison": "images/comparisons/h-voucher.png"
+    },
+    {
+      "slug": "h-feedback",
+      "name": "Đánh giá và chăm sóc",
+      "source": "docs/ui-ux-review/screenshots/household/household-review.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "322b07db243801ec30993e6dc5edaeec4db7960622210045d1e22a57e3d58751",
+      "before": "images/before/h-feedback.png",
+      "after": "images/ui/h-feedback.png",
+      "comparison": "images/comparisons/h-feedback.png"
+    },
+    {
+      "slug": "h-settings",
+      "name": "Cài đặt hộ",
+      "source": "docs/ui-ux-review/screenshots/household/household-settings.png",
+      "origin": "Chrome chụp mới trên a8a869b",
+      "sourceSha256": "e518612e7d8998b0377f614762549219f89d5f7500568a0f55baf0992abbf439",
+      "before": "images/before/h-settings.png",
+      "after": "images/ui/h-settings.png",
+      "comparison": "images/comparisons/h-settings.png"
+    }
+  ],
+  "proposed": [
+    {
+      "type": "ui",
+      "slug": "c-added",
+      "path": "images/ui/c-added.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5b197a3d1fb5c9c053624701a43122860fb58f235a966b7118923200997ed555"
+    },
+    {
+      "type": "ui",
+      "slug": "c-cart-filled",
+      "path": "images/ui/c-cart-filled.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "6663e01a9a2d6272006c875a6e209136b616a282812a10c5c205d160f2971921"
+    },
+    {
+      "type": "ui",
+      "slug": "c-checkout",
+      "path": "images/ui/c-checkout.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "22062fcad3a3ba2e114442a7e00f94de41242ba4bab3ed1ca965b2bbbc2e90d3"
+    },
+    {
+      "type": "ui",
+      "slug": "c-sent",
+      "path": "images/ui/c-sent.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "561dbb962c7405157b575d3b1f40a5a859aca54fd4b95dd8bc640ecbd5138035"
+    },
+    {
+      "type": "ui",
+      "slug": "h-order-confirm",
+      "path": "images/ui/h-order-confirm.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "560c74faf722a1ea238bfac9a35af99c19420e3ad2e9cc289faff8c1bda62335"
+    },
+    {
+      "type": "ui",
+      "slug": "h-calendar-selling",
+      "path": "images/ui/h-calendar-selling.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "470823997e2765849f1028dac3e252adb20ed5c1ab836d68f3bfd5946dc40ee1"
+    },
+    {
+      "type": "ui",
+      "slug": "h-editor-product",
+      "path": "images/ui/h-editor-product.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "19e4ec26feb53b0c0f4e1472297e0709e33a15a5f460ca9c2fff624c4592f301"
+    },
+    {
+      "type": "ui",
+      "slug": "h-editor-menu",
+      "path": "images/ui/h-editor-menu.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "808e43bd9e7cdfba1acc22404db4c1c3a71b8eca3fb88fd84c11af04ae51f4dc"
+    },
+    {
+      "type": "ui",
+      "slug": "h-money-direct",
+      "path": "images/ui/h-money-direct.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "fed2ebdd47688d20c9dab7cdd9697046aed89f782f03351c132bd296773c3107"
+    },
+    {
+      "type": "ui",
+      "slug": "h-money-platform",
+      "path": "images/ui/h-money-platform.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "06324cf78f9f1251a9d8134b06f5397ef36f97410d34df13bae7dfdc5851838f"
+    },
+    {
+      "type": "ui",
+      "slug": "c-cart-two-houses",
+      "path": "images/ui/c-cart-two-houses.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "d3975ed7000ec3ce234b5abeb84f3593769de1a6b38fa1a01072b83038d2c850"
+    },
+    {
+      "type": "ui",
+      "slug": "c-cart-reprice",
+      "path": "images/ui/c-cart-reprice.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "221cb9150a473ef6959b5feca07d3659d35a168a173b652d2de6ebf67b5e45a9"
+    },
+    {
+      "type": "ui",
+      "slug": "c-home",
+      "path": "images/ui/c-home.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "06d1ccffa9958d47677ac170a3c278a971026820dc6a9addd55afc574d530416"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-home",
+      "path": "images/wireframes/c-home.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "2d7618a94cf617d09d2d37fb5ca7930b9caadd661e6afccc2ca46cd50f1dc77d"
+    },
+    {
+      "type": "ui",
+      "slug": "c-search",
+      "path": "images/ui/c-search.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3ee722007e0b818ec73fbdcc74176577b739ac8e3afdb8e3de1b4cdb7f57a2df"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-search",
+      "path": "images/wireframes/c-search.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "0ba28ded712dc1c3cdebf78fa8299d7b5b43930f32b0854078086af4e0c26cf1"
+    },
+    {
+      "type": "ui",
+      "slug": "c-map",
+      "path": "images/ui/c-map.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "23709e2c1c9d28466de087ad90309a11cb50364ccbfe8ef6f26ea6d7d18e7f8f"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-map",
+      "path": "images/wireframes/c-map.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "aa9bce47ec2b822f146c28559bcb70f42d6f9f13f29608840c4905d0e07b07c6"
+    },
+    {
+      "type": "ui",
+      "slug": "c-house",
+      "path": "images/ui/c-house.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "c5107eba41c6760dd377c7d3b6adcac28d97b3e8a18fb123cd0940d876fff9e7"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-house",
+      "path": "images/wireframes/c-house.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "a79107fc82f23d3acd229066b6d831395bf98da039efd08b5f1d2d455976bd02"
+    },
+    {
+      "type": "ui",
+      "slug": "c-place",
+      "path": "images/ui/c-place.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "27a953da2502ffdc80d6cc6a7f6bf9bc763fd5f3617e58b378299876e0703547"
+    },
+    {
+      "type": "ui",
+      "slug": "c-room",
+      "path": "images/ui/c-room.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "7d97036de85ab2a210d896fe13c642474a9aa6a9e97e2ea7611720f5d5ec4e14"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-room",
+      "path": "images/wireframes/c-room.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "99a245b7baab2c73c17470c6a8f0d7f5fcacca980348965c11e4bf01ae362664"
+    },
+    {
+      "type": "ui",
+      "slug": "c-food",
+      "path": "images/ui/c-food.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "62b95072903278081ba32aa402da21eeb3eacffb978dae3f200bc2d3b2fb81d4"
+    },
+    {
+      "type": "ui",
+      "slug": "c-experience",
+      "path": "images/ui/c-experience.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "a0c26bcbea06f16f8f1a2c1afd1b06aa88bb6a97fb8216665e0db560766472af"
+    },
+    {
+      "type": "ui",
+      "slug": "c-rental",
+      "path": "images/ui/c-rental.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "7e710ba99a01f5aee56a8ea561552dafdb7b4d19995c895a4929ebd2486d7388"
+    },
+    {
+      "type": "ui",
+      "slug": "c-guide",
+      "path": "images/ui/c-guide.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "b969c4623389bc3d4447d790ce8f9c2c82c6751758e795fe34395b47d17f5a8a"
+    },
+    {
+      "type": "ui",
+      "slug": "c-package",
+      "path": "images/ui/c-package.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5e0653f1eeb9c654b5aa077547f77ffdebcc20816678156ce6f6f5b779095658"
+    },
+    {
+      "type": "ui",
+      "slug": "c-product",
+      "path": "images/ui/c-product.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "9d69849bfb1732f3fad3b7139e969098005192a7417b18d1a96b9c9a471c45b8"
+    },
+    {
+      "type": "ui",
+      "slug": "c-pick",
+      "path": "images/ui/c-pick.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "b0ba0f1ba6e98cdc9c9d4a16f1977f447332198c8c5e3a3df8f89625e91592dc"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-pick",
+      "path": "images/wireframes/c-pick.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "65d875017ec2a7e7693516d97228715dae8ef41d6e9ad8dd51453a08dc1a157b"
+    },
+    {
+      "type": "ui",
+      "slug": "c-cart",
+      "path": "images/ui/c-cart.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "8655e94388340b0f0bcf0caee47a9c9532e0ccbdaa03d2ac64636af95a78b4fa"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-cart",
+      "path": "images/wireframes/c-cart.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3576365b58d757781c4205b13cea693a5da12dff990b48126afd4b0eb1a2103f"
+    },
+    {
+      "type": "ui",
+      "slug": "c-receipt",
+      "path": "images/ui/c-receipt.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3579fa4b306fbf29a6059d71bce6cc57fcfe677aec1eeaac612eb13855206f82"
+    },
+    {
+      "type": "ui",
+      "slug": "c-trips",
+      "path": "images/ui/c-trips.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "f5adb9294f10b32bf57671b03b4aef776308e027df84fe0a85c4b68cbd0e90b7"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-trips",
+      "path": "images/wireframes/c-trips.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "4654d96afe0bbd4e489bed5154365d274a124dde1f4478ec453855dc820fc607"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order",
+      "path": "images/ui/c-order.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "b4a7812e178401cf87864fc7de957e277b42a787e223b0b56ba9b5aa9627f1fc"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-order",
+      "path": "images/wireframes/c-order.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "408c838508e88d0c7e9789c6cc92a383cbb738d6c51f3c0bc00a7d8d4c18da09"
+    },
+    {
+      "type": "ui",
+      "slug": "c-messages",
+      "path": "images/ui/c-messages.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "edbe528cfd43e4496b00ace8c8221da4eefdc413381a577c96544c4c0f2327eb"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-messages",
+      "path": "images/wireframes/c-messages.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "60f9ed3384f1aded56552f76262c2e6fc012bdf5387f8eece9f0bf2e1f642f4b"
+    },
+    {
+      "type": "ui",
+      "slug": "c-thread",
+      "path": "images/ui/c-thread.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "de477befcff625d751d1edd3ddb526a05f2095ca4904d5fb23b4edd71e9fa643"
+    },
+    {
+      "type": "ui",
+      "slug": "c-profile",
+      "path": "images/ui/c-profile.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "8be953b034cbd1765bf0a10c14bc93476c0e1af42200169b9fc2d5c9979ddce3"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-profile",
+      "path": "images/wireframes/c-profile.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "cc16a5fe897c8f992736db15cec1f3d373e77f0b589b945a9dbd3e3e0c53fed6"
+    },
+    {
+      "type": "ui",
+      "slug": "c-bookmarks",
+      "path": "images/ui/c-bookmarks.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "7588ad4d132a4977e4cd53f0501b5bc54e33849f65dd433ba00f759a3a161f0a"
+    },
+    {
+      "type": "ui",
+      "slug": "c-signin",
+      "path": "images/ui/c-signin.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "83aca39c9ffee0d9345719fea9be92c04954d9a2915207c5e499a7fedd322403"
+    },
+    {
+      "type": "ui",
+      "slug": "c-register",
+      "path": "images/ui/c-register.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "d01db7d39b62a9dd5f67a118e58b22038da6d7b264e93d2ed2a531351e47a243"
+    },
+    {
+      "type": "ui",
+      "slug": "c-profile-edit",
+      "path": "images/ui/c-profile-edit.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "f04e298fb50585096a05cb9d530dc354a4d3a8bdec375b106da2fc7c80e328e1"
+    },
+    {
+      "type": "ui",
+      "slug": "c-alerts",
+      "path": "images/ui/c-alerts.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "b6e36711318b41881dec1d5a7c7f7c9fa9fdfa5e50c091793ce4df0080c15a1e"
+    },
+    {
+      "type": "ui",
+      "slug": "c-story",
+      "path": "images/ui/c-story.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "40d3ec261344dc2409d76693aa35e755d0d7e9e10d0a0a46e0cc36c6ffb960e8"
+    },
+    {
+      "type": "ui",
+      "slug": "c-issue",
+      "path": "images/ui/c-issue.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "35764fa320158e215ea8d526667aef0043d237ddf616bd0b2eb975c92d0ef497"
+    },
+    {
+      "type": "ui",
+      "slug": "c-empty",
+      "path": "images/ui/c-empty.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "ba681e9f0332f488311dd394d5e646a2b230b3ba2420050e2874fc6a6958fcfc"
+    },
+    {
+      "type": "ui",
+      "slug": "c-error",
+      "path": "images/ui/c-error.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3ff84b82ffe6476051fc16938f4d6a4d90c91687486bc6e71a968d22bd6880ca"
+    },
+    {
+      "type": "wireframes",
+      "slug": "c-error",
+      "path": "images/wireframes/c-error.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "157529887536d77ac22ae6d9009550fc488eb51e34f9f093498443372b2e9ac0"
+    },
+    {
+      "type": "ui",
+      "slug": "c-loading",
+      "path": "images/ui/c-loading.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "50f158b79ac23c1d31bff2d517ef9a55c2a1a826dafe93d9d494807354666cfa"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home",
+      "path": "images/ui/h-home.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "31f7cdb77476ff202f0dc8aabc86c2c6cee94165bdf6780c2ec28b79b15156ca"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-home",
+      "path": "images/wireframes/h-home.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "1bb8af4ef131842b40cfcecf0f8ff2f3dc1ad83d49837f70265d934c9e851e12"
+    },
+    {
+      "type": "ui",
+      "slug": "h-onboard",
+      "path": "images/ui/h-onboard.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "922c49d5faf284390536666179cd805c63384d2676fc6b73a0ae193d3e89f0ac"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-onboard",
+      "path": "images/wireframes/h-onboard.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "6a6746c6596cfe9d6b4fd297e7c0ac79ab86808a8cd8d5b518fbe2f835ba5988"
+    },
+    {
+      "type": "ui",
+      "slug": "h-profile",
+      "path": "images/ui/h-profile.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "75382ca2e33fc8c72b2cf36c0d01ecd799d3c5c44c6ab615a6bacfd14d4166dc"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-profile",
+      "path": "images/wireframes/h-profile.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "aaff9f1315f860bb2a01387579c0562acfbef771371b454da84d5444e426343a"
+    },
+    {
+      "type": "ui",
+      "slug": "h-review",
+      "path": "images/ui/h-review.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "cbae28bb2b6ea4c805e74319f6165389fd613a3c8d1753a71856f745eb1e30d3"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-review",
+      "path": "images/wireframes/h-review.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5abb4fa54094390961ed7725a5f02046de9aa257ac0398f7d7f4ad5427678269"
+    },
+    {
+      "type": "ui",
+      "slug": "h-cooperation",
+      "path": "images/ui/h-cooperation.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "d94079ecd5cb3ace8deed10a6a281e2edcea21f8043f44b9f472cbfc9471d489"
+    },
+    {
+      "type": "ui",
+      "slug": "h-services",
+      "path": "images/ui/h-services.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "6b058d198bc1fe8c8ea338c6f09af2f7dcd25dd8784eb2843a06fa51db92b47a"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-services",
+      "path": "images/wireframes/h-services.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "599898d34d1255eecfd8becf84b24f289f8fdbf422f30d9b0fd508cac6e80ea6"
+    },
+    {
+      "type": "ui",
+      "slug": "h-editor",
+      "path": "images/ui/h-editor.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "ba84bde4adfd91c833bd000486ba3988a6063dd331a0133183174621ba10c417"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-editor",
+      "path": "images/wireframes/h-editor.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "94ea3476a8972eba918916b463c7c96d615959fc817aeecbe924d692cb36df10"
+    },
+    {
+      "type": "ui",
+      "slug": "h-service-review",
+      "path": "images/ui/h-service-review.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5d2aca51960db004eaf5bc4ed5ee19b380e3ffb05f4c53e4b35d9df33daea5ca"
+    },
+    {
+      "type": "ui",
+      "slug": "h-service-detail",
+      "path": "images/ui/h-service-detail.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "9c778ba45fa0cdda13e4299aa27dc827a92c3ac0d133e9bb8eddb3ff2b288785"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-service-detail",
+      "path": "images/wireframes/h-service-detail.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "39054f2869de5f34347e5e3935fbaa7aad49f202be7e8f34e43f9d5a590fd225"
+    },
+    {
+      "type": "ui",
+      "slug": "h-calendar",
+      "path": "images/ui/h-calendar.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5e1e908dadec019e4253cbcf6afb6bf02002ea1e9b4443f948cc7a90f9b5418e"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-calendar",
+      "path": "images/wireframes/h-calendar.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "851021815929fd6023ac4bc11b44bb21abdf2233b865d7fa29ab302a20d669ee"
+    },
+    {
+      "type": "ui",
+      "slug": "h-slot",
+      "path": "images/ui/h-slot.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "05833b384f3cd04e43b959de723a8e189a9d59b2902b1f46bdf55793a03aae69"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-slot",
+      "path": "images/wireframes/h-slot.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "74ab075102eee57ead07be81b50a60c0b7a40c36be85c8372b007b209bb64531"
+    },
+    {
+      "type": "ui",
+      "slug": "h-slot-review",
+      "path": "images/ui/h-slot-review.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "69a3e0a61f73a62d29cac017bac63a0b441a7fb8c4f4c14b4bdb914736bb7e96"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-slot-review",
+      "path": "images/wireframes/h-slot-review.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "e12313259febc18819ddf44be5b34a30d2242bec5b7ae4b5d92d68f50ab7187b"
+    },
+    {
+      "type": "ui",
+      "slug": "h-orders",
+      "path": "images/ui/h-orders.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "e69d19e80ed52ad350b947a6c1d57444c5a6667cd9612d2531921f52dc97a108"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-orders",
+      "path": "images/wireframes/h-orders.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "7ef0288c54123cd735d3246e792b7d79998fc36caddb84352663c0cb367bd22a"
+    },
+    {
+      "type": "ui",
+      "slug": "h-order",
+      "path": "images/ui/h-order.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "9dd17604780182487c58dff077e0d38475850837bacbf250dfcd33564f68c7ea"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-order",
+      "path": "images/wireframes/h-order.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3a85d97a0a1ebebd4e4608e9415085b0999f567c7a36230e9563f5987d2fc668"
+    },
+    {
+      "type": "ui",
+      "slug": "h-fulfill",
+      "path": "images/ui/h-fulfill.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "ff94369f5c8a587b31efd5f0e011260797564428a9f5b60054d8435bacb62478"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-fulfill",
+      "path": "images/wireframes/h-fulfill.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "413a148430700b5efdbaca764e3d29609571482f7f557e0de540e3fe42108845"
+    },
+    {
+      "type": "ui",
+      "slug": "h-manage",
+      "path": "images/ui/h-manage.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "a35a0fc0776421a7b10800d4be9829cf19ed1c5502227612ed08a5303be36dd4"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-manage",
+      "path": "images/wireframes/h-manage.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "483fdbd04bbbea7e29ddca8899e67ac1921b4b4099c93bbadcbcea7e4ceab7ba"
+    },
+    {
+      "type": "ui",
+      "slug": "h-money",
+      "path": "images/ui/h-money.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "7f3aef0950337ec03398593e8ca695d0473a4c4c9a7f96418730239c83ccb1d8"
+    },
+    {
+      "type": "wireframes",
+      "slug": "h-money",
+      "path": "images/wireframes/h-money.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "dd7d7430e26514f7f7e90f09cedac3fef3bb9990ccb4cfcbc66e7e55a2b5c19a"
+    },
+    {
+      "type": "ui",
+      "slug": "h-statements",
+      "path": "images/ui/h-statements.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "88959e072b18912cd581df6a2261195af6df4a4acfdce5625ea96f52b245d399"
+    },
+    {
+      "type": "ui",
+      "slug": "h-direct",
+      "path": "images/ui/h-direct.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "5b09cd96d586174fa0bfb6f4cdf88c4f3c66a21592c650b7af26ec72ac5db590"
+    },
+    {
+      "type": "ui",
+      "slug": "h-requests",
+      "path": "images/ui/h-requests.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "67c472fffa9138aecd56ad4f09e03d33b63d700eb6dd43ed12057e79a6f37fab"
+    },
+    {
+      "type": "ui",
+      "slug": "h-messages",
+      "path": "images/ui/h-messages.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "23f2fb220891c4bbaf3a8aabafbde411660d482232f864d3ca3d7a1347effbea"
+    },
+    {
+      "type": "ui",
+      "slug": "h-thread",
+      "path": "images/ui/h-thread.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "24be9616825dd4f9d09c4e8b4a4b4f5c8805dc66ed50edd5252c57d7c1e9416e"
+    },
+    {
+      "type": "ui",
+      "slug": "h-content",
+      "path": "images/ui/h-content.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "dd48dd886f99645a7fb162c8d5d4110558a64c9e6b139e45d44c74d2f5a368fa"
+    },
+    {
+      "type": "ui",
+      "slug": "h-voucher",
+      "path": "images/ui/h-voucher.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "71c0e19389bb8d47e52460585472eb5b1c403782b6f5237c19600f7cfdab6755"
+    },
+    {
+      "type": "ui",
+      "slug": "h-feedback",
+      "path": "images/ui/h-feedback.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "fcee286f141eef8163cf7247e506af60ea9d635e23fd1d797177766f87c88650"
+    },
+    {
+      "type": "ui",
+      "slug": "h-settings",
+      "path": "images/ui/h-settings.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "cc949b6bc078ca3b9b0fb98464c1c4b061a223749282b6f03127b65ac4562ebc"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-host",
+      "path": "images/ui/c-order-state-host.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "c95a516aae59aa796a98d0a2d227d429808bbd100861a3a3403ec2ae51dcc660"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-advance",
+      "path": "images/ui/c-order-state-advance.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "f0326d2c781a1a26815850f495fdb8a64417c5a4b4e4cb848208070dff994a46"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-balance",
+      "path": "images/ui/c-order-state-balance.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "0ff9ae1b3eb423fec6514b1cdeaa28811bd144be38a161d6804556817f3d2c51"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-upcoming",
+      "path": "images/ui/c-order-state-upcoming.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "43d9bb22390d3d24b4f7f8c01271065b0515a377d1f3f2f2d111a5d1b3f8eba4"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-arrive",
+      "path": "images/ui/c-order-state-arrive.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "8c9d78c439f0f72fcf0290c6ffc2a467cc5e011a78b699d056af3bcadf8af4ba"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-service",
+      "path": "images/ui/c-order-state-service.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "09cc03911bd5a5199f54b938dc44405d8916a36a182d569ec9045f6ffbffd117"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-complete",
+      "path": "images/ui/c-order-state-complete.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "142ac462813c31c3563716390cc505432c0a946d082d80de1e9b2f88b567edbf"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-done",
+      "path": "images/ui/c-order-state-done.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "accff2bc697ff56bbd11e8978cadf82ba2c4bf52d7c7b9a25247001353f74be5"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-cancel",
+      "path": "images/ui/c-order-state-cancel.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "c8d0363e837c40ae9983d00be59d0a3b3714a24c423e6f8be7a2e3c9c37b432c"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-cancelled",
+      "path": "images/ui/c-order-state-cancelled.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "0018d11759b053e2a1491887f17641cccb7add2c69169e206ee7b9ae4da318cb"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-refund",
+      "path": "images/ui/c-order-state-refund.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "3818896b51bb61f669401ba10c13bd4db515975e3734dcc84209563ece472bc8"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-refunded",
+      "path": "images/ui/c-order-state-refunded.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "9931f95f0fb5a9c1b3dcb825607625860cfaabfa054d10521f6b5bfad63c62ae"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-change",
+      "path": "images/ui/c-order-state-change.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "a44b77cc0c1bc70fc37ba47343304adb39f82d445caaa936eedd88d592472595"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-addon",
+      "path": "images/ui/c-order-state-addon.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "8458b77f32b3e625ae4ee97900402000befdff4f5263569e95e54f16aa3ad8aa"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-dispute",
+      "path": "images/ui/c-order-state-dispute.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "af3913fc191907e863992105956df32a6e92d3583e1b6dd43aa090a34891be0d"
+    },
+    {
+      "type": "ui",
+      "slug": "c-order-state-expired",
+      "path": "images/ui/c-order-state-expired.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "f6c26ada677ed21c0bceb09614db1e6f208c797e0b8b0761543b8648b953b852"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-apply",
+      "path": "images/ui/h-home-state-apply.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "89e43e91413f8a449426bc2129b807133ec76f3ebc5b4ca56726dff6570c9f4f"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-pending",
+      "path": "images/ui/h-home-state-pending.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "da970e5e7c4b3da8c1c996be1dcddd6bab53945f2da1cdfa47cf08f7dd11ca98"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-changes",
+      "path": "images/ui/h-home-state-changes.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "d147f646cb86a937bcec460c60b0eecdbd887c2820385045e263adce32c8d449"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-activation",
+      "path": "images/ui/h-home-state-activation.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "eeab9611234af547f85f24e6f8f44e45bcca1a1981ba23987effb9a509d30190"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-empty",
+      "path": "images/ui/h-home-state-empty.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "c6e7ab9adaa4df5aba0e6d0dfb082feaa0bf88b1860691693c27d609798040dc"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-draft",
+      "path": "images/ui/h-home-state-draft.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "c4a97277582dee4fb4f0d62874d4588cd69ac3a1ec103141160e0f5b4e756010"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-active",
+      "path": "images/ui/h-home-state-active.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "31f7cdb77476ff202f0dc8aabc86c2c6cee94165bdf6780c2ec28b79b15156ca"
+    },
+    {
+      "type": "ui",
+      "slug": "h-home-state-expiring",
+      "path": "images/ui/h-home-state-expiring.png",
+      "width": 430,
+      "height": 933,
+      "sha256": "22d629b02780357b5304efb914ad3c6e252b9bf2fa6a59e8404a307cae754beb"
+    }
+  ]
+}

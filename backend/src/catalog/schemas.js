@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { databaseIdSchema, paginationSchema } from '../shared/validation.js';
+import { databaseIdSchema, paginationSchema, mapsUrlSchema } from '../shared/validation.js';
 import { revisionReferenceSchema } from '../households/schemas.js';
 
 export const categoryKinds = ['SERVICE', 'PRODUCT', 'CONTENT'];
@@ -19,6 +19,7 @@ export const categoryParamsSchema = z.strictObject({ categoryId: databaseIdSchem
 const coordinates = z.strictObject({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) });
 const placeDetails = z.strictObject({
   address: text(500).optional(), locality: text(200).optional(), coordinates: coordinates.nullable().optional(),
+  mapUrl: mapsUrlSchema.optional(),
   directions: text(4000).optional(), contactPhone: z.string().trim().min(8).max(32).regex(/^\+?[0-9 ()-]+$/).optional(),
 });
 export const placeProfileSchema = z.strictObject({ title: text(200), body: z.string().trim().max(20000).default(''), details: placeDetails.default({}) });

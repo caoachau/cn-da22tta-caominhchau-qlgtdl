@@ -1,0 +1,25 @@
+[
+  {
+    "step": "customer-signup",
+    "status": "PASS",
+    "role": "CUSTOMER"
+  },
+  {
+    "step": "combined-household-and-place-submit",
+    "status": "PASS",
+    "householdId": "3"
+  },
+  {
+    "step": "admin-review-response",
+    "httpStatus": 200
+  },
+  {
+    "step": "admin-approves-household-and-place",
+    "status": "PASS",
+    "householdId": "3",
+    "publicPlaces": [
+      "Vườn dùng kiểm tra Web"
+    ],
+    "role": "HOUSEHOLD"
+  }
+]

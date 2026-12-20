@@ -10,9 +10,9 @@ export const commandSchema = z.strictObject({ expectedToken:tokenSchema, reason 
 const integer = max => z.number().int().min(1).max(max);
 const booleanQuery = z.enum(['true','false']).transform(v=>v==='true').default(false);
 export const windowSchema = z.strictObject({ from:instant, to:instant }).refine(v=>Date.parse(v.to)>Date.parse(v.from) && Date.parse(v.to)-Date.parse(v.from)<=93*86400000);
-export const slotQuerySchema = paginationSchema.extend({ from:instant,to:instant,serviceId:id.optional(),includeArchived:booleanQuery })
+export const slotQuerySchema = paginationSchema.extend({ from:instant,to:instant,serviceId:id.optional(),placeId:id.optional(),includeArchived:booleanQuery })
   .refine(v=>windowSchema.safeParse({from:v.from,to:v.to}).success);
-export const resourceQuerySchema = paginationSchema.extend({ includeArchived:booleanQuery });
+export const resourceQuerySchema = paginationSchema.extend({ includeArchived:booleanQuery, q:z.string().trim().min(1).max(100).optional() });
 export const blockQuerySchema = paginationSchema.extend({from:instant,to:instant,roomId:id.optional(),resourceId:id.optional(),includeReleased:booleanQuery})
   .refine(v=>windowSchema.safeParse({from:v.from,to:v.to}).success);
 export const resourceCreateSchema = z.strictObject({code:z.string().trim().regex(/^[A-Z][A-Z0-9_-]{0,39}$/),name:z.string().trim().min(1).max(150),

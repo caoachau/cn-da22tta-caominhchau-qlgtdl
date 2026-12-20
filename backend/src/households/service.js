@@ -29,6 +29,9 @@ const detailsOf = revision => {
     ...(Array.isArray(details.aliases) ? { aliases: details.aliases.filter(x => typeof x === 'string') } : {}),
     ...(details.address ? { address: details.address } : {}), ...(details.locality ? { locality: details.locality } : {}),
     ...(details.contact_phone ? { contactPhone: details.contact_phone } : {}), ...(details.zalo_contact ? { zaloContact: details.zalo_contact } : {}),
+    ...(details.business_plan ? { businessPlan: details.business_plan } : {}),
+    ...(details.map_url ? { mapUrl: details.map_url } : {}),
+    ...(details.initial_place_name ? { initialPlaceName: details.initial_place_name } : {}),
     introductionSections: details.introduction_sections ?? [],
   };
 };
@@ -37,6 +40,7 @@ const profileOf = revision => revision ? ({
   status: revision.status, schemaVersion: revision.schema_version, submittedAt: iso(revision.submitted_at),
   reviewedBy: revision.reviewed_by ? String(revision.reviewed_by) : null, reviewedAt: iso(revision.reviewed_at),
   reviewNote: revision.review_note, createdAt: iso(revision.created_at),
+  ...(revision.avatar_key ? {avatarUrl:`/media/${revision.avatar_key}`} : {}),
 }) : null;
 const householdOf = h => ({
   id: String(h.id), ownerUserId: String(h.owner_user_id), code: h.code, approvalStatus: h.approval_status,
@@ -59,7 +63,11 @@ export function createHouseholdService({ repository }) {
   }
   async function view(tx, household, user, revision) {
     const latest = revision ?? await tx.latestRevision(household.id);
-    const published = household.published_revision_id ? await tx.revision(household.published_revision_id, household.id) : null;
+    const published = household.published_revision_id
+      ? String(latest?.id) === String(household.published_revision_id)
+        ? latest
+        : await tx.revision(household.published_revision_id, household.id)
+      : null;
     return { household: householdOf(household), profile: profileOf(latest), publishedProfile: profileOf(published), user: publicUser(user) };
   }
   async function target(auth, revisionId) {
@@ -178,7 +186,20 @@ export function createHouseholdService({ repository }) {
           await tx.recordEvent({ householdId: household.id, actor, entityType: 'USER', entityId: owner.id,
             action: 'HOUSEHOLD_ROLE_GRANTED', from: 'CUSTOMER', to: 'HOUSEHOLD', reason, correlationId });
         }
-        await tx.notifyReview(owner.id, household.id, latest.id, decision.decision);
+        let initialPlace;
+        const {initialPlaceName,address,locality,contactPhone,mapUrl} = detailsOf(latest);
+        if (decision.decision === 'APPROVED' && !household.published_revision_id && initialPlaceName) {
+          initialPlace = await tx.publishInitialPlace(household.id, `PL-${randomBytes(12).toString('hex').toUpperCase()}`, {
+            title: initialPlaceName, body: latest.body,
+            details: {address,locality,contactPhone,...(mapUrl ? {mapUrl} : {})},
+          }, latest.id, owner.id, actor.id, reason);
+          if (initialPlace) await tx.recordEvent({
+            householdId: household.id, actor, entityType:'CONTENT_REVISION', entityId:initialPlace.revisionId,
+            eventType:'CONTENT_REVIEW', action:'INITIAL_PLACE_APPROVED', to:'APPROVED', reason, correlationId,
+            after:{placeId:initialPlace.id, householdRevisionId:revisionId},
+          });
+        }
+        await tx.notifyReview(owner.id, household.id, latest.id, decision.decision, initialPlace?.id);
         return { ...await view(tx, await tx.householdById(household.id), await tx.findUserById(owner.id)), changed: true };
       });
     },

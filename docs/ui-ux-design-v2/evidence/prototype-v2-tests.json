@@ -1,0 +1,897 @@
+{
+  "results": [
+    {
+      "name": "Giỏ hỗn hợp",
+      "detail": {
+        "touches": [
+          "Lưu trú",
+          "Chọn phòng 1",
+          "Thêm phòng 1",
+          "Tiếp tục 1",
+          "Chọn phòng 2",
+          "Thêm phòng 2",
+          "Tiếp tục 2",
+          "Trải nghiệm",
+          "Chọn lịch trải nghiệm",
+          "Thêm trải nghiệm",
+          "Xem giỏ đặt chỗ",
+          "Kiểm tra và gửi",
+          "Tích điều kiện",
+          "Gửi yêu cầu giữ chỗ"
+        ],
+        "count": 14,
+        "baseline": 22,
+        "backs": 0,
+        "scope": "Hai phòng + một trải nghiệm cùng hộ, ngày/giờ mặc định, 2 khách"
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Hai hộ, sửa giữ ngày, đổi giá và mất phản hồi",
+      "detail": {
+        "newQuote": true,
+        "recovery": true,
+        "pendingGroup": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Cùng ID và ngày qua 5 nguồn",
+      "detail": {
+        "sources": [
+          "Tổng quan",
+          "Thông báo",
+          "Tin nhắn",
+          "Đơn đặt",
+          "Lịch"
+        ],
+        "returnDay": "19/12/2026"
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Nhánh MENU, nhiều ảnh, lỗi mạng và bảo toàn trường nhập",
+      "detail": {
+        "state": "Chờ duyệt",
+        "images": 2,
+        "cover": true,
+        "reordered": true,
+        "searchList": true
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Tổng hợp và hai nguồn tiền",
+      "detail": {
+        "amount": "3.050.000 đ trong tình huống thiết kế"
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Tạo và mở bán đo qua hai đoạn",
+      "detail": {
+        "clicks": [
+          "Trải nghiệm",
+          "Thêm trải nghiệm",
+          "Xem lại nội dung",
+          "Gửi xét duyệt",
+          "Mở nhóm Trải nghiệm",
+          "Mở nội dung đã duyệt",
+          "Thiết lập lịch của dịch vụ",
+          "Xem lại lịch",
+          "Mở nhận đặt chỗ"
+        ],
+        "count": 9,
+        "partOne": 4,
+        "partTwo": 5,
+        "baseline": 13,
+        "scope": "Nội dung hợp lệ, đoạn hai dùng nội dung đã duyệt và cùng quy mô form; xét duyệt nằm giữa hai đoạn"
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Ảnh tình huống độc lập theo trạng thái",
+      "detail": {
+        "customer": 20,
+        "household": 10
+      },
+      "status": "PASS"
+    },
+    {
+      "name": "Màn nhỏ, chữ lớn và bàn phím",
+      "detail": {
+        "widths": [
+          360,
+          390,
+          430
+        ],
+        "screens": 6
+      },
+      "status": "PASS"
+    }
+  ],
+  "shots": [
+    {
+      "id": "c-cart-mixed",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-cart",
+      "path": "images/ui/c-cart-mixed.png"
+    },
+    {
+      "id": "c-cart-two-houses",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-cart",
+      "path": "images/ui/c-cart-two-houses.png"
+    },
+    {
+      "id": "c-quote-changed",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-cart",
+      "path": "images/ui/c-quote-changed.png"
+    },
+    {
+      "id": "c-unknown",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-cart",
+      "path": "images/ui/c-unknown.png"
+    },
+    {
+      "id": "h-calendar-month",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-calendar",
+      "path": "images/ui/h-calendar-month.png"
+    },
+    {
+      "id": "h-calendar-selling",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-calendar",
+      "path": "images/ui/h-calendar-selling.png"
+    },
+    {
+      "id": "h-service-list",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-list",
+      "path": "images/ui/h-service-list.png"
+    },
+    {
+      "id": "h-draft-offline",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-review",
+      "path": "images/ui/h-draft-offline.png"
+    },
+    {
+      "id": "h-editor-menu",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-editor",
+      "path": "images/ui/h-editor-menu.png"
+    },
+    {
+      "id": "h-service-in-review",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-detail",
+      "path": "images/ui/h-service-in-review.png"
+    },
+    {
+      "id": "h-service-list-two",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-list",
+      "path": "images/ui/h-service-list-two.png"
+    },
+    {
+      "id": "h-money",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-money",
+      "path": "images/ui/h-money.png"
+    },
+    {
+      "id": "c-order-host",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-host.png"
+    },
+    {
+      "id": "c-order-advance",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-advance.png"
+    },
+    {
+      "id": "c-order-balance",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-balance.png"
+    },
+    {
+      "id": "c-order-upcoming",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-upcoming.png"
+    },
+    {
+      "id": "c-order-arrive",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-arrive.png"
+    },
+    {
+      "id": "c-order-service",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-service.png"
+    },
+    {
+      "id": "c-order-partial",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-partial.png"
+    },
+    {
+      "id": "c-order-late",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-late.png"
+    },
+    {
+      "id": "c-order-noShow",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-noShow.png"
+    },
+    {
+      "id": "c-order-complete",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-complete.png"
+    },
+    {
+      "id": "c-order-done",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-done.png"
+    },
+    {
+      "id": "c-order-cancel",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-cancel.png"
+    },
+    {
+      "id": "c-order-cancelled",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-cancelled.png"
+    },
+    {
+      "id": "c-order-expired",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-expired.png"
+    },
+    {
+      "id": "c-order-refund",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-refund.png"
+    },
+    {
+      "id": "c-order-refunded",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-refunded.png"
+    },
+    {
+      "id": "c-order-change",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-change.png"
+    },
+    {
+      "id": "c-order-addon",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-addon.png"
+    },
+    {
+      "id": "c-order-dispute",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-dispute.png"
+    },
+    {
+      "id": "c-order-completedRefund",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order",
+      "path": "images/ui/c-order-completedRefund.png"
+    },
+    {
+      "id": "h-home-apply",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-apply.png"
+    },
+    {
+      "id": "h-home-pending",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-pending.png"
+    },
+    {
+      "id": "h-home-changes",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-changes.png"
+    },
+    {
+      "id": "h-home-activation",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-activation.png"
+    },
+    {
+      "id": "h-home-empty",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-empty.png"
+    },
+    {
+      "id": "h-home-draft",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-draft.png"
+    },
+    {
+      "id": "h-home-expiring",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-expiring.png"
+    },
+    {
+      "id": "h-home-expired",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home-expired.png"
+    },
+    {
+      "id": "h-order-host",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-host.png"
+    },
+    {
+      "id": "h-order-upcoming",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-upcoming.png"
+    },
+    {
+      "id": "h-order-service",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-service.png"
+    },
+    {
+      "id": "h-order-partial",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-partial.png"
+    },
+    {
+      "id": "h-order-late",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-late.png"
+    },
+    {
+      "id": "h-order-noShow",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-noShow.png"
+    },
+    {
+      "id": "h-order-change",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-change.png"
+    },
+    {
+      "id": "h-order-addon",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-addon.png"
+    },
+    {
+      "id": "h-order-cancel",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-cancel.png"
+    },
+    {
+      "id": "h-order-dispute",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order",
+      "path": "images/ui/h-order-dispute.png"
+    },
+    {
+      "id": "c-home",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-home",
+      "path": "images/ui/c-home.png"
+    },
+    {
+      "id": "c-house",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-house",
+      "path": "images/ui/c-house.png"
+    },
+    {
+      "id": "c-place",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-place",
+      "path": "images/ui/c-place.png"
+    },
+    {
+      "id": "c-room",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-room",
+      "path": "images/ui/c-room.png"
+    },
+    {
+      "id": "c-food",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-food",
+      "path": "images/ui/c-food.png"
+    },
+    {
+      "id": "c-experience",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-experience",
+      "path": "images/ui/c-experience.png"
+    },
+    {
+      "id": "c-package",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-package",
+      "path": "images/ui/c-package.png"
+    },
+    {
+      "id": "c-product",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-product",
+      "path": "images/ui/c-product.png"
+    },
+    {
+      "id": "c-trips",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-trips",
+      "path": "images/ui/c-trips.png"
+    },
+    {
+      "id": "h-home",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home",
+      "path": "images/ui/h-home.png"
+    },
+    {
+      "id": "h-services",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-services",
+      "path": "images/ui/h-services.png"
+    },
+    {
+      "id": "h-service-detail",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-detail",
+      "path": "images/ui/h-service-detail.png"
+    },
+    {
+      "id": "h-orders",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-orders",
+      "path": "images/ui/h-orders.png"
+    },
+    {
+      "id": "h-slot",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-slot",
+      "path": "images/ui/h-slot.png"
+    },
+    {
+      "id": "h-alerts",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-alerts",
+      "path": "images/ui/h-alerts.png"
+    },
+    {
+      "id": "h-messages",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-messages",
+      "path": "images/ui/h-messages.png"
+    },
+    {
+      "id": "c-home",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-home?wire=1",
+      "path": "images/wireframes/c-home.png"
+    },
+    {
+      "id": "c-house",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-house?wire=1",
+      "path": "images/wireframes/c-house.png"
+    },
+    {
+      "id": "c-trips",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-trips?wire=1",
+      "path": "images/wireframes/c-trips.png"
+    },
+    {
+      "id": "c-order",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#c-order?wire=1",
+      "path": "images/wireframes/c-order.png"
+    },
+    {
+      "id": "h-home",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-home?wire=1",
+      "path": "images/wireframes/h-home.png"
+    },
+    {
+      "id": "h-service-list",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-list?wire=1",
+      "path": "images/wireframes/h-service-list.png"
+    },
+    {
+      "id": "h-editor",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-editor?wire=1",
+      "path": "images/wireframes/h-editor.png"
+    },
+    {
+      "id": "h-service-detail",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-service-detail?wire=1",
+      "path": "images/wireframes/h-service-detail.png"
+    },
+    {
+      "id": "h-calendar",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-calendar?wire=1",
+      "path": "images/wireframes/h-calendar.png"
+    },
+    {
+      "id": "h-order",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-order?wire=1",
+      "path": "images/wireframes/h-order.png"
+    },
+    {
+      "id": "h-money",
+      "kind": "wireframes",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-money?wire=1",
+      "path": "images/wireframes/h-money.png"
+    },
+    {
+      "id": "h-calendar-large",
+      "kind": "ui",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "hash": "#h-calendar",
+      "path": "images/ui/h-calendar-large.png"
+    }
+  ],
+  "scripts": [],
+  "net": []
+}

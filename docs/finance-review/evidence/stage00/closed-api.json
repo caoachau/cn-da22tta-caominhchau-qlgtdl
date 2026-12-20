@@ -1,0 +1,33 @@
+{
+  "booking": "DC-000001",
+  "views": {
+    "guest": {
+      "status": "CANCELLED",
+      "paymentStage": "CLOSED",
+      "outstandingVnd": 0,
+      "appliedVnd": 120000,
+      "needsReview": true
+    },
+    "host": {
+      "status": "CANCELLED",
+      "paymentStage": "CLOSED",
+      "outstandingVnd": 0,
+      "appliedVnd": 120000,
+      "needsReview": true
+    },
+    "admin": {
+      "status": "CANCELLED",
+      "paymentStage": "CLOSED",
+      "outstandingVnd": 0,
+      "appliedVnd": 120000,
+      "needsReview": true
+    }
+  },
+  "notifications": [
+    "Hộ dân đã xác nhận hủy",
+    "Khách đề nghị hủy booking",
+    "Chờ thanh toán còn lại",
+    "Chờ thanh toán trước",
+    "Có yêu cầu đặt chỗ mới"
+  ]
+}

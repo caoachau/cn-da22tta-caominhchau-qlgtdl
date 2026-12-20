@@ -15,6 +15,13 @@ List<Json> records(dynamic value) =>
     value is List ? value.map(object).toList() : [];
 
 const errorMessages = {
+  'VOUCHER_UNAVAILABLE': 'Mã ưu đãi hết hạn, hết lượt hoặc đơn chưa đủ điều kiện. Bạn có thể bỏ mã để đặt tiếp.',
+  'MEAL_SELECTION_INVALID': 'Chọn ít nhất một món trong thực đơn, hoặc chọn bữa do hộ lên món nếu có.',
+  'DATABASE_BUSY':
+      'Hệ thống đang xử lý nhiều yêu cầu. Chờ giây lát rồi thử tải lại.',
+  'DATABASE_UNAVAILABLE':
+      'Tạm thời chưa kết nối được dữ liệu. Hãy thử lại sau.',
+  'INTERNAL_ERROR': 'Máy chủ gặp lỗi khi xử lý dữ liệu. Hãy thử lại sau.',
   'INVALID_CREDENTIALS':
       'Email hoặc mật khẩu chưa đúng, hoặc tài khoản không còn hoạt động.',
   'EMAIL_ALREADY_EXISTS': 'Email này đã có tài khoản.',
@@ -24,13 +31,11 @@ const errorMessages = {
   'HOUSEHOLD_NOT_APPROVED': 'Hộ chưa được phê duyệt để cung cấp dịch vụ mới.',
   'HOUSEHOLD_ALREADY_EXISTS':
       'Bạn đã có hồ sơ hộ dân. Hãy tải lại hồ sơ hiện tại.',
-  'HOUSEHOLD_PROFILE_INCOMPLETE': 'Bổ sung tên, mô tả, địa chỉ, địa phương và số liên hệ trước khi gửi duyệt.',
-  'PLACE_PROFILE_INCOMPLETE':
-      'Bổ sung tên, mô tả, địa chỉ và địa phương trước khi gửi duyệt.',
+  'HOUSEHOLD_PROFILE_INCOMPLETE': 'Để gửi duyệt: tên ít nhất 3 ký tự, mô tả 20 ký tự, địa chỉ 5 ký tự, địa phương 2 ký tự và số liên hệ hợp lệ.',
+  'PLACE_PROFILE_INCOMPLETE': 'Để gửi duyệt: tên ít nhất 3 ký tự, mô tả 20 ký tự, địa chỉ 5 ký tự và địa phương 2 ký tự.',
   'SERVICE_PROFILE_INCOMPLETE':
-      'Bổ sung tên và mô tả dịch vụ trước khi gửi duyệt.',
-  'ROOM_PROFILE_INCOMPLETE':
-      'Bổ sung tên, mô tả và cấu hình lưu trú trước khi gửi duyệt.',
+      'Để gửi duyệt dịch vụ: tên ít nhất 3 ký tự và mô tả ít nhất 20 ký tự.',
+  'ROOM_PROFILE_INCOMPLETE': 'Để gửi duyệt phòng: tên ít nhất 3 ký tự, mô tả ít nhất 20 ký tự và cấu hình lưu trú hợp lệ.',
   'SERVICE_PLACE_NOT_READY':
       'Chọn điểm phục vụ của hộ đã duyệt, đang cung cấp và hiển thị.',
   'ROOM_PLACE_NOT_READY':
@@ -51,7 +56,10 @@ const errorMessages = {
   'INVALID_REQUEST':
       'Thông tin chưa hợp lệ. Kiểm tra lại thời gian và dữ liệu đã nhập.',
   'SLOT_NOT_READY': 'Khung giờ cần dịch vụ, điểm và phương thức bán đã duyệt, cùng xác nhận sẵn sàng phục vụ.',
+  'SLOT_START_IN_PAST':
+      'Giờ bắt đầu đã qua. Chọn thời điểm sau giờ hiện tại theo giờ Việt Nam.',
   'AVAILABILITY_CONFLICT': 'Khoảng thời gian này đã hết sức chứa hoặc trùng với lịch chặn/phân bổ khác.',
+  'CONTENT_DELETE_UNAVAILABLE': 'Chỉ xóa được bản nháp chưa gửi duyệt và chưa được sử dụng. Hãy tạm ngưng nhận đơn hoặc lưu trữ để giữ lịch sử.',
   'CALENDAR_COMMITMENT_CONFLICT': 'Thay đổi này ảnh hưởng đến cam kết đặt chỗ hoặc tài nguyên đang được sử dụng.',
   'RESOURCE_CODE_EXISTS': 'Hộ đã có tài nguyên với mã này.',
   'HOLD_EXPIRED': 'Yêu cầu đã hết hạn giữ chỗ. Vui lòng kiểm tra và đặt lại.',
@@ -64,12 +72,15 @@ const errorMessages = {
   'HOLD_LIMIT': 'Bạn có tối đa 5 yêu cầu đang giữ chỗ. Hủy yêu cầu không cần thiết hoặc chờ hết hạn.',
   'QUOTE_CHANGED':
       'Giá hoặc điều kiện đã thay đổi. Hãy lấy báo giá mới và kiểm tra lại.',
+  'COOPERATION_INACTIVE': 'Hộ dân đang tạm dừng nhận đơn trực tuyến mới.',
+  'BOOKING_DISPUTED': 'Đơn đang có phản ánh cần Admin xác minh.',
+  'CHECK_IN_CODE_INVALID': 'Mã khách cung cấp chưa đúng. Kiểm tra và thử lại.',
+  'CHECK_IN_CODE_EXPIRED': 'Mã đã hết hạn hoặc đã dùng. Kiểm tra tiến trình đơn hoặc lấy mã mới.',
   'FINANCIAL_CONFLICT':
       'Khoản tiền vượt số được thu/hoàn hoặc mâu thuẫn với chứng từ trước.',
   'REVIEW_ALREADY_EXISTS': 'Booking này đã được đánh giá.',
   'IDEMPOTENCY_CONFLICT':
       'Yêu cầu thử lại có nội dung khác lần trước. Hãy tải lại dữ liệu.',
-  'CART_HOUSEHOLD_MISMATCH': 'Mỗi giỏ đặt chỗ dành cho một hộ. Hoàn tất hoặc gỡ giỏ hiện tại trước khi chọn hộ khác.',
   'CART_LIMIT': 'Mỗi giỏ có tối đa 20 phòng và khung giờ dịch vụ.',
   'BOOKING_REQUEST_PENDING': 'Có yêu cầu chưa xác định kết quả. Mở giỏ và thử lại yêu cầu trước khi chỉnh sửa.',
   'INVALID_IMAGE': 'Chọn ảnh JPEG, PNG hoặc WebP hợp lệ, tối đa 25 megapixel.',
@@ -80,10 +91,16 @@ const errorMessages = {
 };
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.code, {this.requestId, this.issues = const []});
+  const ApiFailure(
+    this.code, {
+    this.requestId,
+    this.issues = const [],
+    this.availability = const {},
+  });
   final String code;
   final String? requestId;
   final List<Json> issues;
+  final Json availability;
   String get message =>
       errorMessages[code] ??
       switch (code) {
@@ -96,8 +113,7 @@ class ApiFailure implements Exception {
           'Phiên làm việc đã thay đổi. Vui lòng mở lại màn hình.',
         _ => 'Chưa thể hoàn tất thao tác. Vui lòng thử lại.',
       };
-  String get display =>
-      requestId == null ? message : '$message\nMã hỗ trợ: $requestId';
+  String get display => message;
   @override
   String toString() => message;
 }
@@ -135,7 +151,9 @@ class TourismApi extends ChangeNotifier {
     RefreshVault? vault,
     String? baseUrl,
     SavedCatalog? saved,
-  }) : _client = client ?? http.Client(),
+    bool? liveUpdates,
+  }) : liveUpdates = liveUpdates ?? client == null,
+       _client = client ?? http.Client(),
        saved = saved ?? SavedCatalog(),
        _vault = vault ?? DeviceRefreshVault(),
        baseUrl = baseUrl ?? configuredBaseUrl();
@@ -143,6 +161,7 @@ class TourismApi extends ChangeNotifier {
   final RefreshVault _vault;
   final String baseUrl;
   final SavedCatalog saved;
+  final bool liveUpdates;
   Json? user;
   String? _accessToken, _refreshToken;
   Future<void>? _refreshing;
@@ -150,60 +169,110 @@ class TourismApi extends ChangeNotifier {
   Future<void> _vaultQueue = Future<void>.value();
   bool restoring = true, _disposed = false;
   int _epoch = 0;
+  final _changes = StreamController<Set<String>>.broadcast();
+  Stream<Set<String>> get changes => _changes.stream;
+  Completer<void>? _stopChanges;
   String? sessionNotice;
   bool get signedIn => user != null;
   bool get isHousehold => user?['role'] == 'HOUSEHOLD';
+  int _unreadExchanges = 0, _unreadVersion = 0, _unreadEpoch = -1;
+  int get unreadExchanges =>
+      isHousehold && epoch == _unreadEpoch ? _unreadExchanges : 0;
+  int _unreadNotifications = 0,
+      _notificationEpoch = -1,
+      _notificationVersion = 0;
+  int get unreadNotifications =>
+      signedIn && epoch == _notificationEpoch ? _unreadNotifications : 0;
+  int _chatCount = 0, _chatEpoch = -1, _chatVersion = 0;
+  int _badgeEpoch = -1;
+  bool _chatBadge = true, _notificationBadge = true;
+  int get unreadChat => signedIn && epoch == _chatEpoch ? _chatCount : 0;
+  bool get showChatBadge => _badgeEpoch != epoch || _chatBadge;
+  bool get showNotificationBadge => _badgeEpoch != epoch || _notificationBadge;
   int get epoch => _epoch;
   final List<Json> _bookingCart = [];
-  String? bookingHouseholdId;
   int bookingCartRevision = 0;
-  Json? pendingBookingRequest, pendingBookingQuote;
+  final pendingBookings = <String, ({Json request, Json quote})>{};
   List<Json> get bookingCart => List.unmodifiable(_bookingCart);
-  void addBookingItem(String householdId, String title, Json payload) {
+  Map<String, List<Json>> get bookingGroups {
+    final groups = <String, List<Json>>{};
+    for (final row in _bookingCart) {
+      (groups[row['householdId'] as String] ??= []).add(row);
+    }
+    return groups;
+  }
+
+  void addBookingItem(
+    String householdId,
+    String title,
+    Json payload, {
+    String? householdName,
+    Json? service,
+    Json? replaceRow,
+  }) {
     if (!signedIn) throw const ApiFailure('UNAUTHENTICATED');
-    if (pendingBookingRequest != null) {
+    if (pendingBookings.containsKey(householdId)) {
       throw const ApiFailure('BOOKING_REQUEST_PENDING');
     }
-    if (_bookingCart.isNotEmpty && bookingHouseholdId != householdId) {
-      throw const ApiFailure('CART_HOUSEHOLD_MISMATCH');
+    final replaceIndex = replaceRow == null
+        ? -1
+        : _bookingCart.indexOf(replaceRow);
+    if (replaceRow != null &&
+        (replaceIndex < 0 || replaceRow['householdId'] != householdId)) {
+      throw const ApiFailure('STALE_VERSION');
     }
     final identifier = payload['kind'] == 'ROOM'
         ? payload['roomId']
         : payload['slotId'];
     final index = _bookingCart.indexWhere((row) {
       final item = object(row['payload']);
-      return item['kind'] == payload['kind'] &&
+      return row['householdId'] == householdId &&
+          item['kind'] == payload['kind'] &&
           (item['roomId'] ?? item['slotId']) == identifier;
     });
-    if (index < 0 && _bookingCart.length >= 20) {
+    if (index < 0 && replaceIndex < 0 && _bookingCart.length >= 20) {
       throw const ApiFailure('CART_LIMIT');
     }
-    final row = <String, dynamic>{'title': title, 'payload': payload};
-    if (index < 0) {
-      _bookingCart.add(row);
-    } else {
+    final row = <String, dynamic>{
+      'householdId': householdId,
+      'householdName': householdName,
+      'title': title,
+      'payload': payload,
+      'service': service,
+    };
+    if (index >= 0) {
       _bookingCart[index] = row;
+      if (replaceIndex >= 0 && replaceIndex != index) {
+        _bookingCart.removeAt(replaceIndex);
+      }
+    } else if (replaceIndex >= 0) {
+      _bookingCart[replaceIndex] = row;
+    } else {
+      _bookingCart.add(row);
     }
-    bookingHouseholdId = householdId;
     bookingCartRevision++;
     _notify();
   }
 
   void removeBookingItem(int index) {
-    if (pendingBookingRequest != null) {
+    if (pendingBookings.containsKey(_bookingCart[index]['householdId'])) {
       throw const ApiFailure('BOOKING_REQUEST_PENDING');
     }
     _bookingCart.removeAt(index);
-    if (_bookingCart.isEmpty) bookingHouseholdId = null;
+    bookingCartRevision++;
+    _notify();
+  }
+
+  void finishBookingGroup(String householdId) {
+    pendingBookings.remove(householdId);
+    _bookingCart.removeWhere((row) => row['householdId'] == householdId);
     bookingCartRevision++;
     _notify();
   }
 
   void clearBookingCart() {
-    pendingBookingRequest = null;
-    pendingBookingQuote = null;
+    pendingBookings.clear();
     _bookingCart.clear();
-    bookingHouseholdId = null;
     bookingCartRevision++;
     _notify();
   }
@@ -252,9 +321,14 @@ class TourismApi extends ChangeNotifier {
     String? token,
     Uint8List? bytes,
     bool binary = false,
+    Future<void>? abort,
   }) async {
     try {
-      final request = http.Request(method, _uri(path, query));
+      final request = http.AbortableRequest(
+        method,
+        _uri(path, query),
+        abortTrigger: abort,
+      );
       request.headers['Accept'] = binary ? 'image/webp' : 'application/json';
       if (token != null) request.headers['Authorization'] = 'Bearer $token';
       if (body != null) {
@@ -288,11 +362,14 @@ class TourismApi extends ChangeNotifier {
           error['code'] as String? ?? 'INVALID_RESPONSE',
           requestId: object(payload['meta'])['requestId'] as String?,
           issues: records(error['details']),
+          availability: object(error['availability']),
         );
       }
       return object(payload['data']);
     } on ApiFailure {
       rethrow;
+    } on http.RequestAbortedException {
+      throw const ApiFailure('REQUEST_ABORTED');
     } on TimeoutException {
       throw const ApiFailure('TIMEOUT');
     } catch (_) {
@@ -377,6 +454,7 @@ class TourismApi extends ChangeNotifier {
     bool authenticated = true,
     Uint8List? bytes,
     bool binary = false,
+    Future<void>? abort,
   }) async {
     final generation = _epoch, usedToken = _accessToken;
     if (authenticated && _accessToken == null) {
@@ -404,8 +482,10 @@ class TourismApi extends ChangeNotifier {
           token: authenticated ? _accessToken : null,
           bytes: bytes,
           binary: binary,
+          abort: abort,
         );
       } on ApiFailure catch (error) {
+        if (abort != null && error.code == 'REQUEST_ABORTED') rethrow;
         if (!authenticated || error.code != 'UNAUTHENTICATED') rethrow;
         if (generation != _epoch) throw const ApiFailure('SESSION_CHANGED');
         if (usedToken == _accessToken) await _refresh();
@@ -417,6 +497,7 @@ class TourismApi extends ChangeNotifier {
           token: _accessToken,
           bytes: bytes,
           binary: binary,
+          abort: abort,
         );
       }
       if (authenticated && generation != _epoch) {
@@ -491,12 +572,162 @@ class TourismApi extends ChangeNotifier {
     _notify();
   }
 
+  void startChanges() {
+    if (!liveUpdates || _disposed || _stopChanges != null) return;
+    final stop = _stopChanges = Completer<void>();
+    unawaited(_followChanges(stop));
+  }
+
+  void stopChanges() {
+    _stopChanges?.complete();
+    _stopChanges = null;
+  }
+
+  Future<void> _followChanges(Completer<void> stop) async {
+    String? cursor, generation;
+    Json versions = {};
+    var failures = 0;
+    while (!stop.isCompleted && !_disposed) {
+      final session = epoch;
+      try {
+        final data = await request(
+          'GET',
+          '/changes',
+          query: {'cursor': cursor},
+          authenticated: signedIn,
+          abort: stop.future,
+        );
+        if (stop.isCompleted || _disposed || session != epoch) break;
+        final next = object(data['versions']);
+        final nextCursor = data['cursor'], nextGeneration = data['generation'];
+        if (nextCursor is! String || nextGeneration is! String) {
+          throw const ApiFailure('INVALID_RESPONSE');
+        }
+        if (generation != null && generation != nextGeneration ||
+            failures > 0) {
+          _changes.add({'*'});
+        } else if (cursor != null) {
+          final changed = {
+            ...versions.keys,
+            ...next.keys,
+          }.where((key) => versions[key] != next[key]).toSet();
+          if (changed.isNotEmpty) _changes.add(changed);
+        } else if (next.isNotEmpty) {
+          _changes.add(next.keys.toSet());
+        }
+        cursor = nextCursor;
+        generation = nextGeneration;
+        versions = next;
+        failures = 0;
+      } catch (_) {
+        if (stop.isCompleted || _disposed || session != epoch) break;
+        failures++;
+        final wait = failures < 4 ? failures : 4;
+        await Future.any<void>([
+          stop.future,
+          Future<void>.delayed(Duration(seconds: wait)),
+        ]);
+      }
+    }
+  }
+
+  Future<Json> updateProfile(String name, String? phone) async {
+    final data = await request(
+      'PATCH',
+      '/auth/me',
+      body: {'displayName': name, 'phone': phone},
+    );
+    user = object(data['user']);
+    _notify();
+    return data;
+  }
+
+  Future<void> refreshUnreadExchanges() async {
+    if (!isHousehold) return;
+    final generation = epoch, version = ++_unreadVersion;
+    try {
+      final data = await request(
+        'GET',
+        '/households/me/schedule-requests/unread-count',
+      );
+      if (!isHousehold || epoch != generation || _unreadVersion != version) {
+        return;
+      }
+      final count = (data['unreadCount'] as num?)?.toInt() ?? 0;
+      if (count == unreadExchanges) return;
+      _unreadEpoch = generation;
+      _unreadExchanges = count;
+      _notify();
+    } on ApiFailure {
+      // Preserve the last confirmed count during a temporary connection loss.
+    }
+  }
+
+  Future<void> refreshUnreadNotifications() async {
+    if (!signedIn) return;
+    final generation = epoch, version = ++_notificationVersion;
+    try {
+      final data = await request(
+        'GET',
+        '/notifications',
+        query: {'pageSize': 1, 'unreadOnly': 'true'},
+      );
+      if (epoch != generation || version != _notificationVersion) return;
+      final count = data['unreadCount'];
+      if (count is! int || count < 0 || count == unreadNotifications) return;
+      _notificationEpoch = generation;
+      _unreadNotifications = count;
+      _notify();
+    } on ApiFailure {
+      // Keep the last server count until the next successful refresh.
+    }
+  }
+
+  Future<void> refreshUnreadChat() async {
+    if (!signedIn || user?['role'] == 'ADMIN') return;
+    final generation = epoch, version = ++_chatVersion;
+    try {
+      final data = await request('GET', '/chat/unread-count');
+      if (generation != epoch || version != _chatVersion) return;
+      final count = data['unreadCount'];
+      if (count is! int || count < 0 || count == unreadChat) return;
+      _chatEpoch = generation;
+      _chatCount = count;
+      _notify();
+    } on ApiFailure {
+      // Keep the last confirmed value while the connection is unavailable.
+    }
+  }
+
+  Future<void> loadBadgePreferences({Json? update}) async {
+    if (!isHousehold) return;
+    final generation = epoch;
+    final data = await request(
+      update == null ? 'GET' : 'PUT',
+      '/households/me/workspace/preferences',
+      body: update,
+    );
+    if (generation != epoch) return;
+    _badgeEpoch = generation;
+    _chatBadge = data['chatBadge'] != false;
+    _notificationBadge = data['notificationBadge'] != false;
+    _notify();
+  }
+
+  Future<void> markExchangeRead(String id, {required bool read}) async {
+    await request(
+      'PUT',
+      '/households/me/schedule-requests/$id/read-state',
+      body: {'read': read},
+    );
+    unawaited(refreshUnreadNotifications());
+    await refreshUnreadExchanges();
+  }
+
   Future<void> clearSession({String? notice}) async {
     _epoch++;
-    pendingBookingRequest = null;
-    pendingBookingQuote = null;
+    pendingBookings.clear();
     _bookingCart.clear();
-    bookingHouseholdId = null;
     bookingCartRevision++;
     user = null;
     _accessToken = null;
@@ -527,6 +758,8 @@ class TourismApi extends ChangeNotifier {
 
   @override
   void dispose() {
+    stopChanges();
+    unawaited(_changes.close());
     saved.dispose();
     _disposed = true;
     _epoch++;

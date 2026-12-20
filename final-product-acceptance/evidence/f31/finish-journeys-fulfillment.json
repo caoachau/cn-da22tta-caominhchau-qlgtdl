@@ -1,0 +1,1 @@
+{"code":"DC-000001","actions":{"customerArrival":["Lấy mã xác thực"],"hostArrivalAndService":["Nhập mã khách","Gửi","Ghi nhận đã phục vụ","Chọn hạng mục Phòng Booking A","Lưu kết quả","Xác nhận hoàn thành","Xác nhận"],"customerCompletion":["Tải lại chi tiết","Xác nhận hoàn thành","Xác nhận"]},"keyedField":"Mã khách cung cấp","status":"COMPLETED"}

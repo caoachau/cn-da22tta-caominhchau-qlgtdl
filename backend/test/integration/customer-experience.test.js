@@ -151,12 +151,27 @@ test('customer inquiry is idempotent, private and produces a household notificat
   assert.equal((await request(`/schedule-requests/${id}`,{session:other})).status,403);
   assert.equal((await request(`/households/me/schedule-requests/${id}`,{session:b.owner})).status,403);
   const inbox=await request('/households/me/schedule-requests',{session:a.owner});assert.ok(inbox.data.items.some(r=>r.id===id));
+  const unread=()=>request('/households/me/schedule-requests/unread-count',{session:a.owner});
+  const mark=(read,session=a.owner)=>request(`/households/me/schedule-requests/${id}/read-state`,{session,method:'PUT',body:{read}});
+  assert.equal(inbox.data.items.find(r=>r.id===id).unread,true);
+  const count=(await unread()).data.unreadCount;
+  assert.ok(count>0);
+  assert.equal((await mark(true,b.owner)).status,403);
+  assert.equal((await mark(true)).status,200);
+  assert.equal((await unread()).data.unreadCount,count-1);
+  assert.equal((await mark(false)).status,200);
+  assert.equal((await unread()).data.unreadCount,count);
+  const needsReply=owner=>request('/households/me/schedule-requests',{session:owner,query:{needsReply:'true'}});
+  assert.ok((await needsReply(a.owner)).data.items.some(r=>r.id===id));
+  assert.ok(!(await needsReply(b.owner)).data.items.some(r=>r.id===id));
   assert.ok((await request('/notifications',{session:a.owner})).data.items.some(n=>n.navigation.requestId===id));
   assert.equal((await request('/schedule-requests',{session:a.owner,method:'POST',body:inquiry()})).status,403);
   assert.equal((await request('/schedule-requests',{method:'POST',body:inquiry({serviceId:b.serviceId})})).status,400);
   const reply=await request(`/households/me/schedule-requests/${id}/reply`,{session:a.owner,method:'POST',body:{expectedToken:first.data.request.token,idempotencyKey:randomUUID(),decision:'ANSWERED',reply:'Có chỗ nghỉ, xin báo trước nhu cầu hỗ trợ.'}});
   assert.equal(reply.status,200,reply.code);assert.equal(reply.data.request.status,'ANSWERED');
+  assert.equal((await unread()).data.unreadCount,count-1);
   assert.equal((await request(`/schedule-requests/${id}`)).data.request.reply,'Có chỗ nghỉ, xin báo trước nhu cầu hỗ trợ.');
+  assert.ok(!(await needsReply(a.owner)).data.items.some(r=>r.id===id));
   const [[row]]=await pool.query('SELECT first_hold_started_at,initial_hold_deadline FROM schedule_requests WHERE id=?',[id]);assert.equal(row.first_hold_started_at,null);assert.equal(row.initial_hold_deadline,null);
 });
 
@@ -207,6 +222,8 @@ const decide=(p,decision='accept',session=customer,body={expectedToken:p.token,i
 test('private confirmed-ready slots are held by a proposal and accepted once into a confirmed booking',async()=>{
   const s=await slot({visibility:'PRIVATE',salesStatus:'CLOSED'}),r=await privateRequest();
   const p=await proposal(r,serviceCart(s).items);assert.equal(p.status,'SENT');
+  const listing=await request('/schedule-requests');
+  assert.equal(listing.data.items.find(item=>item.id===r.id).proposalExpiresAt,p.expiresAt);
   assert.equal((await request(`/bookings/quote`,{method:'POST',body:serviceCart(s)})).code,'AVAILABILITY_CONFLICT');
   assert.equal((await decide(p,'accept',other)).status,403);
   const body={expectedToken:p.token,idempotencyKey:randomUUID()},accepted=await decide(p,'accept',customer,body);assert.equal(accepted.status,200,accepted.code);

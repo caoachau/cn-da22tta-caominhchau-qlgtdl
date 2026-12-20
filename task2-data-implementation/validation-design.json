@@ -1,0 +1,139 @@
+{
+  "result": "PASS",
+  "zipSha256": "0a114929e573e87b97a0f62bdbd714ebee80e629b2ca2a83a5dfa72df725ade0",
+  "documentsRead": 16,
+  "pairs": {
+    "accounts": {
+      "rows": 28,
+      "fields": 9,
+      "matches": true
+    },
+    "articles": {
+      "rows": 16,
+      "fields": 10,
+      "matches": true
+    },
+    "banners": {
+      "rows": 5,
+      "fields": 9,
+      "matches": true
+    },
+    "blocks": {
+      "rows": 3,
+      "fields": 14,
+      "matches": true
+    },
+    "booking-scenarios": {
+      "rows": 60,
+      "fields": 19,
+      "matches": true
+    },
+    "categories": {
+      "rows": 9,
+      "fields": 6,
+      "matches": true
+    },
+    "existing-service-reclassification": {
+      "rows": 7,
+      "fields": 4,
+      "matches": true
+    },
+    "household-allocation": {
+      "rows": 12,
+      "fields": 13,
+      "matches": true
+    },
+    "households": {
+      "rows": 12,
+      "fields": 14,
+      "matches": true
+    },
+    "journeys": {
+      "rows": 10,
+      "fields": 7,
+      "matches": true
+    },
+    "localities": {
+      "rows": 8,
+      "fields": 15,
+      "matches": true
+    },
+    "media-shot-list": {
+      "rows": 285,
+      "fields": 21,
+      "matches": true
+    },
+    "menu-items": {
+      "rows": 27,
+      "fields": 11,
+      "matches": true
+    },
+    "offers": {
+      "rows": 63,
+      "fields": 12,
+      "matches": true
+    },
+    "places": {
+      "rows": 18,
+      "fields": 11,
+      "matches": true
+    },
+    "products": {
+      "rows": 20,
+      "fields": 10,
+      "matches": true
+    },
+    "resources": {
+      "rows": 16,
+      "fields": 8,
+      "matches": true
+    },
+    "review-scenarios": {
+      "rows": 5,
+      "fields": 10,
+      "matches": true
+    },
+    "rooms": {
+      "rows": 16,
+      "fields": 13,
+      "matches": true
+    },
+    "services": {
+      "rows": 60,
+      "fields": 11,
+      "matches": true
+    },
+    "slot-assignments": {
+      "rows": 28,
+      "fields": 9,
+      "matches": true
+    },
+    "slots": {
+      "rows": 240,
+      "fields": 18,
+      "matches": true
+    },
+    "source-research": {
+      "rows": 10,
+      "fields": 6,
+      "matches": true
+    },
+    "sources": {
+      "rows": 13,
+      "fields": 6,
+      "matches": true
+    },
+    "taxonomy-map": {
+      "rows": 10,
+      "fields": 8,
+      "matches": true
+    }
+  },
+  "serviceGroups": {
+    "DINING": 18,
+    "EXPERIENCE": 24,
+    "PACKAGE": 12,
+    "SUPPORT": 6
+  },
+  "errors": []
+}

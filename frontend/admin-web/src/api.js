@@ -1,9 +1,16 @@
 export const messages = {
+  DATABASE_BUSY:'Hệ thống đang xử lý nhiều yêu cầu. Chờ giây lát rồi tải lại.',
+  DATABASE_UNAVAILABLE:'Tạm thời chưa kết nối được dữ liệu. Hãy thử lại sau.',
+  INTERNAL_ERROR:'Máy chủ gặp lỗi khi xử lý dữ liệu. Hãy dùng mã hỗ trợ để kiểm tra.',
+  INVALID_RESPONSE:'Máy chủ không gửi được dữ liệu hợp lệ. Hãy tải lại.',
   INVALID_CREDENTIALS:'Email hoặc mật khẩu chưa đúng, hoặc tài khoản không còn hoạt động.',
   UNAUTHENTICATED:'Phiên đã hết hiệu lực. Vui lòng đăng nhập lại.',ACCOUNT_BLOCKED:'Tài khoản đã bị khóa hoặc vô hiệu hóa.',
+  ACCOUNT_DELETED:'Tài khoản đã xóa và không thể mở lại.',
+  ACCOUNT_HAS_COMMITMENTS:'Tài khoản còn đơn đang giữ chỗ, đơn đã xác nhận hoặc phương án đang chờ. Hãy xử lý các cam kết đó trước khi xóa.',
   FORBIDDEN:'Tài khoản không có quyền thực hiện thao tác này.',ADMIN_REQUIRED:'Tài khoản này dùng giao diện khách/hộ dân. Trang quản trị yêu cầu quyền ADMIN.',
   STALE_VERSION:'Nội dung đã thay đổi. Hãy tải lại và đối chiếu trước khi thao tác lại.',INVALID_STATE:'Trạng thái hiện tại không cho phép thao tác này.',
   FINANCIAL_CONFLICT:'Chứng từ mâu thuẫn với số đã thu, khoản được hoàn hoặc lần đảo trước.',
+  COOPERATION_INACTIVE:'Hộ dân đang tạm dừng nhận đơn trực tuyến mới.',
   VALIDATION_ERROR:'Thông tin chưa hợp lệ. Kiểm tra các trường bên dưới.',NOT_FOUND:'Không tìm thấy nội dung hoặc tài khoản.',
   CATEGORY_ALREADY_EXISTS:'Mã danh mục đã tồn tại trong nhóm này.',HOUSEHOLD_NOT_APPROVED:'Hộ không còn đủ điều kiện nhận cam kết mới.',
   SERVICE_PLACE_NOT_READY:'Điểm tổ chức chưa được duyệt, đang ẩn hoặc ngừng cung cấp.',ROOM_PLACE_NOT_READY:'Điểm lưu trú chưa được duyệt, đang ẩn hoặc ngừng cung cấp.',
@@ -19,9 +26,35 @@ export function normalizeBase(value='/api/v1') {
   const trimmed=value.replace(/\/+$/,'');return trimmed.endsWith('/api')?`${trimmed}/v1`:trimmed;
 }
 export class ApiClient {
-  #access; #refresh; #refreshing; #refreshEpoch; #epoch=0; #listeners=new Set();
+  #access; #refresh; #refreshing; #refreshEpoch; #epoch=0; #listeners=new Set(); #changeListeners=new Set();
   constructor({baseUrl='/api/v1',fetcher=(...args)=>globalThis.fetch(...args)}={}) { this.baseUrl=normalizeBase(baseUrl);this.fetcher=fetcher;this.user=null;this.notice=null; }
   subscribe=(listener)=>{this.#listeners.add(listener);return()=>this.#listeners.delete(listener);};
+  subscribeChanges=(listener)=>{this.#changeListeners.add(listener);return()=>this.#changeListeners.delete(listener);};
+  followChanges() {
+    const controller=new AbortController(),{signal}=controller,epoch=this.#epoch;
+    let cursor,generation,versions={},failures=0,retry;
+    const publish=topics=>{if(topics.size)for(const notify of this.#changeListeners)notify(topics);};
+    const run=async()=>{
+      while(!signal.aborted&&epoch===this.#epoch){
+        try{
+          const next=await this.request('GET','/changes',{query:{cursor},signal});
+          if(signal.aborted||epoch!==this.#epoch)return;
+          if(typeof next.cursor!=='string'||typeof next.generation!=='string'||!next.versions)throw new ApiError('INVALID_RESPONSE');
+          if(failures||(generation&&generation!==next.generation))publish(new Set(['*']));
+          else publish(new Set([...Object.keys(versions),...Object.keys(next.versions)].filter(topic=>versions[topic]!==next.versions[topic])));
+          ({cursor,generation,versions}=next);
+          failures=0;
+        }catch{
+          if(signal.aborted||epoch!==this.#epoch)return;
+          const delay=Math.min(++failures,4)*1000;
+          retry=setTimeout(run,delay);
+          return;
+        }
+      }
+    };
+    run();
+    return()=>{controller.abort();clearTimeout(retry);};
+  }
   #notify(){for(const listener of this.#listeners)listener();}
   clear(notice=null){this.#epoch++;this.#access=null;this.#refresh=null;this.user=null;this.notice=notice;this.#notify();}
   async #send(method,path,{body,query,token,signal,binary=false}={}) {
@@ -33,8 +66,9 @@ export class ApiClient {
     const abort=()=>controller.abort();if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},25000);
     try {
-      const response=await this.fetcher(url,{method,credentials:'omit',cache:'no-store',signal:controller.signal,headers:{Accept:binary?'image/webp':'application/json',...(body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});
-      if(binary&&response.ok&&response.headers.get('content-type')?.startsWith('image/webp'))return response.blob();
+      const mime=binary===true?'image/webp':binary||'application/json';
+      const response=await this.fetcher(url,{method,credentials:'omit',cache:'no-store',signal:controller.signal,headers:{Accept:mime,...(body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});
+      if(binary&&response.ok&&response.headers.get('content-type')?.split(';')[0]===mime)return response.blob();
       let payload;try {payload=await response.json();}catch {throw new ApiError('INVALID_RESPONSE');}
       if(!response.ok||payload.success!==true)throw new ApiError(payload.error?.code??'INVALID_RESPONSE',{requestId:payload.meta?.requestId,issues:payload.error?.details??[]});
       return payload.data;

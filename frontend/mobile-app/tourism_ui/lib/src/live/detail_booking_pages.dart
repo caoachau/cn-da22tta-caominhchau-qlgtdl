@@ -14,13 +14,18 @@ class PublicDetail extends StatefulWidget {
   State<PublicDetail> createState() => _PublicDetailState();
 }
 
-class _PublicDetailState extends State<PublicDetail> {
+class _PublicDetailState extends State<PublicDetail>
+    with RefreshOnChanges<PublicDetail> {
   late Future<Json> future;
   int tab = 0;
   @override
   void initState() {
     super.initState();
     load();
+    watchChanges(widget.api, {'catalog'}, () async {
+      setState(load);
+      await future;
+    });
   }
 
   void load() {
@@ -48,129 +53,106 @@ class _PublicDetailState extends State<PublicDetail> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const _DetailLoading();
         }
         final item = _Listing(
           widget.kind,
           object(snapshot.data![widget.kind.root]),
         );
+        final supply = item.data['supplyStatus'];
+        final paused = supply == 'PAUSED' || supply == 'RETIRED';
+        final supplyLabel = supply == 'RETIRED'
+            ? 'Đã ngừng phục vụ'
+            : 'Tạm ngưng nhận đặt';
         return Column(
           children: [
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  Stack(
-                    children: [
-                      _ListingPhoto(
-                        item,
-                        api: widget.api,
-                        height: 300,
-                        favorite: false,
-                        image: item.kind == PublicKind.room ? 'detail' : null,
+                  if (paused)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                      child: Notice(
+                        '$supplyLabel. Nếu đã đặt, bạn có thể xem thông tin trong Chuyến đi của tôi.',
                       ),
-                      SafeArea(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                          child: Row(
-                            children: [
-                              _RoundButton(
-                                Icons.arrow_back_ios_new,
-                                'Quay lại',
-                                () => Navigator.pop(context),
-                              ),
-                              const Spacer(),
-                              _SavedButton(
-                                api: widget.api,
-                                type: widget.kind.path,
-                                id: widget.id,
-                              ),
-                              const SizedBox(width: 8),
-                              _RoundButton(
-                                Icons.ios_share,
-                                'Chia sẻ liên kết',
-                                () => _sharePublic(
-                                  context,
-                                  widget.kind.path,
-                                  widget.id,
-                                  item.title,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (widget.kind != PublicKind.place)
-                    PublicGallery(
-                      api: widget.api,
-                      endpoint:
-                          '/public/${widget.kind.path}/${widget.id}/images',
                     ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      12,
+                      MediaQuery.paddingOf(context).top + 8,
+                      12,
+                      0,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Stack(
+                        children: [
+                          _ListingPhoto(
+                            item,
+                            api: widget.api,
+                            height: 254,
+                            favorite: false,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Row(
+                              children: [
+                                _RoundButton(
+                                  Icons.arrow_back_rounded,
+                                  'Quay lại',
+                                  () => Navigator.pop(context),
+                                ),
+                                const Spacer(),
+                                Material(
+                                  color: Colors.white,
+                                  shape: const CircleBorder(),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: _SavedButton(
+                                    api: widget.api,
+                                    type: widget.kind.path,
+                                    id: widget.id,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _RoundButton(
+                                  Icons.ios_share,
+                                  'Chia sẻ liên kết',
+                                  () => _sharePublic(
+                                    context,
+                                    widget.kind.path,
+                                    widget.id,
+                                    item.title,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  PublicGallery(
+                    key: ValueKey(item.data['revisionId']),
+                    api: widget.api,
+                    endpoint: '/public/${widget.kind.path}/${widget.id}/images',
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          item.title,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            height: 1.3,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            const CircleAvatar(
-                              radius: 19,
-                              backgroundColor: uiMint,
-                              child: Icon(
-                                Icons.cottage_outlined,
-                                size: 22,
-                                color: uiGreen,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Hộ gia đình: ${item.data['householdName'] ?? 'Chưa cập nhật'}',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.locality,
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: uiMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        _Price(item, large: true),
-                        TextButton.icon(
-                          onPressed: () => _push(
+                        _DetailIntro(
+                          item: item,
+                          onHousehold: () => _push(
                             context,
                             PublicHouseholdPage(
                               api: widget.api,
                               id: '${item.data['householdId']}',
                             ),
                           ),
-                          icon: const Icon(Icons.cottage_outlined),
-                          label: const Text('Xem trang hộ cung cấp'),
                         ),
+                        const SizedBox(height: 12),
                         if (widget.kind != PublicKind.place) ...[
                           _PublicInformation(
                             api: widget.api,
@@ -178,21 +160,6 @@ class _PublicDetailState extends State<PublicDetail> {
                                 ? 'ROOM'
                                 : 'SERVICE',
                             id: widget.id,
-                          ),
-                          TextButton.icon(
-                            onPressed: () => _push(
-                              context,
-                              EstimatePage(
-                                api: widget.api,
-                                references: [
-                                  {'type': widget.kind.path, 'id': widget.id},
-                                ],
-                              ),
-                            ),
-                            icon: const Icon(Icons.calculate_outlined),
-                            label: const Text(
-                              'Tính dự toán trước khi chọn lịch',
-                            ),
                           ),
                         ],
                         if (widget.kind == PublicKind.service) ...[
@@ -230,12 +197,6 @@ class _PublicDetailState extends State<PublicDetail> {
                           ))
                             Text('Chưa gồm: $term'),
                         ],
-                        if (widget.kind != PublicKind.place)
-                          PublicCalendarPanel(
-                            api: widget.api,
-                            kind: widget.kind.path,
-                            id: widget.id,
-                          ),
                         const SizedBox(height: 18),
                         Wrap(
                           spacing: 8,
@@ -248,17 +209,15 @@ class _PublicDetailState extends State<PublicDetail> {
                                     vertical: 7,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFAF0),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: const Color(0xFFFFE4B4),
-                                    ),
+                                    color: const Color(0xFFF0F5F1),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     s,
                                     style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Color(0xFFB7681D),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: uiGreen,
                                     ),
                                   ),
                                 ),
@@ -269,44 +228,20 @@ class _PublicDetailState extends State<PublicDetail> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (final (i, name) in [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _DetailTabs(
+                      labels: [
                         'Giới thiệu',
                         item.kind == PublicKind.service
                             ? 'Phương thức'
                             : 'Tiện nghi',
                         'Đánh giá',
                         'Vị trí',
-                      ].indexed)
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => setState(() => tab = i),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 15),
-                              decoration: BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: tab == i ? uiGreen : uiBorder,
-                                    width: tab == i ? 2 : 1,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                name,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: tab == i
-                                      ? FontWeight.w700
-                                      : FontWeight.w400,
-                                  color: tab == i ? uiGreen : uiMuted,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                      ],
+                      active: tab,
+                      onSelected: (index) => setState(() => tab = index),
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -318,9 +253,9 @@ class _PublicDetailState extends State<PublicDetail> {
                             item.data['body']?.toString() ??
                                 'Chủ hộ chưa bổ sung mô tả.',
                             style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.9,
-                              color: Color(0xFF52617A),
+                              fontSize: 14,
+                              height: 1.65,
+                              color: uiInk,
                             ),
                           ),
                         ],
@@ -401,6 +336,21 @@ class _PublicDetailState extends State<PublicDetail> {
                         Wrap(
                           spacing: 8,
                           children: [
+                            if (widget.kind != PublicKind.place)
+                              TextButton.icon(
+                                onPressed: () => openChat(
+                                  context,
+                                  widget.api,
+                                  widget.kind == PublicKind.room
+                                      ? 'ROOM'
+                                      : 'SERVICE',
+                                  widget.id,
+                                ),
+                                icon: const Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                ),
+                                label: const Text('Nhắn tin với hộ'),
+                              ),
                             TextButton.icon(
                               onPressed: () async {
                                 if (!widget.api.signedIn) {
@@ -435,6 +385,7 @@ class _PublicDetailState extends State<PublicDetail> {
                                     widget.api,
                                     householdId: '${item.data['householdId']}',
                                     subject: 'Thông tin: ${item.title}',
+                                    lockSubject: true,
                                   );
                                 }
                               },
@@ -457,41 +408,49 @@ class _PublicDetailState extends State<PublicDetail> {
               child: Row(
                 children: [
                   _SmallAction(
-                    Icons.chat_bubble_outline,
-                    'Liên hệ',
-                    () => _contact(context, widget.api, item),
-                  ),
-                  _SmallAction(
-                    Icons.favorite_border,
-                    'Đã lưu',
-                    () => _toggleSaved(
+                    Icons.forum_outlined,
+                    'Nhắn tin',
+                    () => openChat(
                       context,
                       widget.api,
-                      item.kind.path,
-                      item.id,
+                      switch (item.kind) {
+                        PublicKind.room => 'ROOM',
+                        PublicKind.service => 'SERVICE',
+                        PublicKind.place => 'HOUSEHOLD',
+                      },
+                      item.kind == PublicKind.place
+                          ? item.data['householdId'].toString()
+                          : item.id,
                     ),
                   ),
                   const SizedBox(width: 10),
+                  if (!paused && item.kind != PublicKind.place) ...[
+                    Expanded(child: _Price(item)),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: _PrimaryButton(
-                      item.kind == PublicKind.place ? 'Liên hệ' : 'Chọn lịch',
-                      onTap: () async {
-                        if (item.kind == PublicKind.place) {
-                          _contact(context, widget.api, item);
-                          return;
-                        }
-                        if (!widget.api.signedIn) {
-                          await openAuthentication(context, widget.api);
-                        }
-                        if (context.mounted && widget.api.signedIn) {
-                          await selectBookingItem(
-                            context,
-                            widget.api,
-                            item.kind.path,
-                            item.data,
-                          );
-                        }
-                      },
+                      paused
+                          ? supplyLabel
+                          : item.kind == PublicKind.place
+                          ? 'Liên hệ'
+                          : item.hasMeals
+                          ? 'Chọn giờ'
+                          : 'Đặt ngay',
+                      onTap: paused
+                          ? null
+                          : () async {
+                              if (item.kind == PublicKind.place) {
+                                _contact(context, widget.api, item);
+                                return;
+                              }
+                              await selectBookingItem(
+                                context,
+                                widget.api,
+                                item.kind.path,
+                                item.data,
+                              );
+                            },
                     ),
                   ),
                 ],
@@ -504,20 +463,203 @@ class _PublicDetailState extends State<PublicDetail> {
   );
 }
 
+class _DetailLoading extends StatelessWidget {
+  const _DetailLoading();
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Semantics(
+      label: 'Đang tải thông tin',
+      liveRegion: true,
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: const [
+          Align(alignment: Alignment.centerLeft, child: BackButton()),
+          _LoadingBlock(height: 248, radius: 22),
+          SizedBox(height: 18),
+          FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: .78,
+            child: _LoadingBlock(height: 27),
+          ),
+          SizedBox(height: 14),
+          FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: .48,
+            child: _LoadingBlock(height: 12),
+          ),
+          SizedBox(height: 18),
+          _LoadingBlock(height: 64, radius: 14),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DetailIntro extends StatelessWidget {
+  const _DetailIntro({required this.item, required this.onHousehold});
+
+  final _Listing item;
+  final VoidCallback onHousehold;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Pill(item.kind.title, color: uiMint),
+        const SizedBox(height: 8),
+        Semantics(
+          header: true,
+          child: Text(
+            item.title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(height: 1.16, fontWeight: FontWeight.w800),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.location_on_outlined, size: 17, color: uiGreen),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                item.locality,
+                style: const TextStyle(color: uiMuted, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _Surface(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CircleAvatar(
+                    radius: 19,
+                    backgroundColor: uiMint,
+                    child: Icon(
+                      Icons.cottage_outlined,
+                      size: 20,
+                      color: uiGreen,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item.data['householdName']?.toString() ?? 'Hộ cung cấp',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextButton.icon(
+                  onPressed: onHousehold,
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                  ),
+                  icon: const Icon(Icons.arrow_outward_rounded, size: 17),
+                  label: const Text('Xem trang hộ cung cấp'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (item.kind != PublicKind.place) ...[
+          const SizedBox(height: 14),
+          _Price(item, large: true),
+        ],
+      ],
+    ),
+  );
+}
+
+class _DetailTabs extends StatelessWidget {
+  const _DetailTabs({
+    required this.labels,
+    required this.active,
+    required this.onSelected,
+  });
+
+  final List<String> labels;
+  final int active;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: const Color(0xFFF0F5F1),
+    borderRadius: BorderRadius.circular(13),
+    child: Padding(
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          for (final (index, label) in labels.indexed)
+            Expanded(
+              child: Semantics(
+                selected: index == active,
+                child: AnimatedContainer(
+                  duration: motionTime(context, 180),
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    color: index == active ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: index == active ? uiBorder : Colors.transparent,
+                    ),
+                  ),
+                  child: TextButton(
+                    onPressed: () => onSelected(index),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: index == active
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: index == active ? uiGreen : uiInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _RoundButton extends StatelessWidget {
   const _RoundButton(this.icon, this.title, this.onTap);
   final IconData icon;
   final String title;
   final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: title,
-    onPressed: onTap,
-    style: IconButton.styleFrom(
-      backgroundColor: Colors.white.withValues(alpha: .95),
-      minimumSize: const Size(38, 38),
+  Widget build(BuildContext context) => TouchFeedback(
+    child: IconButton(
+      tooltip: title,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white,
+        minimumSize: const Size(44, 44),
+      ),
+      icon: Icon(icon, color: uiInk, size: 20),
     ),
-    icon: Icon(icon, color: uiInk, size: 20),
   );
 }
 
@@ -878,7 +1020,7 @@ class _ReferenceBookingState extends State<ReferenceBooking> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${money((o['unitPriceVnd'] as num).toInt())} /${_unit(o)}',
+                            _offerPrice(o),
                             style: const TextStyle(
                               color: uiGreen,
                               fontSize: 12,

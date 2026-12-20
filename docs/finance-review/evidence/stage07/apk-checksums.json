@@ -1,0 +1,14 @@
+﻿[
+    {
+        "app":  "flutter_khach",
+        "file":  "nep-flutter_khach-phase07-debug.apk",
+        "sha256":  "71E59191B374C41FCDDF35FADBA26E84B2E0725BA71B7DAF8AF2FDEEED8F99C5",
+        "sizeBytes":  193442831
+    },
+    {
+        "app":  "flutter_ho",
+        "file":  "nep-flutter_ho-phase07-debug.apk",
+        "sha256":  "B91F9CEC328A5A0AB158B6F3C429F9BC1E9B2D944E74EC1A4ED72E116E803C37",
+        "sizeBytes":  193444466
+    }
+]

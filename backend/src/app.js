@@ -17,6 +17,11 @@ import { createCalendarRouter, createPublicCalendarRouter } from './calendar/rou
 import { createBookingRouter } from './bookings/router.js';
 import { createCustomerRouter } from './customers/router.js';
 import { createCustomerRequestRouter } from './customers/requests.js';
+import { createChatRouter } from './households/chat.js';
+import { createHouseholdWorkspaceRouter } from './households/workspace.js';
+import { createArticleRouter } from './households/articles.js';
+import { createCustomerHomeRouter } from './customers/home.js';
+import { changesRouter, publishMutation } from './shared/realtime.js';
 
 export function createApp({
   checkDatabase,
@@ -34,6 +39,8 @@ export function createApp({
   bookingService,
   customerService,
   customerRequestService,
+  changeFeed,
+  workspace,
   trustProxy = 0,
 } = {}) {
   const app = express();
@@ -49,6 +56,15 @@ export function createApp({
     exposedHeaders: ['X-Request-Id'],
   }));
   app.use(express.json({ limit: '1mb', type: ['application/json', 'application/*+json'] }));
+  if (changeFeed && authService) {
+    app.use('/api/v1', (req, res, next) => {
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+        res.locals.publishMutation = data => publishMutation(changeFeed, req, res.locals.auth?.user, data);
+      }
+      next();
+    });
+    app.use('/api/v1', changesRouter(changeFeed, authService));
+  }
 
   app.get('/api/health', (_request, response) => {
     response.set('Cache-Control', 'no-store');
@@ -76,6 +92,12 @@ export function createApp({
       customSiteTitle: 'Community Tourism API',
       swaggerOptions: { validatorUrl: null, persistAuthorization: false },
     }));
+  }
+  if (workspace && authService) {
+    app.use('/api/v1',createChatRouter(workspace,authService));
+    app.use('/api/v1',createHouseholdWorkspaceRouter(workspace.database,authService));
+    app.use('/api/v1',createArticleRouter(workspace.database,authService));
+    app.use('/api/v1',createCustomerHomeRouter(workspace.database,authService));
   }
   if (contentService && authService) app.use('/api/v1', createContentRouter(contentService, authService));
   if (customerService) app.use('/api/v1', createCustomerRouter(customerService, authService));

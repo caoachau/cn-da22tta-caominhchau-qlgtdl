@@ -1,0 +1,215 @@
+{
+  "guest": {
+    "id": "1",
+    "referenceCode": "DC-000001",
+    "status": "CONFIRMED",
+    "totalVnd": 400000,
+    "payment": {
+      "mode": "DEMO",
+      "totalVnd": 400000,
+      "appliedVnd": 400000,
+      "outstandingVnd": 0,
+      "unappliedVnd": 0,
+      "needsReview": false,
+      "intents": [
+        {
+          "id": "1",
+          "purpose": "BOOKING_ADVANCE",
+          "referenceCode": "NEP20B9242C402BAF1C7B77FC48",
+          "requiredVnd": 120000,
+          "paidVnd": 120000,
+          "expiresAt": "2026-12-11T12:44:29.938Z",
+          "canApply": false
+        },
+        {
+          "id": "2",
+          "purpose": "BOOKING_BALANCE",
+          "referenceCode": "NEP0433EB0CCCA63E657CA279FA",
+          "requiredVnd": 280000,
+          "paidVnd": 280000,
+          "expiresAt": "2026-12-14T07:00:00.000Z",
+          "canApply": false
+        }
+      ],
+      "transactions": [
+        {
+          "id": "1",
+          "intentId": "1",
+          "receivedVnd": 50000,
+          "appliedVnd": 50000,
+          "receivedAt": "2026-12-11T12:14:35.494Z"
+        },
+        {
+          "id": "2",
+          "intentId": "1",
+          "receivedVnd": 70000,
+          "appliedVnd": 70000,
+          "receivedAt": "2026-12-11T12:14:35.662Z"
+        },
+        {
+          "id": "3",
+          "intentId": "2",
+          "receivedVnd": 280000,
+          "appliedVnd": 280000,
+          "receivedAt": "2026-12-11T12:14:36.094Z"
+        }
+      ],
+      "canSimulate": false
+    },
+    "manualEntryCount": 0,
+    "history": [
+      [
+        null,
+        "PENDING",
+        "CUSTOMER"
+      ],
+      [
+        "PENDING",
+        "CONFIRMED",
+        "SYSTEM"
+      ]
+    ]
+  },
+  "host": {
+    "id": "1",
+    "referenceCode": "DC-000001",
+    "status": "CONFIRMED",
+    "totalVnd": 400000,
+    "payment": {
+      "mode": "DEMO",
+      "totalVnd": 400000,
+      "appliedVnd": 400000,
+      "outstandingVnd": 0,
+      "unappliedVnd": 0,
+      "needsReview": false,
+      "intents": [
+        {
+          "id": "1",
+          "purpose": "BOOKING_ADVANCE",
+          "referenceCode": "NEP20B9242C402BAF1C7B77FC48",
+          "requiredVnd": 120000,
+          "paidVnd": 120000,
+          "expiresAt": "2026-12-11T12:44:29.938Z",
+          "canApply": false
+        },
+        {
+          "id": "2",
+          "purpose": "BOOKING_BALANCE",
+          "referenceCode": "NEP0433EB0CCCA63E657CA279FA",
+          "requiredVnd": 280000,
+          "paidVnd": 280000,
+          "expiresAt": "2026-12-14T07:00:00.000Z",
+          "canApply": false
+        }
+      ],
+      "transactions": [
+        {
+          "id": "1",
+          "intentId": "1",
+          "receivedVnd": 50000,
+          "appliedVnd": 50000,
+          "receivedAt": "2026-12-11T12:14:35.494Z"
+        },
+        {
+          "id": "2",
+          "intentId": "1",
+          "receivedVnd": 70000,
+          "appliedVnd": 70000,
+          "receivedAt": "2026-12-11T12:14:35.662Z"
+        },
+        {
+          "id": "3",
+          "intentId": "2",
+          "receivedVnd": 280000,
+          "appliedVnd": 280000,
+          "receivedAt": "2026-12-11T12:14:36.094Z"
+        }
+      ],
+      "canSimulate": false
+    },
+    "manualEntryCount": 0,
+    "history": [
+      [
+        null,
+        "PENDING",
+        "CUSTOMER"
+      ],
+      [
+        "PENDING",
+        "CONFIRMED",
+        "SYSTEM"
+      ]
+    ]
+  },
+  "admin": {
+    "id": "1",
+    "referenceCode": "DC-000001",
+    "status": "CONFIRMED",
+    "totalVnd": 400000,
+    "payment": {
+      "mode": "DEMO",
+      "totalVnd": 400000,
+      "appliedVnd": 400000,
+      "outstandingVnd": 0,
+      "unappliedVnd": 0,
+      "needsReview": false,
+      "intents": [
+        {
+          "id": "1",
+          "purpose": "BOOKING_ADVANCE",
+          "referenceCode": "NEP20B9242C402BAF1C7B77FC48",
+          "requiredVnd": 120000,
+          "paidVnd": 120000,
+          "expiresAt": "2026-12-11T12:44:29.938Z",
+          "canApply": false
+        },
+        {
+          "id": "2",
+          "purpose": "BOOKING_BALANCE",
+          "referenceCode": "NEP0433EB0CCCA63E657CA279FA",
+          "requiredVnd": 280000,
+          "paidVnd": 280000,
+          "expiresAt": "2026-12-14T07:00:00.000Z",
+          "canApply": false
+        }
+      ],
+      "transactions": [
+        {
+          "id": "1",
+          "intentId": "1",
+          "receivedVnd": 50000,
+          "appliedVnd": 50000,
+          "receivedAt": "2026-12-11T12:14:35.494Z"
+        },
+        {
+          "id": "2",
+          "intentId": "1",
+          "receivedVnd": 70000,
+          "appliedVnd": 70000,
+          "receivedAt": "2026-12-11T12:14:35.662Z"
+        },
+        {
+          "id": "3",
+          "intentId": "2",
+          "receivedVnd": 280000,
+          "appliedVnd": 280000,
+          "receivedAt": "2026-12-11T12:14:36.094Z"
+        }
+      ],
+      "canSimulate": true
+    },
+    "manualEntryCount": 0,
+    "history": [
+      [
+        null,
+        "PENDING",
+        "CUSTOMER"
+      ],
+      [
+        "PENDING",
+        "CONFIRMED",
+        "SYSTEM"
+      ]
+    ]
+  }
+}

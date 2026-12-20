@@ -1,0 +1,2 @@
+﻿"source","asOf","includesPlatformExpenses","day","bookingCount","cancelledCount","disputedCount","bookingVnd","serviceVnd","customerPaidVnd","refundSentVnd","payoutSentVnd","periodicPaidVnd","periodicRevenueVnd","transactionRevenueVnd","revenueReductionVnd","netRevenueVnd","expenseVnd","expensePaidVnd","profitVnd","debtRecoveredVnd"
+"DEMO","2026-12-15T01:31:45.859+07:00","true","2026-12-15","8","1","2","3200000","300000","2920000","400000","388000","100000","0","12000","3000","9000","60000","0","-51000","0"

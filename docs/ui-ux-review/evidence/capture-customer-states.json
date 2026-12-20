@@ -1,0 +1,193 @@
+{
+  "captured": [
+    {
+      "id": "fetch-loading",
+      "section": "Trạng thái",
+      "label": "Catalogue khi trình duyệt giữ phản hồi GET",
+      "state": "Đang tải",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Mock 5097, tạm giữ GET tại trình duyệt",
+      "file": "screenshots/states/customer-fetch-loading.png",
+      "sha256": "d75743269f49e28242fcb179ab6074f6f23bbaf370ad50f5254346bb78c5fce0",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- button \"Bộ lọc\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Lọc\"\n- button \"Bản đồ\"\n- group: Đang tải nội dung"
+    },
+    {
+      "id": "fetch-error",
+      "section": "Trạng thái",
+      "label": "Catalogue khi trình duyệt ngắt GET",
+      "state": "Lỗi tải mô phỏng",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Mock 5097, ngắt GET tại trình duyệt",
+      "file": "screenshots/states/customer-fetch-error.png",
+      "sha256": "68cc25463da9201805b0940d1a7b06f33102c3746c2fdd99d1738c9556773e82",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- button \"Bộ lọc\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Lọc\"\n- button \"Bản đồ\"\n- text: Không kết nối được máy chủ. Kiểm tra mạng và thử lại.\n- button \"Thử lại\""
+    },
+    {
+      "id": "fetch-retry",
+      "section": "Trạng thái",
+      "label": "Catalogue sau tải lại",
+      "state": "Tải lại sau lỗi",
+      "group": "states",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/states/customer-fetch-retry.png",
+      "sha256": "dfc642eff99f61857cfd4f76b340a023ef3be05cb5ebc01e264de796fed0cbc9",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- button \"Bộ lọc\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Lọc\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 12 kết quả\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm ven biển do hộ chuẩn bị (demo)\":\n    - group \"Bữa cơm ven biển do hộ chuẩn bị (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Tính theo món đã chọn\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\""
+    },
+    {
+      "id": "food-screen",
+      "section": "Khám phá",
+      "label": "Danh mục Đặt món",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-food-screen.png",
+      "sha256": "6c42ebfba8e31f41529290667c817e1e1d6e80fa81dde5870243ead8e070fe98",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- button \"Bộ lọc\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Lọc\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 4 kết quả\n  - button \"Xem chi tiết Bữa cơm nhà theo mùa (demo)\":\n    - group \"Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Bữa cơm ven biển do hộ chuẩn bị (demo)\":\n    - group \"Bữa cơm ven biển do hộ chuẩn bị (demo) Khu vực Ba Động, Trà Vinh Nhà Ven Gió (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Tính theo món đã chọn\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\"\n  - button \"Xem chi tiết Chọn món từ thực đơn Mùa Hội (demo)\":\n    - group \"Chọn món từ thực đơn Mùa Hội (demo) Khu vực trung tâm Trà Vinh Bếp Mùa Hội (demo) Đặt món Du lịch cộng đồng Trà Vinh 90 phút Giá tham khảo Từ 145.000đ /người\":\n      - img \"Ảnh do hộ dân cung cấp\"\n      - button \"Lưu trên thiết bị\""
+    },
+    {
+      "id": "food-meal-details",
+      "section": "Khám phá",
+      "label": "Chi tiết bữa ăn",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-food-meal-details.png",
+      "sha256": "d58b245b3f11b92f2d2694ebc1099afd3c607e719f2b944a69008e24cc783977",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- group:\n  - img \"Ảnh do hộ dân cung cấp\"\n  - button \"Quay lại\"\n  - button \"Lưu trên thiết bị\"\n  - button \"Chia sẻ liên kết\"\n  - group:\n    - img \"Ảnh giới thiệu\"\n  - 'banner \"Trải nghiệm Bữa cơm nhà theo mùa (demo) Khu vực Cồn Chim, Trà Vinh Vườn mát Cồn Chim (demo) Từ 145.000đ /người Chưa có xác nhận còn khớp thông tin/giá hiện tại. Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi. Hộ chuẩn bị bữa ăn 145.000đ / người 1–8 người / hạng mục Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Bao gồm: Phục vụ tại điểm Không bao gồm: Đi lại Đặt món Du lịch cộng đồng Trà Vinh 90 phút\"':\n    - button \"Xem trang hộ cung cấp\"\n    - checkbox \"Bán ghép\"\n    - checkbox \"Theo người\"\n    - checkbox \"Đang mở bán\"\n- button \"Nhắn tin\"\n- text: Từ 145.000đ /người\n- button \"Chọn giờ\""
+    },
+    {
+      "id": "food-select-slot",
+      "section": "Đặt chỗ",
+      "label": "Chọn giờ bữa ăn",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-food-select-slot.png",
+      "sha256": "daf6a73485ec0b946bd3467a0497f5b9c88114f875a8f9cd2e0148044a3d184b",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chọn lịch dịch vụ\" [level=2]\n- group:\n  - text: Bữa cơm nhà theo mùa (demo)\n  - button \"Chọn ngày\"\n  - group \"Số người tham gia Số người tham gia 1\":\n    - button \"Giảm số người tham gia\" [disabled]\n    - button \"Tăng số người tham gia\"\n  - text: Khung giờ trong 7 ngày tới\n  - button \"2026-12-18 12:00 → 2026-12-18 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-19 12:00 → 2026-12-19 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-20 12:00 → 2026-12-20 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-21 12:00 → 2026-12-21 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-22 12:00 → 2026-12-22 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n- button \"Thêm dịch vụ\" [disabled]"
+    },
+    {
+      "id": "food-select-people",
+      "section": "Đặt chỗ",
+      "label": "Bữa ăn · lịch và số khách",
+      "state": "Trước gửi",
+      "group": "flows",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/flows/customer-food-select-people.png",
+      "sha256": "1558a02f7acfdc1e64b289f741edfc31c67970e1d4a987483d68f7a9cfa5ac5d",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chọn lịch dịch vụ\" [level=2]\n- group:\n  - text: Bữa cơm nhà theo mùa (demo)\n  - button \"Chọn ngày\"\n  - group \"Số người tham gia Số người tham gia 1\":\n    - button \"Giảm số người tham gia\" [disabled]\n    - button \"Tăng số người tham gia\"\n  - text: Khung giờ trong 7 ngày tới\n  - group \"2026-12-18 12:00 → 2026-12-18 13:30 Bữa ăn dùng tại chỗ. Hộ thông báo nguyên liệu theo mùa, món chay và cách phối món cho nhóm. Hộ sẽ lên món cho cả nhóm theo số khách và ghi chú bên dưới.\":\n    - group \"Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n      - button \"Đã chọn\" [disabled]\n    - textbox \"Ghi chú món cần tránh (không bắt buộc)\"\n    - text: Còn lại 1.000 ký tự\n  - button \"2026-12-19 12:00 → 2026-12-19 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-20 12:00 → 2026-12-20 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-21 12:00 → 2026-12-21 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n  - button \"2026-12-22 12:00 → 2026-12-22 13:30 Hộ chuẩn bị bữa ăn · 145.000đ / người Còn 8 chỗ\":\n    - button \"Chọn\"\n- button \"Thêm dịch vụ\""
+    },
+    {
+      "id": "dedicated-map",
+      "section": "Khám phá",
+      "label": "Mở bản đồ từ màn đầu",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-dedicated-map.png",
+      "sha256": "523e164d1da5bc54f0a6abb095c79c650195213e8145ae73f936711e16f9940a",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- heading \"Chỉ đường tới điểm phục vụ\" [level=2]\n- group:\n  - text: Chọn điểm để mở bản đồ ngoài. Điểm chưa có tọa độ sẽ hiện địa chỉ và chỉ dẫn do hộ cung cấp.\n  - button \"Bếp và bàn thủ công (demo) Điểm đón demo · Bếp và bàn thủ công\"\n  - button \"Hiên bếp theo mùa (demo) Điểm đón demo · Hiên bếp theo mùa\"\n  - button \"Nhà nghỉ bờ vườn (demo) Địa chỉ mô phỏng tại Khu vực Long Trị, Trà Vinh\"\n  - button \"Nhà nghỉ Ven Gió (demo) Địa chỉ mô phỏng tại Khu vực Ba Động, Trà Vinh\"\n  - button \"Nhà sinh hoạt Mùa Hội (demo) Địa chỉ mô phỏng tại Khu vực trung tâm Trà Vinh\"\n  - button \"Nhà vườn ven mương (demo) Địa chỉ mô phỏng tại Khu vực Cồn Chim, Trà Vinh\"\n  - button \"Sân đón khách miền biển (demo) Điểm đón demo · Sân đón khách miền biển\"\n  - button \"Sân hái trái (demo) Điểm đón demo · Sân hái trái\"\n  - group \"Trang 1\":\n    - button \"Trước\" [disabled]\n    - button \"Sau\" [disabled]"
+    },
+    {
+      "id": "products-search-list",
+      "section": "Khám phá",
+      "label": "Tìm sản phẩm địa phương",
+      "state": "Có dữ liệu",
+      "group": "customer",
+      "role": "customer",
+      "route": "http://127.0.0.1:5097/mobile/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/customer/customer-products-search-list.png",
+      "sha256": "683d8b251f0391c98a0f5e002d3e1dc56913b382b200c309c26bd7d7ab100976",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 4 kết quả\n  - group \"Hộp muối gia vị mẫu (demo) 80.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Giỏ đan mẫu (demo) 75.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trà thảo mộc của vườn (demo) 70.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Mứt dừa dùng thử (demo) 65.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trang 1\":\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]"
+    }
+  ],
+  "failures": [
+    {
+      "section": "Khám phá",
+      "id": "products-search-detail",
+      "label": "Chi tiết sản phẩm địa phương",
+      "reason": "Không mở được /^Xem chi tiết/ / - button \"Quay lại\" | - banner: |   - textbox \"Tên dịch vụ, điểm đến…\" |   - button \"Xóa tìm kiếm\" | - group: |   - button \"Tất cả\" |   - button \"Hộ dân\" |   - button \"Lưu trú\" |   - button \"Trải nghiệm\" |   - button \"Đặt món\" |   - button \"Điểm phục vụ\" |   - button \"Đặc sản\" |   - button",
+      "aria": "- button \"Quay lại\"\n- banner:\n  - textbox \"Tên dịch vụ, điểm đến…\"\n  - button \"Xóa tìm kiếm\"\n- group:\n  - button \"Tất cả\"\n  - button \"Hộ dân\"\n  - button \"Lưu trú\"\n  - button \"Trải nghiệm\"\n  - button \"Đặt món\"\n  - button \"Điểm phục vụ\"\n  - button \"Đặc sản\"\n  - button \"Bài viết\"\n- button \"Bản đồ\"\n- group:\n  - text: Tìm thấy 4 kết quả\n  - group \"Hộp muối gia vị mẫu (demo) 80.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Giỏ đan mẫu (demo) 75.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trà thảo mộc của vườn (demo) 70.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Mứt dừa dùng thử (demo) 65.000đ / phần\":\n    - img \"Ảnh do hộ dân cung cấp\"\n    - button \"Lưu trên thiết bị\"\n  - group \"Trang 1\":\n    - button \"Trang trước\" [disabled]\n    - button \"Trang sau\" [disabled]"
+    }
+  ]
+}

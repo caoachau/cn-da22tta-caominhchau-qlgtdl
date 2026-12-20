@@ -54,8 +54,10 @@ async function call(url, { method = 'GET', session, body, binary, query } = {}) 
   if (response.headers.get('content-type')?.startsWith('image/webp')) return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()), headers: response.headers };
   const payload = await response.json();
   const key = `/api/v1${url.replace(/\/rooms\/\d+/g, '/rooms/{roomId}').replace(/\/services\/\d+/g, '/services/{serviceId}')
+    .replace(/\/places\/\d+/g, '/places/{placeId}').replace(/\/products\/\d+/g, '/products/{resourceId}')
+    .replace(/\/product-submissions\/\d+/g, '/product-submissions/{revisionId}')
     .replace(/\/households\/\d+/g, '/households/{resourceId}').replace(/\/revisions\/\d+/g, '/revisions/{revisionId}').replace(/\/images\/\d+/g, '/images/{imageId}')}`;
-  const publicKey = key.replace(/\/public\/(rooms|services)\/\{(?:roomId|serviceId)\}/, '/public/$1/{resourceId}');
+  const publicKey = key.replace(/\/public\/(rooms|services|places)\/\{(?:roomId|serviceId|placeId)\}(?=\/images)/, '/public/$1/{resourceId}');
   const operation = contract.paths[publicKey]?.[method.toLowerCase()];
   if (operation) {
     const schema = (operation.responses[response.status] ?? operation.responses.default).content['application/json'].schema;
@@ -75,6 +77,7 @@ async function fixture(kind = 'households') {
   let place = await catalogService.createPlace(host, { title: 'Điểm phục vụ kiểm thử', body: profile.body, details: { address: profile.details.address, locality: 'Vĩnh Long' } }, requestId());
   await catalogService.submitPlace(host, place.place.id, ref(place), requestId());
   await catalogService.reviewPlace(await actor(admin), place.profile.revisionId, { version: 1, decision: 'APPROVED' }, requestId());
+  if (kind === 'places') return { kind, session, auth: host, data: place, householdId, id: place.place.id, base: `/households/me/places/${place.place.id}` };
   let input;
   if (kind === 'rooms') {
     input = { title: 'Phòng hình ảnh', body: profile.body, placeId: place.place.id, maxGuests: 4, nightlyPriceVnd: 400000 };
@@ -199,6 +202,97 @@ test('untrusted image data, cross-owner revision/IDs, unauthenticated and admin 
   assert.equal((await call(f.base, { method: 'DELETE', session: f.session, body: { ...ref(f.data), reason: '' } })).status, 422);
 });
 
+test('approved places keep the public gallery while the owner edits photos and attaches a map', async () => {
+  const f = await fixture('places');
+  const mapUrl = 'https://maps.app.goo.gl/FixtureLocation';
+  const edited = await call(`${f.base}/profile`, {method:'PUT',session:f.session,body:{
+    ...ref(f.data),title:f.data.profile.title,body:f.data.profile.body,details:{...profile.details,mapUrl},
+  }});
+  assert.equal(edited.status, 200);
+  assert.equal(edited.data.profile.details.mapUrl, mapUrl);
+  const images = await upload(f);
+  const pub = `/public/places/${f.id}`;
+  assert.deepEqual((await call(`${pub}/images`)).data.images, []);
+  await call(`${f.base}/submissions`, {method:'POST',session:f.session,body:ref(edited.data)});
+  await catalogService.reviewPlace(await actor(admin), edited.data.profile.revisionId, {version:2,decision:'APPROVED'}, requestId());
+  assert.equal((await call(`${pub}/images`)).data.images[0].id, images.images[0].id);
+  assert.equal((await call(pub)).data.place.details.mapUrl, mapUrl);
+});
+
+test('one household review publishes the first place and an independent avatar', async () => {
+  const f = await fixture();
+  const edited = await call('/households/me/profile', {method:'PUT',session:f.session,body:{
+    ...profile,...ref(f.data),details:{...profile.details,initialPlaceName:'Điểm đón khách Nhà Vườn'},
+  }});
+  assert.equal(edited.status,200);
+  const before = (await call(`${f.base}/images`, {session:f.session})).data;
+  const files = Array(13).fill(bytes);
+  const batch = Buffer.concat(files);
+  const query = {...imageRef(before),sizes:files.map(file=>file.length).join(','),cover:'2',avatar:'true',batchKey:randomUUID()};
+  const submitted = await call(`${f.base}/images/batch`, {method:'POST',session:f.session,query,binary:batch});
+  assert.equal(submitted.status,201);
+  assert.equal(submitted.data.images.length,12);
+  assert.equal(submitted.data.images[1].isCover,true);
+  assert.ok(submitted.data.avatar);
+  assert.equal(submitted.data.avatar.isCover,false);
+  const replay = await call(`${f.base}/images/batch`, {method:'POST',session:f.session,query,binary:batch});
+  assert.deepEqual(replay.data,submitted.data);
+  const order = await call(`${f.base}/images/order`, {method:'PUT',session:f.session,body:{
+    ...imageRef(submitted.data),imageIds:submitted.data.images.map(image=>image.id).reverse(),coverImageId:submitted.data.images[1].id,
+  }});
+  assert.equal(order.data.avatar.id,submitted.data.avatar.id);
+  const publicPlaces = '/public/places';
+  const filters = {query:{householdId:f.householdId}};
+  assert.equal((await call(submitted.data.avatar.url)).status,404);
+  await householdService.submit(f.auth,ref(edited.data),requestId());
+  assert.equal((await call(publicPlaces,filters)).data.total,0);
+  const decision = {version:edited.data.profile.version,decision:'APPROVED'};
+  const revisionId = edited.data.profile.revisionId;
+  const approval = await householdService.review(await actor(admin), revisionId,decision,requestId());
+  assert.equal(approval.profile.avatarUrl,submitted.data.avatar.url);
+  await householdService.review(await actor(admin), revisionId,decision,requestId());
+  const place = (await call(publicPlaces,filters)).data;
+  assert.equal(place.total,1);
+  assert.equal(place.items[0].title,'Điểm đón khách Nhà Vườn');
+  const placePhotos = (await call(`/public/places/${place.items[0].id}/images`)).data;
+  assert.equal(placePhotos.images.length,12);
+  assert.equal(placePhotos.images.find(image=>image.isCover).url,submitted.data.images[1].url);
+  assert.equal(placePhotos.avatar,undefined);
+  assert.equal((await call(submitted.data.avatar.url)).status,200);
+});
+
+test('local products support draft media, admin review, public listing and separate discard', async () => {
+  const f = await fixture('places');
+  const collection = '/households/me/products';
+  const body = {title:'Mật ong nhà vườn',body:'Mật ong đóng chai được gia đình chuẩn bị tại vườn.',details:{referencePriceVnd:125000,priceUnit:'chai'}};
+  const draft = await call(collection, {method:'POST',session:f.session,body});
+  assert.equal(draft.status, 201);
+  f.base = `${collection}/${draft.data.product.id}`;
+  const image = (await upload(f)).images[0];
+  const publicQuery = {query:{householdId:f.householdId}};
+  const productPath = '/public/products/'+draft.data.product.id;
+  assert.equal((await call('/public/products', publicQuery)).data.total, 0);
+  assert.equal((await call(productPath)).status, 404);
+  assert.equal((await call(image.url)).status, 404);
+  const saved = await call(`${f.base}/profile`, {method:'PUT',session:f.session,body:{...body,...ref(draft.data)}});
+  assert.equal(saved.status, 200);
+  assert.equal((await call(`${f.base}/images`, {session:f.session})).data.images[0].url, image.url);
+  const submitted = await call(`${f.base}/submissions`, {method:'POST',session:f.session,body:ref(saved.data)});
+  assert.equal(submitted.data.profile.status, 'PENDING');
+  assert.equal((await call('/admin/product-submissions', {session:f.session})).status, 403);
+  const revisionId = submitted.data.profile.revisionId;
+  assert.equal((await call('/admin/product-submissions', {session:admin,query:publicQuery.query})).data.items[0].revisionId, revisionId);
+  const decision = await call(`/admin/product-submissions/${revisionId}/review`, {method:'POST',session:admin,body:{version:2,decision:'APPROVED'}});
+  assert.equal(decision.data.profile.status,'APPROVED');
+  assert.equal((await call('/public/products', publicQuery)).data.items[0].referencePriceVnd,125000);
+  assert.equal((await call('/public/products', {query:{...publicQuery.query,q:'mat ong'}})).data.total,1);
+  assert.equal((await call(productPath)).data.product.title,body.title);
+  assert.equal((await call(image.url)).status, 200);
+  assert.equal((await call(`${f.base}/discard`, {method:'POST',session:f.session,body:{...ref(decision.data),reason:'Thử xóa sản phẩm đã duyệt'}})).code,'CONTENT_DELETE_UNAVAILABLE');
+  const extra = await call(collection, {method:'POST',session:f.session,body});
+  assert.equal((await call(`${collection}/${extra.data.product.id}/discard`, {method:'POST',session:f.session,body:{...ref(extra.data),reason:'Bản nháp tạo nhầm'}})).data.deleted,true);
+});
+
 test('pending images are immutable; rejected drafts copy pictures without leaking them to the public', async () => {
   const f = await fixture(), images = await upload(f);
   await householdService.submit(f.auth, ref(f.data), requestId());
@@ -282,6 +376,11 @@ test('archiving a room or its household preserves confirmed reservations and boo
     before = JSON.stringify([(await c.execute('SELECT * FROM bookings WHERE id=?', [bookingId]))[0],
       (await c.execute('SELECT * FROM reservation_sets WHERE id=?', [setId]))[0], (await c.execute('SELECT * FROM booking_items WHERE id=?', [itemId]))[0]]);
   } finally { c.release(); }
+  assert.deepEqual((await call(`${f.base}/booking-commitments`, {session:f.session})).data.items, [{
+    bookingId: String(bookingId), guestName: 'Khách cũ', status: 'CONFIRMED',
+    startsAt: '2035-11-20T07:00:00.000Z', endsAt: '2035-11-22T05:00:00.000Z',
+  }]);
+  assert.equal((await call(`${f.base}/discard`, {method:'POST',session:f.session,body:{...ref(f.data),reason:'Phòng đang có khách'}})).code, 'CALENDAR_COMMITMENT_CONFLICT');
   assert.equal((await call(f.base, { method: 'DELETE', session: f.session, body: { ...ref(f.data), reason: 'Ngừng nhận đặt mới' } })).status, 200);
   const h = await householdService.mine(f.auth);
   assert.equal((await call('/households/me', { method: 'DELETE', session: f.session, body: { ...ref(h), reason: 'Lưu trữ cả hộ' } })).status, 200);

@@ -1,0 +1,29 @@
+﻿code,kind,label,role,displayName,loginAlias,secretProvision,profileUse,household
+G01,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 01,guest-01@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Tự đi,
+G02,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 02,guest-02@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Gia đình ít người,
+G03,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 03,guest-03@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Nhóm bạn,
+G04,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 04,guest-04@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Người quan tâm văn hóa,
+G05,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 05,guest-05@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Khách hỏi lịch hoặc hỗ trợ,
+G06,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 06,guest-06@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Tự đi,
+G07,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 07,guest-07@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Gia đình ít người,
+G08,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 08,guest-08@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Nhóm bạn,
+G09,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 09,guest-09@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Người quan tâm văn hóa,
+G10,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 10,guest-10@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Khách hỏi lịch hoặc hỗ trợ,
+G11,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 11,guest-11@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Tự đi,
+G12,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 12,guest-12@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Gia đình ít người,
+G13,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 13,guest-13@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Nhóm bạn,
+G14,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 14,guest-14@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Người quan tâm văn hóa,
+G15,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER,Khách mô phỏng 15,guest-15@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",Khách hỏi lịch hoặc hỗ trợ,
+OWNER-H01,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Nhà Bờ Rạch (mô phỏng),owner-h01@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H01
+OWNER-H02,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Bếp Lá Non (mô phỏng),owner-h02@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H02
+OWNER-H03,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Vườn Gió Cù Lao (mô phỏng),owner-h03@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H03
+OWNER-H04,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Xưởng Sợi Mộc (mô phỏng),owner-h04@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H04
+OWNER-H05,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Sân Lúa Bếp Ấm (mô phỏng),owner-h05@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H05
+OWNER-H06,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Hiên Muối Gió (mô phỏng),owner-h06@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H06
+OWNER-H07,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Bếp Giồng Đất (mô phỏng),owner-h07@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H07
+OWNER-H08,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Nhà Hai Bến (mô phỏng),owner-h08@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H08
+OWNER-H09,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Gian Trà Cây Bàng (mô phỏng),owner-h09@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H09
+OWNER-H10,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Vườn Lá Soi (mô phỏng),owner-h10@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H10
+OWNER-H11,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Hộ Tập Sự Lá Sáng (mô phỏng),owner-h11@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H11
+OWNER-H12,ACCOUNT,MÔ PHỎNG NẾP.,CUSTOMER_THEN_HOUSEHOLD_IF_APPROVED,Bếp Sân Đón (mô phỏng),owner-h12@nep-demo.invalid,"Tạo khi dựng schema thử, không ghi vào gói",,H12
+ADM01,ACCOUNT,MÔ PHỎNG NẾP.,ADMIN,Quản trị viên thử,,Admin dựng bởi harness có kiểm soát,,

@@ -16,6 +16,7 @@ export function offerConfiguration(row) {
     minParticipants:row.min_participants,maxParticipants:row.max_participants,maxUnits:row.max_units,participantsPerUnit:row.participants_per_unit,
     terms:{scopeDescription:typeof terms.scope_description==='string'?terms.scope_description:'',includedItems:strings(terms.included_items),excludedItems:strings(terms.excluded_items)},
     addons:addons.map(item=>({key:item.key,name:item.name,unitPriceVnd:item.unit_price_vnd,maxQuantity:item.max_quantity,isActive:item.is_active,resourceFree:true})),isActive:Boolean(row.is_active),
+    ...(['MENU','HOST_CHOICE'].includes(terms.meal_mode)?{mealMode:terms.meal_mode}:{}),
   };
 }
 export function structureToken(configuration) {
@@ -30,7 +31,7 @@ export const offersToken = rows => digest(rows.map(row=>{const offer=offerOf(row
 export const snapshotOf = row => { const {token,quantityRule,createdAt,...snapshot}=offerOf(row);return snapshot; };
 export function encodeOffer(config) {
   return {
-    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,_structure_token:structureToken(config)}),
+    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,meal_mode:config.mealMode,_structure_token:structureToken(config)}),
     addons:JSON.stringify({schema_version:1,items:config.addons.map(item=>({key:item.key,name:item.name,unit_price_vnd:item.unitPriceVnd,max_quantity:item.maxQuantity,is_active:item.isActive}))}),
   };
 }
@@ -52,8 +53,9 @@ export function approvedOffers(revision, rows, filters={}) {
     if (!row || !row.is_active) return [];
     const live=offerConfiguration(row);
     if (structureToken(live)!==snapshot.structureToken || (filters.pricingType&&snapshot.pricingType!==filters.pricingType) ||
-        (filters.participationMode&&snapshot.participationMode!==filters.participationMode)) return [];
+        (filters.participationMode&&snapshot.participationMode!==filters.participationMode) || (filters.meals&&!live.mealMode)) return [];
     const addons=snapshot.addons.flatMap(addon=>{const current=live.addons.find(item=>item.key===addon.key);return current?.isActive?[{...addon,unitPriceVnd:current.unitPriceVnd,isActive:true}]:[];});
+    if(live.mealMode==='MENU'&&!addons.length) return [];
     const {structureToken:internal,...safe}=snapshot;
     return [{...safe,unitPriceVnd:live.unitPriceVnd,isActive:true,addons,quantityRule:quantityRules[snapshot.pricingType]}];
   });

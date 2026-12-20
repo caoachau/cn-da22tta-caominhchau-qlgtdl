@@ -1,0 +1,306 @@
+{
+    "cooperation":  {
+                        "filteredByName":  [
+                                               {
+                                                   "id":  "1",
+                                                   "title":  "Nhà vườn Nếp (thử thanh toán)",
+                                                   "status":  "ACTIVE",
+                                                   "renewalAt":  "2027-01-14T18:12:51.924Z",
+                                                   "paidThrough":  "2027-01-14T18:12:51.924Z"
+                                               }
+                                           ],
+                        "filteredByIdAndDue":  [
+                                                   {
+                                                       "id":  "1",
+                                                       "title":  "Nhà vườn Nếp (thử thanh toán)",
+                                                       "status":  "ACTIVE",
+                                                       "renewalAt":  "2027-01-14T18:12:51.924Z",
+                                                       "paidThrough":  "2027-01-14T18:12:51.924Z"
+                                                   }
+                                               ]
+                    },
+    "environment":  "DEMO / MySQL isolated",
+    "bookingDetails":  {
+                           "guest":  {
+                                         "settled":  {
+                                                         "code":  "DC-000005",
+                                                         "status":  "COMPLETED",
+                                                         "fulfillmentStage":  "COMPLETED",
+                                                         "financeStatus":  {
+                                                                               "service":  "COMPLETED",
+                                                                               "payment":  "PAID",
+                                                                               "settlement":  "SETTLED",
+                                                                               "dispute":  "NONE",
+                                                                               "refund":  "NEEDS_RECIPIENT"
+                                                                           },
+                                                         "totalVnd":  400000,
+                                                         "refundPaidVnd":  0
+                                                     },
+                                         "cancelled":  {
+                                                           "code":  "DC-000006",
+                                                           "status":  "CANCELLED",
+                                                           "fulfillmentStage":  "CANCELLED",
+                                                           "financeStatus":  {
+                                                                                 "service":  "CANCELLED",
+                                                                                 "payment":  "CLOSED",
+                                                                                 "settlement":  "PENDING",
+                                                                                 "dispute":  "NONE",
+                                                                                 "refund":  "PAID"
+                                                                             },
+                                                           "totalVnd":  400000,
+                                                           "refundPaidVnd":  400000
+                                                       }
+                                     },
+                           "host":  {
+                                        "settled":  {
+                                                        "code":  "DC-000005",
+                                                        "status":  "COMPLETED",
+                                                        "fulfillmentStage":  "COMPLETED",
+                                                        "financeStatus":  {
+                                                                              "service":  "COMPLETED",
+                                                                              "payment":  "PAID",
+                                                                              "settlement":  "SETTLED",
+                                                                              "dispute":  "NONE",
+                                                                              "refund":  "NEEDS_RECIPIENT",
+                                                                              "payout":  "PAID"
+                                                                          },
+                                                        "totalVnd":  400000,
+                                                        "refundPaidVnd":  0,
+                                                        "payoutSentVnd":  388000
+                                                    },
+                                        "cancelled":  {
+                                                          "code":  "DC-000006",
+                                                          "status":  "CANCELLED",
+                                                          "fulfillmentStage":  "CANCELLED",
+                                                          "financeStatus":  {
+                                                                                "service":  "CANCELLED",
+                                                                                "payment":  "CLOSED",
+                                                                                "settlement":  "PENDING",
+                                                                                "dispute":  "NONE",
+                                                                                "refund":  "PAID",
+                                                                                "payout":  "NONE"
+                                                                            },
+                                                          "totalVnd":  400000,
+                                                          "refundPaidVnd":  400000,
+                                                          "payoutSentVnd":  0
+                                                      }
+                                    },
+                           "admin":  {
+                                         "settled":  {
+                                                         "code":  "DC-000005",
+                                                         "status":  "COMPLETED",
+                                                         "fulfillmentStage":  "COMPLETED",
+                                                         "financeStatus":  {
+                                                                               "service":  "COMPLETED",
+                                                                               "payment":  "PAID",
+                                                                               "settlement":  "SETTLED",
+                                                                               "dispute":  "NONE",
+                                                                               "refund":  "NEEDS_RECIPIENT",
+                                                                               "payout":  "PAID"
+                                                                           },
+                                                         "totalVnd":  400000,
+                                                         "refundPaidVnd":  0,
+                                                         "payoutSentVnd":  388000
+                                                     },
+                                         "cancelled":  {
+                                                           "code":  "DC-000006",
+                                                           "status":  "CANCELLED",
+                                                           "fulfillmentStage":  "CANCELLED",
+                                                           "financeStatus":  {
+                                                                                 "service":  "CANCELLED",
+                                                                                 "payment":  "CLOSED",
+                                                                                 "settlement":  "PENDING",
+                                                                                 "dispute":  "NONE",
+                                                                                 "refund":  "PAID",
+                                                                                 "payout":  "NONE"
+                                                                             },
+                                                           "totalVnd":  400000,
+                                                           "refundPaidVnd":  400000,
+                                                           "payoutSentVnd":  0
+                                                       }
+                                     }
+                       },
+    "document":  {
+                     "reference":  "DC-000006",
+                     "source":  "DEMO",
+                     "rows":  [
+                                  {
+                                      "kind":  "PAYMENT",
+                                      "kindLabel":  "Khoản thanh toán",
+                                      "reference":  "RC-7",
+                                      "at":  "2026-12-14T18:12:56.636Z",
+                                      "timeLabel":  "Thời điểm nhận tiền",
+                                      "status":  "APPLIED",
+                                      "amountVnd":  "400000",
+                                      "appliedVnd":  "400000"
+                                  },
+                                  {
+                                      "kind":  "REFUND_ENTITLEMENT",
+                                      "kindLabel":  "Quyền được hoàn",
+                                      "reference":  "QH-2",
+                                      "at":  "2026-12-14T18:12:57.115Z",
+                                      "basisAt":  "2026-12-14T18:12:56.842Z",
+                                      "timeLabel":  "Thời điểm ghi nhận nghĩa vụ",
+                                      "status":  "COVERED",
+                                      "amountVnd":  "400000"
+                                  },
+                                  {
+                                      "kind":  "REFUND",
+                                      "kindLabel":  "Giao dịch đã hoàn",
+                                      "reference":  "NC-A7B2F3191CE4030CF4AFE640",
+                                      "at":  "2026-12-14T18:12:57.445Z",
+                                      "timeLabel":  "Thời điểm ghi giao dịch Mock",
+                                      "reconciledAt":  "2026-12-14T18:12:57.505Z",
+                                      "status":  "COMPLETED",
+                                      "amountVnd":  "400000"
+                                  }
+                              ]
+                 },
+    "reports":  {
+                    "host":  {
+                                 "mode":  "COMBINED",
+                                 "from":  "2026-12-15T00:00:00+07:00",
+                                 "to":  "2026-12-16T00:00:00+07:00",
+                                 "asOf":  "2026-12-14T18:31:45.945Z",
+                                 "platform":  {
+                                                  "source":  "DEMO",
+                                                  "serviceRevenueVnd":  300000,
+                                                  "feeVnd":  9000,
+                                                  "compensationVnd":  0,
+                                                  "periodicExpenseVnd":  0,
+                                                  "periodicPaidVnd":  100000,
+                                                  "payoutReceivedVnd":  388000,
+                                                  "payoutDueVnd":  0,
+                                                  "debtVnd":  97000,
+                                                  "offsetVnd":  0,
+                                                  "debtPaidVnd":  0,
+                                                  "netCashVnd":  288000
+                                              },
+                                 "direct":  {
+                                                "bookingCount":  0,
+                                                "bookingValueVnd":  0,
+                                                "completedCount":  0,
+                                                "completedValueVnd":  0,
+                                                "receivedVnd":  0,
+                                                "refundedVnd":  0,
+                                                "depositsVnd":  0,
+                                                "refundDueVnd":  0,
+                                                "expensesVnd":  35000,
+                                                "netCashVnd":  -35000
+                                            },
+                                 "netCashVnd":  253000
+                             },
+                    "admin":  {
+                                  "period":  {
+                                                 "bookingVnd":  "3200000",
+                                                 "serviceVnd":  "300000",
+                                                 "customerPaidVnd":  "2920000",
+                                                 "refundSentVnd":  "400000",
+                                                 "payoutSentVnd":  "388000",
+                                                 "periodicPaidVnd":  "100000",
+                                                 "periodicRevenueVnd":  "0",
+                                                 "transactionRevenueVnd":  "12000",
+                                                 "revenueReductionVnd":  "3000",
+                                                 "netRevenueVnd":  "9000",
+                                                 "expenseVnd":  "60000",
+                                                 "expensePaidVnd":  "0",
+                                                 "profitVnd":  "-51000",
+                                                 "debtRecoveredVnd":  "0",
+                                                 "bookingCount":  8,
+                                                 "cancelledCount":  1,
+                                                 "disputedCount":  2
+                                             },
+                                  "actions":  [
+
+                                              ]
+                              }
+                },
+    "settlementQueue":  {
+                            "hasSettledBooking":  false,
+                            "hasCancelledRefundedBooking":  true
+                        },
+    "mySqlGateAssertions":  {
+                                "FINAL_REPORT":  {
+                                                     "orders":  29,
+                                                     "onlineCashVnd":  3201000,
+                                                     "combinedCashVnd":  3351000,
+                                                     "directCashVnd":  150000
+                                                 },
+                                "FINAL_SUPPLEMENT":  {
+                                                         "rejectedWithoutChange":  true,
+                                                         "bookingVnd":  600002,
+                                                         "preservedArrival":  true,
+                                                         "preservedItemId":  "7",
+                                                         "addedVnd":  200002,
+                                                         "settledVnd":  600002
+                                                     },
+                                "OUTBOUND_EVIDENCE":  {
+                                                          "settled":  {
+                                                                          "serviceVnd":  2000000,
+                                                                          "householdVnd":  1940000,
+                                                                          "feeVnd":  60000
+                                                                      },
+                                                          "inFlightDispute":  "UNKNOWN",
+                                                          "afterPayout":  {
+                                                                              "refundVnd":  500000,
+                                                                              "debtVnd":  485000,
+                                                                              "feeReductionVnd":  15000
+                                                                          },
+                                                          "recovery":  [
+                                                                           200000,
+                                                                           285000
+                                                                       ],
+                                                          "reserve":  {
+                                                                          "fundedVnd":  100000,
+                                                                          "replenishedVnd":  100000
+                                                                      },
+                                                          "refund":  {
+                                                                         "amountVnd":  500000,
+                                                                         "status":  "COMPLETED"
+                                                                     },
+                                                          "batch":  {
+                                                                        "beforeOffsetVnd":  4850000,
+                                                                        "offsetVnd":  485000,
+                                                                        "amountVnd":  4365000,
+                                                                        "lines":  2,
+                                                                        "disputedStatus":  "BLOCKED",
+                                                                        "variance":  "MISMATCH"
+                                                                    },
+                                                          "controls":  {
+                                                                           "recipientChanged":  "STALE_VERSION",
+                                                                           "verifiedFailureReleases":  true,
+                                                                           "unknownRetainsVnd":  20000,
+                                                                           "verifiedNoTransferReleasesVnd":  20000,
+                                                                           "disputeKeptVnd":  2716000,
+                                                                           "automaticPayoutCount":  1,
+                                                                           "expiredCooperationAllowsExistingPayout":  true
+                                                                       }
+                                                      },
+                                "PHASE07_VOUCHER_EVIDENCE":  {
+                                                                 "customerPaidVnd":  900000,
+                                                                 "host":  {
+                                                                              "feeVnd":  27000,
+                                                                              "householdVnd":  873000
+                                                                          },
+                                                                 "platform":  {
+                                                                                  "fundedVnd":  100000,
+                                                                                  "feeVnd":  30000,
+                                                                                  "householdVnd":  970000,
+                                                                                  "cashRefundVnd":  900000
+                                                                              },
+                                                                 "concurrentWinners":  1,
+                                                                 "platformResponsibility":  {
+                                                                                                "retainsHouseholdVnd":  873000,
+                                                                                                "debtVnd":  0,
+                                                                                                "unfundedVnd":  0
+                                                                                            }
+                                                             },
+                                "REPEATED_REFUND":  {
+                                                        "firstRefundVnd":  500000,
+                                                        "nextRefundVnd":  220000,
+                                                        "totalSentVnd":  720000,
+                                                        "newDebtRepaymentVnd":  194000,
+                                                        "newPaymentIntentVerified":  true
+                                                    }
+                            }
+}

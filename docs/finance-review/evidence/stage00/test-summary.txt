@@ -1,0 +1,31 @@
+Hồi quy API và MySQL
+# tests 232
+# pass 232
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit backend
+# tests 133
+# pass 133
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit React
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+
+Rà soát mô hình và ràng buộc
+# tests 11
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+
+00:14 +24: All tests passed!
+
+PASS: Flutter hộ, Activity Center và React Admin nhất quán. Flutter khách cập nhật sang chờ thanh toán còn lại sau tiền vào mô phỏng.

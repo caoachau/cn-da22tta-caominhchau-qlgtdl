@@ -1,0 +1,19 @@
+Nếp. — Giai đoạn 07, 14/12/2026 (giờ Việt Nam)
+Phạm vi: localhost, MySQL 8.4.11 Docker, migration 016, nguồn DEMO. Không có giao dịch hoặc thông tin ngân hàng thật.
+
+Backend Unit: PASS 137/137. npm.cmd test --workspace backend
+MySQL Integration: PASS 244/244. npm.cmd run test:integration
+Schema: 72 bảng nghiệp vụ + 1 bảng lịch sử, 208 FK, 232 CHECK. Kiểm tạo sạch, replay và nâng cấp bản có dữ liệu lịch sử.
+API/Swagger: đường báo cáo, chi phí, lệnh, mã ưu đãi và chứng từ có mô tả HTTP trong OpenAPI.
+Flutter Analyze: PASS. Flutter 3.47.7/Dart 3.13.5, phạm vi app, đặt chỗ, lịch, liên kết API, voucher, chứng từ, đề xuất và không gian hộ dân.
+Flutter Test: PASS 99/99 trong tourism_ui. flutter test --no-pub
+React Test: PASS 10/10. npm.cmd test --workspace frontend/admin-web
+React Build: PASS. npm.cmd run build --workspace frontend/admin-web
+Flutter Web: PASS ứng dụng hộ và khách qua scripts/build-mobile-web.ps1.
+Chrome: PASS gửi tài khoản và đối soát hoàn giữa hai vai, khoản giải ngân của hộ, CSV hai vai và kiểm viewport 768×1024 Admin/khách.
+Android APK: build debug được cho cả hai app trong bản sao thư mục ASCII trên cùng ổ với cache Pub. Lần build trực tiếp ở thư mục gốc bị lỗi Kotlin cache khác ổ và Gradle PreCreateOutputParentsStep. Dùng flutter build apk --debug --no-pub với địa chỉ API test.
+APK trên thiết bị/giả lập: NOT RUN do adb devices -l trống.
+iOS: NOT RUN, máy Windows không có Xcode.
+SePay Test Mode trực tiếp: NOT RUN, chưa có cấu hình tài khoản thử được cấp. Bộ MySQL gồm fixture kiểm adapter và kết quả Mock.
+
+Các lần chạy lại nhóm tài chính là kiểm sâu và không cộng vào tổng MySQL. Bằng chứng mẫu 50 hộ/400 triệu được kiểm phép tính và CSV ở unit, và truy vấn SQL được đối chiếu riêng bằng bộ dữ liệu Mock. Khoản doanh thu phí đã thu chưa ghi nhận được kiểm riêng trên Chrome.

@@ -1,0 +1,70 @@
+Hồi quy toàn bộ trên bản chụp mã nguồn và schema 013
+# tests 240
+# pass 240
+# fail 0
+# cancelled 0
+# skipped 0
+
+Hồi quy diện rộng trên migration 014 (lượt đầu)
+# tests 241
+# pass 240
+# fail 1
+# cancelled 0
+# skipped 0
+not ok 31 - Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights
+
+Migration 014, replay, ràng buộc và bảo toàn lịch sử
+# tests 17
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+
+Rerun toàn bộ nhóm booking sau khi cô lập fixture
+# tests 48
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+
+Kiểm lại lệnh chi, cảnh báo, cho tới mã xác thực và tranh chấp trên mã cuối
+# tests 2
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit backend và Swagger
+# tests 135
+# pass 135
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit React
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+
+Build React
+✓ built in 5.37s
+
+Dart analyze
+No issues found!
+
+Flutter test
+00:31 +99: All tests passed!
+
+Build Flutter Web
+√ Built ..\..\..\.cache\mobile-web-build\flutter_ho
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-06-mobile\flutter_ho
+√ Built ..\..\..\.cache\mobile-web-build\flutter_khach
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-06-mobile\flutter_khach
+
+Chrome/Playwright ba vai
+PASS: Guest refund and Admin reconciliation match. Host finance shows the reconciled 120.000 đ payout from the No-show fixture.
+
+Lượt 014 đầu gặp trùng chính sách hợp tác giữa hai fixture. Nhóm booking chạy lại sau khi tách hộ và chốt phiên bản chính sách thử. Các bộ có phạm vi chồng nhau được ghi riêng.
+SePay Test Mode trực tiếp, sao kê tiền ra và production — NOT RUN.

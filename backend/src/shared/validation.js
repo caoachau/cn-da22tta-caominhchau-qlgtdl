@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import { AppError } from './errors.js';
 
+export const mapsUrlSchema = z.string().trim().max(2048).refine(value => {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+    if (url.hostname === 'maps.app.goo.gl') return url.pathname.length > 1;
+    if (url.hostname === 'goo.gl') return url.pathname.startsWith('/maps/');
+    if (url.hostname === 'maps.google.com' && url.pathname === '/') return true;
+    return ['google.com','www.google.com','www.google.com.vn','maps.google.com'].includes(url.hostname) &&
+      (url.pathname === '/maps' || url.pathname.startsWith('/maps/'));
+  } catch { return false; }
+});
+
 const issueMessages = Object.freeze({
   invalid_type: 'Invalid value type',
   too_small: 'Value is below the allowed minimum',
@@ -52,6 +64,7 @@ export const databaseIdSchema = z.string().min(1).max(20).regex(/^[1-9][0-9]*$/)
 
 // DECIMAL(15,0), exact integers in VND; no implicit coercion from arbitrary input.
 export const vndAmountSchema = z.number().int().min(0).max(999_999_999_999_999);
+export const idempotencyKeySchema = z.string().min(16).max(100).regex(/^[A-Za-z0-9_-]+$/);
 
 const pageNumber = (max, fallback) => z.string().max(6).regex(/^[1-9][0-9]*$/)
   .refine((value) => Number(value) <= max).transform(Number).default(fallback);

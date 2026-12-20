@@ -2,8 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data.dart' show money;
-import '../widgets.dart' show green, gray, mint, Panel;
+import '../widgets.dart' show green, gray, Panel;
 import 'api.dart';
+import 'address_input.dart';
+
+const mealValues = {'MENU', 'HOST_CHOICE'};
+
+String foldSearchText(String value) {
+  var result = value.trim().toLowerCase();
+  for (final (plain, accents) in const [
+    ('a', 'àáảãạăằắẳẵặâầấẩẫậ'),
+    ('e', 'èéẻẽẹêềếểễệ'),
+    ('i', 'ìíỉĩị'),
+    ('o', 'òóỏõọôồốổỗộơờớởỡợ'),
+    ('u', 'ùúủũụưừứửữự'),
+    ('y', 'ỳýỷỹỵ'),
+    ('d', 'đ'),
+  ]) {
+    result = result.replaceAll(RegExp('[$accents]'), plain);
+  }
+  return result;
+}
 
 const labels = {
   'CUSTOMER': 'Khách thành viên',
@@ -17,6 +36,9 @@ const labels = {
   'AVAILABLE': 'Đang cung cấp',
   'PAUSED': 'Tạm ngừng',
   'RETIRED': 'Ngừng hẳn',
+  'COMING_SOON': 'Sắp có',
+  'OUT_OF_SEASON': 'Tạm ngưng cung cấp',
+  'DISCONTINUED': 'Đã ngừng',
   'VISIBLE': 'Công khai',
   'HIDDEN': 'Đang ẩn',
   'SHARED': 'Bán ghép',
@@ -71,14 +93,32 @@ class StatusBadge extends StatelessWidget {
   const StatusBadge(this.status, {super.key});
   final dynamic status;
   @override
-  Widget build(BuildContext context) => Chip(
-    label: Text(label(status), style: const TextStyle(fontSize: 12)),
-    backgroundColor: status == 'REJECTED' || status == 'REVOKED'
-        ? const Color(0xFFFFEEE8)
-        : mint,
-    side: BorderSide.none,
-    visualDensity: VisualDensity.compact,
-  );
+  Widget build(BuildContext context) {
+    final (background, foreground) = switch (status) {
+      'REJECTED' ||
+      'REVOKED' => (const Color(0xFFFCEDE8), const Color(0xFF8D3426)),
+      'PENDING' ||
+      'PAUSED' => (const Color(0xFFFBF1DB), const Color(0xFF79501C)),
+      'DRAFT' ||
+      'HIDDEN' ||
+      'RETIRED' => (const Color(0xFFEEF1EF), const Color(0xFF485954)),
+      _ => (const Color(0xFFE7F4EC), green),
+    };
+    return Chip(
+      label: Text(
+        label(status),
+        style: TextStyle(
+          color: foreground,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      backgroundColor: background,
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      visualDensity: VisualDensity.compact,
+    );
+  }
 }
 
 class Notice extends StatelessWidget {
@@ -87,28 +127,42 @@ class Notice extends StatelessWidget {
   final bool error;
   final Widget? action;
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    margin: const EdgeInsets.symmetric(vertical: 8),
-    decoration: BoxDecoration(
-      color: error ? const Color(0xFFFFEEE8) : mint,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          text,
-          style: TextStyle(
-            color: error ? const Color(0xFF8E3021) : green,
-            height: 1.5,
+  Widget build(BuildContext context) {
+    final tone = error ? const Color(0xFF8D3426) : green;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(13),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: error ? const Color(0xFFFCEDE8) : const Color(0xFFEDF5EF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tone.withValues(alpha: .18)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            error ? Icons.error_outline : Icons.info_outline,
+            color: tone,
+            size: 19,
           ),
-        ),
-        ?action,
-      ],
-    ),
-  );
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  liveRegion: error,
+                  child: Text(text, style: TextStyle(color: tone, height: 1.5)),
+                ),
+                ?action,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class ErrorPanel extends StatelessWidget {
@@ -139,8 +193,17 @@ class EmptyPanel extends StatelessWidget {
     child: Panel(
       child: Column(
         children: [
-          const Icon(Icons.spa_outlined, size: 36, color: gray),
-          const SizedBox(height: 12),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFE7F4EC),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(Icons.spa_outlined, size: 28, color: green),
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
             text,
             textAlign: TextAlign.center,
@@ -252,6 +315,8 @@ Future<String?> askReason(
 }
 
 enum InputKind {
+  administrativeArea,
+  mapsLink,
   text,
   paragraph,
   integer,
@@ -259,6 +324,7 @@ enum InputKind {
   phone,
   email,
   password,
+  date,
   time,
   lines,
   choice,
@@ -274,10 +340,20 @@ class ReferenceSource {
     this.query = const {},
     this.root = '',
     this.public = false,
+    this.readyPlaceOnly = false,
+    this.acceptPlaceDraft = false,
+    this.subtitle,
   });
   final String path, root;
   final Map<String, dynamic> query;
   final bool public;
+  final bool readyPlaceOnly, acceptPlaceDraft;
+  final String? Function(Json)? subtitle;
+
+  bool selectable(Json row) {
+    if (acceptPlaceDraft) return usablePlaceDraft(row);
+    return !readyPlaceOnly || readyPlace(row);
+  }
 }
 
 class FieldSpec {
@@ -295,20 +371,26 @@ class FieldSpec {
     this.hint,
     this.choices = const {},
     this.source,
+    this.mealChoices = false,
     this.pattern,
     this.readOnly = false,
+    this.pickerOnly = false,
+    this.allowPastPickerDate = false,
+    this.advanced = false,
     this.showWhenKey,
     this.showWhenValue,
   });
   final String key, label;
   final InputKind kind;
-  final bool required, readOnly;
+  final bool required, readOnly, advanced, pickerOnly, allowPastPickerDate;
+  final bool mealChoices;
   final num min, max;
   final int minLength, maxLength, maxItems, itemLength;
   final String? hint, pattern;
   final Map<String, String> choices;
   final ReferenceSource? source;
-  final String? showWhenKey, showWhenValue;
+  final String? showWhenKey;
+  final Object? showWhenValue;
 }
 
 class DataForm extends StatefulWidget {
@@ -320,8 +402,14 @@ class DataForm extends StatefulWidget {
     required this.save,
     this.initial = const {},
     this.description,
+    this.initialReferenceTitles = const {},
+    this.beforeActions,
+    this.emptyReferenceAction,
+    this.referenceMetadata = const {},
+    this.onReferenceChanged,
     this.action = 'Lưu nháp',
     this.validatePayload,
+    this.confirm,
     this.memberOnly = true,
   });
   final TourismApi api;
@@ -329,8 +417,15 @@ class DataForm extends StatefulWidget {
   final String? description;
   final List<FieldSpec> fields;
   final Json initial;
+  final Map<String, String> initialReferenceTitles;
+  final Widget? beforeActions;
+  final Widget? Function(BuildContext, String)? emptyReferenceAction;
+  final Map<String, Json> referenceMetadata;
+  final void Function(String, Json)? onReferenceChanged;
   final Future<Json> Function(Json data) save;
   final String? Function(Json)? validatePayload;
+  final Future<bool?> Function(BuildContext, Json, Map<String, String>)?
+  confirm;
   final bool memberOnly;
   @override
   State<DataForm> createState() => _DataFormState();
@@ -342,13 +437,20 @@ class _DataFormState extends State<DataForm> {
   final _controllers = <String, TextEditingController>{};
   final _values = <String, dynamic>{};
   final _referenceTitles = <String, String>{};
+  final _referenceMetadata = <String, Json>{};
   bool _busy = false;
   bool _showPassword = false;
   Object? _error;
+  String? _validationMessage;
   final _fieldErrors = <String, String>{};
+  final _advanced = ExpansibleController();
+  bool get mealCategory =>
+      _referenceMetadata['categoryId']?['code'] == 'CUISINE';
   @override
   void initState() {
     super.initState();
+    _referenceTitles.addAll(widget.initialReferenceTitles);
+    _referenceMetadata.addAll(widget.referenceMetadata);
     for (final f in widget.fields) {
       final value = at(widget.initial, f.key);
       _values[f.key] = value;
@@ -365,7 +467,9 @@ class _DataFormState extends State<DataForm> {
               : value?.toString() ?? '',
         );
       }
-      if (f.kind == InputKind.reference && value != null) {
+      if (f.kind == InputKind.reference &&
+          value != null &&
+          !_referenceTitles.containsKey(f.key)) {
         resolveReference(f, value.toString());
       }
     }
@@ -386,7 +490,10 @@ class _DataFormState extends State<DataForm> {
       if (mounted &&
           matches.isNotEmpty &&
           _values[field.key]?.toString() == id) {
-        setState(() => _referenceTitles[field.key] = titleOf(matches.first));
+        setState(() {
+          _referenceTitles[field.key] = titleOf(matches.first);
+          _referenceMetadata[field.key] = matches.first;
+        });
       }
     } catch (_) {
       // Retain the existing reference when its display label is unavailable.
@@ -398,6 +505,7 @@ class _DataFormState extends State<DataForm> {
     for (final c in _controllers.values) {
       c.dispose();
     }
+    _advanced.dispose();
     super.dispose();
   }
 
@@ -461,9 +569,12 @@ class _DataFormState extends State<DataForm> {
     return _fieldErrors[f.key];
   }
 
-  bool visible(FieldSpec field) =>
-      field.showWhenKey == null ||
-      _values[field.showWhenKey] == field.showWhenValue;
+  bool visible(FieldSpec field) {
+    if (field.showWhenKey == null) return true;
+    final value = _values[field.showWhenKey], expected = field.showWhenValue;
+    return expected is Set ? expected.contains(value) : value == expected;
+  }
+
   Json payload() {
     final result = <String, dynamic>{};
     for (final f in widget.fields) {
@@ -484,6 +595,8 @@ class _DataFormState extends State<DataForm> {
         value = switch (f.kind) {
           InputKind.integer => int.tryParse(trimmed),
           InputKind.decimal => double.tryParse(trimmed),
+          InputKind.date when f.pickerOnly =>
+            trimmed.split('/').reversed.join('-'),
           InputKind.lines =>
             trimmed
                 .split('\n')
@@ -516,19 +629,46 @@ class _DataFormState extends State<DataForm> {
       return;
     }
     _fieldErrors.clear();
-    if (!_form.currentState!.validate() || _busy) return;
-    final data = payload(), message = widget.validatePayload?.call(payload());
+    if (_busy) return;
+    final invalid = _form.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      if (widget.fields.any(
+        (field) =>
+            field.advanced &&
+            invalid.any(
+              (state) => state.widget.key == ValueKey('field-${field.key}'),
+            ),
+      )) {
+        _advanced.expand();
+      }
+      return;
+    }
+    final data = payload(), message = widget.validatePayload?.call(data);
     if (message != null) {
-      setState(() => _error = ApiFailure('VALIDATION_ERROR'));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      setState(() {
+        _error = null;
+        _validationMessage = message;
+      });
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
+      _validationMessage = null;
     });
     try {
+      if (widget.confirm != null) {
+        final confirmed = await widget.confirm!(
+          context,
+          data,
+          _referenceTitles,
+        );
+        if (confirmed != true ||
+            !mounted ||
+            (widget.memberOnly && widget.api.epoch != sessionEpoch)) {
+          return;
+        }
+      }
       final result = await widget.save(data);
       if (mounted) Navigator.pop(context, result);
     } catch (error) {
@@ -539,6 +679,11 @@ class _DataFormState extends State<DataForm> {
             if (path is List) {
               _fieldErrors[path.join('.')] = 'Vui lòng kiểm tra lại thông tin';
             }
+          }
+          if (widget.fields.any(
+            (f) => f.advanced && _fieldErrors.containsKey(f.key),
+          )) {
+            _advanced.expand();
           }
         }
         setState(() => _error = error);
@@ -552,17 +697,26 @@ class _DataFormState extends State<DataForm> {
   Future<void> editCollection(FieldSpec field, {int? index}) async {
     final rows = records(_values[field.key]);
     final addon = field.kind == InputKind.addons;
+    final menu =
+        addon &&
+        (field.key == 'quickOffer.addons' || _values['mealMode'] == 'MENU');
     final fields = addon
-        ? const [
+        ? [
+            if (!menu)
+              const FieldSpec(
+                'key',
+                'Mã phụ phí',
+                required: true,
+                maxLength: 64,
+                pattern: r'^[A-Za-z0-9_-]+$',
+              ),
             FieldSpec(
-              'key',
-              'Mã phụ phí',
+              'name',
+              menu ? 'Tên món' : 'Tên phụ phí',
               required: true,
-              maxLength: 64,
-              pattern: r'^[A-Za-z0-9_-]+$',
+              maxLength: 150,
             ),
-            FieldSpec('name', 'Tên phụ phí', required: true, maxLength: 150),
-            FieldSpec(
+            const FieldSpec(
               'unitPriceVnd',
               'Giá VND',
               kind: InputKind.integer,
@@ -570,13 +724,13 @@ class _DataFormState extends State<DataForm> {
             ),
             FieldSpec(
               'maxQuantity',
-              'Số lượng tối đa',
+              menu ? 'Số phần tối đa mỗi lượt đặt' : 'Số lượng tối đa',
               kind: InputKind.integer,
               required: true,
               min: 1,
               max: 100000,
             ),
-            FieldSpec('isActive', 'Đang áp dụng', kind: InputKind.toggle),
+            const FieldSpec('isActive', 'Đang áp dụng', kind: InputKind.toggle),
           ]
         : const [
             FieldSpec(
@@ -598,22 +752,34 @@ class _DataFormState extends State<DataForm> {
       MaterialPageRoute(
         builder: (_) => DataForm(
           api: widget.api,
-          title: addon ? 'Khoản phụ phí' : 'Phần giới thiệu',
-          action: 'Lưu phần này',
+          title: menu
+              ? 'Món trong thực đơn'
+              : addon
+              ? 'Khoản phụ phí'
+              : 'Phần giới thiệu',
+          action: menu ? 'Lưu món' : 'Lưu phần này',
           fields: fields,
           initial: index == null ? {'isActive': true} : rows[index],
-          description: addon
+          description: addon && !menu
               ? 'Chỉ thêm khoản không cần giữ tài nguyên riêng. Xe đạp, thuyền hoặc thiết bị hữu hạn phải được kiểm tra khả dụng.'
               : null,
           validatePayload: (data) =>
               addon &&
+                  !menu &&
                   rows.asMap().entries.any(
                     (entry) =>
                         entry.key != index && entry.value['key'] == data['key'],
                   )
               ? 'Mã phụ phí không được trùng'
               : null,
-          save: (data) async => {...data, if (addon) 'resourceFree': true},
+          save: (data) async => {
+            ...data,
+            if (menu)
+              'key': index == null
+                  ? 'dish_${DateTime.now().microsecondsSinceEpoch}'
+                  : rows[index]['key'],
+            if (addon) 'resourceFree': true,
+          },
         ),
       ),
     );
@@ -629,7 +795,86 @@ class _DataFormState extends State<DataForm> {
     }
   }
 
+  Future<void> chooseDateOrTime(FieldSpec field) async {
+    final controller = _controllers[field.key]!;
+    if (field.kind == InputKind.date) {
+      final now = DateTime.now().toUtc().add(const Duration(hours: 7));
+      final first = field.pickerOnly && !field.allowPastPickerDate
+          ? DateTime(now.year, now.month, now.day)
+          : DateTime(2000);
+      final last = DateTime(2099, 12, 31);
+      final initial = DateTime.tryParse(
+        field.pickerOnly
+            ? controller.text.split('/').reversed.join('-')
+            : controller.text,
+      );
+      final picked = await showDatePicker(
+        context: context,
+        helpText: field.pickerOnly ? field.label : null,
+        initialEntryMode: field.pickerOnly
+            ? DatePickerEntryMode.calendarOnly
+            : DatePickerEntryMode.calendar,
+        firstDate: first,
+        lastDate: last,
+        initialDate:
+            initial != null &&
+                !initial.isBefore(first) &&
+                !initial.isAfter(last)
+            ? initial
+            : null,
+      );
+      if (picked != null && mounted) {
+        final iso = picked.toIso8601String().substring(0, 10);
+        controller.text = field.pickerOnly
+            ? iso.split('-').reversed.join('/')
+            : iso;
+      }
+      return;
+    }
+    final parts = controller.text.split(':');
+    final hour = int.tryParse(parts.first);
+    final minute = parts.length == 2 ? int.tryParse(parts.last) : null;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime:
+          hour != null &&
+              hour >= 0 &&
+              hour <= 23 &&
+              minute != null &&
+              minute >= 0 &&
+              minute <= 59
+          ? TimeOfDay(hour: hour, minute: minute)
+          : TimeOfDay.now(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked != null && mounted) {
+      controller.text =
+          '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    }
+  }
+
   Widget field(FieldSpec f) {
+    if (f.kind == InputKind.administrativeArea) {
+      return AdministrativeAreaInput(
+        controller: _controllers[f.key]!,
+        busy: _busy,
+        label: f.label,
+        validator: (value) => _validate(f, value),
+      );
+    }
+    if (f.kind == InputKind.mapsLink) {
+      return MapsLinkInput(
+        controller: _controllers[f.key]!,
+        busy: _busy,
+        address: () => [
+          for (final key in ['details.address', 'details.locality'])
+            _controllers[key]?.text ?? '',
+        ].where((part) => part.trim().isNotEmpty).join(', '),
+      );
+    }
     if (f.kind == InputKind.toggle) {
       return SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
@@ -647,6 +892,9 @@ class _DataFormState extends State<DataForm> {
         if (value != null && !f.choices.containsKey(value))
           value: 'Giá trị đã lưu',
       };
+      if (f.mealChoices && !mealCategory && !mealValues.contains(value)) {
+        choices.removeWhere((key, _) => mealValues.contains(key));
+      }
       return DropdownButtonFormField<String>(
         key: ValueKey('field-${f.key}'),
         initialValue: value,
@@ -690,6 +938,10 @@ class _DataFormState extends State<DataForm> {
                             title: f.label,
                             source: f.source!,
                             nullable: !f.required,
+                            emptyAction: widget.emptyReferenceAction?.call(
+                              context,
+                              f.key,
+                            ),
                           ),
                         ),
                       );
@@ -697,6 +949,15 @@ class _DataFormState extends State<DataForm> {
                         setState(() {
                           _values[f.key] = row['id'];
                           _referenceTitles[f.key] = row['title'];
+                          _referenceMetadata[f.key] = row;
+                          widget.onReferenceChanged?.call(f.key, row);
+                          if (f.key == 'categoryId' && !mealCategory) {
+                            if (mealValues.contains(
+                              _values['quickOffer.pricingType'],
+                            )) {
+                              _values['quickOffer.pricingType'] = 'PER_PERSON';
+                            }
+                          }
                           state.didChange(row['id']);
                         });
                       }
@@ -719,6 +980,9 @@ class _DataFormState extends State<DataForm> {
     }
     if ([InputKind.addons, InputKind.sections].contains(f.kind)) {
       final rows = records(_values[f.key]);
+      final menu =
+          f.kind == InputKind.addons &&
+          (f.key == 'quickOffer.addons' || _values['mealMode'] == 'MENU');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -750,7 +1014,7 @@ class _DataFormState extends State<DataForm> {
             TextButton.icon(
               onPressed: _busy ? null : () => editCollection(f),
               icon: const Icon(Icons.add),
-              label: const Text('Thêm một phần'),
+              label: Text(menu ? 'Thêm món' : 'Thêm một phần'),
             ),
         ],
       );
@@ -758,7 +1022,10 @@ class _DataFormState extends State<DataForm> {
     return TextFormField(
       key: ValueKey('field-${f.key}'),
       controller: _controllers[f.key],
-      readOnly: _busy || f.readOnly,
+      readOnly: _busy || f.readOnly || f.pickerOnly,
+      onTap: f.pickerOnly && !_busy && !f.readOnly
+          ? () => chooseDateOrTime(f)
+          : null,
       obscureText: f.kind == InputKind.password && !_showPassword,
       autocorrect: f.kind != InputKind.password,
       enableSuggestions: f.kind != InputKind.password,
@@ -800,11 +1067,29 @@ class _DataFormState extends State<DataForm> {
                       : Icons.visibility_outlined,
                 ),
               )
+            : [InputKind.date, InputKind.time].contains(f.kind)
+            ? IconButton(
+                tooltip: f.kind == InputKind.date ? 'Chọn ngày' : 'Chọn giờ',
+                onPressed: _busy || f.readOnly
+                    ? null
+                    : () => chooseDateOrTime(f),
+                icon: Icon(
+                  f.kind == InputKind.date
+                      ? Icons.calendar_today_outlined
+                      : Icons.schedule_outlined,
+                ),
+              )
             : null,
       ),
       validator: (value) => _validate(f, value),
     );
   }
+
+  Widget paddedField(FieldSpec fieldSpec) => Padding(
+    key: ValueKey('row-${fieldSpec.key}'),
+    padding: const EdgeInsets.only(bottom: 20),
+    child: field(fieldSpec),
+  );
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -816,6 +1101,8 @@ class _DataFormState extends State<DataForm> {
           body: Center(child: Text('Vui lòng đăng nhập lại.')),
         );
       }
+      final visibleFields = widget.fields.where(visible);
+      final advanced = visibleFields.where((f) => f.advanced).toList();
       return PopScope(
         canPop: !_busy,
         child: Scaffold(
@@ -831,19 +1118,28 @@ class _DataFormState extends State<DataForm> {
           ),
           body: Form(
             key: _form,
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              children: [
-                if (widget.description != null) Notice(widget.description!),
-                if (_error != null) ErrorPanel(_error!),
-                for (final f in widget.fields)
-                  if (visible(f))
-                    Padding(
-                      key: ValueKey('row-${f.key}'),
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: field(f),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.description != null) Notice(widget.description!),
+                  if (_validationMessage != null)
+                    Notice(_validationMessage!, error: true),
+                  if (_error != null) ErrorPanel(_error!),
+                  for (final f in visibleFields)
+                    if (!f.advanced) paddedField(f),
+                  ?widget.beforeActions,
+                  if (advanced.isNotEmpty)
+                    ExpansionTile(
+                      controller: _advanced,
+                      title: const Text('Thêm thông tin tùy chọn'),
+                      maintainState: true,
+                      tilePadding: EdgeInsets.zero,
+                      children: [for (final f in advanced) paddedField(f)],
                     ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -859,36 +1155,69 @@ class ReferencePicker extends StatefulWidget {
     required this.title,
     required this.source,
     this.nullable = false,
+    this.emptyChoiceLabel = 'Không chọn',
+    this.emptyAction,
   });
   final TourismApi api;
   final String title;
   final ReferenceSource source;
   final bool nullable;
+  final String emptyChoiceLabel;
+  final Widget? emptyAction;
   @override
   State<ReferencePicker> createState() => _ReferencePickerState();
 }
 
 class _ReferencePickerState extends State<ReferencePicker> {
   int page = 1;
+  String search = '';
   late Future<Json> future;
+  bool get searchable => const [
+    '/public/categories',
+    '/households/me/places',
+    '/households/me/services',
+  ].contains(widget.source.path);
   @override
   void initState() {
     super.initState();
     load();
   }
 
+  Future<Json> fetchPage(int number, int size) => widget.api.request(
+    'GET',
+    widget.source.path,
+    query: {...widget.source.query, 'page': number, 'pageSize': size},
+    authenticated: !widget.source.public,
+  );
   void load() {
-    future = widget.api.request(
-      'GET',
-      widget.source.path,
-      query: {...widget.source.query, 'page': page, 'pageSize': 20},
-      authenticated: !widget.source.public,
-    );
+    future = searchable ? allChoices() : fetchPage(page, 20);
+  }
+
+  Future<Json> allChoices() async {
+    const size = 100;
+    final first = await fetchPage(1, size);
+    final rows = records(first['items']);
+    final total = (first['total'] as num?)?.toInt() ?? rows.length;
+    final epoch = widget.api.epoch;
+    for (var number = 2; (number - 1) * size < total; number++) {
+      if (!mounted || epoch != widget.api.epoch) break;
+      rows.addAll(records((await fetchPage(number, size))['items']));
+    }
+    return {...first, 'items': rows};
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: [
+        IconButton(
+          tooltip: 'Tải lại lựa chọn',
+          onPressed: () => setState(load),
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
     body: FutureBuilder<Json>(
       future: future,
       builder: (context, snapshot) {
@@ -898,49 +1227,100 @@ class _ReferencePickerState extends State<ReferencePicker> {
             child: ErrorPanel(snapshot.error!, retry: () => setState(load)),
           );
         }
-        if (!snapshot.hasData) {
+        if (snapshot.connectionState != ConnectionState.done ||
+            !snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final data = snapshot.data!, rows = records(data['items']);
+        final data = snapshot.data!, items = records(data['items']);
+        final keyword = foldSearchText(search);
+        final rows = searchable
+            ? items
+                  .where(
+                    (row) => foldSearchText(titleOf(row)).contains(keyword),
+                  )
+                  .toList()
+            : items;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (searchable && items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Tìm theo tên',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setState(() => search = value),
+                ),
+              ),
             if (widget.nullable)
               ListTile(
-                title: const Text('Không chọn'),
+                title: Text(widget.emptyChoiceLabel),
                 onTap: () =>
                     Navigator.pop(context, {'id': null, 'title': 'Chưa chọn'}),
               ),
             if (rows.isEmpty)
-              const EmptyPanel(
-                'Chưa có lựa chọn. Hãy tạo điểm phục vụ hoặc nhờ quản trị viên bổ sung danh mục.',
+              EmptyPanel(
+                items.isEmpty && widget.source.path == '/households/me/services'
+                    ? 'Bạn chưa có dịch vụ để xếp lịch.'
+                    : items.isEmpty
+                    ? 'Chưa có lựa chọn. Hãy thêm nội dung hoặc nhờ admin bổ sung danh mục.'
+                    : 'Không tìm thấy kết quả. Thử tên khác.',
+                action: items.isEmpty ? widget.emptyAction : null,
               ),
             for (final row in rows)
               ListTile(
                 title: Text(titleOf(row)),
                 subtitle: Text(
-                  widget.source.root.isEmpty
-                      ? label(row['kind'])
-                      : '${label(object(row['profile'])['status'])} · ${label(object(row[widget.source.root])['supplyStatus'])}',
+                  widget.source.subtitle?.call(row) ??
+                      (widget.source.root.isEmpty
+                          ? label(row['kind'])
+                          : !widget.source.selectable(row)
+                          ? (widget.source.acceptPlaceDraft
+                                ? 'Điểm này đã ngừng cung cấp hoặc lưu trữ.'
+                                : 'Chưa đủ điều kiện: cần được Admin duyệt, đang cung cấp và bật hiển thị.')
+                          : '${label(object(row['publishedProfile'])['status'] ?? object(row['profile'])['status'])} · ${label(object(row[widget.source.root])['supplyStatus'])}'),
                 ),
-                onTap: () => Navigator.pop(context, {
-                  'id': objectId(row, widget.source.root),
-                  'title': titleOf(row),
+                enabled: widget.source.selectable(row),
+                onTap: !widget.source.selectable(row)
+                    ? null
+                    : () => Navigator.pop(context, {
+                        'id': objectId(row, widget.source.root),
+                        'title': titleOf(row),
+                        'code': row['code'],
+                      }),
+              ),
+            if (!searchable)
+              PageButtons(
+                page: page,
+                total: data['total'] as int,
+                onPage: (value) => setState(() {
+                  page = value;
+                  load();
                 }),
               ),
-            PageButtons(
-              page: page,
-              total: data['total'] as int,
-              onPage: (value) => setState(() {
-                page = value;
-                load();
-              }),
-            ),
           ],
         );
       },
     ),
   );
+}
+
+bool readyPlace(Json data) {
+  final place = object(data['place']);
+  return place['publishedRevisionId'] != null &&
+      place['archivedAt'] == null &&
+      place['supplyStatus'] == 'AVAILABLE' &&
+      place['visibility'] == 'VISIBLE' &&
+      object(data['publishedProfile'])['status'] == 'APPROVED';
+}
+
+bool usablePlaceDraft(Json data) {
+  final place = object(data['place']);
+  return place.isNotEmpty &&
+      place['archivedAt'] == null &&
+      place['supplyStatus'] != 'RETIRED';
 }
 
 class ContentSummary extends StatelessWidget {
@@ -956,6 +1336,12 @@ class ContentSummary extends StatelessWidget {
       'Địa phương': details['locality'],
       'Số liên hệ': details['contactPhone'],
       'Zalo': details['zaloContact'],
+      'Dự định kinh doanh': details['businessPlan'],
+      'Điểm phục vụ đầu tiên': details['initialPlaceName'],
+      if (kind == 'product' && details['referencePriceVnd'] is num)
+        'Giá tham khảo':
+            '${money((details['referencePriceVnd'] as num).toInt())} ${details['priceUnit'] == null ? '' : '/ ${details['priceUnit']}'}'
+                .trim(),
       'Hướng dẫn đến': details['directions'],
       'Số khách tối đa': profile['maxGuests'],
       'Nhận phòng': profile['checkInTime'],

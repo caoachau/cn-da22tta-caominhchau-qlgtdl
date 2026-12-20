@@ -1,0 +1,13 @@
+# 07. Rà soát MySQL
+
+Đọc metadata trên schema duy nhất của tài khoản thử đợt rà soát thông qua harness localhost 3307. MySQL **8.4.11**, **73 bảng** gồm dấu harness, **827 cột**, **403 chỉ mục**, **208 khóa ngoại**, **231 CHECK** theo `information_schema`. Số liệu tính theo schema hiện nhìn thấy, đếm từng ràng buộc MySQL lưu và không so cơ học với số đặc tả cũ. [Bảng, cột, khóa và mẫu dữ liệu](evidence/json/mysql-inventory.json)
+
+| Nhóm | Đối tượng chính | Kiểm chứng |
+|---|---|---|
+| Người dùng và audit | `users`, `auth_sessions`, `user_notification_preferences`, `activity_events`, `idempotency_keys` | Kiểm quyền theo actor, chặn phiên, mã lặp và log theo API/MySQL. |
+| Catalog và media | `households`, `places`, `rooms`, `services`, `service_offers`, `categories`, `local_products`, `content_revisions`, `revision_media`, `cultural_articles`, `customer_home_banners` | Duyệt đúng phiên bản, quyền sở hữu và chỉ công bố ảnh đã duyệt. |
+| Lịch và cam kết | `service_slots`, `resources`, `availability_blocks`, `reservation_sets`, `booking_items`, `item_resource_usages`, `slot_offers`, `slot_resource_assignments`, `slot_offer_resource_rules` | Bảng nối giữ room/resource, chống cấp trùng trong giao dịch. Truy vấn đối chứng hiện không thấy `bookings.current_reservation_set_id` trỏ sang sai đơn hoặc sai hộ ở dữ liệu thử. |
+| Phục vụ và trao đổi | `booking_fulfillment`, `fulfillment_events`, `resource_handovers`, `schedule_requests`, `booking_proposals`, `booking_adjustments`, `reviews`, `complaints`, `booking_disputes`, `chat_threads`, `chat_messages`, `notifications`, `product_inquiries` | Lưu kết quả theo hạng mục, điều chỉnh có phiên bản, review/phản hồi có kiểm duyệt. Gọi API để xác nhận hành vi, kiểm kê bảng chỉ xác nhận cấu trúc. |
+| Tiền trực tiếp và Mock | `financial_entries`, `household_expenses`, `finance_books`, `finance_journal`, `finance_settlements`, `payment_claims`, `payment_intents`, `payment_receipts`, `finance_outbound_*`, `finance_debt_*`, `finance_vouchers`, `finance_voucher_uses`, `cooperation_*` | Sổ nguồn tách, quyết toán/hoàn/giải ngân đối chiếu theo mã đơn. Giao dịch mẫu giữ bản ghi audit. |
+
+Các test giao dịch và migration tạo schema tạm của harness. Một ca phục vụ dùng chỉnh đồng hồ trên **chính booking thử đã xác định chủ sở hữu**, ghi trong JSON; dùng API bình thường cho check-in, kết quả, thanh toán, quyết toán, chi Mock và đánh giá. DB chính, migration chính và giao dịch thật nằm ngoài đợt rà soát. Chưa diễn tập sao lưu/khôi phục production, chưa đo tải hay phân tích dữ liệu thật. [Đối chứng vòng đời](evidence/json/cross-role-lifecycle.json)

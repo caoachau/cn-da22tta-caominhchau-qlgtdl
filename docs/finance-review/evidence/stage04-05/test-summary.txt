@@ -1,0 +1,79 @@
+Hồi quy MySQL diện rộng trong quá trình triển khai
+# tests 237
+# pass 237
+# fail 0
+# cancelled 0
+# skipped 0
+
+Manifest, replay và ràng buộc trên schema 013
+# tests 17
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+
+Hồi quy booking và tài chính theo nhóm
+# tests 46
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+
+Kiểm lại điều chỉnh, xác thực, tranh chấp, nghĩa vụ hoàn tiền dư và chính sách nhóm trên mã cuối
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+
+Ca xác thực, webhook fixture và phí Mock sau chỉnh thứ tự khóa
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+
+Ca bổ sung về mã hết hạn và phí 6 tháng
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit backend và Swagger
+# tests 133
+# pass 133
+# fail 0
+# cancelled 0
+# skipped 0
+
+Unit React
+# tests 10
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+
+Flutter UI dùng chung
+00:41 +99: All tests passed!
+
+Dart analyze
+No issues found!
+
+Build web Flutter
+√ Built ..\..\..\.cache\mobile-web-build\flutter_ho
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-045-mobile-rebuilt\flutter_ho
+√ Built ..\..\..\.cache\mobile-web-build\flutter_khach
+Updated F:\1. Đang lam\CN- QLDL\.cache\finance-045-mobile-rebuilt\flutter_khach
+
+Build React Admin
+✓ built in 2.79s
+
+Chrome/Playwright, xác thực và mở tranh chấp ba vai
+PASS: Flutter khách phát mã, Flutter hộ xác thực, Admin mở hồ sơ có 400.000 đ tạm giữ.
+
+Chrome/Playwright, Admin ghi nghĩa vụ hoàn khoản thừa
+PASS: Admin ghi nghĩa vụ hoàn 20.000 đ cho giao dịch Mock; kiểm Ledger UNALLOCATED = 0 và REFUND_DUE = 20000.
+
+SePay Test Mode trực tiếp — NOT RUN. Chưa có cấu hình Test Mode.
+Production và tiền thật — NOT RUN.

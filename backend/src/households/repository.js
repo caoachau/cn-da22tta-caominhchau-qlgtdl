@@ -1,12 +1,16 @@
+import { markChange, userAudience } from '../shared/realtime.js';
 import { createAuthQueries } from '../auth/repository.js';
-import { createMediaQueries } from '../content/images.js';
+import { AVATAR_POSITION, createMediaQueries } from '../content/images.js';
+import { createCatalogQueries } from '../catalog/repository.js';
 
 const execute = (connection, sql, values = []) => connection.execute({ sql, timeout: 10000 }, values);
 const first = async (connection, sql, values = []) => (await execute(connection, sql, values))[0][0] ?? null;
 const householdFields = 'id, owner_user_id, code, approval_status, visibility, published_revision_id, archived_at, created_at, updated_at';
-const revisionFields = 'id, household_profile_id, version, title, body, details, schema_version, status, submitted_by, submitted_at, reviewed_by, reviewed_at, review_note, created_at';
+const revisionFields = `id, household_profile_id, version, title, body, details, schema_version, status, submitted_by, submitted_at, reviewed_by, reviewed_at, review_note, created_at,
+  (SELECT object_key FROM revision_media m WHERE m.revision_id=content_revisions.id AND m.sort_order=${AVATAR_POSITION}) avatar_key`;
 
 function queries(connection) {
+  const catalog = createCatalogQueries(connection);
   return {
     ...createAuthQueries(connection),
     ...createMediaQueries(connection),
@@ -30,6 +34,9 @@ function queries(connection) {
         ...(profile.details.locality ? { locality: profile.details.locality } : {}),
         ...(profile.details.contactPhone ? { contact_phone: profile.details.contactPhone } : {}),
         ...(profile.details.zaloContact ? { zalo_contact: profile.details.zaloContact } : {}),
+        ...(profile.details.businessPlan ? { business_plan: profile.details.businessPlan } : {}),
+        ...(profile.details.mapUrl ? { map_url: profile.details.mapUrl } : {}),
+        ...(profile.details.initialPlaceName ? { initial_place_name: profile.details.initialPlaceName } : {}),
         introduction_sections: profile.details.introductionSections,
       };
       await execute(connection, `INSERT INTO content_revisions
@@ -39,8 +46,9 @@ function queries(connection) {
       return this.latestRevision(householdId);
     },
     async submit(revisionId, householdId, approvalStatus) {
-      await execute(connection, "UPDATE content_revisions SET status='PENDING',submitted_at=UTC_TIMESTAMP(6) WHERE id=?", [revisionId]);
-      await execute(connection, 'UPDATE households SET approval_status=?,updated_at=UTC_TIMESTAMP(6) WHERE id=?', [approvalStatus, householdId]);
+      await execute(connection, `UPDATE content_revisions r JOIN households h ON h.id=r.household_profile_id
+        SET r.status='PENDING',r.submitted_at=UTC_TIMESTAMP(6),h.approval_status=?,h.updated_at=UTC_TIMESTAMP(6)
+        WHERE r.id=? AND h.id=?`, [approvalStatus, revisionId, householdId]);
     },
     async review(revisionId, actorId, decision, reason) {
       await execute(connection, 'UPDATE content_revisions SET status=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6),review_note=? WHERE id=?', [decision, actorId, reason, revisionId]);
@@ -57,13 +65,26 @@ function queries(connection) {
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, [householdId, actor.id, actor.role, eventType, entityType, entityId, from ?? null, to ?? null,
         before ? JSON.stringify(before) : null, JSON.stringify({ action, ...after }), reason, correlationId]);
     },
-    async notifyReview(userId, householdId, revisionId, decision) {
+    async publishInitialPlace(householdId, code, profile, householdRevision, owner, admin, reason) {
+      if (await first(connection, 'SELECT id FROM places WHERE household_id=? LIMIT 1', [householdId])) return null;
+      const place = await catalog.createPlace(householdId, code);
+      const revision = await catalog.createRevision(place.id, 1, profile, owner);
+      await this.copyRevisionImages(householdRevision, revision.id, {includeAvatar:false});
+      await catalog.submit(revision.id);
+      await catalog.review(revision.id, admin, 'APPROVED', reason);
+      await catalog.publish(place.id, revision.id);
+      return {id:String(place.id), revisionId:String(revision.id)};
+    },
+    async notifyReview(userId, householdId, revisionId, decision, initialPlaceId) {
       await execute(connection, `INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)`, [
         userId, `household-review:${revisionId}`, 'HOUSEHOLD_REVIEW',
         decision === 'APPROVED' ? 'Hồ sơ hộ dân đã được duyệt' : 'Hồ sơ hộ dân cần điều chỉnh',
-        decision === 'APPROVED' ? 'Thông tin được duyệt đã được công khai. Bạn có thể xem kết quả trong hồ sơ hộ dân.' : 'Vui lòng xem lý do từ chối, chỉnh sửa hồ sơ và gửi xét duyệt lại.',
-        JSON.stringify({ screen: 'householdApplication', householdId: String(householdId), revisionId: String(revisionId) }),
+        decision === 'APPROVED'
+          ? initialPlaceId ? 'Hồ sơ và điểm phục vụ đầu tiên đã được duyệt. Bạn có thể tạo dịch vụ tại điểm này.' : 'Hãy mở Dịch vụ của tôi để quản lý điểm phục vụ và thêm dịch vụ.'
+          : 'Vui lòng xem lý do từ chối, chỉnh sửa hồ sơ và gửi xét duyệt lại.',
+        JSON.stringify({ screen: 'householdApplication', decision, householdId: String(householdId), revisionId: String(revisionId), ...(initialPlaceId ? {initialPlaceId} : {}) }),
       ]);
+      markChange(connection, userAudience(userId), 'profiles', 'notifications', 'identity');
     },
     async listApplications({ status, page, pageSize }) {
       const where = "cr.content_type='HOUSEHOLD' AND cr.status=? AND cr.submitted_at IS NOT NULL AND h.archived_at IS NULL";

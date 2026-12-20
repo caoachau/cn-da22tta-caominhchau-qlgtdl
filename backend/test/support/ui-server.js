@@ -9,7 +9,9 @@ import os from 'node:os';
 import mysql from 'mysql2/promise';
 import {createTestDatabase} from './mysql.js';
 import {testDatabaseOptions,HarnessError} from './config.js';
+import {apiPort,apiOrigin,adminPort,adminOrigin,hostOrigin} from './ui-addresses.js';
 import {databaseAccess} from '../../src/database.js';
+import {createChangeFeed} from '../../src/shared/realtime.js';
 import {createApp} from '../../src/app.js';
 import {createAuthRepository} from '../../src/auth/repository.js';
 import {createAuthService} from '../../src/auth/service.js';
@@ -29,32 +31,76 @@ import {createImageStorage} from '../../src/content/storage.js';
 import {createCalendarRepository} from '../../src/calendar/repository.js';
 import {createCalendarService} from '../../src/calendar/service.js';
 import {createBookingRepository} from '../../src/bookings/repository.js';
-import {createBookingService} from '../../src/bookings/service.js';
+import {createBookingService,startBookingExpiry} from '../../src/bookings/service.js';
+import {demoPaymentOptions} from '../../src/bookings/demo-payment.js';
+import {appendFinancePolicy} from '../../src/finance/policy.js';
+import demoFinanceTerms from '../../src/finance/demo-policy.json' with {type:'json'};
+import {recordDemoCapital} from '../../src/finance/ledger.js';
+import {createMockProvider,createSePaySandboxProvider} from '../../src/finance/payment-providers.js';
+import {createCooperation,demoCooperationTerms} from '../../src/finance/cooperation.js';
+import {createFinanceRouter} from '../../src/finance/router.js';
+import {demoFulfillmentPolicy} from '../../src/finance/fulfillment-policy.js';
 import {createCustomerRepository} from '../../src/customers/repository.js';
 import {createCustomerService} from '../../src/customers/service.js';
 import {createCustomerRequestService} from '../../src/customers/requests.js';
 import {createLogger} from '../../src/shared/logger.js';
 
 if(process.env.NODE_ENV!=='test')throw new Error('UI acceptance server requires NODE_ENV=test');
-let database,pool,server,mediaDirectory;
+let database,pool,server,mediaDirectory,stopExpiry,recognitionTimer;
 try {
   database=await createTestDatabase(process.env,{schema:'survey'});
   pool=mysql.createPool({...testDatabaseOptions(),database:database.name,connectionLimit:8});
-  const access=databaseAccess(pool),authRepository=createAuthRepository(access);
+  const changeFeed=createChangeFeed(),access=databaseAccess(pool,changeFeed.publish),authRepository=createAuthRepository(access);
   const passwordHash=await hashPassword('Isolated UI test administrator password');
-  await authRepository.transaction(tx=>tx.createUser({email:'ui-admin@example.invalid',displayName:'Admin kiểm thử',passwordHash,role:'ADMIN'}));
+  const uiAdmin=await authRepository.transaction(tx=>tx.createUser({email:'ui-admin@example.invalid',displayName:'Admin kiểm thử',passwordHash,role:'ADMIN'}));
   const authService=createAuthService({repository:authRepository,options:authOptions({JWT_SECRET:randomBytes(48).toString('base64url')})});
   mediaDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'ctp-ui-media-'));
   const serviceService=createServiceService({repository:createServiceRepository(access)}),roomService=createRoomService({repository:createRoomRepository(access)});
   const catalogService=createCatalogService({repository:createCatalogRepository(access)});
-  const app=createApp({authService,logger:createLogger({env:{LOG_LEVEL:'silent'}}),allowedOrigins:['http://127.0.0.1:5177','http://localhost:5177','http://127.0.0.1:5005'],
-    contentService:createContentService({repository:createContentRepository(access),storage:createImageStorage({NODE_ENV:'test',MEDIA_STORAGE_DIR:mediaDirectory})}),
+  const storage=createImageStorage({NODE_ENV:'test',MEDIA_STORAGE_DIR:mediaDirectory});
+  const log=createLogger({env:{LOG_LEVEL:'silent'}});
+  const demoPaymentPolicy=demoPaymentOptions(process.env);
+  const bookingRepository=createBookingRepository(access);
+  const providerName=process.env.NEP_TEST_PAYMENT_PROVIDER;
+  if(providerName&&!['mock','sepay-sandbox'].includes(providerName))throw new Error('Unknown payment provider');
+  const paymentProvider=providerName==='mock'?createMockProvider():providerName==='sepay-sandbox'?createSePaySandboxProvider(process.env):null;
+  const financeLedgerEnabled=Boolean(paymentProvider)||process.env.BOOKING_FINANCE_LEDGER==='demo';
+  const cooperation=paymentProvider&&process.env.NEP_TEST_COOPERATION==='1'?createCooperation({
+    repository:bookingRepository,provider:paymentProvider,key:randomBytes(32),
+    cutoff:new Date(process.env.NEP_COOPERATION_ENFORCE_FROM??Date.now()),
+  }):null;
+  const fulfillmentSecret=paymentProvider&&process.env.NEP_TEST_FULFILLMENT==='1'?randomBytes(32):null;
+  const outboundOptions=process.env.NEP_TEST_OUTBOUND==='1'?{key:randomBytes(32),permit:id=>String(id)===String(uiAdmin.id),
+    ...(process.env.NEP_TEST_DAILY_PAYOUT==='1'?{schedulerActorId:String(uiAdmin.id)}:{})}:null;
+  const bookingService=createBookingService({repository:bookingRepository,demoPaymentPolicy,financeLedgerEnabled,paymentProvider,cooperation,
+    fulfillmentSecret,fulfillmentStorage:storage,outboundOptions});
+  if(financeLedgerEnabled){
+    const {advancePercent,paymentMinutes}=demoPaymentPolicy??demoFinanceTerms;
+    await bookingRepository.transaction(async tx=>{
+      const source=paymentProvider?.source??'DEMO';
+      await appendFinancePolicy(tx,source,{...demoFinanceTerms,advancePercent,paymentMinutes},new Date(0));
+      if(cooperation)await tx.addCooperationTerms({source,effective_at:new Date(0),body:demoCooperationTerms});
+      if(fulfillmentSecret)await tx.addFulfillmentPolicy({effective_at:new Date(0),terms:JSON.stringify(demoFulfillmentPolicy)});
+      if(process.env.NEP_TEST_PLATFORM_RESERVE_VND){
+        const amountVnd=Number(process.env.NEP_TEST_PLATFORM_RESERVE_VND);
+        if(!outboundOptions||source!=='DEMO'||!Number.isSafeInteger(amountVnd)||amountVnd<1||amountVnd>999999999999999){
+          throw new Error('Invalid isolated Mock reserve');
+        }
+        await recordDemoCapital(tx,{amountVnd,eventKey:'UI:MOCK_RESERVE',reference:'UI:MOCK_RESERVE',
+          reason:'Vốn riêng mô phỏng của môi trường kiểm thử',actorId:uiAdmin.id});
+      }
+    });
+  }
+  const app=createApp({authService,changeFeed,workspace:{database:access,storage},logger:log,allowedOrigins:[adminOrigin,`http://localhost:${adminPort}`,apiOrigin,...((demoPaymentPolicy||paymentProvider)?[hostOrigin]:[])],
+    contentService:createContentService({repository:createContentRepository(access),storage}),
     householdService:createHouseholdService({repository:createHouseholdRepository(access)}),catalogService,
     customerService:createCustomerService({repository:createCustomerRepository(access),serviceService,roomService,catalogService}),
-    customerRequestService:createCustomerRequestService({database:access,serviceService}),
-    bookingService:createBookingService({repository:createBookingRepository(access)}),calendarService:createCalendarService({repository:createCalendarRepository(access),serviceService,roomService}),serviceService,roomService});
-  const root=path.resolve(fileURLToPath(new URL('../../../.cache/ui-e2e/mobile/',import.meta.url)));
-  const mime={'.html':'text/html','.js':'text/javascript','.json':'application/json','.wasm':'application/wasm','.ttf':'font/ttf','.otf':'font/otf','.png':'image/png','.jpg':'image/jpeg','.css':'text/css'};
+    customerRequestService:createCustomerRequestService({database:access,serviceService,cooperation,fulfillmentEnabled:Boolean(fulfillmentSecret)}),
+    apiRouter:paymentProvider?createFinanceRouter(bookingService,authService,cooperation):undefined,
+    bookingService,
+    calendarService:createCalendarService({repository:createCalendarRepository(access),serviceService,roomService}),serviceService,roomService});
+  const root=path.resolve(process.env.UI_TEST_MOBILE_ROOT??fileURLToPath(new URL('../../../.cache/ui-e2e/mobile/',import.meta.url)));
+  const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.wasm':'application/wasm','.ttf':'font/ttf','.otf':'font/otf','.png':'image/png','.jpg':'image/jpeg','.css':'text/css'};
   server=createServer(async(req,res)=>{
     if(req.url==='/__test/shutdown'&&req.method==='POST'){res.end('stopping');setImmediate(()=>stop());return;}
     if(!req.url.startsWith('/mobile/'))return app(req,res);
@@ -65,9 +111,11 @@ try {
       res.setHeader('Content-Type',mime[path.extname(target)]??'application/octet-stream');res.end(await fs.readFile(target));
     }catch{res.writeHead(404).end();}
   });
-  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(5005,'127.0.0.1',resolve);});
-  console.log('Isolated UI test API ready at http://127.0.0.1:5005');
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(apiPort,'127.0.0.1',resolve);});
+  if(demoPaymentPolicy||paymentProvider)stopExpiry=startBookingExpiry(bookingService,log);
+  if(cooperation)recognitionTimer=setInterval(()=>cooperation.recognize().catch(()=>console.error('Demo revenue recognition failed')),60000);
+  console.log(`Isolated UI test API ready at ${apiOrigin}`);
 }catch(error){console.error('UI test server failed to start:',error instanceof HarnessError?error.code:error.code==='EADDRINUSE'?'TEST_PORT_IN_USE':'TEST_SERVER_START_FAILED');await pool?.end();await database?.dispose();process.exitCode=1;}
 let stopping=false;
-async function stop(){if(stopping)return;stopping=true;await new Promise(resolve=>server?server.close(resolve):resolve());await pool?.end();await database?.dispose();if(mediaDirectory)await fs.rm(mediaDirectory,{recursive:true,force:true});process.exit();}
+async function stop(){if(stopping)return;stopping=true;clearInterval(recognitionTimer);await stopExpiry?.();await new Promise(resolve=>server?server.close(resolve):resolve());await pool?.end();await database?.dispose();if(mediaDirectory)await fs.rm(mediaDirectory,{recursive:true,force:true});process.exit();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);

@@ -1,0 +1,1594 @@
+﻿Ứng dụng	Loại	Lớp hoặc hàm	Chuỗi hoặc điểm gọi	Tệp	Dòng
+Flutter	Khai báo	LiveAccount	LiveAccount	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	20
+Flutter	Khai báo	_LiveAccountState	_LiveAccountState	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	27
+Flutter	Lớp phủ	_LiveAccountState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	54
+Flutter	Lớp phủ	_LiveAccountState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	55
+Flutter	Điều khiển	_LiveAccountState	Chỉnh sửa hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	58
+Flutter	Điều khiển	_LiveAccountState	Đã cập nhật hồ sơ.	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	86
+Flutter	Điều khiển	_LiveAccountState	Tạo tài khoản khách thành viên	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	206
+Flutter	Điều khiển	_LiveAccountState	Đăng ký trở thành hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	220
+Flutter	Điều khiển	_LiveAccountState	Hồ sơ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	237
+Flutter	Điều khiển	_LiveAccountState	Cập nhật thông tin và quyền	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	273
+Flutter	Khai báo	_InitialAvatar	_InitialAvatar	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	287
+Flutter	Khai báo	_MenuRow	_MenuRow	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	312
+Flutter	Khai báo	HouseholdDashboard	HouseholdDashboard	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	339
+Flutter	Khai báo	_HouseholdDashboardState	_HouseholdDashboardState	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	360
+Flutter	Lớp phủ	_HouseholdDashboardState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	497
+Flutter	Lớp phủ	_HouseholdDashboardState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	498
+Flutter	Điều khiển	_HouseholdDashboardState	Xem tất cả	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	607
+Flutter	Điều khiển	_HouseholdDashboardState	Thử lại	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	636
+Flutter	Điều khiển	_HouseholdDashboardState	Việc cần làm	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	685
+Flutter	Điều khiển	_HouseholdDashboardState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	689
+Flutter	Điều khiển	_HouseholdDashboardState	Chưa có đơn hoặc yêu cầu cần xử lý.	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	730
+Flutter	Điều khiển	_HouseholdDashboardState	Xem thêm trong lịch	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	844
+Flutter	Khai báo	_TaskTile	_TaskTile	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	872
+Flutter	Khai báo	_TaskDashboardLoading	_TaskDashboardLoading	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	903
+Flutter	Điều khiển	_TaskDashboardLoading	Đang tải việc cần làm	frontend/mobile-app/tourism_ui/lib/src/live/account_pages.dart	917
+Flutter	Khai báo	AdministrativeAreaInput	AdministrativeAreaInput	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	34
+Flutter	Điều khiển	AdministrativeAreaInput	Chọn tỉnh/thành và xã/phường	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	55
+Flutter	Lớp phủ	AdministrativeAreaInput	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	63
+Flutter	Khai báo	_AddressPicker	_AddressPicker	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	72
+Flutter	Khai báo	_AddressPickerState	_AddressPickerState	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	81
+Flutter	Điều khiển	_AddressPickerState	Chọn địa chỉ hành chính	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	89
+Flutter	Điều khiển	_AddressPickerState	Tải lại danh mục địa chỉ	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	97
+Flutter	Điều khiển	_AddressPickerState	Tỉnh / Thành phố	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	134
+Flutter	Điều khiển	_AddressPickerState	Tìm xã / phường / đặc khu	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	153
+Flutter	Khai báo	MapsLinkInput	MapsLinkInput	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	215
+Flutter	Điều khiển	MapsLinkInput	Tìm địa chỉ trên Google Maps	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	233
+Flutter	Điều khiển	MapsLinkInput	Chưa mở được Google Maps.	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	247
+Flutter	Điều khiển	MapsLinkInput	Liên kết vị trí đã chia sẻ	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	259
+Flutter	Điều khiển	MapsLinkInput	Dán liên kết Google Maps	frontend/mobile-app/tourism_ui/lib/src/live/address_input.dart	265
+Flutter	Khai báo	ApiFailure	ApiFailure	frontend/mobile-app/tourism_ui/lib/src/live/api.dart	93
+Flutter	Khai báo	DeviceRefreshVault	DeviceRefreshVault	frontend/mobile-app/tourism_ui/lib/src/live/api.dart	126
+Flutter	Khai báo	TourismApi	TourismApi	frontend/mobile-app/tourism_ui/lib/src/live/api.dart	147
+Flutter	Khai báo	ConnectedTourismApp	ConnectedTourismApp	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	45
+Flutter	Khai báo	_ConnectedTourismAppState	_ConnectedTourismAppState	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	58
+Flutter	Điều khiển	_ConnectedTourismAppState	nếp. | Du lịch cộng đồng	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	75
+Flutter	Lớp phủ	_ConnectedTourismAppState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	81
+Flutter	Lớp phủ	_ConnectedTourismAppState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	129
+Flutter	Khai báo	LiveShell	LiveShell	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	151
+Flutter	Khai báo	_LiveShellState	_LiveShellState	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	166
+Flutter	Điều khiển	_LiveShellState	Hồ sơ của tôi	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	416
+Flutter	Lớp phủ	_LiveShellState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	422
+Flutter	Lớp phủ	_LiveShellState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	453
+Flutter	Lớp phủ	_LiveShellState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	515
+Flutter	Khai báo	_HostRouteObserver	_HostRouteObserver	frontend/mobile-app/tourism_ui/lib/src/live/app.dart	541
+Flutter	Lớp phủ		Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	16
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	17
+Flutter	Khai báo	HouseholdSignIn	HouseholdSignIn	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	26
+Flutter	Khai báo	_AuthenticationPage	_AuthenticationPage	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	41
+Flutter	Khai báo	_AuthenticationPageState	_AuthenticationPageState	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	55
+Flutter	Lớp phủ	_AuthenticationPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	71
+Flutter	Khai báo	_AuthenticationContent	_AuthenticationContent	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	77
+Flutter	Khai báo	_CredentialsForm	_CredentialsForm	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	164
+Flutter	Khai báo	_CredentialsFormState	_CredentialsFormState	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	181
+Flutter	Điều khiển	_CredentialsFormState	Họ và tên	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	253
+Flutter	Điều khiển	_CredentialsFormState	Email *	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	275
+Flutter	Điều khiển	_CredentialsFormState	Mật khẩu	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	302
+Flutter	Điều khiển	_CredentialsFormState	Số điện thoại (tùy chọn)	frontend/mobile-app/tourism_ui/lib/src/live/authentication.dart	338
+Flutter	Khai báo	BookingFulfillmentPanel	BookingFulfillmentPanel	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	33
+Flutter	Khai báo	_BookingFulfillmentPanelState	_BookingFulfillmentPanelState	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	55
+Flutter	Lớp phủ	_BookingFulfillmentPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	90
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	125
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Gửi	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	133
+Flutter	Lớp phủ	_BookingFulfillmentPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	190
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Ảnh đính kèm	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	193
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	201
+Flutter	Lớp phủ	_BookingFulfillmentPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	213
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Hạng mục đã phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	217
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	238
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Lưu kết quả	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	247
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Đã ghi nhận $handled/$count hạng mục	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	310
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Đã xác thực lúc ${calendarTime(state[	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	313
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Phản hồi trước ${calendarTime(state[	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	315
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Ghi kết quả hạng mục	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	342
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Phục vụ một phần	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	347
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Chưa phục vụ được	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	351
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Lấy mã xác thực	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	372
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Nhập mã khách	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	386
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Ghi nhận đã phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	391
+Flutter	Lớp phủ	_BookingFulfillmentPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	398
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Xác nhận kết quả phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	401
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Xem lại	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	409
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Xác nhận	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	413
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Xác nhận hoàn thành	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	420
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Báo đến trễ	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	425
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Không dùng được mã	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	435
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Báo khách chưa đến	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	442
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Thêm ghi chú	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	449
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Thêm ảnh	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	455
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Gửi phản ánh	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	478
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Ảnh đính kèm · ${calendarTime(entry[	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	488
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Phản hồi: ${dispute[	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	497
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Kết quả: ${dispute[	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	499
+Flutter	Điều khiển	_BookingFulfillmentPanelState	Gửi phản hồi	frontend/mobile-app/tourism_ui/lib/src/live/booking_fulfillment.dart	509
+Flutter	Khai báo	BookingOutboundPanel	BookingOutboundPanel	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	42
+Flutter	Khai báo	_BookingOutboundPanelState	_BookingOutboundPanelState	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	62
+Flutter	Lớp phủ	_BookingOutboundPanelState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	72
+Flutter	Lớp phủ	_BookingOutboundPanelState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	72
+Flutter	Lớp phủ	_BookingOutboundPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	98
+Flutter	Điều khiển	_BookingOutboundPanelState	Chấp thuận bù trừ đã gửi	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	99
+Flutter	Điều khiển	_BookingOutboundPanelState	Chưa có chấp thuận bù trừ.	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	102
+Flutter	Điều khiển	_BookingOutboundPanelState	Đơn DC-${item[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	105
+Flutter	Điều khiển	_BookingOutboundPanelState	Thu hồi	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	108
+Flutter	Điều khiển	_BookingOutboundPanelState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	111
+Flutter	Lớp phủ	_BookingOutboundPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	142
+Flutter	Lớp phủ	_BookingOutboundPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	162
+Flutter	Lớp phủ	_BookingOutboundPanelState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	181
+Flutter	Điều khiển	_BookingOutboundPanelState	Đồng ý bù trừ công nợ	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	184
+Flutter	Điều khiển	_BookingOutboundPanelState	Mã đơn có tiền được hưởng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	193
+Flutter	Điều khiển	_BookingOutboundPanelState	DC-000123	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	194
+Flutter	Điều khiển	_BookingOutboundPanelState	Số tiền đồng ý bù trừ (đồng)	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	206
+Flutter	Điều khiển	_BookingOutboundPanelState	Căn cứ đồng ý	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	217
+Flutter	Lớp phủ	_BookingOutboundPanelState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	230
+Flutter	Điều khiển	_BookingOutboundPanelState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	231
+Flutter	Lớp phủ	_BookingOutboundPanelState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	237
+Flutter	Điều khiển	_BookingOutboundPanelState	Tôi đồng ý bù trừ	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	239
+Flutter	Điều khiển	_BookingOutboundPanelState	Đã ghi nhận đồng ý bù trừ	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	252
+Flutter	Điều khiển	_BookingOutboundPanelState	Chứng từ của đơn	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	289
+Flutter	Điều khiển	_BookingOutboundPanelState	Số liệu mô phỏng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	303
+Flutter	Điều khiển	_BookingOutboundPanelState	Lấy mã thanh toán thử	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	335
+Flutter	Điều khiển	_BookingOutboundPanelState	Đồng ý bù vào một đơn khác	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	339
+Flutter	Điều khiển	_BookingOutboundPanelState	Chấp thuận đã gửi	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	342
+Flutter	Điều khiển	_BookingOutboundPanelState	Từ chối bù trừ	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	343
+Flutter	Điều khiển	_BookingOutboundPanelState	Báo sai lệch	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	344
+Flutter	Điều khiển	_BookingOutboundPanelState	Hạn ${calendarTime(claim[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	349
+Flutter	Điều khiển	_BookingOutboundPanelState	Sao chép mã	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	355
+Flutter	Điều khiển	_BookingOutboundPanelState	Hạn dự kiến ${calendarTime(order[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	414
+Flutter	Điều khiển	_BookingOutboundPanelState	Chứng từ của đơn	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	421
+Flutter	Khai báo	_RefundProgress	_RefundProgress	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	429
+Flutter	Khai báo	_StatementDialog	_StatementDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	478
+Flutter	Khai báo	_StatementDialogState	_StatementDialogState	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	485
+Flutter	Điều khiển	_StatementDialogState	Chứng từ ${widget.data[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	561
+Flutter	Điều khiển	_StatementDialogState	Chưa có khoản tài chính được ghi nhận.	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	569
+Flutter	Điều khiển	_StatementDialogState	${row[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	572
+Flutter	Điều khiển	_StatementDialogState	${row[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	573
+Flutter	Điều khiển	_StatementDialogState	Căn cứ tính hoàn ${calendarTime(row[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	574
+Flutter	Điều khiển	_StatementDialogState	Đã đối soát lúc ${calendarTime(row[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	575
+Flutter	Lớp phủ	_StatementDialogState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	583
+Flutter	Điều khiển	_StatementDialogState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	584
+Flutter	Điều khiển	_StatementDialogState	Tải bảng kê CSV	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	588
+Flutter	Khai báo	_AmountLine	_AmountLine	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	594
+Flutter	Khai báo	HostOutboundEntry	HostOutboundEntry	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	613
+Flutter	Khai báo	_HostOutboundEntryState	_HostOutboundEntryState	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	626
+Flutter	Điều khiển	_HostOutboundEntryState	Tài chính và giải ngân	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	641
+Flutter	Lớp phủ	_HostOutboundEntryState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	647
+Flutter	Lớp phủ	_HostOutboundEntryState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	648
+Flutter	Khai báo	_HostOutboundPage	_HostOutboundPage	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	669
+Flutter	Khai báo	_HostOutboundPageState	_HostOutboundPageState	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	682
+Flutter	Lớp phủ	_HostOutboundPageState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	725
+Flutter	Điều khiển	_HostOutboundPageState	Tài chính và giải ngân	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	745
+Flutter	Điều khiển	_HostOutboundPageState	Số dư trên Nếp. tại ${calendarTime(data[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	751
+Flutter	Điều khiển	_HostOutboundPageState	Bỏ lọc	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	796
+Flutter	Điều khiển	_HostOutboundPageState	Lập ngày ${calendarTime(order[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	816
+Flutter	Điều khiển	_HostOutboundPageState	Hạn ${calendarTime(order[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	822
+Flutter	Điều khiển	_HostOutboundPageState	Đơn DC-${line[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	826
+Flutter	Điều khiển	_HostOutboundPageState	Trong lệnh ${money(number(line[	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	827
+Flutter	Lớp phủ	_HostOutboundPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	834
+Flutter	Lớp phủ	_HostOutboundPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	834
+Flutter	Điều khiển	_HostOutboundPageState	Mở chi tiết đơn	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	835
+Flutter	Điều khiển	_HostOutboundPageState	Trang trước	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	847
+Flutter	Điều khiển	_HostOutboundPageState	Trang sau	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	852
+Flutter	Khai báo	_RefundRecipientDialog	_RefundRecipientDialog	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	861
+Flutter	Khai báo	_RefundRecipientDialogState	_RefundRecipientDialogState	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	867
+Flutter	Điều khiển	_RefundRecipientDialogState	Tài khoản nhận hoàn	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	873
+Flutter	Lớp phủ	_RefundRecipientDialogState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	911
+Flutter	Điều khiển	_RefundRecipientDialogState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	912
+Flutter	Lớp phủ	_RefundRecipientDialogState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	918
+Flutter	Điều khiển	_RefundRecipientDialogState	Gửi để xác minh	frontend/mobile-app/tourism_ui/lib/src/live/booking_outbound.dart	920
+Flutter	Khai báo	_BookingAccess	_BookingAccess	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	79
+Flutter	Điều khiển	_BookingAccess	Đặt chỗ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	96
+Flutter	Lớp phủ	_BookingAccess	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	115
+Flutter	Lớp phủ	_BookingAccess	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	124
+Flutter	Lớp phủ	_BookingAccess	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	143
+Flutter	Lớp phủ	_BookingAccess	showModalBottomSheet	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	181
+Flutter	Điều khiển	_BookingAccess	Đăng nhập	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	202
+Flutter	Điều khiển	_BookingAccess	Tạo tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	206
+Flutter	Khai báo	_RoomSelection	_RoomSelection	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	258
+Flutter	Khai báo	_RoomSelectionState	_RoomSelectionState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	275
+Flutter	Lớp phủ	_RoomSelectionState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	318
+Flutter	Điều khiển	_RoomSelectionState	Chọn lịch ở	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	406
+Flutter	Điều khiển	_RoomSelectionState	Số khách ở phòng	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	421
+Flutter	Điều khiển	_RoomSelectionState	Kiểm tra lại	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	446
+Flutter	Khai báo	_ServiceSelection	_ServiceSelection	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	480
+Flutter	Khai báo	_ServiceSelectionState	_ServiceSelectionState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	496
+Flutter	Lớp phủ	_ServiceSelectionState	showDatePicker	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	590
+Flutter	Điều khiển	_ServiceSelectionState	Số ${offer[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	759
+Flutter	Điều khiển	_ServiceSelectionState	Ghi chú món cần tránh (không bắt buộc)	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	803
+Flutter	Điều khiển	_ServiceSelectionState	Ví dụ 1 người dị ứng tôm, 2 người ăn chay	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	804
+Flutter	Điều khiển	_ServiceSelectionState	Chọn lịch dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	817
+Flutter	Điều khiển	_ServiceSelectionState	Xem 7 ngày tới	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	838
+Flutter	Điều khiển	_ServiceSelectionState	Số người tham gia	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	843
+Flutter	Điều khiển	_ServiceSelectionState	Tải lại khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	872
+Flutter	Khai báo	BookingCheckoutPage	BookingCheckoutPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	943
+Flutter	Khai báo	_BookingCheckoutPageState	_BookingCheckoutPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	959
+Flutter	Lớp phủ	_BookingCheckoutPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1276
+Flutter	Lớp phủ	_BookingCheckoutPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1330
+Flutter	Điều khiển	_BookingCheckoutPageState	Mã ưu đãi	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1331
+Flutter	Điều khiển	_BookingCheckoutPageState	Mã ưu đãi của đơn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1333
+Flutter	Điều khiển	_BookingCheckoutPageState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1336
+Flutter	Điều khiển	_BookingCheckoutPageState	Bỏ mã	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1337
+Flutter	Điều khiển	_BookingCheckoutPageState	Áp dụng	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1340
+Flutter	Lớp phủ	_BookingCheckoutPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1374
+Flutter	Lớp phủ	_BookingCheckoutPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1402
+Flutter	Điều khiển	_BookingCheckoutPageState	Sửa hạng mục trong giỏ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1405
+Flutter	Điều khiển	_BookingCheckoutPageState	Đổi lịch hoặc số khách	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1501
+Flutter	Điều khiển	_BookingCheckoutPageState	Gỡ hạng mục	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1506
+Flutter	Điều khiển	_BookingCheckoutPageState	Giỏ đặt chỗ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1543
+Flutter	Lớp phủ	_BookingCheckoutPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1572
+Flutter	Điều khiển	_BookingCheckoutPageState	Chọn thêm phòng hoặc dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1576
+Flutter	Điều khiển	_BookingCheckoutPageState	Kiểm tra và lấy báo giá	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1585
+Flutter	Điều khiển	_BookingCheckoutPageState	Giá trước ưu đãi ${money(voucher[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1589
+Flutter	Điều khiển	_BookingCheckoutPageState	Hạn dự kiến: ${calendarTime(quote![	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1598
+Flutter	Điều khiển	_BookingCheckoutPageState	Tên người liên hệ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1635
+Flutter	Điều khiển	_BookingCheckoutPageState	Số điện thoại	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1646
+Flutter	Điều khiển	_BookingCheckoutPageState	Email liên hệ (tùy chọn)	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1659
+Flutter	Khai báo	BookingNotificationsPage	BookingNotificationsPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1716
+Flutter	Khai báo	_BookingNotificationsPageState	_BookingNotificationsPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1724
+Flutter	Lớp phủ	_BookingNotificationsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1805
+Flutter	Lớp phủ	_BookingNotificationsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1820
+Flutter	Lớp phủ	_BookingNotificationsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1835
+Flutter	Lớp phủ	_BookingNotificationsPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1846
+Flutter	Điều khiển	_BookingNotificationsPageState	Dịch vụ của tôi	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1862
+Flutter	Lớp phủ	_BookingNotificationsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1870
+Flutter	Lớp phủ	_BookingNotificationsPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1884
+Flutter	Điều khiển	_BookingNotificationsPageState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1892
+Flutter	Điều khiển	_BookingNotificationsPageState	Thông báo	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1910
+Flutter	Điều khiển	_BookingNotificationsPageState	Đánh dấu tất cả đã đọc	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1915
+Flutter	Điều khiển	_BookingNotificationsPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1920
+Flutter	Điều khiển	_BookingNotificationsPageState	${data![	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1928
+Flutter	Điều khiển	_BookingNotificationsPageState	Chỉ chưa đọc	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1930
+Flutter	Điều khiển	_BookingNotificationsPageState	${n[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1980
+Flutter	Điều khiển	_BookingNotificationsPageState	Trang trước	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1996
+Flutter	Điều khiển	_BookingNotificationsPageState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	1998
+Flutter	Điều khiển	_BookingNotificationsPageState	Trang sau	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2006
+Flutter	Khai báo	BookingListPage	BookingListPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2016
+Flutter	Khai báo	_BookingListPageState	_BookingListPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2035
+Flutter	Lớp phủ	_BookingListPageState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2112
+Flutter	Điều khiển	_BookingListPageState	Chọn tối đa 93 ngày.	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2128
+Flutter	Điều khiển	_BookingListPageState	Kiểm tra thao tác chưa rõ kết quả	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2152
+Flutter	Lớp phủ	_BookingListPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2155
+Flutter	Điều khiển	_BookingListPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2164
+Flutter	Điều khiển	_BookingListPageState	Tải lại đơn đặt	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2168
+Flutter	Lớp phủ	_BookingListPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2183
+Flutter	Điều khiển	_BookingListPageState	Giỏ đặt chỗ (${widget.api.bookingCart.length})	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2188
+Flutter	Điều khiển	_BookingListPageState	Tên khách, điện thoại hoặc mã đơn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2198
+Flutter	Điều khiển	_BookingListPageState	Tìm đơn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2200
+Flutter	Điều khiển	_BookingListPageState	Bỏ lọc ngày	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2222
+Flutter	Điều khiển	_BookingListPageState	T?i l?i đến ??t	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2231
+Flutter	Điều khiển	_BookingListPageState	Lọc theo trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2241
+Flutter	Điều khiển	_BookingListPageState	Tất cả	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2243
+Flutter	Điều khiển	_BookingListPageState	Thanh toán ngay	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2292
+Flutter	Lớp phủ	_BookingListPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2300
+Flutter	Khai báo	_HostOrderSummary	_HostOrderSummary	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2330
+Flutter	Điều khiển	_HostOrderSummary	Giá trị đơn ${money(booking[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2359
+Flutter	Khai báo	BookingDetailPage	BookingDetailPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2366
+Flutter	Khai báo	_BookingDetailPageState	_BookingDetailPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2380
+Flutter	Lớp phủ	_BookingDetailPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2473
+Flutter	Điều khiển	_BookingDetailPageState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2487
+Flutter	Điều khiển	_BookingDetailPageState	Xác nhận	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2496
+Flutter	Lớp phủ	_BookingDetailPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2633
+Flutter	Lớp phủ	_BookingDetailPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2764
+Flutter	Điều khiển	_BookingDetailPageState	Đánh giá chuyến đi	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2767
+Flutter	Điều khiển	_BookingDetailPageState	Chi tiết đặt chỗ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2806
+Flutter	Điều khiển	_BookingDetailPageState	Tải lại chi tiết	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2809
+Flutter	Điều khiển	_BookingDetailPageState	${calendarTime(b[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2901
+Flutter	Điều khiển	_BookingDetailPageState	Viết đánh giá	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2932
+Flutter	Điều khiển	_BookingDetailPageState	Môi trường thử nghiệm. Vui lòng không chuyển tiền.	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2951
+Flutter	Điều khiển	_BookingDetailPageState	Chuẩn bị thanh toán toàn bộ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	2995
+Flutter	Điều khiển	_BookingDetailPageState	Tiến trình và hỗ trợ phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3007
+Flutter	Điều khiển	_BookingDetailPageState	Bổ sung dịch vụ đang phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3023
+Flutter	Điều khiển	_BookingDetailPageState	Chứng từ và lịch sử thanh toán	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3029
+Flutter	Điều khiển	_BookingDetailPageState	Tóm tắt thanh toán	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3032
+Flutter	Điều khiển	_BookingDetailPageState	Đã thanh toán	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3034
+Flutter	Điều khiển	_BookingDetailPageState	Có khoản thanh toán đang được quản trị viên đối soát.	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3037
+Flutter	Điều khiển	_BookingDetailPageState	Yêu cầu của khách	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3045
+Flutter	Điều khiển	_BookingDetailPageState	Xác nhận hủy theo yêu cầu khách	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3061
+Flutter	Điều khiển	_BookingDetailPageState	Rút yêu cầu hủy	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3068
+Flutter	Điều khiển	_BookingDetailPageState	Thử lại thao tác hủy	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3077
+Flutter	Điều khiển	_BookingDetailPageState	Từ chối	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3103
+Flutter	Điều khiển	_BookingDetailPageState	Hoàn thành phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3115
+Flutter	Điều khiển	_BookingDetailPageState	Điểm hẹn và điều kiện	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3174
+Flutter	Điều khiển	_BookingDetailPageState	Liên hệ đặt chỗ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3200
+Flutter	Điều khiển	_BookingDetailPageState	Cần hỗ trợ / Báo vấn đề	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3267
+Flutter	Điều khiển	_BookingDetailPageState	Ghi thu tiền	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3328
+Flutter	Điều khiển	_BookingDetailPageState	Thỏa thuận hoàn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3334
+Flutter	Điều khiển	_BookingDetailPageState	Điều chỉnh khoản hoàn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3342
+Flutter	Điều khiển	_BookingDetailPageState	Ghi hoàn tiền	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3348
+Flutter	Điều khiển	_BookingDetailPageState	Đảo chứng từ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3372
+Flutter	Điều khiển	_BookingDetailPageState	Lịch sử xử lý	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3397
+Flutter	Khai báo	PaymentInstructions	PaymentInstructions	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3418
+Flutter	Điều khiển	PaymentInstructions	Đã sao chép	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3427
+Flutter	Điều khiển	PaymentInstructions	Ngân hàng thử: ${data[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3435
+Flutter	Điều khiển	PaymentInstructions	Tài khoản thử ${data[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3438
+Flutter	Điều khiển	PaymentInstructions	Sao chép nội dung	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3443
+Flutter	Điều khiển	PaymentInstructions	Sao chép số tiền	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3444
+Flutter	Khai báo	BookingPaymentProgress	BookingPaymentProgress	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3451
+Flutter	Điều khiển	BookingPaymentProgress	Giá trị đơn ${money(total)}	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3459
+Flutter	Điều khiển	BookingPaymentProgress	Đã trả ${money(paid)} / ${money(total)}	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3467
+Flutter	Điều khiển	BookingPaymentProgress	Cần thanh toán ${money(due)} trước ${calendarTime(payment[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3473
+Flutter	Khai báo	BookingConditions	BookingConditions	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3483
+Flutter	Điều khiển	BookingConditions	Món cần tránh · $notes	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3504
+Flutter	Điều khiển	BookingConditions	${arrival[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3511
+Flutter	Điều khiển	BookingConditions	${offer[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3520
+Flutter	Điều khiển	BookingConditions	Bao gồm: ${(terms[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3524
+Flutter	Điều khiển	BookingConditions	Không bao gồm: ${(terms[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3526
+Flutter	Khai báo	BookingLedgerPage	BookingLedgerPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3539
+Flutter	Khai báo	_BookingLedgerPageState	_BookingLedgerPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3546
+Flutter	Điều khiển	_BookingLedgerPageState	Sổ thu–hoàn	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3578
+Flutter	Điều khiển	_BookingLedgerPageState	Tải lại sổ tiền	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3581
+Flutter	Lớp phủ	_BookingLedgerPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3614
+Flutter	Lớp phủ	_BookingLedgerPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3653
+Flutter	Điều khiển	_BookingLedgerPageState	Trả lời đánh giá	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3656
+Flutter	Khai báo	BookingReviewCard	BookingReviewCard	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3679
+Flutter	Điều khiển	BookingReviewCard	${review[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3692
+Flutter	Điều khiển	BookingReviewCard	Lý do kiểm duyệt: ${review[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3698
+Flutter	Điều khiển	BookingReviewCard	Hộ trả lời: ${reply[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3701
+Flutter	Điều khiển	BookingReviewCard	Lý do kiểm duyệt trả lời: ${reply[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3704
+Flutter	Khai báo	HouseholdReviewsPage	HouseholdReviewsPage	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3722
+Flutter	Khai báo	_HouseholdReviewsPageState	_HouseholdReviewsPageState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3729
+Flutter	Điều khiển	_HouseholdReviewsPageState	Đánh giá của hộ	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3762
+Flutter	Điều khiển	_HouseholdReviewsPageState	Tải lại đánh giá	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3765
+Flutter	Điều khiển	_HouseholdReviewsPageState	Trạng thái đánh giá	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3789
+Flutter	Điều khiển	_HouseholdReviewsPageState	Tất cả	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3792
+Flutter	Khai báo	PublicReviewsPanel	PublicReviewsPanel	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3831
+Flutter	Khai báo	_PublicReviewsPanelState	_PublicReviewsPanelState	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3843
+Flutter	Điều khiển	_PublicReviewsPanelState	${r[	frontend/mobile-app/tourism_ui/lib/src/live/bookings.dart	3888
+Flutter	Khai báo	_CalendarAccess	_CalendarAccess	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	12
+Flutter	Điều khiển	_CalendarAccess	Lịch và sức chứa	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	27
+Flutter	Khai báo	CalendarPage	CalendarPage	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	243
+Flutter	Khai báo	_CalendarPageState	_CalendarPageState	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	270
+Flutter	Lớp phủ	_CalendarPageState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	369
+Flutter	Điều khiển	_CalendarPageState	Chọn một khoảng tối đa 93 ngày.	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	388
+Flutter	Lớp phủ	_CalendarPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	402
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	403
+Flutter	Điều khiển	_CalendarPageState	Xem lịch theo điểm	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	406
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	447
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	495
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	633
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	679
+Flutter	Điều khiển	_CalendarPageState	Xác nhận khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	681
+Flutter	Điều khiển	_CalendarPageState	Bước 2/2 · Kiểm tra lịch	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	685
+Flutter	Điều khiển	_CalendarPageState	Sức chứa: ${input[	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	691
+Flutter	Điều khiển	_CalendarPageState	${offer[	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	696
+Flutter	Điều khiển	_CalendarPageState	Quay lại chỉnh sửa	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	719
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	731
+Flutter	Lớp phủ	_CalendarPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	955
+Flutter	Điều khiển	_CalendarPageState	Tải lại lịch	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	978
+Flutter	Điều khiển	_CalendarPageState	Tùy chọn danh sách	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	983
+Flutter	Điều khiển	_CalendarPageState	Khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1008
+Flutter	Điều khiển	_CalendarPageState	Đồ dùng	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1009
+Flutter	Điều khiển	_CalendarPageState	Tạm ngưng	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1010
+Flutter	Điều khiển	_CalendarPageState	Tên hoặc mã tài nguyên	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1036
+Flutter	Điều khiển	_CalendarPageState	Tìm tài nguyên	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1039
+Flutter	Điều khiển	_CalendarPageState	Đang tải danh sách…	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1106
+Flutter	Lớp phủ	_CalendarPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1200
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1201
+Flutter	Lớp phủ	_CalendarPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1230
+Flutter	Lớp phủ	_CalendarPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1231
+Flutter	Khai báo	_CalendarLine	_CalendarLine	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1283
+Flutter	Khai báo	_CalendarCard	_CalendarCard	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1311
+Flutter	Khai báo	CalendarSlotPage	CalendarSlotPage	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1423
+Flutter	Khai báo	_CalendarSlotPageState	_CalendarSlotPageState	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1431
+Flutter	Lớp phủ	_CalendarSlotPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1459
+Flutter	Lớp phủ	_CalendarSlotPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1491
+Flutter	Điều khiển	_CalendarSlotPageState	Mở bán khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1494
+Flutter	Điều khiển	_CalendarSlotPageState	Để sau	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1501
+Flutter	Điều khiển	_CalendarSlotPageState	Mở bán ngay	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1505
+Flutter	Lớp phủ	_CalendarSlotPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1555
+Flutter	Lớp phủ	_CalendarSlotPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1568
+Flutter	Điều khiển	_CalendarSlotPageState	Đến trang quản lý thiết bị	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1573
+Flutter	Điều khiển	_CalendarSlotPageState	Chi tiết khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1829
+Flutter	Điều khiển	_CalendarSlotPageState	Tải lại khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1832
+Flutter	Điều khiển	_CalendarSlotPageState	Mở bán ngay — hộ đã sẵn sàng	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1894
+Flutter	Điều khiển	_CalendarSlotPageState	Sửa khung giờ và sức chứa	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1899
+Flutter	Điều khiển	_CalendarSlotPageState	Sửa khung giờ và sức chứa	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1904
+Flutter	Điều khiển	_CalendarSlotPageState	Đóng bán	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1916
+Flutter	Điều khiển	_CalendarSlotPageState	Chưa có cách đặt cho khung giờ này.	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1924
+Flutter	Điều khiển	_CalendarSlotPageState	Chỉnh cách đặt	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1940
+Flutter	Điều khiển	_CalendarSlotPageState	Bỏ đồ dùng khỏi buổi	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1972
+Flutter	Điều khiển	_CalendarSlotPageState	Xếp thiết bị cho buổi	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	1995
+Flutter	Điều khiển	_CalendarSlotPageState	Hủy khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	2013
+Flutter	Điều khiển	_CalendarSlotPageState	Lưu trữ khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/calendar.dart	2024
+Flutter	Khai báo	StatusBadge	StatusBadge	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	92
+Flutter	Khai báo	Notice	Notice	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	124
+Flutter	Khai báo	ErrorPanel	ErrorPanel	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	168
+Flutter	Điều khiển	ErrorPanel	Thử lại	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	181
+Flutter	Khai báo	EmptyPanel	EmptyPanel	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	186
+Flutter	Khai báo	PageButtons	PageButtons	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	220
+Flutter	Điều khiển	PageButtons	Trang trước	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	238
+Flutter	Điều khiển	PageButtons	Trang sau	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	250
+Flutter	Lớp phủ	PageButtons	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	268
+Flutter	Điều khiển	PageButtons	Lý do	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	287
+Flutter	Điều khiển	PageButtons	Để sau	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	298
+Flutter	Khai báo	InputKind	InputKind	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	317
+Flutter	Khai báo	ReferenceSource	ReferenceSource	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	337
+Flutter	Khai báo	FieldSpec	FieldSpec	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	359
+Flutter	Khai báo	DataForm	DataForm	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	396
+Flutter	Khai báo	_DataFormState	_DataFormState	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	434
+Flutter	Lớp phủ	_DataFormState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	752
+Flutter	Lớp phủ	_DataFormState	showDatePicker	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	811
+Flutter	Lớp phủ	_DataFormState	showTimePicker	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	837
+Flutter	Lớp phủ	_DataFormState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	935
+Flutter	Điều khiển	_DataFormState	Bỏ phần này	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1003
+Flutter	Điều khiển	_DataFormState	${f.label}${f.required ?	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1056
+Flutter	Điều khiển	_DataFormState	Vui lòng đăng nhập lại.	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1101
+Flutter	Điều khiển	_DataFormState	Thêm thông tin tùy chọn	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1136
+Flutter	Khai báo	ReferencePicker	ReferencePicker	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1151
+Flutter	Khai báo	_ReferencePickerState	_ReferencePickerState	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1171
+Flutter	Điều khiển	_ReferencePickerState	Tải lại lựa chọn	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1215
+Flutter	Điều khiển	_ReferencePickerState	Tìm theo tên	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1251
+Flutter	Khai báo	ContentSummary	ContentSummary	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1326
+Flutter	Điều khiển	ContentSummary	• $text	frontend/mobile-app/tourism_ui/lib/src/live/common.dart	1396
+Flutter	Khai báo	_SavedButton	_SavedButton	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	47
+Flutter	Điều khiển	_SavedButton	Chưa có địa chỉ web công khai để chia sẻ.	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	77
+Flutter	Điều khiển	_SavedButton	Đã sao chép liên kết mở đúng trang.	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	85
+Flutter	Lớp phủ	_SavedButton	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	100
+Flutter	Điều khiển	_SavedButton	Không mở được ứng dụng	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	103
+Flutter	Điều khiển	_SavedButton	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	108
+Flutter	Điều khiển	_SavedButton	Sao chép	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	115
+Flutter	Lớp phủ	_SavedButton	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	137
+Flutter	Điều khiển	_SavedButton	Chỉ dẫn đến điểm	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	140
+Flutter	Điều khiển	_SavedButton	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	147
+Flutter	Khai báo	PublicHouseholdPage	PublicHouseholdPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	154
+Flutter	Khai báo	_PublicHouseholdPageState	_PublicHouseholdPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	162
+Flutter	Điều khiển	_PublicHouseholdPageState	Hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	186
+Flutter	Điều khiển	_PublicHouseholdPageState	Còn gọi: ${_strings(details[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	223
+Flutter	Điều khiển	_PublicHouseholdPageState	${details[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	224
+Flutter	Điều khiển	_PublicHouseholdPageState	${h[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	230
+Flutter	Điều khiển	_PublicHouseholdPageState	${section[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	237
+Flutter	Điều khiển	_PublicHouseholdPageState	Chia sẻ trang hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	247
+Flutter	Điều khiển	_PublicHouseholdPageState	Nhắn tin với hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	259
+Flutter	Điều khiển	_PublicHouseholdPageState	Hỏi lịch riêng	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	275
+Flutter	Điều khiển	_PublicHouseholdPageState	Chưa có nội dung công khai.	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	286
+Flutter	Điều khiển	_PublicHouseholdPageState	Xem toàn bộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	316
+Flutter	Điều khiển	_PublicHouseholdPageState	Sản phẩm của hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	326
+Flutter	Khai báo	_HouseholdArticleSection	_HouseholdArticleSection	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	337
+Flutter	Khai báo	_HouseholdArticleSectionState	_HouseholdArticleSectionState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	349
+Flutter	Khai báo	_PublicArticlePage	_PublicArticlePage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	395
+Flutter	Khai báo	_PublicArticlePageState	_PublicArticlePageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	403
+Flutter	Điều khiển	_PublicArticlePageState	Câu chuyện bản địa	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	414
+Flutter	Điều khiển	_PublicArticlePageState	Chia sẻ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	468
+Flutter	Khai báo	_PublicProductPage	_PublicProductPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	481
+Flutter	Khai báo	_PublicProductPageState	_PublicProductPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	490
+Flutter	Điều khiển	_PublicProductPageState	Đặc sản địa phương	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	515
+Flutter	Điều khiển	_PublicProductPageState	Nhắn tin với hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	586
+Flutter	Điều khiển	_PublicProductPageState	Chia sẻ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	596
+Flutter	Khai báo	_HouseholdProductsPage	_HouseholdProductsPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	607
+Flutter	Khai báo	_HouseholdProductsPageState	_HouseholdProductsPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	616
+Flutter	Điều khiển	_HouseholdProductsPageState	Sản phẩm của hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	638
+Flutter	Khai báo	PublicHouseholdsPage	PublicHouseholdsPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	696
+Flutter	Khai báo	_PublicHouseholdsPageState	_PublicHouseholdsPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	703
+Flutter	Điều khiển	_PublicHouseholdsPageState	Tìm hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	739
+Flutter	Điều khiển	_PublicHouseholdsPageState	Tên hộ, tên gọi khác, địa phương	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	747
+Flutter	Điều khiển	_PublicHouseholdsPageState	Tìm hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	749
+Flutter	Điều khiển	_PublicHouseholdsPageState	${h[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	783
+Flutter	Điều khiển	_PublicHouseholdsPageState	Trang trước	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	803
+Flutter	Điều khiển	_PublicHouseholdsPageState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	805
+Flutter	Điều khiển	_PublicHouseholdsPageState	Trang sau	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	813
+Flutter	Khai báo	HouseholdCatalogPage	HouseholdCatalogPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	827
+Flutter	Khai báo	_HouseholdCatalogPageState	_HouseholdCatalogPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	841
+Flutter	Điều khiển	_HouseholdCatalogPageState	Trước	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	888
+Flutter	Điều khiển	_HouseholdCatalogPageState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	890
+Flutter	Điều khiển	_HouseholdCatalogPageState	Sau	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	898
+Flutter	Khai báo	_HouseholdContact	_HouseholdContact	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	909
+Flutter	Khai báo	_HouseholdContactState	_HouseholdContactState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	922
+Flutter	Điều khiển	_HouseholdContactState	Gọi hộ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	962
+Flutter	Điều khiển	_HouseholdContactState	Mở Zalo	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	968
+Flutter	Điều khiển	_HouseholdContactState	Đã sao chép số liên hệ.	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	977
+Flutter	Điều khiển	_HouseholdContactState	Sao chép số	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	982
+Flutter	Khai báo	_PublicInformation	_PublicInformation	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	996
+Flutter	Khai báo	_PublicInformationState	_PublicInformationState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1008
+Flutter	Điều khiển	_PublicInformationState	Chưa tải được mốc xác nhận · Thử lại	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1031
+Flutter	Khai báo	SavedCatalogPage	SavedCatalogPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1049
+Flutter	Khai báo	_SavedCatalogPageState	_SavedCatalogPageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1057
+Flutter	Điều khiển	_SavedCatalogPageState	Đã lưu	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1069
+Flutter	Điều khiển	_SavedCatalogPageState	Nội dung được lưu trên thiết bị này.	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1096
+Flutter	Điều khiển	_SavedCatalogPageState	Khám phá dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1146
+Flutter	Điều khiển	_SavedCatalogPageState	Ước tính chi phí cho nhóm	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1166
+Flutter	Khai báo	_SavedRow	_SavedRow	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1181
+Flutter	Khai báo	_SavedRowState	_SavedRowState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1189
+Flutter	Điều khiển	_SavedRowState	Gỡ mục đã lưu	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1233
+Flutter	Khai báo	EstimatePage	EstimatePage	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1247
+Flutter	Khai báo	_EstimatePageState	_EstimatePageState	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1255
+Flutter	Lớp phủ	_EstimatePageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1326
+Flutter	Điều khiển	_EstimatePageState	Chọn phương thức tính giá	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1329
+Flutter	Lớp phủ	_EstimatePageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1358
+Flutter	Điều khiển	_EstimatePageState	Giả định cho ${item[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1361
+Flutter	Điều khiển	_EstimatePageState	Dự toán nhóm	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1481
+Flutter	Điều khiển	_EstimatePageState	Chi phí khác tự dự kiến (VND)	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1533
+Flutter	Điều khiển	_EstimatePageState	Số người trong đoàn (tùy chọn)	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1542
+Flutter	Điều khiển	_EstimatePageState	${line[	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1560
+Flutter	Điều khiển	_EstimatePageState	Sao chép dự toán để chia sẻ	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1630
+Flutter	Khai báo	_NoPublicPhoto	_NoPublicPhoto	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1640
+Flutter	Điều khiển	_NoPublicPhoto	Chưa có ảnh thực tế	frontend/mobile-app/tourism_ui/lib/src/live/customer_pages.dart	1655
+Flutter	Khai báo	SavedCatalog	SavedCatalog	frontend/mobile-app/tourism_ui/lib/src/live/customer_support.dart	9
+Flutter	Khai báo	_CustomerWorkspace	_CustomerWorkspace	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	67
+Flutter	Khai báo	_CustomerWorkspaceState	_CustomerWorkspaceState	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	82
+Flutter	Điều khiển	_CustomerWorkspaceState	Tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	94
+Flutter	Điều khiển	_CustomerWorkspaceState	Cá nhân	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	99
+Flutter	Khai báo	_CustomerSignInPage	_CustomerSignInPage	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	121
+Flutter	Điều khiển	_CustomerSignInPage	Đăng nhập	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	145
+Flutter	Khai báo	_TripGroup	_TripGroup	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	153
+Flutter	Khai báo	_CustomerActivity	_CustomerActivity	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	164
+Flutter	Khai báo	_CustomerActivityCard	_CustomerActivityCard	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	279
+Flutter	Điều khiển	_CustomerActivityCard	${entry.data[	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	366
+Flutter	Điều khiển	_CustomerActivityCard	Đã hoàn ${money(refundPaid)} / ${money(refundAmount)}	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	369
+Flutter	Điều khiển	_CustomerActivityCard	Còn cần hoàn ${money(refund.toInt())}	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	371
+Flutter	Khai báo	_CustomerActivityStrip	_CustomerActivityStrip	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	400
+Flutter	Khai báo	_CustomerActivityStripState	_CustomerActivityStripState	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	409
+Flutter	Điều khiển	_CustomerActivityStripState	Xem tất cả hoạt động	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	454
+Flutter	Khai báo	_CustomerTrips	_CustomerTrips	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	463
+Flutter	Khai báo	_CustomerTripsState	_CustomerTripsState	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	471
+Flutter	Lớp phủ	_CustomerTripsState	showDatePicker	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	500
+Flutter	Điều khiển	_CustomerTripsState	Chuyến đi	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	535
+Flutter	Điều khiển	_CustomerTripsState	Chuyến đi	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	542
+Flutter	Điều khiển	_CustomerTripsState	Tất cả đơn đặt và kiểm tra thao tác	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	558
+Flutter	Điều khiển	_CustomerTripsState	Tìm trong các đơn gần đây	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	650
+Flutter	Điều khiển	_CustomerTripsState	Xem chuyến sắp tới	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	696
+Flutter	Điều khiển	_CustomerTripsState	Khám phá dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	704
+Flutter	Điều khiển	_CustomerTripsState	Xem tất cả đơn đặt	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	719
+Flutter	Khai báo	_CustomerGrid	_CustomerGrid	frontend/mobile-app/tourism_ui/lib/src/live/customer_workspace.dart	726
+Flutter	Khai báo	ResourceKind	ResourceKind	frontend/mobile-app/tourism_ui/lib/src/live/definitions.dart	4
+Flutter	Khai báo	PublicDetail	PublicDetail	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	3
+Flutter	Khai báo	_PublicDetailState	_PublicDetailState	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	17
+Flutter	Điều khiển	_PublicDetailState	Điều kiện: $condition	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	171
+Flutter	Điều khiển	_PublicDetailState	Chuẩn bị: $note	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	175
+Flutter	Điều khiển	_PublicDetailState	Quy định: $rule	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	194
+Flutter	Điều khiển	_PublicDetailState	Chưa gồm: $term	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	198
+Flutter	Điều khiển	_PublicDetailState	Xem bản đồ	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	328
+Flutter	Điều khiển	_PublicDetailState	Nhắn tin với hộ	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	352
+Flutter	Điều khiển	_PublicDetailState	Báo sai thông tin	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	392
+Flutter	Điều khiển	_PublicDetailState	Thông tin liên hệ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	399
+Flutter	Khai báo	_DetailLoading	_DetailLoading	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	466
+Flutter	Điều khiển	_DetailLoading	Đang tải thông tin	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	472
+Flutter	Khai báo	_DetailIntro	_DetailIntro	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	499
+Flutter	Điều khiển	_DetailIntro	Xem trang hộ cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	568
+Flutter	Khai báo	_DetailTabs	_DetailTabs	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	583
+Flutter	Khai báo	_RoundButton	_RoundButton	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	646
+Flutter	Khai báo	_SmallAction	_SmallAction	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	666
+Flutter	Khai báo	_BottomActions	_BottomActions	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	689
+Flutter	Lớp phủ	_BottomActions	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	709
+Flutter	Điều khiển	_BottomActions	Liên hệ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	712
+Flutter	Điều khiển	_BottomActions	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	723
+Flutter	Khai báo	ReferenceBooking	ReferenceBooking	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	729
+Flutter	Khai báo	_ReferenceBookingState	_ReferenceBookingState	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	743
+Flutter	Điều khiển	_ReferenceBookingState	Tháng trước	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	817
+Flutter	Điều khiển	_ReferenceBookingState	Tháng sau	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	826
+Flutter	Điều khiển	_ReferenceBookingState	Ngày ${dateText(date)}	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	874
+Flutter	Điều khiển	_ReferenceBookingState	Số khách	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	951
+Flutter	Điều khiển	_ReferenceBookingState	Số đơn vị	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1066
+Flutter	Khai báo	_Counter	_Counter	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1113
+Flutter	Điều khiển	_Counter	Giảm $label	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1129
+Flutter	Điều khiển	_Counter	Tăng $label	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1138
+Flutter	Khai báo	_SummaryCard	_SummaryCard	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1146
+Flutter	Khai báo	ReferenceCheckout	ReferenceCheckout	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1196
+Flutter	Điều khiển	ReferenceCheckout	Thanh toán	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1230
+Flutter	Điều khiển	ReferenceCheckout	NHẬP MÃ · Chưa hỗ trợ	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1296
+Flutter	Điều khiển	ReferenceCheckout	Áp dụng	frontend/mobile-app/tourism_ui/lib/src/live/detail_booking_pages.dart	1309
+Flutter	Khai báo	PublicCatalog	PublicCatalog	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	3
+Flutter	Khai báo	_PublicCatalogState	_PublicCatalogState	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	11
+Flutter	Lớp phủ	_PublicCatalogState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	93
+Flutter	Điều khiển	_PublicCatalogState	Bản đồ	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	142
+Flutter	Điều khiển	_PublicCatalogState	Tìm thêm dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	250
+Flutter	Điều khiển	_PublicCatalogState	Gặp gỡ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	267
+Flutter	Điều khiển	_PublicCatalogState	Đặc sản địa phương	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	280
+Flutter	Điều khiển	_PublicCatalogState	Câu chuyện bản địa	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	293
+Flutter	Khai báo	_LocalityDialog	_LocalityDialog	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	308
+Flutter	Khai báo	_LocalityDialogState	_LocalityDialogState	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	315
+Flutter	Điều khiển	_LocalityDialogState	Chọn địa phương	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	326
+Flutter	Điều khiển	_LocalityDialogState	Tên tỉnh, thành phố hoặc xã	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	333
+Flutter	Điều khiển	_LocalityDialogState	Ví dụ Vĩnh Long	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	334
+Flutter	Điều khiển	_LocalityDialogState	Cả nước	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	341
+Flutter	Điều khiển	_LocalityDialogState	Áp dụng	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	345
+Flutter	Khai báo	_CatalogHero	_CatalogHero	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	351
+Flutter	Khai báo	_CatalogHeroState	_CatalogHeroState	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	359
+Flutter	Điều khiển	_CatalogHeroState	Khám phá ngay	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	499
+Flutter	Điều khiển	_CatalogHeroState	Xem ảnh giới thiệu ${page + 1}	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	521
+Flutter	Khai báo	_SearchEntry	_SearchEntry	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	552
+Flutter	Khai báo	_CategoryShortcut	_CategoryShortcut	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	586
+Flutter	Khai báo	_CatalogExtraSection	_CatalogExtraSection	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	621
+Flutter	Khai báo	_CatalogExtraCard	_CatalogExtraCard	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	666
+Flutter	Khai báo	_CatalogSkeleton	_CatalogSkeleton	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	765
+Flutter	Điều khiển	_CatalogSkeleton	Đang tải nội dung	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	772
+Flutter	Khai báo	_LoadingBlock	_LoadingBlock	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	828
+Flutter	Khai báo	SearchResults	SearchResults	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	844
+Flutter	Khai báo	_SearchResultsState	_SearchResultsState	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	864
+Flutter	Lớp phủ	_SearchResultsState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1008
+Flutter	Điều khiển	_SearchResultsState	Bộ lọc tìm kiếm	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1011
+Flutter	Điều khiển	_SearchResultsState	Tên dịch vụ, điểm đến…	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1102
+Flutter	Điều khiển	_SearchResultsState	Xóa tìm kiếm	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1105
+Flutter	Điều khiển	_SearchResultsState	Bộ lọc	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1123
+Flutter	Điều khiển	_SearchResultsState	Bản đồ	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1173
+Flutter	Điều khiển	_SearchResultsState	Xóa bộ lọc	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1192
+Flutter	Điều khiển	_SearchResultsState	Đặt lại tìm kiếm	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1261
+Flutter	Điều khiển	_SearchResultsState	Trang trước	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1293
+Flutter	Điều khiển	_SearchResultsState	Trang sau	frontend/mobile-app/tourism_ui/lib/src/live/discovery_pages.dart	1307
+Flutter	Khai báo	ReferenceWelcome	ReferenceWelcome	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	3
+Flutter	Lớp phủ	ReferenceWelcome	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	14
+Flutter	Lớp phủ	ReferenceWelcome	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	15
+Flutter	Điều khiển	ReferenceWelcome	Nhà sàn giữa thung lũng	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	37
+Flutter	Điều khiển	ReferenceWelcome	Khám phá ngay	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	95
+Flutter	Điều khiển	ReferenceWelcome	Lưu trú	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	122
+Flutter	Điều khiển	ReferenceWelcome	Trải nghiệm	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	130
+Flutter	Điều khiển	ReferenceWelcome	Điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	138
+Flutter	Điều khiển	ReferenceWelcome	Đăng nhập	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	153
+Flutter	Điều khiển	ReferenceWelcome	Đăng ký	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	159
+Flutter	Khai báo	_WelcomeShortcut	_WelcomeShortcut	frontend/mobile-app/tourism_ui/lib/src/live/guest_welcome.dart	169
+Flutter	Lớp phủ		Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	25
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	25
+Flutter	Khai báo	HostAgendaTask	HostAgendaTask	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	27
+Flutter	Khai báo	HostAgendaPage	HostAgendaPage	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	86
+Flutter	Khai báo	_HostAgendaPageState	_HostAgendaPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	93
+Flutter	Lớp phủ	_HostAgendaPageState	showDatePicker	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	145
+Flutter	Lớp phủ	_HostAgendaPageState	showModalBottomSheet	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	161
+Flutter	Lớp phủ	_HostAgendaPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	191
+Flutter	Lớp phủ	_HostAgendaPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	192
+Flutter	Điều khiển	_HostAgendaPageState	Chọn mục xem lịch	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	195
+Flutter	Lớp phủ	_HostAgendaPageState	showModalBottomSheet	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	214
+Flutter	Điều khiển	_HostAgendaPageState	Điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	226
+Flutter	Điều khiển	_HostAgendaPageState	Tất cả các điểm	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	228
+Flutter	Điều khiển	_HostAgendaPageState	Nguồn đặt	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	238
+Flutter	Điều khiển	_HostAgendaPageState	Tất cả nguồn	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	240
+Flutter	Điều khiển	_HostAgendaPageState	Đặt trực tuyến	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	241
+Flutter	Điều khiển	_HostAgendaPageState	Đơn trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	242
+Flutter	Điều khiển	_HostAgendaPageState	Phương án riêng	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	243
+Flutter	Điều khiển	_HostAgendaPageState	Trạng thái đơn	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	250
+Flutter	Điều khiển	_HostAgendaPageState	Tất cả trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	252
+Flutter	Điều khiển	_HostAgendaPageState	Áp dụng bộ lọc	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	265
+Flutter	Điều khiển	_HostAgendaPageState	Ngày	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	322
+Flutter	Điều khiển	_HostAgendaPageState	Tuần	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	323
+Flutter	Điều khiển	_HostAgendaPageState	Tháng	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	324
+Flutter	Điều khiển	_HostAgendaPageState	Khoảng trước	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	340
+Flutter	Điều khiển	_HostAgendaPageState	Khoảng sau	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	351
+Flutter	Điều khiển	_HostAgendaPageState	Bỏ lọc	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	389
+Flutter	Điều khiển	_HostAgendaPageState	Tải lại lịch	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	398
+Flutter	Điều khiển	_HostAgendaPageState	Khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	421
+Flutter	Điều khiển	_HostAgendaPageState	Lịch chặn	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	440
+Flutter	Điều khiển	_HostAgendaPageState	Sử dụng tài nguyên	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	490
+Flutter	Điều khiển	_HostAgendaPageState	Mức sử dụng cao nhất trong khoảng đang xem	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	491
+Flutter	Điều khiển	_HostAgendaPageState	${item[	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	495
+Flutter	Điều khiển	_HostAgendaPageState	${item[	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	496
+Flutter	Khai báo	HostTodayPanel	HostTodayPanel	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	555
+Flutter	Khai báo	_HostTodayPanelState	_HostTodayPanelState	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	568
+Flutter	Điều khiển	_HostTodayPanelState	Lịch phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	636
+Flutter	Điều khiển	_HostTodayPanelState	Thực thu ${money(_amount(data,	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	657
+Flutter	Khai báo	HostBusinessPage	HostBusinessPage	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	673
+Flutter	Khai báo	_HostBusinessPageState	_HostBusinessPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	680
+Flutter	Lớp phủ	_HostBusinessPageState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	725
+Flutter	Điều khiển	_HostBusinessPageState	Chọn tối đa 93 ngày.	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	741
+Flutter	Lớp phủ	_HostBusinessPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	753
+Flutter	Lớp phủ	_HostBusinessPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	754
+Flutter	Điều khiển	_HostBusinessPageState	Ghi khoản chi	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	757
+Flutter	Lớp phủ	_HostBusinessPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	813
+Flutter	Điều khiển	_HostBusinessPageState	Bỏ khoản chi này?	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	816
+Flutter	Điều khiển	_HostBusinessPageState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	823
+Flutter	Điều khiển	_HostBusinessPageState	Bỏ khoản chi	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	827
+Flutter	Điều khiển	_HostBusinessPageState	Báo cáo và chi phí	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	850
+Flutter	Điều khiển	_HostBusinessPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	853
+Flutter	Điều khiển	_HostBusinessPageState	Qua Nếp.	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	864
+Flutter	Điều khiển	_HostBusinessPageState	Thu chi trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	865
+Flutter	Điều khiển	_HostBusinessPageState	Tổng hợp	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	866
+Flutter	Điều khiển	_HostBusinessPageState	Số dư theo thời điểm ${calendarTime(report[	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	894
+Flutter	Điều khiển	_HostBusinessPageState	Tài chính qua Nếp. · Mock	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	897
+Flutter	Điều khiển	_HostBusinessPageState	Sổ thu chi trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	916
+Flutter	Điều khiển	_HostBusinessPageState	Ghi khoản chi	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	951
+Flutter	Điều khiển	_HostBusinessPageState	${item[	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	959
+Flutter	Điều khiển	_HostBusinessPageState	Bỏ khoản chi	frontend/mobile-app/tourism_ui/lib/src/live/host_business.dart	966
+Flutter	Lớp phủ		Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	34
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	35
+Flutter	Khai báo	ChatInboxPage	ChatInboxPage	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	46
+Flutter	Khai báo	_ChatInboxPageState	_ChatInboxPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	53
+Flutter	Điều khiển	_ChatInboxPageState	Tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	99
+Flutter	Điều khiển	_ChatInboxPageState	Tải lại tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	102
+Flutter	Điều khiển	_ChatInboxPageState	Vui lòng đăng nhập lại.	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	112
+Flutter	Điều khiển	_ChatInboxPageState	Tên khách, hộ hoặc nội dung	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	125
+Flutter	Điều khiển	_ChatInboxPageState	Tìm cuộc trò chuyện	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	130
+Flutter	Điều khiển	_ChatInboxPageState	Chưa đọc	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	138
+Flutter	Lớp phủ	_ChatInboxPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	219
+Flutter	Lớp phủ	_ChatInboxPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	220
+Flutter	Khai báo	ChatThreadPage	ChatThreadPage	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	232
+Flutter	Khai báo	_ChatThreadPageState	_ChatThreadPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	240
+Flutter	Lớp phủ	_ChatThreadPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	431
+Flutter	Lớp phủ	_ChatThreadPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	432
+Flutter	Điều khiển	_ChatThreadPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	447
+Flutter	Điều khiển	_ChatThreadPageState	Vui lòng đăng nhập lại.	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	454
+Flutter	Điều khiển	_ChatThreadPageState	Hãy gửi tin nhắn đầu tiên.	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	476
+Flutter	Điều khiển	_ChatThreadPageState	Xem tin cũ hơn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	492
+Flutter	Điều khiển	_ChatThreadPageState	Ảnh đã chọn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	513
+Flutter	Điều khiển	_ChatThreadPageState	Bỏ ảnh	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	540
+Flutter	Điều khiển	_ChatThreadPageState	Chọn ảnh	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	558
+Flutter	Điều khiển	_ChatThreadPageState	Viết tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	574
+Flutter	Điều khiển	_ChatThreadPageState	Gửi tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	580
+Flutter	Điều khiển	_ChatThreadPageState	Tải lại ảnh	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	650
+Flutter	Điều khiển	_ChatThreadPageState	Ảnh trong tin nhắn	frontend/mobile-app/tourism_ui/lib/src/live/host_chat.dart	659
+Flutter	Lớp phủ		Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	16
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	17
+Flutter	Điều khiển		Đổi mật khẩu	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	20
+Flutter	Điều khiển		Đã đổi mật khẩu và đăng xuất các phiên khác.	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	67
+Flutter	Khai báo	HostSettingsPage	HostSettingsPage	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	73
+Flutter	Khai báo	_HostSettingsPageState	_HostSettingsPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	80
+Flutter	Điều khiển	_HostSettingsPageState	Cài đặt tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	106
+Flutter	Điều khiển	_HostSettingsPageState	Đổi mật khẩu	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	113
+Flutter	Điều khiển	_HostSettingsPageState	Số tin nhắn chưa đọc	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	137
+Flutter	Điều khiển	_HostSettingsPageState	Số thông báo chưa đọc	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	146
+Flutter	Khai báo	HostArticlesPage	HostArticlesPage	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	165
+Flutter	Khai báo	_HostArticlesPageState	_HostArticlesPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	172
+Flutter	Lớp phủ	_HostArticlesPageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	197
+Flutter	Lớp phủ	_HostArticlesPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	198
+Flutter	Điều khiển	_HostArticlesPageState	Bài viết địa phương	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	208
+Flutter	Điều khiển	_HostArticlesPageState	Tải lại bài viết	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	211
+Flutter	Điều khiển	_HostArticlesPageState	Soạn bài viết	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	223
+Flutter	Điều khiển	_HostArticlesPageState	${article[	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	244
+Flutter	Khai báo	HostArticlePage	HostArticlePage	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	269
+Flutter	Khai báo	_HostArticlePageState	_HostArticlePageState	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	277
+Flutter	Lớp phủ	_HostArticlePageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	295
+Flutter	Điều khiển	_HostArticlePageState	Gửi bài viết để xét duyệt?	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	298
+Flutter	Điều khiển	_HostArticlePageState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	305
+Flutter	Điều khiển	_HostArticlePageState	Gửi xét duyệt	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	309
+Flutter	Điều khiển	_HostArticlePageState	Xem bài viết	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	335
+Flutter	Điều khiển	_HostArticlePageState	${article[	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	365
+Flutter	Điều khiển	_HostArticlePageState	Chỉnh nội dung	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	385
+Flutter	Điều khiển	_HostArticlePageState	Gửi xét duyệt	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	390
+Flutter	Lớp phủ	_HostArticlePageState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	403
+Flutter	Lớp phủ	_HostArticlePageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_content.dart	404
+Flutter	Khai báo	HostCooperationEntry	HostCooperationEntry	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	22
+Flutter	Khai báo	_HostCooperationEntryState	_HostCooperationEntryState	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	30
+Flutter	Điều khiển	_HostCooperationEntryState	Hợp tác và gia hạn	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	44
+Flutter	Lớp phủ	_HostCooperationEntryState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	48
+Flutter	Lớp phủ	_HostCooperationEntryState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	48
+Flutter	Khai báo	_HostCooperationPage	_HostCooperationPage	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	59
+Flutter	Khai báo	_HostCooperationPageState	_HostCooperationPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	68
+Flutter	Điều khiển	_HostCooperationPageState	Hợp tác và gia hạn	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	138
+Flutter	Điều khiển	_HostCooperationPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	139
+Flutter	Điều khiển	_HostCooperationPageState	Đã đóng phí đến ${calendarTime(data[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	145
+Flutter	Điều khiển	_HostCooperationPageState	Thỏa thuận đến ${calendarTime(agreement[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	146
+Flutter	Điều khiển	_HostCooperationPageState	${money(price)}/tháng · Phí giao dịch ${(policy[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	147
+Flutter	Điều khiển	_HostCooperationPageState	Chấp thuận thỏa thuận	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	154
+Flutter	Điều khiển	_HostCooperationPageState	Đã chấp thuận ${calendarTime(agreement[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	157
+Flutter	Điều khiển	_HostCooperationPageState	${payout[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	163
+Flutter	Điều khiển	_HostCooperationPageState	Ngân hàng	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	171
+Flutter	Điều khiển	_HostCooperationPageState	Tên chủ tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	173
+Flutter	Điều khiển	_HostCooperationPageState	Số tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	175
+Flutter	Điều khiển	_HostCooperationPageState	Gửi tài khoản để xác minh	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	182
+Flutter	Điều khiển	_HostCooperationPageState	Kỳ đóng phí	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	188
+Flutter	Điều khiển	_HostCooperationPageState	$term tháng · ${money(term * price)}	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	189
+Flutter	Điều khiển	_HostCooperationPageState	Tạo yêu cầu thanh toán	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	192
+Flutter	Điều khiển	_HostCooperationPageState	${invoice[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	196
+Flutter	Điều khiển	_HostCooperationPageState	Kỳ thử nghiệm. Vui lòng không chuyển tiền.	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	199
+Flutter	Điều khiển	_HostCooperationPageState	Hạn thanh toán ${calendarTime(invoice[	frontend/mobile-app/tourism_ui/lib/src/live/host_cooperation.dart	200
+Flutter	Khai báo	HostVouchersEntry	HostVouchersEntry	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	11
+Flutter	Khai báo	_HostVouchersEntryState	_HostVouchersEntryState	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	18
+Flutter	Điều khiển	_HostVouchersEntryState	Mã ưu đãi của hộ	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	30
+Flutter	Lớp phủ	_HostVouchersEntryState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	32
+Flutter	Lớp phủ	_HostVouchersEntryState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	33
+Flutter	Khai báo	_HostVouchersPage	_HostVouchersPage	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	45
+Flutter	Khai báo	_HostVouchersPageState	_HostVouchersPageState	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	53
+Flutter	Lớp phủ	_HostVouchersPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	59
+Flutter	Điều khiển	_HostVouchersPageState	Mã ưu đãi của hộ	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	94
+Flutter	Điều khiển	_HostVouchersPageState	Tạo mã ưu đãi Mock	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	104
+Flutter	Khai báo	_VoucherForm	_VoucherForm	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	124
+Flutter	Khai báo	_VoucherFormState	_VoucherFormState	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	130
+Flutter	Lớp phủ	_VoucherFormState	showDatePicker	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	138
+Flutter	Điều khiển	_VoucherFormState	Tạo mã hộ tài trợ	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	160
+Flutter	Điều khiển	_VoucherFormState	Mã ưu đãi	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	168
+Flutter	Điều khiển	_VoucherFormState	Cách giảm	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	179
+Flutter	Điều khiển	_VoucherFormState	Số tiền cố định	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	183
+Flutter	Điều khiển	_VoucherFormState	Phần trăm	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	185
+Flutter	Điều khiển	_VoucherFormState	Bắt đầu ${day(from)}	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	213
+Flutter	Điều khiển	_VoucherFormState	Đến hết ${day(to)}	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	218
+Flutter	Điều khiển	_VoucherFormState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	227
+Flutter	Điều khiển	_VoucherFormState	Lưu mã	frontend/mobile-app/tourism_ui/lib/src/live/host_vouchers.dart	240
+Flutter	Khai báo	_HostWorkspace	_HostWorkspace	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	11
+Flutter	Khai báo	_HostWorkspaceState	_HostWorkspaceState	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	34
+Flutter	Khai báo	_HostOrders	_HostOrders	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	72
+Flutter	Khai báo	_HostOrdersState	_HostOrdersState	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	81
+Flutter	Điều khiển	_HostOrdersState	Danh sách đơn	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	127
+Flutter	Điều khiển	_HostOrdersState	Yêu cầu riêng	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	128
+Flutter	Điều khiển	_HostOrdersState	Ghi đơn trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	143
+Flutter	Khai báo	_HostServices	_HostServices	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	180
+Flutter	Khai báo	_HostManagement	_HostManagement	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	221
+Flutter	Điều khiển	_HostManagement	Hồ sơ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	258
+Flutter	Điều khiển	_HostManagement	Cá nhân	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	301
+Flutter	Khai báo	_HostLinks	_HostLinks	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	323
+Flutter	Khai báo	_HostPublicPreview	_HostPublicPreview	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	398
+Flutter	Khai báo	_HostPublicPreviewState	_HostPublicPreviewState	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	405
+Flutter	Điều khiển	_HostPublicPreviewState	Xem trang của hộ	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	419
+Flutter	Khai báo	HostGuidePage	HostGuidePage	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	436
+Flutter	Điều khiển	HostGuidePage	Hướng dẫn sử dụng	frontend/mobile-app/tourism_ui/lib/src/live/host_workspace.dart	440
+Flutter	Khai báo	InformationConfirmation	InformationConfirmation	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	8
+Flutter	Khai báo	_InformationConfirmationState	_InformationConfirmationState	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	22
+Flutter	Lớp phủ	_InformationConfirmationState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	40
+Flutter	Điều khiển	_InformationConfirmationState	Xác nhận thông tin đang công khai	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	43
+Flutter	Điều khiển	_InformationConfirmationState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	74
+Flutter	Điều khiển	_InformationConfirmationState	Xác nhận đúng	frontend/mobile-app/tourism_ui/lib/src/live/information.dart	78
+Flutter	Khai báo	_HeaderAction	_HeaderAction	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	3
+Flutter	Khai báo	_LiveHeader	_LiveHeader	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	19
+Flutter	Lớp phủ	_LiveHeader	showModalBottomSheet	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	45
+Flutter	Điều khiển	_LiveHeader	Tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	97
+Flutter	Điều khiển	_LiveHeader	Hồ sơ của tôi	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	168
+Flutter	Điều khiển	_LiveHeader	Ảnh đại diện	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	181
+Flutter	Điều khiển	_LiveHeader	Tài khoản và lối tắt	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	277
+Flutter	Khai báo	_HeaderIcon	_HeaderIcon	frontend/mobile-app/tourism_ui/lib/src/live/live_header.dart	289
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	42
+Flutter	Điều khiển		Thêm phương thức bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	163
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	189
+Flutter	Khai báo	_SubmissionReview	_SubmissionReview	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	196
+Flutter	Khai báo	_SubmissionReviewState	_SubmissionReviewState	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	212
+Flutter	Lớp phủ	_SubmissionReviewState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	278
+Flutter	Lớp phủ	_SubmissionReviewState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	288
+Flutter	Điều khiển	_SubmissionReviewState	Xác nhận gửi xét duyệt	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	312
+Flutter	Điều khiển	_SubmissionReviewState	Sửa thông tin	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	379
+Flutter	Điều khiển	_SubmissionReviewState	Điểm phục vụ: ${titleOf(place)}	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	382
+Flutter	Điều khiển	_SubmissionReviewState	Mở điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	386
+Flutter	Điều khiển	_SubmissionReviewState	Giá theo đêm: ${money(price)}	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	407
+Flutter	Điều khiển	_SubmissionReviewState	Xem hoặc bổ sung ảnh	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	419
+Flutter	Điều khiển	_SubmissionReviewState	Sửa giá và điều kiện	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	432
+Flutter	Điều khiển	_SubmissionReviewState	Sửa giá và điều kiện	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	439
+Flutter	Điều khiển	_SubmissionReviewState	Để sau	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	482
+Flutter	Khai báo	SignInRequired	SignInRequired	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	508
+Flutter	Điều khiển	SignInRequired	Đăng nhập	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	519
+Flutter	Điều khiển	SignInRequired	Tạo tài khoản	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	523
+Flutter	Khai báo	HouseholdHome	HouseholdHome	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	530
+Flutter	Khai báo	_HouseholdHomeState	_HouseholdHomeState	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	543
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	601
+Flutter	Điều khiển	_HouseholdHomeState	Mở hồ sơ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	610
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	698
+Flutter	Điều khiển	_HouseholdHomeState	Mở hồ sơ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	735
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	780
+Flutter	Điều khiển	_HouseholdHomeState	Hồ sơ hộ dân	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	783
+Flutter	Điều khiển	_HouseholdHomeState	Xem hồ sơ hộ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	791
+Flutter	Điều khiển	_HouseholdHomeState	Phong cảnh du lịch cộng đồng	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	815
+Flutter	Điều khiển	_HouseholdHomeState	Tải lại hồ sơ và quyền	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	836
+Flutter	Điều khiển	_HouseholdHomeState	Đã lưu trữ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	847
+Flutter	Điều khiển	_HouseholdHomeState	Bổ sung hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	868
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	886
+Flutter	Điều khiển	_HouseholdHomeState	Hình ảnh hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	908
+Flutter	Điều khiển	_HouseholdHomeState	Sửa hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	920
+Flutter	Điều khiển	_HouseholdHomeState	Tiếp tục	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	928
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	933
+Flutter	Điều khiển	_HouseholdHomeState	Lịch sử phiên bản	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	941
+Flutter	Điều khiển	_HouseholdHomeState	Bản đang công khai	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	948
+Flutter	Điều khiển	_HouseholdHomeState	Yêu cầu của khách	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	977
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	983
+Flutter	Điều khiển	_HouseholdHomeState	Đơn đặt và sổ tiền	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	997
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1004
+Flutter	Điều khiển	_HouseholdHomeState	Lịch phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1012
+Flutter	Điều khiển	_HouseholdHomeState	Khung giờ, tài nguyên và lịch chặn	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1013
+Flutter	Lớp phủ	_HouseholdHomeState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1017
+Flutter	Khai báo	ResourceList	ResourceList	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1034
+Flutter	Khai báo	_ResourceListState	_ResourceListState	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1042
+Flutter	Lớp phủ	_ResourceListState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1066
+Flutter	Lớp phủ	_ResourceListState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1067
+Flutter	Điều khiển	_ResourceListState	Chọn danh mục	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1070
+Flutter	Lớp phủ	_ResourceListState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1206
+Flutter	Điều khiển	_ResourceListState	Cần có điểm phục vụ trước	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1209
+Flutter	Điều khiển	_ResourceListState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1216
+Flutter	Điều khiển	_ResourceListState	Mở điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1220
+Flutter	Lớp phủ	_ResourceListState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1228
+Flutter	Lớp phủ	_ResourceListState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1249
+Flutter	Điều khiển	_ResourceListState	Thêm ${kind.title.toLowerCase()}	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1252
+Flutter	Điều khiển	_ResourceListState	Bỏ cách đặt này	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1269
+Flutter	Điều khiển	_ResourceListState	Thêm cách đặt khác	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1279
+Flutter	Lớp phủ	_ResourceListState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1283
+Flutter	Điều khiển	_ResourceListState	Thêm cách đặt	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1286
+Flutter	Lớp phủ	_ResourceListState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1362
+Flutter	Điều khiển	_ResourceListState	Kiểm tra lần lưu trước	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1365
+Flutter	Điều khiển	_ResourceListState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1372
+Flutter	Điều khiển	_ResourceListState	Kiểm tra bản đã lưu	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1376
+Flutter	Lớp phủ	_ResourceListState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1450
+Flutter	Điều khiển	_ResourceListState	Lịch	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1473
+Flutter	Điều khiển	_ResourceListState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1491
+Flutter	Điều khiển	_ResourceListState	Tìm theo tên	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1555
+Flutter	Điều khiển	_ResourceListState	Tìm nội dung	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1557
+Flutter	Điều khiển	_ResourceListState	Trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1568
+Flutter	Điều khiển	_ResourceListState	Tất cả trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1573
+Flutter	Điều khiển	_ResourceListState	Đang cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1577
+Flutter	Điều khiển	_ResourceListState	Đã ngừng hoặc tạm ngưng	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1581
+Flutter	Điều khiển	_ResourceListState	Chờ xét duyệt	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1585
+Flutter	Điều khiển	_ResourceListState	Đã ẩn	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1589
+Flutter	Điều khiển	_ResourceListState	Đã lưu trữ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1593
+Flutter	Điều khiển	_ResourceListState	Đã lưu trữ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1641
+Flutter	Khai báo	ResourceDetail	ResourceDetail	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1675
+Flutter	Khai báo	_ResourceDetailState	_ResourceDetailState	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1689
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1802
+Flutter	Điều khiển	_ResourceDetailState	Đã lưu thay đổi thành công.	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1807
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1815
+Flutter	Điều khiển	_ResourceDetailState	Giá phòng theo đêm	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1840
+Flutter	Lớp phủ	_ResourceDetailState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1884
+Flutter	Điều khiển	_ResourceDetailState	Đóng	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1919
+Flutter	Điều khiển	_ResourceDetailState	Tình trạng cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1923
+Flutter	Điều khiển	_ResourceDetailState	Tình trạng cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	1968
+Flutter	Điều khiển	_ResourceDetailState	Sửa phương thức bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2068
+Flutter	Điều khiển	_ResourceDetailState	Giá và tình trạng bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2110
+Flutter	Điều khiển	_ResourceDetailState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2174
+Flutter	Điều khiển	_ResourceDetailState	Xem trang đang công khai	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2239
+Flutter	Lớp phủ	_ResourceDetailState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2257
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2258
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2266
+Flutter	Điều khiển	_ResourceDetailState	Tạo lịch tại điểm này	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2276
+Flutter	Điều khiển	_ResourceDetailState	Điều kiện để khách đặt	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2283
+Flutter	Điều khiển	_ResourceDetailState	Lịch của dịch vụ này	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2298
+Flutter	Điều khiển	_ResourceDetailState	Thêm giá và phương thức bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2304
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2328
+Flutter	Điều khiển	_ResourceDetailState	Hình ảnh hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2349
+Flutter	Điều khiển	_ResourceDetailState	Xóa	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2369
+Flutter	Điều khiển	_ResourceDetailState	Bổ sung thông tin	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2399
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2411
+Flutter	Điều khiển	_ResourceDetailState	Mở điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2421
+Flutter	Điều khiển	_ResourceDetailState	Thêm phương thức bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2428
+Flutter	Điều khiển	_ResourceDetailState	Sửa nội dung	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2447
+Flutter	Điều khiển	_ResourceDetailState	Tiếp tục	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2459
+Flutter	Điều khiển	_ResourceDetailState	Đổi giá theo đêm	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2466
+Flutter	Điều khiển	_ResourceDetailState	Tình trạng cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2472
+Flutter	Lớp phủ	_ResourceDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2477
+Flutter	Điều khiển	_ResourceDetailState	Lịch sử phiên bản	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2485
+Flutter	Điều khiển	_ResourceDetailState	Bản đang công khai	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2496
+Flutter	Điều khiển	_ResourceDetailState	Thêm phương thức bán	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2521
+Flutter	Điều khiển	_ResourceDetailState	Sửa cấu trúc	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2550
+Flutter	Khai báo	OfferSummary	OfferSummary	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2578
+Flutter	Khai báo	RevisionHistory	RevisionHistory	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2655
+Flutter	Khai báo	_RevisionHistoryState	_RevisionHistoryState	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2668
+Flutter	Điều khiển	_RevisionHistoryState	Lịch sử phiên bản	frontend/mobile-app/tourism_ui/lib/src/live/management.dart	2691
+Flutter	Khai báo	_ReferenceMap	_ReferenceMap	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	3
+Flutter	Khai báo	_ReferenceMapState	_ReferenceMapState	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	11
+Flutter	Điều khiển	_ReferenceMapState	Chỉ đường tới điểm phục vụ	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	35
+Flutter	Điều khiển	_ReferenceMapState	Trước	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	73
+Flutter	Điều khiển	_ReferenceMapState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	75
+Flutter	Điều khiển	_ReferenceMapState	Sau	frontend/mobile-app/tourism_ui/lib/src/live/map_page.dart	83
+Flutter	Khai báo	DraftImages	DraftImages	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	37
+Flutter	Khai báo	DraftImagesField	DraftImagesField	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	187
+Flutter	Điều khiển	DraftImagesField	Gạt công tắc ở ảnh muốn làm bìa. Mặc định dùng ảnh số 1.	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	220
+Flutter	Điều khiển	DraftImagesField	Đã tải ${images.uploaded} ảnh.	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	223
+Flutter	Điều khiển	DraftImagesField	Ảnh bìa	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	252
+Flutter	Điều khiển	DraftImagesField	Bỏ ảnh đã chọn	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	273
+Flutter	Điều khiển	DraftImagesField	Chọn ảnh từ thiết bị	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	296
+Flutter	Khai báo	_ImagePosition	_ImagePosition	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	330
+Flutter	Điều khiển	_ImagePosition	Đổi vị trí ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	342
+Flutter	Điều khiển	_ImagePosition	Ảnh số ${offset + position + 1}	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	350
+Flutter	Khai báo	ApiPhoto	ApiPhoto	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	357
+Flutter	Khai báo	_ApiPhotoState	_ApiPhotoState	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	376
+Flutter	Điều khiển	_ApiPhotoState	Tải lại ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	422
+Flutter	Khai báo	PublicCover	PublicCover	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	434
+Flutter	Khai báo	_PublicCoverState	_PublicCoverState	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	450
+Flutter	Điều khiển	_PublicCoverState	Ảnh do hộ dân cung cấp	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	484
+Flutter	Khai báo	PublicGallery	PublicGallery	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	490
+Flutter	Khai báo	_PublicGalleryState	_PublicGalleryState	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	498
+Flutter	Lớp phủ	_PublicGalleryState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	518
+Flutter	Điều khiển	_PublicGalleryState	Đóng ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	527
+Flutter	Khai báo	HouseholdAvatar	HouseholdAvatar	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	560
+Flutter	Điều khiển	HouseholdAvatar	Ảnh đại diện của hộ	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	581
+Flutter	Khai báo	MediaManager	MediaManager	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	586
+Flutter	Khai báo	_MediaManagerState	_MediaManagerState	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	604
+Flutter	Điều khiển	_MediaManagerState	Ảnh đại diện của hộ	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	712
+Flutter	Điều khiển	_MediaManagerState	Gỡ ảnh đại diện	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	723
+Flutter	Lớp phủ	_MediaManagerState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	747
+Flutter	Điều khiển	_MediaManagerState	Gỡ ảnh khỏi bản nháp?	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	750
+Flutter	Điều khiển	_MediaManagerState	Hủy	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	757
+Flutter	Điều khiển	_MediaManagerState	Gỡ ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	761
+Flutter	Điều khiển	_MediaManagerState	Hình ảnh hồ sơ	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	782
+Flutter	Điều khiển	_MediaManagerState	Tải lại hình ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	785
+Flutter	Điều khiển	_MediaManagerState	Sắp xếp hoặc gỡ ảnh hiện có	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	807
+Flutter	Điều khiển	_MediaManagerState	${images.length}/12 ảnh · JPEG, PNG, WebP · Tối đa 8 MB/ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	811
+Flutter	Điều khiển	_MediaManagerState	Tải ảnh lên	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	818
+Flutter	Điều khiển	_MediaManagerState	Chưa có hình ảnh.	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	823
+Flutter	Điều khiển	_MediaManagerState	Ảnh ${index + 1}	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	845
+Flutter	Điều khiển	_MediaManagerState	Đặt ảnh số ${index + 1} làm ảnh bìa	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	854
+Flutter	Điều khiển	_MediaManagerState	Ảnh bìa	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	866
+Flutter	Điều khiển	_MediaManagerState	Đưa ảnh lên trước	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	868
+Flutter	Điều khiển	_MediaManagerState	Đưa ảnh ra sau	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	875
+Flutter	Điều khiển	_MediaManagerState	Gỡ ảnh	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	883
+Flutter	Khai báo	ArchiveAction	ArchiveAction	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	901
+Flutter	Khai báo	_ArchiveActionState	_ArchiveActionState	frontend/mobile-app/tourism_ui/lib/src/live/media.dart	920
+Flutter	Khai báo	OfflineBookingPage	OfflineBookingPage	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	17
+Flutter	Khai báo	_OfflineBookingPageState	_OfflineBookingPageState	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	25
+Flutter	Lớp phủ	_OfflineBookingPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	69
+Flutter	Điều khiển	_OfflineBookingPageState	1/2 · Thông tin khách và lịch	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	217
+Flutter	Điều khiển	_OfflineBookingPageState	Tên khách	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	225
+Flutter	Điều khiển	_OfflineBookingPageState	Số điện thoại	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	232
+Flutter	Điều khiển	_OfflineBookingPageState	Khách đặt qua	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	242
+Flutter	Điều khiển	_OfflineBookingPageState	Nhập kênh khách đã dùng	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	258
+Flutter	Điều khiển	_OfflineBookingPageState	Yêu cầu của khách	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	270
+Flutter	Điều khiển	_OfflineBookingPageState	Ví dụ giờ đến, số khách, giá đã thống nhất hoặc món cần kiêng.	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	271
+Flutter	Điều khiển	_OfflineBookingPageState	${line.item[	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	283
+Flutter	Điều khiển	_OfflineBookingPageState	Bỏ ${line.title}	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	285
+Flutter	Điều khiển	_OfflineBookingPageState	Thêm phòng	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	303
+Flutter	Điều khiển	_OfflineBookingPageState	Thêm dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	310
+Flutter	Điều khiển	_OfflineBookingPageState	2/2 · Kiểm tra và xác nhận	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	321
+Flutter	Điều khiển	_OfflineBookingPageState	Sửa thông tin	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	361
+Flutter	Điều khiển	_OfflineBookingPageState	Ghi đơn trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	387
+Flutter	Điều khiển	_OfflineBookingPageState	Đã ghi đơn	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	395
+Flutter	Lớp phủ	_OfflineBookingPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	401
+Flutter	Điều khiển	_OfflineBookingPageState	Xem đơn đặt	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	406
+Flutter	Điều khiển	_OfflineBookingPageState	Ghi đơn trực tiếp	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	420
+Flutter	Khai báo	_DirectCatalogPicker	_DirectCatalogPicker	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	446
+Flutter	Khai báo	_DirectCatalogPickerState	_DirectCatalogPickerState	frontend/mobile-app/tourism_ui/lib/src/live/offline_booking.dart	461
+Flutter	Khai báo	OperationJournal	OperationJournal	frontend/mobile-app/tourism_ui/lib/src/live/operation_journal.dart	7
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	20
+Flutter	Lớp phủ		Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	54
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	55
+Flutter	Khai báo	CustomerProposalsPage	CustomerProposalsPage	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	72
+Flutter	Khai báo	_CustomerProposalsPageState	_CustomerProposalsPageState	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	86
+Flutter	Lớp phủ	_CustomerProposalsPageState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	108
+Flutter	Điều khiển	_CustomerProposalsPageState	Xem lại	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	122
+Flutter	Điều khiển	_CustomerProposalsPageState	Xác nhận	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	126
+Flutter	Lớp phủ	_CustomerProposalsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	159
+Flutter	Điều khiển	_CustomerProposalsPageState	Phiên đã thay đổi. Mở lại yêu cầu sau khi đăng nhập.	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	190
+Flutter	Điều khiển	_CustomerProposalsPageState	Phương án của hộ	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	196
+Flutter	Điều khiển	_CustomerProposalsPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	199
+Flutter	Điều khiển	_CustomerProposalsPageState	Thử lại đúng quyết định vừa gửi	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	221
+Flutter	Điều khiển	_CustomerProposalsPageState	Hạn phản hồi: ${calendarTime(p[	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	238
+Flutter	Điều khiển	_CustomerProposalsPageState	Giá đang cam kết ${money(oldTotal.toInt())}	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	256
+Flutter	Điều khiển	_CustomerProposalsPageState	Đồng ý phương án	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	278
+Flutter	Điều khiển	_CustomerProposalsPageState	Từ chối phương án	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	284
+Flutter	Lớp phủ	_CustomerProposalsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	292
+Flutter	Khai báo	_ProposalLine	_ProposalLine	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	315
+Flutter	Điều khiển	_ProposalLine	${object(item[	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	324
+Flutter	Khai báo	ProposalBuilderPage	ProposalBuilderPage	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	341
+Flutter	Khai báo	_ProposalBuilderPageState	_ProposalBuilderPageState	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	353
+Flutter	Lớp phủ	_ProposalBuilderPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	433
+Flutter	Lớp phủ	_ProposalBuilderPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	491
+Flutter	Điều khiển	_ProposalBuilderPageState	Ngày sử dụng phòng	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	494
+Flutter	Lớp phủ	_ProposalBuilderPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	549
+Flutter	Điều khiển	_ProposalBuilderPageState	Phiên đã thay đổi. Mở lại yêu cầu.	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	662
+Flutter	Điều khiển	_ProposalBuilderPageState	${row[	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	694
+Flutter	Điều khiển	_ProposalBuilderPageState	Gỡ hạng mục	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	704
+Flutter	Điều khiển	_ProposalBuilderPageState	Thêm phòng	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	723
+Flutter	Điều khiển	_ProposalBuilderPageState	Thêm dịch vụ	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	729
+Flutter	Điều khiển	_ProposalBuilderPageState	Điều kiện gửi khách	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	740
+Flutter	Điều khiển	_ProposalBuilderPageState	Kiểm tra lịch và báo giá	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	750
+Flutter	Điều khiển	_ProposalBuilderPageState	Khách cần thanh toán thêm ${money(additional.toInt())}	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	761
+Flutter	Khai báo	ProposalSlotPicker	ProposalSlotPicker	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	786
+Flutter	Khai báo	_ProposalSlotPickerState	_ProposalSlotPickerState	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	803
+Flutter	Lớp phủ	_ProposalSlotPickerState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	852
+Flutter	Điều khiển	_ProposalSlotPickerState	${offer[	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	855
+Flutter	Điều khiển	_ProposalSlotPickerState	Phiên đã thay đổi. Mở lại yêu cầu sau khi đăng nhập.	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	929
+Flutter	Điều khiển	_ProposalSlotPickerState	Chọn lịch đã chuẩn bị	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	937
+Flutter	Điều khiển	_ProposalSlotPickerState	Từ ngày (YYYY-MM-DD)	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	947
+Flutter	Điều khiển	_ProposalSlotPickerState	Đến ngày (tối đa 93 ngày)	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	953
+Flutter	Điều khiển	_ProposalSlotPickerState	Tìm khung giờ	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	961
+Flutter	Điều khiển	_ProposalSlotPickerState	Chọn ${offer[	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	1021
+Flutter	Điều khiển	_ProposalSlotPickerState	Trước	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	1037
+Flutter	Điều khiển	_ProposalSlotPickerState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	1039
+Flutter	Điều khiển	_ProposalSlotPickerState	Sau	frontend/mobile-app/tourism_ui/lib/src/live/proposals.dart	1047
+Flutter	Khai báo	BookingDateButton	BookingDateButton	frontend/mobile-app/tourism_ui/lib/src/live/public_calendar.dart	8
+Flutter	Khai báo	BookingCount	BookingCount	frontend/mobile-app/tourism_ui/lib/src/live/public_calendar.dart	26
+Flutter	Điều khiển	BookingCount	Giảm ${label.toLowerCase()}	frontend/mobile-app/tourism_ui/lib/src/live/public_calendar.dart	45
+Flutter	Điều khiển	BookingCount	Tăng ${label.toLowerCase()}	frontend/mobile-app/tourism_ui/lib/src/live/public_calendar.dart	56
+Flutter	Khai báo	OperationRecoveryPage	OperationRecoveryPage	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	8
+Flutter	Khai báo	_OperationRecoveryPageState	_OperationRecoveryPageState	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	15
+Flutter	Lớp phủ	_OperationRecoveryPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	60
+Flutter	Điều khiển	_OperationRecoveryPageState	Kiểm tra thao tác chưa rõ kết quả	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	100
+Flutter	Điều khiển	_OperationRecoveryPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	103
+Flutter	Điều khiển	_OperationRecoveryPageState	Chưa nhận được kết quả xác định	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	148
+Flutter	Điều khiển	_OperationRecoveryPageState	Kiểm tra	frontend/mobile-app/tourism_ui/lib/src/live/recovery.dart	151
+Flutter	Khai báo	MissingFeature	MissingFeature	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	89
+Flutter	Lớp phủ	MissingFeature	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	152
+Flutter	Điều khiển	MissingFeature	Chức năng chưa khả dụng\n\n${feature.description}	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	157
+Flutter	Điều khiển	MissingFeature	Đã hiểu	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	161
+Flutter	Điều khiển	MissingFeature	Xem bố cục	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	166
+Flutter	Lớp phủ	MissingFeature	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	175
+Flutter	Khai báo	_FeatureNote	_FeatureNote	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	177
+Flutter	Khai báo	_Surface	_Surface	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	219
+Flutter	Khai báo	_PrimaryButton	_PrimaryButton	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	257
+Flutter	Khai báo	_SectionTitle	_SectionTitle	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	289
+Flutter	Khai báo	_Pill	_Pill	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	330
+Flutter	Khai báo	_UnreadCount	_UnreadCount	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	374
+Flutter	Khai báo	_BottomNavigation	_BottomNavigation	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	385
+Flutter	Khai báo	PublicKind	PublicKind	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	504
+Flutter	Khai báo	_Listing	_Listing	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	513
+Flutter	Khai báo	_ListingPhoto	_ListingPhoto	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	581
+Flutter	Khai báo	_Price	_Price	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	620
+Flutter	Khai báo	_ListingCard	_ListingCard	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	650
+Flutter	Điều khiển	_ListingCard	Xem chi tiết ${item.title}	frontend/mobile-app/tourism_ui/lib/src/live/reference_widgets.dart	663
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	55
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	139
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	164
+Flutter	Điều khiển		Gửi phản ánh	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	167
+Flutter	Lớp phủ		MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	205
+Flutter	Khai báo	CustomerRequestsPage	CustomerRequestsPage	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	216
+Flutter	Khai báo	_CustomerRequestsPageState	_CustomerRequestsPageState	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	234
+Flutter	Lớp phủ	_CustomerRequestsPageState	showDateRangePicker	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	314
+Flutter	Điều khiển	_CustomerRequestsPageState	Chọn tối đa 93 ngày.	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	324
+Flutter	Điều khiển	_CustomerRequestsPageState	Phiên đã thay đổi. Vui lòng mở lại Yêu cầu.	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	340
+Flutter	Điều khiển	_CustomerRequestsPageState	Kiểm tra thao tác chưa rõ kết quả	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	359
+Flutter	Lớp phủ	_CustomerRequestsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	362
+Flutter	Điều khiển	_CustomerRequestsPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	372
+Flutter	Điều khiển	_CustomerRequestsPageState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	376
+Flutter	Điều khiển	_CustomerRequestsPageState	Chỉ hiện yêu cầu đang chờ	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	394
+Flutter	Điều khiển	_CustomerRequestsPageState	Tải lại yêu cầu	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	403
+Flutter	Điều khiển	_CustomerRequestsPageState	Tên khách hoặc nội dung	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	415
+Flutter	Điều khiển	_CustomerRequestsPageState	Tìm yêu cầu	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	419
+Flutter	Điều khiển	_CustomerRequestsPageState	Ngày gửi và trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	426
+Flutter	Điều khiển	_CustomerRequestsPageState	Bỏ lọc ngày	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	443
+Flutter	Điều khiển	_CustomerRequestsPageState	Tất cả trạng thái	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	459
+Flutter	Điều khiển	_CustomerRequestsPageState	Đang chờ xử lý	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	463
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã báo giá	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	467
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã trả lời	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	471
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã chấp nhận	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	475
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã từ chối	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	479
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã hết hạn	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	483
+Flutter	Điều khiển	_CustomerRequestsPageState	Khách đã rút	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	487
+Flutter	Điều khiển	_CustomerRequestsPageState	Đã đóng	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	491
+Flutter	Lớp phủ	_CustomerRequestsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	511
+Flutter	Điều khiển	_CustomerRequestsPageState	Xem đơn đặt chờ xác nhận	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	520
+Flutter	Điều khiển	_CustomerRequestsPageState	Trao đổi với hộ	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	527
+Flutter	Điều khiển	_CustomerRequestsPageState	Phản ánh	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	528
+Flutter	Lớp phủ	_CustomerRequestsPageState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	581
+Flutter	Điều khiển	_CustomerRequestsPageState	Trước	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	605
+Flutter	Điều khiển	_CustomerRequestsPageState	Trang $page	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	607
+Flutter	Điều khiển	_CustomerRequestsPageState	Sau	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	615
+Flutter	Khai báo	CustomerRequestDetail	CustomerRequestDetail	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	631
+Flutter	Khai báo	_CustomerRequestDetailState	_CustomerRequestDetailState	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	646
+Flutter	Lớp phủ	_CustomerRequestDetailState	Navigator.of	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	694
+Flutter	Lớp phủ	_CustomerRequestDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	706
+Flutter	Lớp phủ	_CustomerRequestDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	718
+Flutter	Điều khiển	_CustomerRequestDetailState	Phản hồi yêu cầu	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	721
+Flutter	Lớp phủ	_CustomerRequestDetailState	showDialog	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	767
+Flutter	Điều khiển	_CustomerRequestDetailState	Rút yêu cầu này?	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	770
+Flutter	Điều khiển	_CustomerRequestDetailState	Quay lại	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	777
+Flutter	Điều khiển	_CustomerRequestDetailState	Rút yêu cầu	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	781
+Flutter	Điều khiển	_CustomerRequestDetailState	Phiên đã thay đổi. Vui lòng mở lại yêu cầu.	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	812
+Flutter	Điều khiển	_CustomerRequestDetailState	Tải lại	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	825
+Flutter	Điều khiển	_CustomerRequestDetailState	Đánh dấu chưa đọc	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	855
+Flutter	Điều khiển	_CustomerRequestDetailState	Từ ngày: ${preferences[	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	873
+Flutter	Điều khiển	_CustomerRequestDetailState	Đến ngày: ${preferences[	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	875
+Flutter	Điều khiển	_CustomerRequestDetailState	Số người dự kiến: ${preferences[	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	877
+Flutter	Điều khiển	_CustomerRequestDetailState	${preferences[	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	879
+Flutter	Điều khiển	_CustomerRequestDetailState	${r[	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	900
+Flutter	Lớp phủ	_CustomerRequestDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	905
+Flutter	Điều khiển	_CustomerRequestDetailState	Xem booking liên quan	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	913
+Flutter	Lớp phủ	_CustomerRequestDetailState	MaterialPageRoute	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	931
+Flutter	Điều khiển	_CustomerRequestDetailState	Xem phương án và lịch giữ chỗ	frontend/mobile-app/tourism_ui/lib/src/live/requests.dart	943
+Admin	Khai báo	App	App	frontend/admin-web/src/App.jsx	18
+Admin	Khai báo	Login	Login	frontend/admin-web/src/App.jsx	33
+Admin	Khai báo	submit	submit	frontend/admin-web/src/App.jsx	43
+Admin	Điều khiển	submit	nếp. Quản trị	frontend/admin-web/src/App.jsx	45
+Admin	Điều khiển	submit	Kết nối cộng đồng.	frontend/admin-web/src/App.jsx	46
+Admin	Điều khiển	submit	Đăng nhập quản trị	frontend/admin-web/src/App.jsx	49
+Admin	Điều khiển	submit	Email	frontend/admin-web/src/App.jsx	50
+Admin	Điều khiển	submit	Mật khẩu	frontend/admin-web/src/App.jsx	51
+Admin	Điều khiển	submit	Hiện mật khẩu	frontend/admin-web/src/App.jsx	52
+Admin	Khai báo	AdminShell	AdminShell	frontend/admin-web/src/App.jsx	57
+Admin	Khai báo	notify	notify	frontend/admin-web/src/App.jsx	102
+Admin	Khai báo	closeMenu	closeMenu	frontend/admin-web/src/App.jsx	103
+Admin	Khai báo	change	change	frontend/admin-web/src/App.jsx	104
+Admin	Khai báo	financeNavigation	financeNavigation	frontend/admin-web/src/App.jsx	108
+Admin	Khai báo	logout	logout	frontend/admin-web/src/App.jsx	112
+Admin	Điều khiển	logout	Quản trị cộng đồng	frontend/admin-web/src/App.jsx	115
+Admin	Điều khiển	logout	Điều hướng quản trị	frontend/admin-web/src/App.jsx	116
+Admin	Điều khiển	logout	Tài chính	frontend/admin-web/src/App.jsx	120
+Admin	Điều khiển	logout	Điều hướng tài chính	frontend/admin-web/src/App.jsx	121
+Admin	Điều khiển	logout	Đăng xuất	frontend/admin-web/src/App.jsx	125
+Admin	Điều khiển	logout	Đóng điều hướng	frontend/admin-web/src/App.jsx	126
+Admin	Điều khiển	logout	Mở điều hướng	frontend/admin-web/src/App.jsx	127
+Admin	Điều khiển	logout	Hồ sơ chờ duyệt	frontend/admin-web/src/App.jsx	130
+Admin	Khai báo	ArticleReviews	ArticleReviews	frontend/admin-web/src/ArticleReviews.jsx	7
+Admin	Khai báo	review	review	frontend/admin-web/src/ArticleReviews.jsx	15
+Admin	Điều khiển	review	Bài viết địa phương	frontend/admin-web/src/ArticleReviews.jsx	41
+Admin	Điều khiển	review	Ghi chú cho hộ	frontend/admin-web/src/ArticleReviews.jsx	64
+Admin	Khai báo	FulfillmentQueue	FulfillmentQueue	frontend/admin-web/src/BookingFulfillment.jsx	24
+Admin	Điều khiển	FulfillmentQueue	Loại việc	frontend/admin-web/src/BookingFulfillment.jsx	36
+Admin	Điều khiển	FulfillmentQueue	Tất cả	frontend/admin-web/src/BookingFulfillment.jsx	37
+Admin	Điều khiển	FulfillmentQueue	Mã hộ dân	frontend/admin-web/src/BookingFulfillment.jsx	40
+Admin	Điều khiển	FulfillmentQueue	Đơn / hộ	frontend/admin-web/src/BookingFulfillment.jsx	44
+Admin	Điều khiển	FulfillmentQueue	Việc cần xử lý	frontend/admin-web/src/BookingFulfillment.jsx	44
+Admin	Điều khiển	FulfillmentQueue	Mở lúc	frontend/admin-web/src/BookingFulfillment.jsx	44
+Admin	Điều khiển	FulfillmentQueue	Giá trị đơn	frontend/admin-web/src/BookingFulfillment.jsx	44
+Admin	Điều khiển	FulfillmentQueue	Xem đơn	frontend/admin-web/src/BookingFulfillment.jsx	48
+Admin	Điều khiển	FulfillmentQueue	Xác minh đặt chỗ	frontend/admin-web/src/BookingFulfillment.jsx	51
+Admin	Khai báo	DecisionForm	DecisionForm	frontend/admin-web/src/BookingFulfillment.jsx	54
+Admin	Khai báo	submit	submit	frontend/admin-web/src/BookingFulfillment.jsx	56
+Admin	Điều khiển	submit	Quyết định	frontend/admin-web/src/BookingFulfillment.jsx	64
+Admin	Điều khiển	submit	Khoản hoàn đề nghị (đồng)	frontend/admin-web/src/BookingFulfillment.jsx	67
+Admin	Điều khiển	submit	Bên chịu trách nhiệm	frontend/admin-web/src/BookingFulfillment.jsx	68
+Admin	Điều khiển	submit	Điều chỉnh phần dịch vụ của hộ	frontend/admin-web/src/BookingFulfillment.jsx	69
+Admin	Điều khiển	submit	Nếp. hoàn từ nguồn riêng	frontend/admin-web/src/BookingFulfillment.jsx	69
+Admin	Điều khiển	submit	Căn cứ xử lý	frontend/admin-web/src/BookingFulfillment.jsx	71
+Admin	Điều khiển	submit	Lưu quyết định	frontend/admin-web/src/BookingFulfillment.jsx	73
+Admin	Khai báo	BookingFulfillment	BookingFulfillment	frontend/admin-web/src/BookingFulfillment.jsx	77
+Admin	Khai báo	showImage	showImage	frontend/admin-web/src/BookingFulfillment.jsx	82
+Admin	Khai báo	command	command	frontend/admin-web/src/BookingFulfillment.jsx	89
+Admin	Khai báo	recordUnallocatedRefund	recordUnallocatedRefund	frontend/admin-web/src/BookingFulfillment.jsx	96
+Admin	Điều khiển	recordUnallocatedRefund	Tiến trình phục vụ	frontend/admin-web/src/BookingFulfillment.jsx	101
+Admin	Điều khiển	recordUnallocatedRefund	Tiến trình phục vụ	frontend/admin-web/src/BookingFulfillment.jsx	102
+Admin	Điều khiển	recordUnallocatedRefund	Mở ảnh	frontend/admin-web/src/BookingFulfillment.jsx	110
+Admin	Điều khiển	recordUnallocatedRefund	Đóng ảnh	frontend/admin-web/src/BookingFulfillment.jsx	113
+Admin	Điều khiển	recordUnallocatedRefund	Tiền chưa phân bổ của đơn	frontend/admin-web/src/BookingFulfillment.jsx	127
+Admin	Điều khiển	recordUnallocatedRefund	Căn cứ xác định khoản hoàn	frontend/admin-web/src/BookingFulfillment.jsx	132
+Admin	Điều khiển	recordUnallocatedRefund	Ghi nghĩa vụ hoàn tiền	frontend/admin-web/src/BookingFulfillment.jsx	133
+Admin	Khai báo	statusLabel	statusLabel	frontend/admin-web/src/Bookings.jsx	12
+Admin	Khai báo	Bookings	Bookings	frontend/admin-web/src/Bookings.jsx	24
+Admin	Điều khiển	Bookings	Đặt chỗ và sổ tiền	frontend/admin-web/src/Bookings.jsx	32
+Admin	Điều khiển	Bookings	Tải lại	frontend/admin-web/src/Bookings.jsx	32
+Admin	Điều khiển	Bookings	Nghiệp vụ đặt chỗ	frontend/admin-web/src/Bookings.jsx	33
+Admin	Điều khiển	Bookings	Tài chính	frontend/admin-web/src/Bookings.jsx	34
+Admin	Điều khiển	Bookings	Mã hộ dân	frontend/admin-web/src/Bookings.jsx	36
+Admin	Điều khiển	Bookings	Lọc theo mã hộ	frontend/admin-web/src/Bookings.jsx	36
+Admin	Điều khiển	Bookings	Lọc	frontend/admin-web/src/Bookings.jsx	36
+Admin	Điều khiển	Bookings	Tất cả	frontend/admin-web/src/Bookings.jsx	37
+Admin	Điều khiển	Bookings	Đánh giá của khách	frontend/admin-web/src/Bookings.jsx	38
+Admin	Điều khiển	Bookings	Trả lời của hộ dân	frontend/admin-web/src/Bookings.jsx	38
+Admin	Điều khiển	Bookings	Tất cả	frontend/admin-web/src/Bookings.jsx	38
+Admin	Điều khiển	Bookings	Xem đơn	frontend/admin-web/src/Bookings.jsx	41
+Admin	Điều khiển	Bookings	Kiểm duyệt đánh giá	frontend/admin-web/src/Bookings.jsx	43
+Admin	Điều khiển	Bookings	Kiểm duyệt trả lời	frontend/admin-web/src/Bookings.jsx	43
+Admin	Khai báo	BookingDetail	BookingDetail	frontend/admin-web/src/Bookings.jsx	57
+Admin	Điều khiển	BookingDetail	Chi tiết booking	frontend/admin-web/src/Bookings.jsx	65
+Admin	Điều khiển	BookingDetail	Nghiệp vụ của đơn	frontend/admin-web/src/Bookings.jsx	67
+Admin	Điều khiển	BookingDetail	Thanh toán	frontend/admin-web/src/Bookings.jsx	68
+Admin	Điều khiển	BookingDetail	Quyết toán, hoàn, giải ngân và công nợ	frontend/admin-web/src/Bookings.jsx	69
+Admin	Điều khiển	BookingDetail	Phục vụ và tranh chấp	frontend/admin-web/src/Bookings.jsx	70
+Admin	Điều khiển	BookingDetail	Chứng từ và lịch sử	frontend/admin-web/src/Bookings.jsx	71
+Admin	Điều khiển	BookingDetail	Hạng mục và điều kiện đã chốt	frontend/admin-web/src/Bookings.jsx	80
+Admin	Điều khiển	BookingDetail	Thanh toán của đơn	frontend/admin-web/src/Bookings.jsx	81
+Admin	Điều khiển	BookingDetail	Đối soát tiền hộ ghi nhận	frontend/admin-web/src/Bookings.jsx	85
+Admin	Điều khiển	BookingDetail	Chứng từ và lịch sử của đơn	frontend/admin-web/src/Bookings.jsx	95
+Admin	Điều khiển	BookingDetail	Chứng từ và lịch sử	frontend/admin-web/src/Bookings.jsx	96
+Admin	Điều khiển	BookingDetail	Lịch sử yêu cầu hủy	frontend/admin-web/src/Bookings.jsx	98
+Admin	Điều khiển	BookingDetail	Lịch sử trạng thái	frontend/admin-web/src/Bookings.jsx	99
+Admin	Điều khiển	BookingDetail	Đánh giá chuyến đi	frontend/admin-web/src/Bookings.jsx	101
+Admin	Điều khiển	BookingDetail	Trả lời của hộ dân	frontend/admin-web/src/Bookings.jsx	101
+Admin	Khai báo	DemoFinanceLedger	DemoFinanceLedger	frontend/admin-web/src/Bookings.jsx	111
+Admin	Khai báo	sync	sync	frontend/admin-web/src/Bookings.jsx	117
+Admin	Điều khiển	sync	Sổ tài chính mô phỏng	frontend/admin-web/src/Bookings.jsx	124
+Admin	Khai báo	DemoPayment	DemoPayment	frontend/admin-web/src/Bookings.jsx	145
+Admin	Khai báo	record	record	frontend/admin-web/src/Bookings.jsx	153
+Admin	Điều khiển	record	Thanh toán mô phỏng	frontend/admin-web/src/Bookings.jsx	175
+Admin	Điều khiển	record	Khoản thanh toán	frontend/admin-web/src/Bookings.jsx	182
+Admin	Điều khiển	record	Số tiền mô phỏng (đồng)	frontend/admin-web/src/Bookings.jsx	186
+Admin	Khai báo	ModerateReview	ModerateReview	frontend/admin-web/src/Bookings.jsx	194
+Admin	Khai báo	submit	submit	frontend/admin-web/src/Bookings.jsx	198
+Admin	Điều khiển	submit	Quyết định	frontend/admin-web/src/Bookings.jsx	200
+Admin	Điều khiển	submit	Từ chối	frontend/admin-web/src/Bookings.jsx	200
+Admin	Điều khiển	submit	Ẩn nội dung	frontend/admin-web/src/Bookings.jsx	200
+Admin	Điều khiển	submit	Lý do kiểm duyệt	frontend/admin-web/src/Bookings.jsx	200
+Admin	Khai báo	Complaints	Complaints	frontend/admin-web/src/Complaints.jsx	9
+Admin	Điều khiển	Complaints	Phản ánh	frontend/admin-web/src/Complaints.jsx	13
+Admin	Điều khiển	Complaints	Tải lại	frontend/admin-web/src/Complaints.jsx	13
+Admin	Điều khiển	Complaints	Vấn đề	frontend/admin-web/src/Complaints.jsx	15
+Admin	Điều khiển	Complaints	Hộ / booking	frontend/admin-web/src/Complaints.jsx	15
+Admin	Điều khiển	Complaints	Trạng thái	frontend/admin-web/src/Complaints.jsx	15
+Admin	Điều khiển	Complaints	Ngày gửi	frontend/admin-web/src/Complaints.jsx	15
+Admin	Điều khiển	Complaints	Thao tác	frontend/admin-web/src/Complaints.jsx	15
+Admin	Khai báo	ComplaintDetail	ComplaintDetail	frontend/admin-web/src/Complaints.jsx	21
+Admin	Khai báo	submit	submit	frontend/admin-web/src/Complaints.jsx	23
+Admin	Điều khiển	submit	Kết quả	frontend/admin-web/src/Complaints.jsx	36
+Admin	Điều khiển	submit	Nội dung gửi người phản ánh	frontend/admin-web/src/Complaints.jsx	36
+Admin	Khai báo	Badge	Badge	frontend/admin-web/src/components.jsx	10
+Admin	Khai báo	ErrorNotice	ErrorNotice	frontend/admin-web/src/components.jsx	12
+Admin	Khai báo	Empty	Empty	frontend/admin-web/src/components.jsx	18
+Admin	Khai báo	Loading	Loading	frontend/admin-web/src/components.jsx	21
+Admin	Khai báo	Pagination	Pagination	frontend/admin-web/src/components.jsx	30
+Admin	Điều khiển	Pagination	Phân trang	frontend/admin-web/src/components.jsx	30
+Admin	Điều khiển	Pagination	Trang trước	frontend/admin-web/src/components.jsx	30
+Admin	Điều khiển	Pagination	Trang sau	frontend/admin-web/src/components.jsx	30
+Admin	Khai báo	Field	Field	frontend/admin-web/src/components.jsx	31
+Admin	Khai báo	Modal	Modal	frontend/admin-web/src/components.jsx	32
+Admin	Điều khiển	Modal	Đóng	frontend/admin-web/src/components.jsx	50
+Admin	Khai báo	Offer	Offer	frontend/admin-web/src/components.jsx	57
+Admin	Khai báo	Profile	Profile	frontend/admin-web/src/components.jsx	66
+Admin	Điều khiển	Profile	Phương thức bán tại thời điểm gửi	frontend/admin-web/src/components.jsx	76
+Admin	Khai báo	CopyId	CopyId	frontend/admin-web/src/components.jsx	81
+Admin	Khai báo	useCommand	useCommand	frontend/admin-web/src/FinanceConsole.jsx	17
+Admin	Khai báo	FinanceConsole	FinanceConsole	frontend/admin-web/src/FinanceConsole.jsx	28
+Admin	Điều khiển	FinanceConsole	Nghiệp vụ tài chính	frontend/admin-web/src/FinanceConsole.jsx	40
+Admin	Điều khiển	FinanceConsole	Tài chính	frontend/admin-web/src/FinanceConsole.jsx	59
+Admin	Khai báo	Receipts	Receipts	frontend/admin-web/src/FinanceConsole.jsx	62
+Admin	Khai báo	submit	submit	frontend/admin-web/src/FinanceConsole.jsx	69
+Admin	Điều khiển	submit	ID giao dịch SePay Sandbox	frontend/admin-web/src/FinanceConsole.jsx	77
+Admin	Điều khiển	submit	Đối soát giao dịch	frontend/admin-web/src/FinanceConsole.jsx	78
+Admin	Điều khiển	submit	Xem khoản cần đối soát	frontend/admin-web/src/FinanceConsole.jsx	80
+Admin	Điều khiển	submit	Đơn / chủ thể	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Mục đích	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Đã nhận	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Đã phân bổ	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Trạng thái	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Thời điểm	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Chi tiết	frontend/admin-web/src/FinanceConsole.jsx	89
+Admin	Điều khiển	submit	Xem tham chiếu	frontend/admin-web/src/FinanceConsole.jsx	93
+Admin	Điều khiển	submit	Sao chép ID	frontend/admin-web/src/FinanceConsole.jsx	94
+Admin	Điều khiển	submit	Trang trước	frontend/admin-web/src/FinanceConsole.jsx	97
+Admin	Điều khiển	submit	Trang sau	frontend/admin-web/src/FinanceConsole.jsx	98
+Admin	Khai báo	Policies	Policies	frontend/admin-web/src/FinanceConsole.jsx	108
+Admin	Khai báo	submit	submit	frontend/admin-web/src/FinanceConsole.jsx	112
+Admin	Điều khiển	submit	Thời điểm hiệu lực	frontend/admin-web/src/FinanceConsole.jsx	128
+Admin	Điều khiển	submit	Lưu phiên bản	frontend/admin-web/src/FinanceConsole.jsx	129
+Admin	Khai báo	FulfillmentPolicies	FulfillmentPolicies	frontend/admin-web/src/FinanceConsole.jsx	143
+Admin	Khai báo	save	save	frontend/admin-web/src/FinanceConsole.jsx	147
+Admin	Điều khiển	save	Bảo đảm hủy, thời hạn và phục vụ	frontend/admin-web/src/FinanceConsole.jsx	154
+Admin	Điều khiển	save	Tạo phiên bản chính sách	frontend/admin-web/src/FinanceConsole.jsx	162
+Admin	Điều khiển	save	Mã danh mục dịch vụ đặc biệt	frontend/admin-web/src/FinanceConsole.jsx	164
+Admin	Điều khiển	save	Mã dịch vụ đặc biệt	frontend/admin-web/src/FinanceConsole.jsx	165
+Admin	Điều khiển	save	Hiệu lực theo giờ Việt Nam	frontend/admin-web/src/FinanceConsole.jsx	166
+Admin	Điều khiển	save	Lưu phiên bản	frontend/admin-web/src/FinanceConsole.jsx	167
+Admin	Khai báo	Cooperation	Cooperation	frontend/admin-web/src/FinanceConsole.jsx	173
+Admin	Khai báo	terms	terms	frontend/admin-web/src/FinanceConsole.jsx	179
+Admin	Điều khiển	terms	Doanh thu phí định kỳ	frontend/admin-web/src/FinanceConsole.jsx	185
+Admin	Điều khiển	terms	Phân bổ kỳ đã kết thúc	frontend/admin-web/src/FinanceConsole.jsx	192
+Admin	Điều khiển	terms	Thêm phiên bản thỏa thuận	frontend/admin-web/src/FinanceConsole.jsx	194
+Admin	Điều khiển	terms	Điều khoản	frontend/admin-web/src/FinanceConsole.jsx	196
+Admin	Điều khiển	terms	Thời điểm hiệu lực	frontend/admin-web/src/FinanceConsole.jsx	197
+Admin	Điều khiển	terms	Lưu điều khoản	frontend/admin-web/src/FinanceConsole.jsx	198
+Admin	Điều khiển	terms	Tên hoặc mã hộ dân	frontend/admin-web/src/FinanceConsole.jsx	206
+Admin	Điều khiển	terms	Trạng thái hợp tác	frontend/admin-web/src/FinanceConsole.jsx	207
+Admin	Điều khiển	terms	Tất cả	frontend/admin-web/src/FinanceConsole.jsx	207
+Admin	Điều khiển	terms	Hạn gia hạn đến ngày	frontend/admin-web/src/FinanceConsole.jsx	209
+Admin	Điều khiển	terms	Lọc hộ hợp tác	frontend/admin-web/src/FinanceConsole.jsx	210
+Admin	Điều khiển	terms	Hộ dân	frontend/admin-web/src/FinanceConsole.jsx	214
+Admin	Điều khiển	terms	Trạng thái	frontend/admin-web/src/FinanceConsole.jsx	214
+Admin	Điều khiển	terms	Kỳ phí đến	frontend/admin-web/src/FinanceConsole.jsx	214
+Admin	Điều khiển	terms	Hạn gia hạn	frontend/admin-web/src/FinanceConsole.jsx	214
+Admin	Điều khiển	terms	Hồ sơ	frontend/admin-web/src/FinanceConsole.jsx	214
+Admin	Điều khiển	terms	Xem hồ sơ hợp tác	frontend/admin-web/src/FinanceConsole.jsx	217
+Admin	Điều khiển	terms	Trang trước	frontend/admin-web/src/FinanceConsole.jsx	219
+Admin	Điều khiển	terms	Trang sau	frontend/admin-web/src/FinanceConsole.jsx	220
+Admin	Khai báo	HouseholdCooperation	HouseholdCooperation	frontend/admin-web/src/FinanceConsole.jsx	225
+Admin	Khai báo	simulateFee	simulateFee	frontend/admin-web/src/FinanceConsole.jsx	231
+Admin	Điều khiển	simulateFee	Xác minh tài khoản	frontend/admin-web/src/FinanceConsole.jsx	248
+Admin	Điều khiển	simulateFee	Hoạt động	frontend/admin-web/src/FinanceConsole.jsx	251
+Admin	Điều khiển	simulateFee	Lý do	frontend/admin-web/src/FinanceConsole.jsx	254
+Admin	Điều khiển	simulateFee	Lưu trạng thái	frontend/admin-web/src/FinanceConsole.jsx	255
+Admin	Điều khiển	simulateFee	Tải bảng kê phí định kỳ	frontend/admin-web/src/FinanceConsole.jsx	260
+Admin	Điều khiển	simulateFee	Mô phỏng đóng phí	frontend/admin-web/src/FinanceConsole.jsx	265
+Admin	Khai báo	dateRange	dateRange	frontend/admin-web/src/FinanceDashboard.jsx	24
+Admin	Khai báo	download	download	frontend/admin-web/src/FinanceDashboard.jsx	33
+Admin	Khai báo	Figures	Figures	frontend/admin-web/src/FinanceDashboard.jsx	39
+Admin	Khai báo	downloadFinanceRows	downloadFinanceRows	frontend/admin-web/src/FinanceDashboard.jsx	45
+Admin	Khai báo	FinanceExportButtons	FinanceExportButtons	frontend/admin-web/src/FinanceDashboard.jsx	54
+Admin	Khai báo	all	all	frontend/admin-web/src/FinanceDashboard.jsx	57
+Admin	Điều khiển	all	Tải CSV trang này	frontend/admin-web/src/FinanceDashboard.jsx	65
+Admin	Khai báo	FinanceTrends	FinanceTrends	frontend/admin-web/src/FinanceDashboard.jsx	71
+Admin	Khai báo	DailyReportRows	DailyReportRows	frontend/admin-web/src/FinanceDashboard.jsx	99
+Admin	Khai báo	exportPage	exportPage	frontend/admin-web/src/FinanceDashboard.jsx	104
+Admin	Điều khiển	exportPage	Số liệu từng ngày	frontend/admin-web/src/FinanceDashboard.jsx	110
+Admin	Điều khiển	exportPage	Tải CSV trang này	frontend/admin-web/src/FinanceDashboard.jsx	113
+Admin	Điều khiển	exportPage	Tải toàn bộ CSV theo bộ lọc	frontend/admin-web/src/FinanceDashboard.jsx	114
+Admin	Điều khiển	exportPage	Ngày	frontend/admin-web/src/FinanceDashboard.jsx	116
+Admin	Điều khiển	exportPage	Trang trước	frontend/admin-web/src/FinanceDashboard.jsx	119
+Admin	Điều khiển	exportPage	Trang sau	frontend/admin-web/src/FinanceDashboard.jsx	121
+Admin	Khai báo	FinanceDashboard	FinanceDashboard	frontend/admin-web/src/FinanceDashboard.jsx	126
+Admin	Khai báo	filter	filter	frontend/admin-web/src/FinanceDashboard.jsx	136
+Admin	Khai báo	exportReport	exportReport	frontend/admin-web/src/FinanceDashboard.jsx	140
+Admin	Điều khiển	exportReport	Tổng quan tài chính	frontend/admin-web/src/FinanceDashboard.jsx	153
+Admin	Điều khiển	exportReport	Khoảng thời gian	frontend/admin-web/src/FinanceDashboard.jsx	155
+Admin	Điều khiển	exportReport	Hôm nay	frontend/admin-web/src/FinanceDashboard.jsx	156
+Admin	Điều khiển	exportReport	Tháng này	frontend/admin-web/src/FinanceDashboard.jsx	156
+Admin	Điều khiển	exportReport	Quý này	frontend/admin-web/src/FinanceDashboard.jsx	156
+Admin	Điều khiển	exportReport	Năm nay	frontend/admin-web/src/FinanceDashboard.jsx	157
+Admin	Điều khiển	exportReport	Tùy chọn	frontend/admin-web/src/FinanceDashboard.jsx	157
+Admin	Điều khiển	exportReport	Từ ngày	frontend/admin-web/src/FinanceDashboard.jsx	159
+Admin	Điều khiển	exportReport	Đến ngày	frontend/admin-web/src/FinanceDashboard.jsx	160
+Admin	Điều khiển	exportReport	Môi trường	frontend/admin-web/src/FinanceDashboard.jsx	161
+Admin	Điều khiển	exportReport	Mã hộ	frontend/admin-web/src/FinanceDashboard.jsx	162
+Admin	Điều khiển	exportReport	Địa phương	frontend/admin-web/src/FinanceDashboard.jsx	163
+Admin	Điều khiển	exportReport	Loại hạng mục	frontend/admin-web/src/FinanceDashboard.jsx	164
+Admin	Điều khiển	exportReport	Tất cả	frontend/admin-web/src/FinanceDashboard.jsx	164
+Admin	Điều khiển	exportReport	Lưu trú	frontend/admin-web/src/FinanceDashboard.jsx	164
+Admin	Điều khiển	exportReport	Dịch vụ	frontend/admin-web/src/FinanceDashboard.jsx	164
+Admin	Điều khiển	exportReport	Trạng thái đơn	frontend/admin-web/src/FinanceDashboard.jsx	165
+Admin	Điều khiển	exportReport	Tất cả	frontend/admin-web/src/FinanceDashboard.jsx	165
+Admin	Điều khiển	exportReport	Áp dụng	frontend/admin-web/src/FinanceDashboard.jsx	166
+Admin	Điều khiển	exportReport	Tải toàn bộ CSV theo bộ lọc	frontend/admin-web/src/FinanceDashboard.jsx	166
+Admin	Điều khiển	exportReport	Kết quả kinh doanh trong kỳ	frontend/admin-web/src/FinanceDashboard.jsx	170
+Admin	Điều khiển	exportReport	Doanh thu, chi phí và lợi nhuận theo kỳ	frontend/admin-web/src/FinanceDashboard.jsx	174
+Admin	Điều khiển	exportReport	Cơ cấu doanh thu phí theo kỳ	frontend/admin-web/src/FinanceDashboard.jsx	176
+Admin	Điều khiển	exportReport	Cơ cấu doanh thu phí	frontend/admin-web/src/FinanceDashboard.jsx	177
+Admin	Điều khiển	exportReport	Chi phí theo nhóm	frontend/admin-web/src/FinanceDashboard.jsx	179
+Admin	Điều khiển	exportReport	Dòng tiền trong kỳ	frontend/admin-web/src/FinanceDashboard.jsx	181
+Admin	Điều khiển	exportReport	Hoàn tiền, giải ngân và thu hồi công nợ theo kỳ	frontend/admin-web/src/FinanceDashboard.jsx	187
+Admin	Điều khiển	exportReport	Dòng tiền ra và thu hồi công nợ	frontend/admin-web/src/FinanceDashboard.jsx	188
+Admin	Điều khiển	exportReport	Cần xử lý	frontend/admin-web/src/FinanceDashboard.jsx	197
+Admin	Điều khiển	exportReport	Xem công nợ	frontend/admin-web/src/FinanceDashboard.jsx	205
+Admin	Điều khiển	exportReport	Cách đọc số liệu	frontend/admin-web/src/FinanceDashboard.jsx	207
+Admin	Khai báo	BookingRatios	BookingRatios	frontend/admin-web/src/FinanceDashboard.jsx	213
+Admin	Khai báo	PlatformExpenses	PlatformExpenses	frontend/admin-web/src/FinanceDashboard.jsx	220
+Admin	Khai báo	save	save	frontend/admin-web/src/FinanceDashboard.jsx	226
+Admin	Khai báo	create	create	frontend/admin-web/src/FinanceDashboard.jsx	232
+Admin	Điều khiển	create	Chi phí nền tảng	frontend/admin-web/src/FinanceDashboard.jsx	241
+Admin	Điều khiển	create	Từ ngày	frontend/admin-web/src/FinanceDashboard.jsx	244
+Admin	Điều khiển	create	Đến ngày	frontend/admin-web/src/FinanceDashboard.jsx	245
+Admin	Điều khiển	create	Lọc chi phí	frontend/admin-web/src/FinanceDashboard.jsx	246
+Admin	Điều khiển	create	Ghi nhận khoản chi phí	frontend/admin-web/src/FinanceDashboard.jsx	248
+Admin	Điều khiển	create	Nhóm chi phí	frontend/admin-web/src/FinanceDashboard.jsx	249
+Admin	Điều khiển	create	Số tiền (đồng)	frontend/admin-web/src/FinanceDashboard.jsx	250
+Admin	Điều khiển	create	Ngày phát sinh theo giờ Việt Nam	frontend/admin-web/src/FinanceDashboard.jsx	251
+Admin	Điều khiển	create	Nội dung	frontend/admin-web/src/FinanceDashboard.jsx	252
+Admin	Điều khiển	create	Căn cứ hoặc mã chứng từ	frontend/admin-web/src/FinanceDashboard.jsx	253
+Admin	Điều khiển	create	Ghi nhận chi phí	frontend/admin-web/src/FinanceDashboard.jsx	254
+Admin	Điều khiển	create	Khoản chi	frontend/admin-web/src/FinanceDashboard.jsx	263
+Admin	Điều khiển	create	Ngày phát sinh	frontend/admin-web/src/FinanceDashboard.jsx	263
+Admin	Điều khiển	create	Số tiền	frontend/admin-web/src/FinanceDashboard.jsx	263
+Admin	Điều khiển	create	Trạng thái	frontend/admin-web/src/FinanceDashboard.jsx	263
+Admin	Điều khiển	create	Chi tiết	frontend/admin-web/src/FinanceDashboard.jsx	263
+Admin	Điều khiển	create	Xem khoản chi	frontend/admin-web/src/FinanceDashboard.jsx	266
+Admin	Điều khiển	create	Trang trước	frontend/admin-web/src/FinanceDashboard.jsx	268
+Admin	Điều khiển	create	Trang sau	frontend/admin-web/src/FinanceDashboard.jsx	269
+Admin	Điều khiển	create	Cập nhật sổ chi phí	frontend/admin-web/src/FinanceDashboard.jsx	274
+Admin	Điều khiển	create	Ghi đã thanh toán	frontend/admin-web/src/FinanceDashboard.jsx	274
+Admin	Điều khiển	create	Hủy khoản chưa thanh toán	frontend/admin-web/src/FinanceDashboard.jsx	274
+Admin	Điều khiển	create	Lý do	frontend/admin-web/src/FinanceDashboard.jsx	275
+Admin	Điều khiển	create	Lưu lịch sử	frontend/admin-web/src/FinanceDashboard.jsx	275
+Admin	Khai báo	FinanceVouchers	FinanceVouchers	frontend/admin-web/src/FinanceDashboard.jsx	281
+Admin	Khai báo	create	create	frontend/admin-web/src/FinanceDashboard.jsx	284
+Admin	Điều khiển	create	Voucher theo hộ dân	frontend/admin-web/src/FinanceDashboard.jsx	296
+Admin	Điều khiển	create	Tạo voucher do Nếp. tài trợ	frontend/admin-web/src/FinanceDashboard.jsx	298
+Admin	Điều khiển	create	Mã ưu đãi	frontend/admin-web/src/FinanceDashboard.jsx	299
+Admin	Điều khiển	create	Mã hộ áp dụng	frontend/admin-web/src/FinanceDashboard.jsx	300
+Admin	Điều khiển	create	Cách giảm	frontend/admin-web/src/FinanceDashboard.jsx	301
+Admin	Điều khiển	create	Số tiền cố định	frontend/admin-web/src/FinanceDashboard.jsx	301
+Admin	Điều khiển	create	Phần trăm	frontend/admin-web/src/FinanceDashboard.jsx	301
+Admin	Điều khiển	create	Bắt đầu (giờ Việt Nam)	frontend/admin-web/src/FinanceDashboard.jsx	304
+Admin	Điều khiển	create	Kết thúc (giờ Việt Nam)	frontend/admin-web/src/FinanceDashboard.jsx	305
+Admin	Điều khiển	create	Lưu voucher	frontend/admin-web/src/FinanceDashboard.jsx	306
+Admin	Điều khiển	create	Mã	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Điều khiển	create	Bên tài trợ	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Điều khiển	create	Giảm	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Điều khiển	create	Ngân sách	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Điều khiển	create	Lượt tối đa	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Điều khiển	create	Kết thúc	frontend/admin-web/src/FinanceDashboard.jsx	309
+Admin	Khai báo	FinancePage	FinancePage	frontend/admin-web/src/FinancePages.jsx	24
+Admin	Khai báo	goToQueue	goToQueue	frontend/admin-web/src/FinancePages.jsx	28
+Admin	Khai báo	OperationsDashboard	OperationsDashboard	frontend/admin-web/src/FinancePages.jsx	50
+Admin	Điều khiển	OperationsDashboard	Tổng quan quản trị	frontend/admin-web/src/FinancePages.jsx	54
+Admin	Điều khiển	OperationsDashboard	Đơn đặt	frontend/admin-web/src/FinancePages.jsx	58
+Admin	Điều khiển	OperationsDashboard	Việc cần xác minh	frontend/admin-web/src/FinancePages.jsx	60
+Admin	Điều khiển	OperationsDashboard	Mở tổng quan tài chính	frontend/admin-web/src/FinancePages.jsx	62
+Admin	Khai báo	BannerEditor	BannerEditor	frontend/admin-web/src/HomeBanners.jsx	23
+Admin	Khai báo	input	input	frontend/admin-web/src/HomeBanners.jsx	31
+Admin	Khai báo	submit	submit	frontend/admin-web/src/HomeBanners.jsx	36
+Admin	Điều khiển	submit	Tiêu đề	frontend/admin-web/src/HomeBanners.jsx	66
+Admin	Điều khiển	submit	Mô tả ngắn	frontend/admin-web/src/HomeBanners.jsx	67
+Admin	Điều khiển	submit	Đường dẫn ảnh HTTPS	frontend/admin-web/src/HomeBanners.jsx	68
+Admin	Điều khiển	submit	Nút Khám phá ngay dẫn đến	frontend/admin-web/src/HomeBanners.jsx	70
+Admin	Điều khiển	submit	Bắt đầu (giờ Việt Nam)	frontend/admin-web/src/HomeBanners.jsx	74
+Admin	Điều khiển	submit	Kết thúc (giờ Việt Nam)	frontend/admin-web/src/HomeBanners.jsx	75
+Admin	Điều khiển	submit	Thứ tự	frontend/admin-web/src/HomeBanners.jsx	77
+Admin	Điều khiển	submit	Hiển thị trong thời gian đã chọn	frontend/admin-web/src/HomeBanners.jsx	78
+Admin	Khai báo	HomeBanners	HomeBanners	frontend/admin-web/src/HomeBanners.jsx	96
+Admin	Điều khiển	HomeBanners	Banner Khám phá	frontend/admin-web/src/HomeBanners.jsx	113
+Admin	Khai báo	ImagePreview	ImagePreview	frontend/admin-web/src/MediaGallery.jsx	4
+Admin	Khai báo	MediaGallery	MediaGallery	frontend/admin-web/src/MediaGallery.jsx	16
+Admin	Điều khiển	MediaGallery	Hình ảnh phiên bản	frontend/admin-web/src/MediaGallery.jsx	24
+Admin	Điều khiển	MediaGallery	Hình ảnh	frontend/admin-web/src/MediaGallery.jsx	24
+Admin	Khai báo	useAction	useAction	frontend/admin-web/src/OutboundFinance.jsx	16
+Admin	Khai báo	run	run	frontend/admin-web/src/OutboundFinance.jsx	18
+Admin	Khai báo	Pager	Pager	frontend/admin-web/src/OutboundFinance.jsx	28
+Admin	Điều khiển	Pager	Trang trước	frontend/admin-web/src/OutboundFinance.jsx	30
+Admin	Điều khiển	Pager	Trang sau	frontend/admin-web/src/OutboundFinance.jsx	31
+Admin	Khai báo	OutboundFinance	OutboundFinance	frontend/admin-web/src/OutboundFinance.jsx	35
+Admin	Điều khiển	OutboundFinance	Quyết toán và tiền ra	frontend/admin-web/src/OutboundFinance.jsx	43
+Admin	Khai báo	BookingQueue	BookingQueue	frontend/admin-web/src/OutboundFinance.jsx	53
+Admin	Khai báo	create	create	frontend/admin-web/src/OutboundFinance.jsx	62
+Admin	Điều khiển	create	Chọn đơn	frontend/admin-web/src/OutboundFinance.jsx	76
+Admin	Điều khiển	create	Đơn	frontend/admin-web/src/OutboundFinance.jsx	76
+Admin	Điều khiển	create	Hộ dân	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Số tiền	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Căn cứ	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Hạn thanh toán	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Người chốt	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Chi tiết	frontend/admin-web/src/OutboundFinance.jsx	77
+Admin	Điều khiển	create	Xem đơn	frontend/admin-web/src/OutboundFinance.jsx	84
+Admin	Điều khiển	create	Dành tiền và lập lệnh giải ngân	frontend/admin-web/src/OutboundFinance.jsx	88
+Admin	Khai báo	OutboundOrders	OutboundOrders	frontend/admin-web/src/OutboundFinance.jsx	94
+Admin	Khai báo	search	search	frontend/admin-web/src/OutboundFinance.jsx	98
+Admin	Điều khiển	search	Loại lệnh	frontend/admin-web/src/OutboundFinance.jsx	106
+Admin	Điều khiển	search	Tất cả	frontend/admin-web/src/OutboundFinance.jsx	106
+Admin	Điều khiển	search	Trạng thái	frontend/admin-web/src/OutboundFinance.jsx	109
+Admin	Điều khiển	search	Tất cả	frontend/admin-web/src/OutboundFinance.jsx	109
+Admin	Điều khiển	search	Mã lệnh	frontend/admin-web/src/OutboundFinance.jsx	112
+Admin	Điều khiển	search	Mã hộ dân	frontend/admin-web/src/OutboundFinance.jsx	112
+Admin	Điều khiển	search	Chỉ lệnh quá hạn	frontend/admin-web/src/OutboundFinance.jsx	113
+Admin	Điều khiển	search	Lọc lệnh	frontend/admin-web/src/OutboundFinance.jsx	114
+Admin	Điều khiển	search	Mã lệnh	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Loại lệnh	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Trạng thái	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Hạn xử lý	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Số tiền	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Căn cứ gần nhất	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Người nhận xử lý	frontend/admin-web/src/OutboundFinance.jsx	123
+Admin	Điều khiển	search	Xem lệnh	frontend/admin-web/src/OutboundFinance.jsx	127
+Admin	Khai báo	OutboundOrder	OutboundOrder	frontend/admin-web/src/OutboundFinance.jsx	133
+Admin	Khai báo	send	send	frontend/admin-web/src/OutboundFinance.jsx	140
+Admin	Điều khiển	send	Chi tiết lệnh chi thử	frontend/admin-web/src/OutboundFinance.jsx	145
+Admin	Điều khiển	send	Nhận xử lý lệnh	frontend/admin-web/src/OutboundFinance.jsx	155
+Admin	Điều khiển	send	Tham chiếu giao dịch mô phỏng	frontend/admin-web/src/OutboundFinance.jsx	157
+Admin	Điều khiển	send	Kết quả chạy thử	frontend/admin-web/src/OutboundFinance.jsx	158
+Admin	Điều khiển	send	Khớp đúng	frontend/admin-web/src/OutboundFinance.jsx	159
+Admin	Điều khiển	send	Xác nhận chưa chuyển	frontend/admin-web/src/OutboundFinance.jsx	159
+Admin	Điều khiển	send	Thiếu tiền	frontend/admin-web/src/OutboundFinance.jsx	160
+Admin	Điều khiển	send	Thừa tiền	frontend/admin-web/src/OutboundFinance.jsx	160
+Admin	Điều khiển	send	Sai tài khoản	frontend/admin-web/src/OutboundFinance.jsx	160
+Admin	Điều khiển	send	Ghi giao dịch mô phỏng	frontend/admin-web/src/OutboundFinance.jsx	162
+Admin	Điều khiển	send	Lý do	frontend/admin-web/src/OutboundFinance.jsx	167
+Admin	Điều khiển	send	Lưu thay đổi	frontend/admin-web/src/OutboundFinance.jsx	168
+Admin	Điều khiển	send	Đối soát giao dịch mô phỏng	frontend/admin-web/src/OutboundFinance.jsx	172
+Admin	Điều khiển	send	Ghi căn cứ xác minh	frontend/admin-web/src/OutboundFinance.jsx	175
+Admin	Điều khiển	send	Kết quả xác minh	frontend/admin-web/src/OutboundFinance.jsx	176
+Admin	Điều khiển	send	Lưu ghi chú, giữ khoản đã dành	frontend/admin-web/src/OutboundFinance.jsx	176
+Admin	Điều khiển	send	Sổ Mock xác nhận chưa chuyển	frontend/admin-web/src/OutboundFinance.jsx	177
+Admin	Điều khiển	send	Căn cứ hoặc mã chứng từ	frontend/admin-web/src/OutboundFinance.jsx	178
+Admin	Điều khiển	send	Ghi lịch sử xác minh	frontend/admin-web/src/OutboundFinance.jsx	179
+Admin	Khai báo	BookingOutbound	BookingOutbound	frontend/admin-web/src/OutboundFinance.jsx	188
+Admin	Khai báo	withKey	withKey	frontend/admin-web/src/OutboundFinance.jsx	200
+Admin	Khai báo	settle	settle	frontend/admin-web/src/OutboundFinance.jsx	205
+Admin	Khai báo	statement	statement	frontend/admin-web/src/OutboundFinance.jsx	211
+Admin	Điều khiển	statement	Quyết toán và tiền ra của đơn	frontend/admin-web/src/OutboundFinance.jsx	219
+Admin	Điều khiển	statement	Quyết toán và tiền ra	frontend/admin-web/src/OutboundFinance.jsx	220
+Admin	Điều khiển	statement	Tải chứng từ của đơn	frontend/admin-web/src/OutboundFinance.jsx	220
+Admin	Điều khiển	statement	Ứng từ nguồn dự phòng	frontend/admin-web/src/OutboundFinance.jsx	228
+Admin	Điều khiển	statement	Căn cứ cấp nguồn	frontend/admin-web/src/OutboundFinance.jsx	231
+Admin	Điều khiển	statement	Ứng hoàn, hộ còn công nợ	frontend/admin-web/src/OutboundFinance.jsx	232
+Admin	Điều khiển	statement	Khoản do Nếp. chịu trách nhiệm	frontend/admin-web/src/OutboundFinance.jsx	233
+Admin	Điều khiển	statement	Số tiền ứng (đồng)	frontend/admin-web/src/OutboundFinance.jsx	235
+Admin	Điều khiển	statement	Căn cứ sử dụng dự phòng	frontend/admin-web/src/OutboundFinance.jsx	236
+Admin	Điều khiển	statement	Ghi ứng hoàn mô phỏng	frontend/admin-web/src/OutboundFinance.jsx	237
+Admin	Điều khiển	statement	Bù trừ khoản được hộ đồng ý	frontend/admin-web/src/OutboundFinance.jsx	241
+Admin	Điều khiển	statement	Mã đơn có tiền được hưởng	frontend/admin-web/src/OutboundFinance.jsx	245
+Admin	Điều khiển	statement	DC-000123	frontend/admin-web/src/OutboundFinance.jsx	245
+Admin	Điều khiển	statement	Áp dụng bù trừ đã được chấp thuận	frontend/admin-web/src/OutboundFinance.jsx	246
+Admin	Điều khiển	statement	Giá trị phần đã phục vụ (đồng)	frontend/admin-web/src/OutboundFinance.jsx	251
+Admin	Điều khiển	statement	Căn cứ giá trị hạng mục	frontend/admin-web/src/OutboundFinance.jsx	252
+Admin	Điều khiển	statement	Căn cứ quyết toán	frontend/admin-web/src/OutboundFinance.jsx	254
+Admin	Điều khiển	statement	Chốt quyết toán mô phỏng	frontend/admin-web/src/OutboundFinance.jsx	255
+Admin	Điều khiển	statement	Xem tài khoản để xác minh	frontend/admin-web/src/OutboundFinance.jsx	261
+Admin	Điều khiển	statement	Căn cứ xác minh người nhận	frontend/admin-web/src/OutboundFinance.jsx	265
+Admin	Điều khiển	statement	Xác minh tài khoản hoàn	frontend/admin-web/src/OutboundFinance.jsx	266
+Admin	Điều khiển	statement	Dành tiền và lập lệnh hoàn	frontend/admin-web/src/OutboundFinance.jsx	269
+Admin	Khai báo	useRemote	useRemote	frontend/admin-web/src/pages.jsx	15
+Admin	Khai báo	Reviews	Reviews	frontend/admin-web/src/pages.jsx	41
+Admin	Khai báo	reload	reload	frontend/admin-web/src/pages.jsx	44
+Admin	Điều khiển	reload	Tải lại	frontend/admin-web/src/pages.jsx	45
+Admin	Điều khiển	reload	Lọc trạng thái	frontend/admin-web/src/pages.jsx	46
+Admin	Điều khiển	reload	Mã hộ dân	frontend/admin-web/src/pages.jsx	47
+Admin	Điều khiển	reload	Lọc theo mã hộ	frontend/admin-web/src/pages.jsx	47
+Admin	Điều khiển	reload	Lọc	frontend/admin-web/src/pages.jsx	47
+Admin	Điều khiển	reload	Nội dung gửi duyệt	frontend/admin-web/src/pages.jsx	50
+Admin	Điều khiển	reload	Phiên bản	frontend/admin-web/src/pages.jsx	50
+Admin	Điều khiển	reload	Trạng thái	frontend/admin-web/src/pages.jsx	50
+Admin	Điều khiển	reload	Thời điểm gửi	frontend/admin-web/src/pages.jsx	50
+Admin	Khai báo	ReviewDetail	ReviewDetail	frontend/admin-web/src/pages.jsx	56
+Admin	Khai báo	review	review	frontend/admin-web/src/pages.jsx	58
+Admin	Điều khiển	review	Quản lý tài khoản	frontend/admin-web/src/pages.jsx	70
+Admin	Điều khiển	review	Đang công khai	frontend/admin-web/src/pages.jsx	74
+Admin	Điều khiển	review	Phiên bản được gửi	frontend/admin-web/src/pages.jsx	75
+Admin	Điều khiển	review	Ghi chú xét duyệt	frontend/admin-web/src/pages.jsx	78
+Admin	Khai báo	Categories	Categories	frontend/admin-web/src/pages.jsx	85
+Admin	Điều khiển	Categories	Phân loại nội dung	frontend/admin-web/src/pages.jsx	88
+Admin	Điều khiển	Categories	Thêm danh mục	frontend/admin-web/src/pages.jsx	88
+Admin	Điều khiển	Categories	Tất cả	frontend/admin-web/src/pages.jsx	89
+Admin	Điều khiển	Categories	Đang hoạt động	frontend/admin-web/src/pages.jsx	89
+Admin	Điều khiển	Categories	Đã ngừng	frontend/admin-web/src/pages.jsx	89
+Admin	Điều khiển	Categories	Tải lại danh mục	frontend/admin-web/src/pages.jsx	89
+Admin	Điều khiển	Categories	Tên danh mục	frontend/admin-web/src/pages.jsx	91
+Admin	Điều khiển	Categories	Mã	frontend/admin-web/src/pages.jsx	91
+Admin	Điều khiển	Categories	Trạng thái	frontend/admin-web/src/pages.jsx	91
+Admin	Khai báo	CategoryForm	CategoryForm	frontend/admin-web/src/pages.jsx	97
+Admin	Khai báo	submit	submit	frontend/admin-web/src/pages.jsx	99
+Admin	Điều khiển	submit	Nhóm nội dung	frontend/admin-web/src/pages.jsx	105
+Admin	Điều khiển	submit	Mã danh mục	frontend/admin-web/src/pages.jsx	105
+Admin	Điều khiển	submit	Tên danh mục	frontend/admin-web/src/pages.jsx	106
+Admin	Điều khiển	submit	Đang hoạt động	frontend/admin-web/src/pages.jsx	106
+Admin	Điều khiển	submit	Lý do thay đổi	frontend/admin-web/src/pages.jsx	107
+Admin	Điều khiển	submit	Đóng	frontend/admin-web/src/pages.jsx	109
+Admin	Khai báo	Accounts	Accounts	frontend/admin-web/src/pages.jsx	113
+Admin	Điều khiển	Accounts	Quản lý tài khoản	frontend/admin-web/src/pages.jsx	123
+Admin	Điều khiển	Accounts	Tải lại	frontend/admin-web/src/pages.jsx	124
+Admin	Điều khiển	Accounts	Tìm tài khoản	frontend/admin-web/src/pages.jsx	128
+Admin	Điều khiển	Accounts	Tên, email, số điện thoại hoặc mã	frontend/admin-web/src/pages.jsx	129
+Admin	Điều khiển	Accounts	Tìm	frontend/admin-web/src/pages.jsx	130
+Admin	Điều khiển	Accounts	Tất cả	frontend/admin-web/src/pages.jsx	132
+Admin	Điều khiển	Accounts	Hoạt động và đã khóa	frontend/admin-web/src/pages.jsx	133
+Admin	Điều khiển	Accounts	Tài khoản	frontend/admin-web/src/pages.jsx	139
+Admin	Điều khiển	Accounts	Vai trò	frontend/admin-web/src/pages.jsx	139
+Admin	Điều khiển	Accounts	Trạng thái	frontend/admin-web/src/pages.jsx	139
+Admin	Điều khiển	Accounts	Ngày tạo	frontend/admin-web/src/pages.jsx	139
+Admin	Điều khiển	Accounts	Thao tác	frontend/admin-web/src/pages.jsx	139
+Admin	Điều khiển	Accounts	Xóa	frontend/admin-web/src/pages.jsx	145
+Admin	Khai báo	AccountAction	AccountAction	frontend/admin-web/src/pages.jsx	157
+Admin	Khai báo	submit	submit	frontend/admin-web/src/pages.jsx	161
+Admin	Điều khiển	submit	Lý do	frontend/admin-web/src/pages.jsx	183
+Admin	Điều khiển	submit	Hủy	frontend/admin-web/src/pages.jsx	185
+Admin	Khai báo	Button	Button	frontend/admin-web/src/ui.jsx	24
+Admin	Khai báo	Skeleton	Skeleton	frontend/admin-web/src/ui.jsx	35
+Admin	Khai báo	DialogContent	DialogContent	frontend/admin-web/src/ui.jsx	43

@@ -1,0 +1,5 @@
+review/finance-phase07 7e858ad444ac0aa62870e73c02f5c483a486e265
+HEAD 19a8423963d07e75cf3ef7c7e5ed20945fa2521d
+Mười tài liệu gốc khớp blob của commit bàn giao sau chuẩn hóa theo cấu hình Git của repo.
+Git status so trùng trước và sau khi bỏ qua thư mục ảnh và báo cáo mới của đợt này.
+Mã ứng dụng và tài liệu gốc được giữ ở vị trí cũ. Tệp minh chứng mới đặt trong thư mục handoff riêng.

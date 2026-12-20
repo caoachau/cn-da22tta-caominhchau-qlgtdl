@@ -1,0 +1,48 @@
+    const comment = 'Bữa đón tiếp thân thiện và đúng lịch F3.1.';
+    const replyText = 'Hộ cảm ơn và mong được đón khách lần tới.';
+    const reviewPath = guestPath + '/review';
+    await tap(page,'Viết đánh giá');
+    await fill(page,'Cảm nhận của bạn.*',comment);
+    const created = changed(page,reviewPath);
+    await tap(page,'Gửi đánh giá');
+    await saved(created);
+    const guestReview = (await api(request,guestPath,{token:guest})).review;
+    expect(guestReview.moderationStatus).toBe('PENDING');
+    const reviewsPath = '/public/households/'+room.householdId+'/reviews';
+    expect((await api(request,reviewsPath)).items).toHaveLength(0);
+
+    const a = await browser.newPage();
+    try {
+      await a.goto(adminOrigin);
+      await a.getByLabel('Email').fill('ui-admin@example.invalid');
+      await a.getByLabel('Mật khẩu').first().fill('Isolated UI test administrator password');
+      await tap(a,'Đăng nhập');
+      await tap(a,'Đặt chỗ và sổ tiền');
+      await tap(a,'Đánh giá khách');
+      const reviewRow = a.getByRole('row').filter({hasText:comment});
+      async function moderate(label) {
+        await reviewRow.getByRole('button',{name:label,exact:true}).click();
+        const dialog = a.getByRole('dialog');
+        await dialog.getByLabel('Lý do kiểm duyệt').fill('Nội dung đúng quy định trong lượt nghiệm thu.');
+        const update = changed(a,'/admin/reviews/'+guestReview.id,'PATCH');
+        await tap(a,'Lưu quyết định');
+        await saved(update);
+        await expect(dialog).not.toBeVisible();
+      }
+      await moderate('Kiểm duyệt đánh giá');
+      expect((await api(request,reviewsPath)).items[0].comment).toBe(comment);
+      await tap(host,'Tải lại chi tiết');
+      await tap(host,'Trả lời đánh giá');
+      await fill(host,'Nội dung trả lời.*',replyText);
+      const hostReply = changed(host,'/households/me/reviews/'+guestReview.id+'/reply','PUT');
+      await tap(host,'Gửi Admin duyệt');
+      await saved(hostReply);
+      expect((await api(request,reviewsPath)).items[0].reply).toBeFalsy();
+      await a.getByLabel('Nội dung kiểm duyệt').selectOption('REPLY');
+      await moderate('Kiểm duyệt trả lời');
+      const published = (await api(request,reviewsPath)).items[0];
+      expect(published.reply.comment).toBe(replyText);
+      expect(published.comment).toBe(comment);
+      await testInfo.attach('f31-review-proof',{body:JSON.stringify({booking:code,reviewId:guestReview.id,
+        publishedReview:true,publishedReply:true}),contentType:'application/json'});
+    }finally { await a.close(); }

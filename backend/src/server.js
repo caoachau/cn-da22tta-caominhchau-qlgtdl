@@ -23,11 +23,13 @@ import { createBookingService,startBookingExpiry } from './bookings/service.js';
 import { createCustomerRepository } from './customers/repository.js';
 import { createCustomerService } from './customers/service.js';
 import { createCustomerRequestService } from './customers/requests.js';
+import { createChangeFeed } from './shared/realtime.js';
 
 const port = Number(process.env.PORT ?? '5000');
 let database;
 let server;
 let stopBookingExpiry;
+const changeFeed = createChangeFeed();
 const startupDeadline = setTimeout(() => {
   logger.error({ event: 'startup_failed', code: 'STARTUP_TIMEOUT' }, 'Startup failed');
   process.exit(1);
@@ -36,7 +38,7 @@ const startupDeadline = setTimeout(() => {
 try {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new DatabaseConfigError('INVALID_PORT');
   const options = authOptions();
-  database = createDatabase();
+  database = createDatabase(process.env, changeFeed.publish);
   const tls = await database.check();
   logger.info({ event: 'database_verified', driver: 'mysql2/promise', ...tls }, 'Database TLS verified');
   const authService = createAuthService({ repository: createAuthRepository(database), options });
@@ -44,12 +46,13 @@ try {
   const catalogService = createCatalogService({ repository: createCatalogRepository(database) });
   const serviceService = createServiceService({ repository: createServiceRepository(database) });
   const roomService = createRoomService({ repository: createRoomRepository(database) });
-  const contentService = createContentService({ repository: createContentRepository(database), storage: createImageStorage() });
+  const storage = createImageStorage();
+  const contentService = createContentService({ repository: createContentRepository(database), storage });
   const calendarService = createCalendarService({repository:createCalendarRepository(database),serviceService,roomService});
   const bookingService=createBookingService({repository:createBookingRepository(database)});
   const customerService = createCustomerService({repository:createCustomerRepository(database),serviceService,roomService,catalogService});
   const customerRequestService = createCustomerRequestService({database,serviceService});
-  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, trustProxy: options.trustProxy });
+  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, changeFeed, workspace: { database, storage }, trustProxy: options.trustProxy });
   server = await new Promise((resolve, reject) => {
     const listener = app.listen(port, '0.0.0.0', () => resolve(listener));
     listener.once('error', reject);
@@ -59,6 +62,7 @@ try {
 } catch (error) {
   logger.error({ event: 'startup_failed', code: error instanceof AuthConfigError ? error.code : databaseErrorCode(error) }, 'Startup failed');
   try {
+    changeFeed.close();
     await database?.close();
   } catch {
     logger.error({ event: 'startup_cleanup_failed', code: 'DATABASE_CLOSE_FAILED' }, 'Database cleanup failed');
@@ -78,6 +82,7 @@ async function shutdown() {
     process.exit(1);
   }, 10_000);
   try {
+    changeFeed.close();
     if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     await stopBookingExpiry?.();
     await database?.close();

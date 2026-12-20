@@ -1,0 +1,38 @@
+{
+  "captured": [
+    {
+      "id": "agenda-filters",
+      "section": "Lịch",
+      "label": "Bộ lọc lịch",
+      "state": "Có dữ liệu",
+      "group": "household",
+      "role": "household",
+      "route": "http://127.0.0.1:5267/",
+      "sort": "",
+      "part": "",
+      "sequence": "",
+      "fixture": "Demo Mock 16/12",
+      "file": "screenshots/household/household-agenda-filters.png",
+      "sha256": "fac89194d279c2894be5053f615a926864c98af6b57bef20b4d5816b2924f92a",
+      "viewport": {
+        "width": 430,
+        "height": 932
+      },
+      "aria": "- button \"Bỏ qua\"\n- button \"Phòng lưu trú\"\n- button \"Dịch vụ\"\n- button \"Tài nguyên\""
+    }
+  ],
+  "failures": [
+    {
+      "section": "Lịch",
+      "id": "month-final",
+      "label": "Tháng trên lịch hộ",
+      "reason": "Không xác định trạng thái tháng",
+      "aria": "- button \"Quay lại\"\n- heading \"Thông báo\" [level=2]\n- button \"Đánh dấu tất cả đã đọc\"\n- button \"Tải lại\"\n- group:\n  - text: 10 thông báo chưa đọc\n  - switch \"Chỉ chưa đọc\"\n  - checkbox \"Tất cả\" [checked]\n  - checkbox \"Đơn đặt\"\n  - checkbox \"Yêu cầu\"\n  - checkbox \"Thu và hoàn tiền\"\n  - checkbox \"Hệ thống\"\n  - group:\n    - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Đã thanh toán đủ Mở đơn để xem khoản thanh toán và trạng thái mới nhất. 2026-12-16 06:51\"\n  - button \"Chờ thanh toán trước Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng. 2026-12-16 06:51\"\n  - button \"Có yêu cầu đặt chỗ mới Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:51\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n  - button \"Dịch vụ đã được duyệt Vui lòng xem kết quả xét duyệt trong phần quản lý dịch vụ. 2026-12-16 06:49\"\n"
+    },
+    {
+      "fatal": true,
+      "reason": "Không mở được Lịch / - button \"Bỏ qua\" | - button \"Phòng lưu trú\" | - button \"Dịch vụ\" | - button \"Tài nguyên\"",
+      "aria": "- button \"Bỏ qua\"\n- button \"Phòng lưu trú\"\n- button \"Dịch vụ\"\n- button \"Tài nguyên\""
+    }
+  ]
+}

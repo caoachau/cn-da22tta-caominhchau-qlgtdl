@@ -105,6 +105,11 @@ test('pool timeout releases a connection that arrives after its caller timed out
   assert.equal(released, true);
 });
 
+test('a saturated pool reports a temporary busy error', async () => {
+  const pool = { getConnection: async () => { throw new Error('Queue limit reached.'); } };
+  await assert.rejects(acquireConnection(pool), { code: 'DATABASE_POOL_BUSY' });
+});
+
 test('server fails closed before listening when DB configuration is missing', () => {
   const result = spawnSync(process.execPath, ['src/server.js'], {
     cwd: fileURLToPath(new URL('../', import.meta.url)),

@@ -1,6 +1,14 @@
 import { createCalendarQueries } from '../calendar/repository.js';
 import { randomUUID } from 'node:crypto';
 import { createBookingOperations } from './operations-repository.js';
+import { createBookingPaymentQueries } from './demo-payment.js';
+import { createFinanceQueries } from '../finance/repository.js';
+import { createPaymentQueries } from '../finance/payment-repository.js';
+import { createCooperationQueries } from '../finance/cooperation-repository.js';
+import { createFulfillmentQueries } from '../finance/fulfillment-repository.js';
+import { createOutboundQueries } from '../finance/outbound-repository.js';
+import { createFinanceReportQueries } from '../finance/report-repository.js';
+import { createVoucherQueries } from '../finance/voucher-repository.js';
 
 export function createBookingQueries(c){
   const execute=(sql,values=[])=>c.execute({sql,timeout:10000},values);
@@ -15,6 +23,14 @@ export function createBookingQueries(c){
   return {
     ...createCalendarQueries(c),
     ...createBookingOperations(c),
+    ...createBookingPaymentQueries(execute, rows, insert),
+    ...createFinanceQueries(execute, rows, insert),
+    ...createPaymentQueries(execute, rows, insert),
+    ...createCooperationQueries(execute, rows, insert),
+    ...createFulfillmentQueries(execute, rows, insert),
+    ...createOutboundQueries(execute, rows, insert),
+    ...createFinanceReportQueries(execute, rows, insert),
+    ...createVoucherQueries(execute, rows, insert),
     databaseNow:()=>first('SELECT UTC_TIMESTAMP(6) now_at'),
     household:(id,lock=false)=>first(`SELECT * FROM households WHERE id=?${lock?' FOR UPDATE':''}`,[id]),
     householdTarget:id=>first('SELECT id,owner_user_id FROM households WHERE id=?',[id]),
@@ -56,11 +72,26 @@ export function createBookingQueries(c){
       if(scope.customerId){filters.push('customer_user_id=?');values.push(scope.customerId);}
       if(input.householdId){filters.push('household_id=?');values.push(input.householdId);}
       if(input.status){filters.push("(CASE WHEN status='PENDING' AND hold_expires_at<=UTC_TIMESTAMP(6) THEN 'EXPIRED' WHEN status IN ('PENDING','CONFIRMED') AND EXISTS (SELECT 1 FROM schedule_requests r WHERE r.booking_id=bookings.id AND r.request_kind='BOOKING_CANCEL' AND r.status='OPEN') THEN 'CANCEL_REQUESTED' ELSE status END)=?");values.push(input.status);}
+      if(input.needsHostResponse) filters.push(`status='PENDING' AND hold_expires_at>UTC_TIMESTAMP(6)
+        AND NOT EXISTS (SELECT 1 FROM schedule_requests r WHERE r.booking_id=bookings.id AND r.request_kind='BOOKING_CANCEL' AND r.status='OPEN')
+        AND NOT EXISTS (SELECT 1 FROM payment_claims p JOIN payment_intents i ON i.claim_id=p.id
+          WHERE p.booking_id=bookings.id AND p.purpose='BOOKING_ADVANCE')
+        AND NOT EXISTS (SELECT 1 FROM booking_payment_intents i WHERE i.booking_id=bookings.id)`);
       if(input.from){filters.push('first_starts_at<? AND last_ends_at>?');values.push(new Date(input.to),new Date(input.from));}
       if(input.source){filters.push('source=?');values.push(input.source);}
+      if(input.q){
+        const match = `%${input.q.replace(/[!%_]/g, character => `!${character}`)}%`;
+        filters.push("(contact_name LIKE ? ESCAPE '!' OR contact_phone LIKE ? ESCAPE '!' OR booking_code LIKE ? ESCAPE '!' OR CONCAT('DC-',LPAD(id,GREATEST(6,CHAR_LENGTH(id)),'0')) LIKE ? ESCAPE '!')");
+        values.push(match,match,match,match);
+      }
       const where=filters.length?`WHERE ${filters.join(' AND ')}`:'';
       const count=await first(`SELECT COUNT(*) total FROM bookings ${where}`,values);
-      return {rows:await rows(`SELECT * FROM bookings ${where} ORDER BY id DESC ${limit(input)}`,values),total:Number(count.total)};
+      const holdExpiry="CASE WHEN status='PENDING' AND hold_expires_at>UTC_TIMESTAMP(6) THEN hold_expires_at END";
+      const sorts={HOLD_EXPIRY:`(${holdExpiry}) IS NULL, ${holdExpiry}, id`,START_TIME:'first_starts_at, id',ACTION:`CASE WHEN status IN ('PENDING','CONFIRMED') AND EXISTS (SELECT 1 FROM schedule_requests r WHERE r.booking_id=bookings.id AND r.status='OPEN' AND r.request_kind='BOOKING_CANCEL') THEN 0 WHEN (${holdExpiry}) IS NOT NULL THEN 1 ELSE 2 END, (${holdExpiry}) IS NULL, ${holdExpiry}, id DESC`};
+      const customerPreview = scope.customerId ? `,
+        (SELECT i.snapshot FROM booking_items i WHERE i.reservation_set_id=bookings.current_reservation_set_id
+          AND i.household_id=bookings.household_id ORDER BY i.starts_at,i.id LIMIT 1) first_item_snapshot` : '';
+      return {rows:await rows(`SELECT bookings.*${customerPreview} FROM bookings ${where} ORDER BY ${sorts[input.sort]??'id DESC'} ${limit(input)}`,values),total:Number(count.total)};
     },
     async listEntries(scope,input){
       const values=[],filters=['booking_id IS NOT NULL'];

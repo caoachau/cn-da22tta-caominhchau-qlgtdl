@@ -1,0 +1,102 @@
+[
+  {
+    "entity": "ROOM",
+    "businessGroup": "Lưu trú",
+    "contract": "rooms + placeId",
+    "categoryPlan": "—",
+    "priceMode": "PER_NIGHT",
+    "participation": "Công suất phòng riêng",
+    "view": "Lưu trú",
+    "impact": "Ổn định"
+  },
+  {
+    "entity": "SERVICE",
+    "businessGroup": "Ẩm thực",
+    "contract": "SERVICE category + offer",
+    "categoryPlan": "N2_DINING_HOME / N2_DINING_MENU",
+    "priceMode": "PER_PERSON / PER_GROUP tùy offer",
+    "participation": "SHARED/EXCLUSIVE; mealMode tách riêng",
+    "view": "Ẩm thực / Đặt món",
+    "impact": "Dữ liệu khai theo offer, lọc Backend meals=true"
+  },
+  {
+    "entity": "SERVICE",
+    "businessGroup": "Trải nghiệm",
+    "contract": "SERVICE category + offer",
+    "categoryPlan": "N2_EXPERIENCE_GARDEN / CRAFT / CULTURE",
+    "priceMode": "PER_PERSON / PER_GROUP",
+    "participation": "SHARED hoặc EXCLUSIVE",
+    "view": "Trải nghiệm",
+    "impact": "Mã hiện khớp regex experience"
+  },
+  {
+    "entity": "SERVICE",
+    "businessGroup": "Gói một suất",
+    "contract": "SERVICE + offer FIXED_PACKAGE",
+    "categoryPlan": "N2_PACKAGE_SESSION",
+    "priceMode": "FIXED_PACKAGE",
+    "participation": "Thường EXCLUSIVE",
+    "view": "Gói kết hợp",
+    "impact": "Một booking_item / offer, không giữ quota theo phần mô tả"
+  },
+  {
+    "entity": "SERVICE",
+    "businessGroup": "Bổ trợ tại điểm",
+    "contract": "SERVICE + slot/offer",
+    "categoryPlan": "N2_SUPPORT_SESSION",
+    "priceMode": "PER_GROUP",
+    "participation": "EXCLUSIVE",
+    "view": "Dịch vụ khác",
+    "impact": "Đặt như hoạt động riêng tại điểm hoặc phụ phí hợp lệ"
+  },
+  {
+    "entity": "ADDON",
+    "businessGroup": "Món/phần chọn thêm",
+    "contract": "service_offers.addons JSON",
+    "categoryPlan": "Danh mục theo service",
+    "priceMode": "Giá/món ở addon",
+    "participation": "Đi theo offer menu",
+    "view": "Trong chi tiết offer",
+    "impact": "Không tạo service/slot hoặc tồn kho riêng"
+  },
+  {
+    "entity": "PRODUCT",
+    "businessGroup": "Đặc sản giới thiệu",
+    "contract": "local_products",
+    "categoryPlan": "N2_LOCAL_FOOD / N2_LOCAL_CRAFT",
+    "priceMode": "Giá và đơn vị tham khảo",
+    "participation": "Trao đổi với hộ",
+    "view": "Đặc sản",
+    "impact": "Không vào cart đặt chỗ"
+  },
+  {
+    "entity": "ARTICLE",
+    "businessGroup": "Bài viết",
+    "contract": "cultural_articles.content_kind",
+    "categoryPlan": "Nhãn biên tập sao cho hợp với kind",
+    "priceMode": "—",
+    "participation": "—",
+    "view": "Bài viết địa phương",
+    "impact": "Route tạo không nhận categoryId hoặc ảnh"
+  },
+  {
+    "entity": "RESOURCE",
+    "businessGroup": "Tài nguyên phục vụ",
+    "contract": "resources/assignments",
+    "categoryPlan": "—",
+    "priceMode": "—",
+    "participation": "SINGLE/POOL; không là offer",
+    "view": "Đồ dùng phục vụ",
+    "impact": "Xe chỉ được bố trí trong hoạt động"
+  },
+  {
+    "entity": "HOUSEHOLD/PLACE",
+    "businessGroup": "Hộ và điểm",
+    "contract": "households/places + revision",
+    "categoryPlan": "—",
+    "priceMode": "—",
+    "participation": "—",
+    "view": "Hộ dân, Điểm phục vụ",
+    "impact": "Chủ thể và vị trí, phân biệt dịch vụ"
+  }
+]

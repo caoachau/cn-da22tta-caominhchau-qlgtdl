@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { databaseIdSchema, paginationSchema } from '../shared/validation.js';
+import { databaseIdSchema, paginationSchema, mapsUrlSchema } from '../shared/validation.js';
 
 const text = (max) => z.string().trim().min(1).max(max);
 const phone = z.string().trim().min(8).max(32).regex(/^\+?[0-9 ()-]+$/);
@@ -8,6 +8,8 @@ const details = z.strictObject({
   aliases: z.array(text(200)).max(12).optional(),
   address: text(500).optional(), locality: text(200).optional(), contactPhone: phone.optional(),
   zaloContact: text(200).optional(), introductionSections: z.array(section).max(20).default([]),
+  businessPlan: text(4000).optional(), mapUrl: mapsUrlSchema.optional(),
+  initialPlaceName: text(200).min(3).optional(),
 });
 export const profileSchema = z.strictObject({
   title: text(200), body: z.string().trim().max(20000).default(''), details: details.default({ introductionSections: [] }),

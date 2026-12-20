@@ -25,6 +25,7 @@ export function requestContext(logger) {
         status,
         durationMs: Math.round(Number(process.hrtime.bigint() - started) / 1e6 * 100) / 100,
         ...(response.locals.errorCode ? { errorCode: response.locals.errorCode } : {}),
+        ...(response.locals.driverCode ? { driverCode: response.locals.driverCode } : {}),
       }, 'HTTP request finished');
     }
 

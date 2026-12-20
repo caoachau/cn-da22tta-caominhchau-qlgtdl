@@ -121,6 +121,28 @@ test('adjacent resource reservations fit; overlap and preparation buffers confli
   let response=await request(`${prefix}/slots`,{method:'POST',body:{serviceId:a.serviceId,personCapacity:10,...base}});assert.equal(response.code,'AVAILABILITY_CONFLICT');
   response=await request(`${prefix}/slots`,{method:'POST',body:{serviceId:a.serviceId,personCapacity:10,...base,startsAt:'2035-12-01T11:00:00Z',endsAt:'2035-12-01T12:00:00Z',assignments:[{...base.assignments[0],preparationMinutes:1}]}});assert.equal(response.code,'AVAILABILITY_CONFLICT');
 });
+test('household calendar identifies services, places and equipment without changing edit tokens',async()=>{
+  const equipment=await resource({name:'Xe đạp đi vườn',maxPeoplePerUnit:1});
+  const s=await slot({assignments:[{resourceId:equipment.id,quantity:2,allocationMode:'SESSION_SHARED'}]});
+  const detail=(await request(`${prefix}/slots/${s.id}`)).data;
+  assert.equal(detail.slot.placeName,'Nhà vườn lịch phục vụ');
+  assert.equal(detail.slot.serviceName,'Trải nghiệm theo khung giờ');
+  assert.equal(detail.slot.token,s.token);
+  assert.equal(detail.resourceNames[equipment.id],equipment.name);
+  assert.equal(detail.offerNames[a.offers[0].id],a.offers[0].name);
+  const placeSlots=placeId=>request(`${prefix}/slots`,{query:{...window,placeId}});
+  assert.ok((await placeSlots(a.placeId)).data.items.some(x=>x.id===s.id));
+  assert.equal((await placeSlots(b.placeId)).data.total,0);
+  const list=(await request(`${prefix}/resources`)).data.items.find(x=>x.id===equipment.id);
+  assert.deepEqual(list.uses,[{serviceId:a.serviceId,placeId:a.placeId,serviceName:detail.slot.serviceName,placeName:detail.slot.placeName}]);
+  assert.equal(list.token,equipment.token);
+  const block=await request(`${prefix}/blocks`,{method:'POST',body:{roomId:a.roomId,startsAt:s.startsAt,endsAt:s.endsAt,quantity:1,reason:'Dọn phòng'}});
+  assert.equal(block.status,201);
+  const visible=(await request(`${prefix}/blocks`,{query:window})).data.items.find(x=>x.id===block.data.block.id);
+  assert.equal(visible.placeName,detail.slot.placeName);
+  assert.equal(visible.targetName,'Phòng lịch phục vụ');
+  assert.equal(visible.token,block.data.block.token);
+});
 test('capacity counts live holds and committed people; expired and released holds do not consume capacity',async()=>{
   let s=await slot({salesStatus:'OPEN',readinessStatus:'CONFIRMED'});
   await reservation(s,{participants:4});const held=await reservation(s,{participants:3,status:'HELD',expiresAt:'2035-12-30 00:00:00'});await reservation(s,{participants:2,status:'HELD',expiresAt:'2021-01-01 00:00:00'});
@@ -191,11 +213,38 @@ test('audit failure rolls back slot configuration, blocks and resources atomical
   const s=await slot();await assert.rejects(failing.updateSlot(a.auth,s.id,update(s,{personCapacity:12}),audit()),/audit failed/);
   assert.equal((await request(`${prefix}/slots/${s.id}`)).data.slot.personCapacity,10);
 });
-test('cancelling/archiving an unused slot releases allocations but preserves history',async()=>{
-  const r=await resource({totalQuantity:1}),s=await slot({assignments:[{resourceId:r.id,quantity:1,allocationMode:'SESSION_SHARED'}]});
+test('closing a slot preserves its commitments while cancellation and archiving are separate',async()=>{
+  const r=await resource({totalQuantity:1});
+  const assignments=[{resourceId:r.id,quantity:1,allocationMode:'SESSION_SHARED',
+    rules:[{offerId:a.offers[0].id,usageBasis:'SHARED_ONCE',unitsRequired:1}]}];
+  const s=await slot({salesStatus:'OPEN',readinessStatus:'CONFIRMED',assignments});
+  const path=`${prefix}/slots/${s.id}`;
+  assert.equal((await request(path,{method:'DELETE',body:command(s)})).code,'INVALID_STATE');
+  const held=await reservation(s);
+  const closed=await request(`${path}/close`,{method:'POST',body:command(s)});
+  assert.equal(closed.status,200);
+  assert.equal(closed.data.slot.salesStatus,'CLOSED');
+  assert.equal(closed.data.slot.archivedAt,null);
+  assert.equal(closed.data.slot.assignments.length,1);
+  const [[commitment]]=await pool.execute('SELECT status FROM reservation_sets WHERE id=?',[held.set]);
+  assert.equal(commitment.status,'COMMITTED');
+  assert.equal((await request(`${path}/cancel`,{method:'POST',body:command(closed.data.slot)})).code,'CALENDAR_COMMITMENT_CONFLICT');
+  assert.equal((await request(path,{method:'DELETE',body:command(closed.data.slot)})).code,'CALENDAR_COMMITMENT_CONFLICT');
   assert.equal((await request(`${prefix}/resources/${r.id}`,{method:'DELETE',body:command(r)})).code,'CALENDAR_COMMITMENT_CONFLICT');
-  const result=await request(`${prefix}/slots/${s.id}`,{method:'DELETE',body:command(s)});assert.ok(result.data.slot.archivedAt);
+  await pool.execute("UPDATE reservation_sets SET status='RELEASED',released_at=UTC_TIMESTAMP(6) WHERE id=?",[held.set]);
+  const result=await request(path,{method:'DELETE',body:command(closed.data.slot)});
+  assert.ok(result.data.slot.archivedAt);
+  assert.equal(result.data.slot.salesStatus,'CLOSED');
   assert.equal((await request(`${prefix}/resources/${r.id}`,{method:'DELETE',body:command(r)})).status,200);
+
+  const unused=await slot({salesStatus:'OPEN',readinessStatus:'CONFIRMED'});
+  const cancel=await request(`${prefix}/slots/${unused.id}/cancel`,{method:'POST',body:command(unused)});
+  assert.equal(cancel.status,200);
+  assert.equal(cancel.data.slot.salesStatus,'CANCELLED');
+  assert.equal(cancel.data.slot.archivedAt,null);
+  const archive=await request(`${prefix}/slots/${unused.id}`,{method:'DELETE',body:command(cancel.data.slot)});
+  assert.equal(archive.data.slot.salesStatus,'CANCELLED');
+  assert.ok(archive.data.slot.archivedAt);
 });
 test('live account and session revocation are rechecked after authentication',async()=>{
   const stale=b.auth;await authService.setAccountStatus(await actor(admin),b.owner.user.id,{status:'BLOCKED',reason:'Kiểm thử khóa tài khoản'},audit());

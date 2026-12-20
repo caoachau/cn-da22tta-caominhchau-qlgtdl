@@ -1,0 +1,38 @@
+
+  const activeEntry=page.getByRole('button',{name:/Hợp tác và gia hạn.*Đang hoạt động/}).first();
+  await expect(activeEntry).toBeVisible();
+  await activeEntry.click();
+  await expect(page.getByRole('heading',{name:'Hợp tác và gia hạn',exact:true})).toBeVisible();
+  const cooperationRead=/\/api\/v1\/households\/me\/cooperation(?:\?.*)?$/;
+  let release;
+  const continueAfterNavigation=new Promise(resolve=>{release=resolve;});
+  let pausedReads=0;
+  const delayRefresh=async route=>{
+    if(route.request().method()==='GET'&&pausedReads<2){
+      pausedReads++;
+      await continueAfterNavigation;
+    }
+    await route.continue();
+  };
+  await page.route(cooperationRead,delayRefresh);
+  try{
+    await hostTap('Tải lại');
+    await expect.poll(()=>pausedReads).toBe(1);
+    await page.getByRole('button',{name:/Quay lại/}).first().click();
+    await expect.poll(()=>pausedReads).toBe(2);
+    await hostTap('Dịch vụ');
+    release();
+  }finally{
+    release();
+    await page.unrouteAll({behavior:'wait'});
+  }
+  await hostTap('Quản lý');
+  await expect(activeEntry).toBeVisible({timeout:15000});
+  const afterNavigation=await api(request,cooperate,{token:account.accessToken});
+  expect(afterNavigation.status).toBe('ACTIVE');
+  expect(afterNavigation.agreement.id).toBe(activated.agreement.id);
+  expect(afterNavigation.payout).toEqual(activated.payout);
+  expect(afterNavigation.paidThrough).toBe(activated.paidThrough);
+  await testInfo.attach('freeze-cooperation-navigation',{body:JSON.stringify({statusAfterBack:afterNavigation.status,
+    pausedReads, leftBeforeResponse:true, agreementUnchanged:true, payoutUnchanged:true, feePeriodUnchanged:true}),
+    contentType:'application/json'});

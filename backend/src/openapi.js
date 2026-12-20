@@ -8,7 +8,9 @@ import { contentOpenApi } from './content/openapi.js';
 import { calendarOpenApi } from './calendar/openapi.js';
 import { bookingsOpenApi } from './bookings/openapi.js';
 import { customersOpenApi } from './customers/openapi.js';
+import { workspaceOpenApi } from './households/workspace-openapi.js';
 import { customerRequestsOpenApi } from './customers/requests-openapi.js';
+import { customerHomeOpenApi } from './customers/home-openapi.js';
 
 const reference = (name) => ({ $ref: `#/components/schemas/${name}` });
 const requestIdHeader = {
@@ -37,10 +39,12 @@ const calendar = calendarOpenApi({ reference, jsonResponse, successSchema });
 const bookings = bookingsOpenApi({ reference,jsonResponse,successSchema });
 const customers = customersOpenApi({reference,jsonResponse,successSchema});
 const customerRequests = customerRequestsOpenApi({reference,jsonResponse,successSchema});
+const workspace = workspaceOpenApi({reference,jsonResponse,successSchema});
 const businessPaths = {};
-for (const module of [auth, households, catalog, services, rooms, content, calendar, bookings, customers, customerRequests]) {
+for (const module of [auth, households, catalog, services, rooms, content, calendar, bookings, customers, customerRequests, workspace]) {
   for (const [path, operations] of Object.entries(module.paths)) businessPaths[path] = { ...businessPaths[path], ...operations };
 }
+Object.assign(businessPaths, customerHomeOpenApi({jsonResponse, successSchema}));
 
 export const openApiDocument = {
   openapi: '3.0.3',
@@ -54,6 +58,7 @@ export const openApiDocument = {
   },
   servers: [{ url: '/', description: 'Same origin as the API, including Render' }],
   tags: [
+    { name: 'Không gian hộ dân', description: 'Điều phối phục vụ, thống kê, bài viết và tin nhắn riêng' },
     { name: 'Customer requests', description: 'Customer questions, private schedule inquiries and support; household responses and administrator complaint resolution' },
     { name: 'Customer experience', description: 'Public household identity, information confirmation and group estimates; estimates never reserve capacity' },
     { name: 'System', description: 'Process and database readiness checks' },
@@ -70,6 +75,23 @@ export const openApiDocument = {
   ],
   paths: {
     ...businessPaths,
+    '/api/v1/changes': {
+      get: {
+        operationId: 'waitForChanges',
+        tags: ['System'],
+        summary: 'Chờ tín hiệu thay đổi cho phiên hiện tại',
+        description: 'Gửi cursor từ lần trước để chờ tối đa 18 giây. Chỉ trả phiên bản của nhóm dữ liệu mà phiên hiện tại được theo dõi.',
+        security: [{}, {BearerAuth: []}],
+        parameters: [{name:'cursor',in:'query',schema:{type:'string',pattern:'^[a-f0-9]{64}$'}}],
+        responses: {
+          200: jsonResponse('Current change versions', successSchema({
+            type:'object',additionalProperties:false,required:['generation','cursor','versions'],
+            properties:{generation:{type:'string'},cursor:{type:'string'},versions:{type:'object',additionalProperties:{type:'string'}}},
+          })),
+          default: { $ref: '#/components/responses/ApiError' },
+        },
+      },
+    },
     '/api/health': {
       get: {
         operationId: 'getHealth',
@@ -110,7 +132,8 @@ export const openApiDocument = {
     },
   },
   components: {
-    securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+    securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+      SePayWebhookKey:{type:'apiKey',in:'header',name:'Authorization',description:'Apikey followed by the configured Sandbox webhook key'} },
     schemas: {
       ...auth.schemas,
       ...households.schemas,
@@ -159,6 +182,16 @@ export const openApiDocument = {
               code: reference('ErrorCode'),
               message: { type: 'string' },
               details: { type: 'array', maxItems: 50, items: reference('ValidationIssue') },
+              availability: {
+                type: 'object',
+                description: 'For booking availability conflicts, identifies the zero-based item in the submitted basket.',
+                additionalProperties: false,
+                required: ['itemIndex'],
+                properties: {
+                  itemIndex: { type: 'integer', minimum: 0, maximum: 19 },
+                  remainingCapacity: { type: 'integer', minimum: 0 },
+                },
+              },
             },
           },
           meta: reference('ResponseMeta'),

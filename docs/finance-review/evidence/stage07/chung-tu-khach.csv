@@ -1,0 +1,4 @@
+﻿"booking","source","statement","subject","kind","reference","at","status","amountVnd","appliedVnd"
+"DC-000001","DEMO","Chứng từ mô phỏng Nếp.","Khách kiểm thử tiền ra","PAYMENT","RC-2","2026-12-14T13:03:39.654Z","PARTIALLY_APPLIED","420000","400000"
+"DC-000001","DEMO","Chứng từ mô phỏng Nếp.","Khách kiểm thử tiền ra","REFUND_ENTITLEMENT","DC-000001","2026-12-14T13:07:18.747Z","COMPLETED","20000",""
+"DC-000001","DEMO","Chứng từ mô phỏng Nếp.","Khách kiểm thử tiền ra","REFUND","NC-E4C8B9D7841D9BE48075696E","2026-12-14T13:06:47.812Z","COMPLETED","20000",""

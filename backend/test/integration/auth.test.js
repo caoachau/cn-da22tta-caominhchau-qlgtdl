@@ -67,7 +67,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   const data = await response.json();
-  const contractPath = /^\/admin\/users\/[^/]+\/status$/.test(path) ? '/api/v1/admin/users/{userId}/status' : `/api/v1${path}`;
+  const contractPath = `/api/v1${path.split('?')[0].replace(/^\/admin\/users\/\d+/, '/admin/users/{userId}')}`;
   const operation = contract.paths[contractPath]?.[method.toLowerCase()];
   if (operation) {
     const responseSchema = (operation.responses[response.status] ?? operation.responses.default).content['application/json'].schema;
@@ -91,6 +91,51 @@ async function household(owner, status = 'APPROVED') {
   });
 }
 
+test('admin lists accounts and removes login identity while retaining related history', async () => {
+  const operator = await account('ADMIN'), member = await account('HOUSEHOLD');
+  const householdId = String(await household(member));
+  const admin = (await login(operator)).accessToken;
+  const session = await login(member);
+  const filter = `/admin/users?q=${encodeURIComponent(member.email)}&role=HOUSEHOLD`;
+  assert.equal((await request(filter,{token:session.accessToken})).status,403);
+  const listed = await request(filter,{token:admin});
+  assert.equal(listed.status,200,JSON.stringify(listed.body.error));
+  const list = listed.body.data;
+  assert.equal(list.total,1);
+  assert.equal(list.items[0].id,String(member.id));
+  assert.equal(list.items[0].householdId,householdId);
+  assert.deepEqual((await request(`/admin/users?q=${member.id}`,{token:admin})).body.data.items.map(row=>row.id),[String(member.id)]);
+  const remove = id => request(`/admin/users/${id}`,{method:'DELETE',token:admin,body:{reason:'Kiểm thử xóa tài khoản'}});
+  assert.equal((await remove(operator.id)).status,403);
+  const bookingId = await sql(connection=>insert(connection,'bookings',{
+    household_id:householdId,booking_code:'AUTH-DELETE-FIXTURE',
+    created_by:member.id,source:'OFFLINE',offline_channel:'PHONE',status:'CONFIRMED',
+    contact_name:'Khách đã đặt',contact_phone:'0900000000',
+    confirmed_at:'2030-12-01 00:00:00',first_starts_at:'2030-12-02 01:00:00',last_ends_at:'2030-12-02 03:00:00',
+    total_vnd:0,terms_snapshot:{},
+  }));
+  assert.equal((await remove(member.id)).body.error.code,'ACCOUNT_HAS_COMMITMENTS');
+  await sql(connection=>connection.execute("UPDATE bookings SET status='COMPLETED' WHERE id=?",[bookingId]));
+  const removed = await remove(member.id);
+  assert.equal(removed.status,200);
+  assert.deepEqual(removed.body.data.user,{id:String(member.id),status:'DELETED'});
+  assert.equal(removed.body.data.revokedSessionCount,1);
+  assert.equal((await remove(member.id)).body.data.changed,false);
+  assert.equal((await request('/auth/me',{token:session.accessToken})).status,403);
+  assert.equal((await request('/auth/login',{method:'POST',body:{email:member.email,password}})).status,401);
+  assert.equal((await request(filter,{token:admin})).body.data.total,0);
+  const history = (await request(`/admin/users?status=DELETED&userId=${member.id}`,{token:admin})).body.data.items;
+  assert.equal(history[0].email,null);
+  assert.equal(history[0].status,'DELETED');
+  assert.equal(history[0].householdId,householdId);
+  const reopen = await request(`/admin/users/${member.id}/status`,{method:'PATCH',token:admin,body:{status:'ACTIVE',reason:'Kiểm tra bảo vệ'}});
+  assert.equal(reopen.body.error.code,'ACCOUNT_DELETED');
+  await sql(async connection=>{
+    const [[row]] = await connection.execute('SELECT status FROM bookings WHERE id=?',[bookingId]);
+    assert.equal(row.status,'COMPLETED');
+  });
+});
+
 test('registration/login/me/refresh/logout work end to end on the survey MySQL schema', async () => {
   const input = { email: '  First-Auth@Example.invalid ', displayName: '  Nguyễn Văn A  ', password, phone: '+84901234567' };
   const registered = await request('/auth/register', { method: 'POST', body: input });
@@ -108,6 +153,13 @@ test('registration/login/me/refresh/logout work end to end on the survey MySQL s
   });
   const me = await request('/auth/me', { token: auth.accessToken });
   assert.equal(me.status, 200); assert.deepEqual(me.body.data.user, auth.user);
+  const edited = {displayName:'Nguyễn Văn An',phone:null};
+  assert.equal((await request('/auth/me',{method:'PATCH',body:edited})).status,401);
+  assert.equal((await request('/auth/me',{method:'PATCH',token:auth.accessToken,body:{...edited,role:'ADMIN'}})).status,422);
+  const saved = await request('/auth/me',{method:'PATCH',token:auth.accessToken,body:edited});
+  assert.equal(saved.status,200);
+  assert.deepEqual(saved.body.data.user,{...auth.user,...edited});
+  assert.deepEqual((await request('/auth/me',{token:auth.accessToken})).body.data.user,saved.body.data.user);
   const refreshed = await request('/auth/refresh', { method: 'POST', body: { refreshToken: auth.refreshToken } });
   assert.equal(refreshed.status, 200); assert.notEqual(refreshed.body.data.refreshToken, auth.refreshToken);
   assert.equal(refreshed.body.data.refreshExpiresAt, auth.refreshExpiresAt);

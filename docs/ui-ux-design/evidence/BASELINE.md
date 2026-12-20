@@ -1,0 +1,7 @@
+# Nguồn và phạm vi đối chiếu
+
+- Commit ứng dụng `a8a869b0159aa1117fe028e0d5742f364680c83a`, mốc tài chính `e5cd9da5ebba35d72c641fa1e7e6a7303c3e47d2`. Flutter khách/hộ 1.0.0+1 và React Admin 0.1.0.
+- Bộ `docs/ui-ux-review` ngày 16/12/2026 gồm 10 tài liệu, 384 ảnh có định danh, sitemap cũ, bảng đo 11 hành trình và nguồn mỗi ảnh. Các ảnh nguồn đưa vào so sánh có đường dẫn gốc và SHA-256 ở [chỉ mục hình](../16_VISUAL_INDEX.md).
+- Báo cáo `docs/product-review/13_PRODUCT_FIXES.md` và `docs/product-review/evidence/release-2026-12-16/release-results.json`. Bằng chứng `booking-cross-role.json` của lượt hồi quy đối chiếu ID, trạng thái, mã, giá và khoản ghi nhận giữa ba vai. Ảnh tham chiếu tài chính đọc từ hồ sơ bàn giao ngày 15/12.
+- Dữ liệu demo đã nạp trên schema Mock cô lập trong `.cache/quality-close-2026-12-16/demo/demo-manifest.json`, 4 hộ, 8 điểm, 4 phòng, 12 dịch vụ, 4 sản phẩm, 60 lịch và 8 đơn ở lần tạo. Prototype dùng một số tên/giá/mã có sẵn làm ngữ cảnh, áp dụng tình huống minh họa để xem bố cục. Giá tổng hợp và trạng thái khi bấm chỉ là dữ liệu thiết kế.
+- App shell, khung lịch, booking, checkout, hội thoại, tài chính trong `frontend/mobile-app/tourism_ui/lib/src/live`; Sidebar và chi tiết tài chính trong `frontend/admin-web/src`. Route, DTO và điều kiện đọc từ `backend/src/bookings`, `calendar`, `catalog`, `customers`, `finance`, `households`, `rooms` và `services`. [Ánh xạ kỹ thuật](../14_TECHNICAL_IMPACT_AND_IMPLEMENTATION_PLAN.md)

@@ -1,0 +1,155 @@
+{
+  "identity": {
+    "run": "cc3569521e92a73a62",
+    "day": "2026-12-16",
+    "commit": "027b7731e865b58c7c82e59c49cc62bcb59501a4",
+    "markerHash": "e2f5469ffec53e7539cd227970ee8d7910e14a109da0bc43e4558d682c87b5e2",
+    "migrationHash": "8cd964bbccb8208b0f9e5861e1873f30d3736e9c47446b3b608825728b1a832b",
+    "schema": "ctp_test_28160_f2e9997ab209bffe",
+    "driver": "MOCK",
+    "finance": "DEMO",
+    "cooperation": true,
+    "fulfillment": true,
+    "outbound": true,
+    "mysql": "8.4.11"
+  },
+  "mode": "READ_ONLY_RECONCILIATION",
+  "catalogWrites": 0,
+  "bookingWrites": 0,
+  "scheduleWrites": 0,
+  "confirmedExistingMappings": 411,
+  "unresolvedCommands": [],
+  "slotExisting": 114,
+  "slotEligible": 0,
+  "bookingsExisting": 37,
+  "articles": [
+    {
+      "code": "AR01",
+      "id": "1",
+      "state": "APPROVED",
+      "kind": "PLACE_STORY",
+      "source": "CHIM"
+    },
+    {
+      "code": "AR02",
+      "id": "2",
+      "state": "APPROVED",
+      "kind": "EXPERIENCE_GUIDE",
+      "source": "CHIM"
+    },
+    {
+      "code": "AR03",
+      "id": "3",
+      "state": "APPROVED",
+      "kind": "PRODUCT_ORIGIN",
+      "source": "CUON"
+    },
+    {
+      "code": "AR04",
+      "id": "4",
+      "state": "APPROVED",
+      "kind": "EXPERIENCE_GUIDE",
+      "source": "CUON"
+    },
+    {
+      "code": "AR05",
+      "id": "5",
+      "state": "APPROVED",
+      "kind": "PLACE_STORY",
+      "source": "HO"
+    },
+    {
+      "code": "AR06",
+      "id": "6",
+      "state": "APPROVED",
+      "kind": "EXPERIENCE_GUIDE",
+      "source": "HO"
+    },
+    {
+      "code": "AR07",
+      "id": "7",
+      "state": "APPROVED",
+      "kind": "CULTURE",
+      "source": "CHIEU"
+    },
+    {
+      "code": "AR08",
+      "id": "8",
+      "state": "APPROVED",
+      "kind": "PRODUCT_ORIGIN",
+      "source": "CHIEU"
+    },
+    {
+      "code": "AR09",
+      "id": "9",
+      "state": "APPROVED",
+      "kind": "PLACE_STORY",
+      "source": "CHIM"
+    },
+    {
+      "code": "AR10",
+      "id": "10",
+      "state": "APPROVED",
+      "kind": "PLACE_STORY",
+      "source": "BIEN"
+    },
+    {
+      "code": "AR11",
+      "id": "11",
+      "state": "APPROVED",
+      "kind": "EXPERIENCE_GUIDE",
+      "source": "BIEN"
+    },
+    {
+      "code": "AR12",
+      "id": "12",
+      "state": "APPROVED",
+      "kind": "CULTURE",
+      "source": "KHMER"
+    },
+    {
+      "code": "AR13",
+      "id": "13",
+      "state": "PENDING",
+      "kind": "CULTURE",
+      "source": "KHMER"
+    },
+    {
+      "code": "AR14",
+      "id": "14",
+      "state": "APPROVED",
+      "kind": "PLACE_STORY",
+      "source": "ONG"
+    },
+    {
+      "code": "AR15",
+      "id": "15",
+      "state": "APPROVED",
+      "kind": "CULTURE",
+      "source": "CHO"
+    },
+    {
+      "code": "AR16",
+      "id": "16",
+      "state": "DRAFT",
+      "kind": "PRODUCT_ORIGIN",
+      "source": "CUON"
+    }
+  ],
+  "householdStates": {
+    "H09": "EXPIRING",
+    "H10": "EXPIRED",
+    "H11": "PENDING",
+    "H12": "NOT_ACTIVATED"
+  },
+  "uncreatedPlace": {
+    "code": "H11-P01",
+    "keptOnApplication": true,
+    "name": "Điểm đề xuất khi mở hồ sơ (mô phỏng)"
+  },
+  "mediaCounts": {
+    "BLOCKED": 282,
+    "EDITORIAL_ONLY": 2,
+    "PASS API": 1
+  }
+}

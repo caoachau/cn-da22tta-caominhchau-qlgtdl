@@ -18,15 +18,8 @@ Future<void> _openBookings(
 }
 
 class LiveAccount extends StatefulWidget {
-  const LiveAccount({
-    super.key,
-    required this.api,
-    this.openHost,
-    this.openCustomer,
-  });
+  const LiveAccount({super.key, required this.api});
   final TourismApi api;
-  final VoidCallback? openHost;
-  final VoidCallback? openCustomer;
   @override
   State<LiveAccount> createState() => _LiveAccountState();
 }
@@ -57,6 +50,43 @@ class _LiveAccountState extends State<LiveAccount> {
     }
   }
 
+  Future<void> editProfile(Json user) async {
+    final updated = await Navigator.of(context).push<Json>(
+      MaterialPageRoute(
+        builder: (_) => DataForm(
+          api: widget.api,
+          title: 'Chỉnh sửa hồ sơ',
+          action: 'Lưu thông tin',
+          initial: user,
+          fields: const [
+            FieldSpec(
+              'displayName',
+              'Họ và tên',
+              required: true,
+              maxLength: 150,
+            ),
+            FieldSpec(
+              'phone',
+              'Số điện thoại',
+              kind: InputKind.phone,
+              minLength: 8,
+              maxLength: 32,
+            ),
+            FieldSpec('email', 'Email đăng nhập', readOnly: true),
+          ],
+          save: (input) => widget.api.updateProfile(
+            input['displayName'] as String,
+            input['phone'] as String?,
+          ),
+        ),
+      ),
+    );
+    if (mounted && updated != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Đã cập nhật hồ sơ.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.api,
@@ -64,201 +94,106 @@ class _LiveAccountState extends State<LiveAccount> {
       final user = widget.api.user,
           name = user?['displayName']?.toString() ?? 'Khách vãng lai';
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         children: [
-          if (widget.openCustomer != null)
-            OutlinedButton.icon(
-              onPressed: widget.openCustomer,
-              icon: const Icon(Icons.travel_explore),
-              label: const Text('Chuyển sang giao diện khách'),
-            ),
-          Row(
-            children: [
-              _InitialAvatar(name, size: 58),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        alignment: Alignment.centerLeft,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(48, 30),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      onPressed: () => user == null
-                          ? openAuthentication(context, widget.api)
-                          : featureAlert(context, MissingFeature.profile),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Text(
-                              user == null
-                                  ? 'Đăng nhập tài khoản'
-                                  : 'Chỉnh sửa hồ sơ',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: uiGreen,
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right,
-                              size: 16,
-                              color: uiGreen,
-                            ),
-                          ],
+          Reveal(
+            child: _Surface(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  _InitialAvatar(name, size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
                         ),
-                      ),
+                        if (user != null) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            label(user['role']),
+                            style: const TextStyle(
+                              color: uiGreen,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Thiết lập cá nhân',
-                onPressed: () => featureAlert(context, MissingFeature.profile),
-                icon: const Icon(
-                  Icons.settings_outlined,
-                  size: 21,
-                  color: uiMuted,
-                ),
-              ),
-            ],
-          ),
-          if (user != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  label(user['role']),
-                  style: const TextStyle(fontSize: 10, color: uiMuted),
-                ),
+                  ),
+                ],
               ),
             ),
+          ),
           if (error != null) ErrorPanel(error!),
           if (widget.api.sessionNotice != null)
             Notice(widget.api.sessionNotice!),
           const SizedBox(height: 20),
           _Surface(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Row(
-              children: [
-                _ProfileStat(
-                  'Chuyến đi',
-                  MissingFeature.booking,
-                  onTap: () => _openBookings(context, widget.api),
-                ),
-                Container(height: 24, width: 1, color: uiBorder),
-                _ProfileStat(
-                  'Đánh giá',
-                  MissingFeature.reviews,
-                  onTap: () =>
-                      _openBookings(context, widget.api, status: 'COMPLETED'),
-                ),
-                Container(height: 24, width: 1, color: uiBorder),
-                _ProfileStat('Địa điểm yêu thích', MissingFeature.favorites),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          _Surface(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (final (i, row) in [
-                  (
-                    'Địa điểm yêu thích',
-                    Icons.favorite,
-                    const Color(0xFFFA456C),
-                    MissingFeature.favorites,
-                  ),
-                  (
-                    'Lịch sử đặt dịch vụ',
-                    Icons.schedule,
-                    const Color(0xFF00A9EA),
-                    MissingFeature.booking,
-                  ),
-                  (
-                    'Đánh giá của tôi',
-                    Icons.chat_bubble_outline,
-                    const Color(0xFFEE41A2),
-                    MissingFeature.reviews,
-                  ),
-                  (
-                    'Mã giảm giá',
-                    Icons.confirmation_number_outlined,
-                    const Color(0xFF05BC87),
-                    MissingFeature.vouchers,
-                  ),
-                  (
-                    'Cài đặt tài khoản',
-                    Icons.settings_outlined,
-                    uiMuted,
-                    MissingFeature.profile,
-                  ),
-                ].indexed) ...[
-                  if (i > 0)
-                    const Divider(
-                      height: 1,
-                      indent: 16,
-                      endIndent: 16,
-                      color: uiBorder,
-                    ),
+                if (user != null && user['role'] != 'ADMIN')
                   _MenuRow(
-                    row.$1,
-                    row.$2,
-                    row.$3,
-                    () =>
-                        [
-                          MissingFeature.booking,
-                          MissingFeature.reviews,
-                        ].contains(row.$4)
-                        ? _openBookings(
-                            context,
-                            widget.api,
-                            status: row.$4 == MissingFeature.reviews
-                                ? 'COMPLETED'
-                                : null,
-                          )
-                        : featureAlert(context, row.$4),
+                    'Chỉnh sửa hồ sơ',
+                    Icons.manage_accounts_outlined,
+                    uiGreen,
+                    () => editProfile(user),
                   ),
+                _MenuRow(
+                  'Địa điểm đã lưu',
+                  Icons.favorite_border,
+                  uiGreen,
+                  () => _push(context, SavedCatalogPage(api: widget.api)),
+                ),
+                if (widget.api.isHousehold)
+                  _MenuRow(
+                    'Đánh giá của hộ',
+                    Icons.reviews_outlined,
+                    uiGreen,
+                    () => _push(context, HouseholdReviewsPage(api: widget.api)),
+                  ),
+                if (user != null) ...[
+                  _MenuRow(
+                    'Chuyến đi của tôi',
+                    Icons.event_available_outlined,
+                    uiGreen,
+                    () => _openBookings(context, widget.api),
+                  ),
+                  _MenuRow(
+                    'Chuyến đi đã hoàn thành',
+                    Icons.star_outline,
+                    uiGreen,
+                    () =>
+                        _openBookings(context, widget.api, status: 'COMPLETED'),
+                  ),
+                  if (!widget.api.isHousehold) ...[
+                    _MenuRow(
+                      'Phản ánh đã gửi',
+                      Icons.support_agent_outlined,
+                      uiGreen,
+                      () => _push(
+                        context,
+                        CustomerRequestsPage(
+                          api: widget.api,
+                          initialComplaints: true,
+                        ),
+                      ),
+                    ),
+                    _MenuRow(
+                      'Đổi mật khẩu',
+                      Icons.lock_outline_rounded,
+                      uiGreen,
+                      () => openPasswordChange(context, widget.api),
+                    ),
+                  ],
                 ],
               ],
             ),
-          ),
-          _SectionTitle(
-            'Chuyến đi sắp tới',
-            onTap: () => _openBookings(context, widget.api),
-          ),
-          _EmptyTripCard(
-            title: 'Lịch trình của bạn',
-            text: 'Xem các yêu cầu đang giữ chỗ và chuyến đi đã được hộ xác nhận.',
-            icon: Icons.event_note_outlined,
-            onTap: () => _openBookings(context, widget.api),
-          ),
-          _SectionTitle(
-            'Chuyến đi đã hoàn thành',
-            onTap: () =>
-                _openBookings(context, widget.api, status: 'COMPLETED'),
-          ),
-          _EmptyTripCard(
-            title: 'Những trải nghiệm đã qua',
-            text: 'Mở chuyến đi đã hoàn thành để viết đánh giá.',
-            icon: Icons.landscape_outlined,
-            onTap: () =>
-                _openBookings(context, widget.api, status: 'COMPLETED'),
-          ),
-          const _FeatureNote(
-            'Các chỉ số “—” chưa có dữ liệu. Mục chưa triển khai sẽ hiện thông báo khi bấm.',
           ),
           if (user == null) ...[
             _PrimaryButton(
@@ -271,23 +206,38 @@ class _LiveAccountState extends State<LiveAccount> {
               child: const Text('Tạo tài khoản khách thành viên'),
             ),
           ],
-          if (user?['role'] != 'ADMIN')
+          if (user?['role'] == 'CUSTOMER')
             _Surface(
               padding: EdgeInsets.zero,
               child: _MenuRow(
-                widget.api.isHousehold
-                    ? 'Không gian hộ dân'
-                    : 'Mở hồ sơ hộ dân',
+                'Đăng ký trở thành hộ dân',
+                Icons.add_home_outlined,
+                uiGreen,
+                () => _push(
+                  context,
+                  Scaffold(
+                    appBar: AppBar(
+                      title: const Text('Đăng ký trở thành hộ dân'),
+                    ),
+                    body: HouseholdHome(api: widget.api),
+                  ),
+                ),
+              ),
+            ),
+          if (widget.api.isHousehold)
+            _Surface(
+              padding: EdgeInsets.zero,
+              child: _MenuRow(
+                'Quản lý hồ sơ hộ dân',
                 Icons.cottage_outlined,
                 uiGreen,
-                widget.openHost ??
-                    () => _push(
-                      context,
-                      Scaffold(
-                        appBar: AppBar(title: const Text('Không gian hộ dân')),
-                        body: HouseholdDashboard(api: widget.api),
-                      ),
-                    ),
+                () => _push(
+                  context,
+                  Scaffold(
+                    appBar: AppBar(title: const Text('Hồ sơ hộ dân')),
+                    body: HouseholdHome(api: widget.api),
+                  ),
+                ),
               ),
             ),
           if (user != null) ...[
@@ -359,33 +309,6 @@ class _InitialAvatar extends StatelessWidget {
   );
 }
 
-class _ProfileStat extends StatelessWidget {
-  const _ProfileStat(this.title, this.feature, {this.onTap});
-  final VoidCallback? onTap;
-  final String title;
-  final MissingFeature feature;
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      onTap: onTap ?? () => featureAlert(context, feature),
-      child: Column(
-        children: [
-          const Text(
-            '—',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 9, color: uiMuted),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 class _MenuRow extends StatelessWidget {
   const _MenuRow(this.title, this.icon, this.color, this.onTap);
   final String title;
@@ -394,124 +317,63 @@ class _MenuRow extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => ListTile(
-    dense: true,
+    minTileHeight: 54,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
     onTap: onTap,
     leading: Container(
-      padding: const EdgeInsets.all(7),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .07),
-        shape: BoxShape.circle,
+        color: color.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Icon(icon, size: 17, color: color),
+      child: Icon(icon, size: 18, color: color),
     ),
-    title: Text(title, style: const TextStyle(fontSize: 11)),
+    title: Text(
+      title,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+    ),
     trailing: const Icon(Icons.chevron_right, size: 18, color: uiMuted),
   );
 }
 
-class _EmptyTripCard extends StatelessWidget {
-  const _EmptyTripCard({
-    required this.title,
-    required this.text,
-    required this.icon,
-    required this.onTap,
-  });
-  final String title, text;
-  final IconData icon;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => _Surface(
-    padding: const EdgeInsets.all(12),
-    onTap: onTap,
-    child: Column(
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 62,
-              height: 62,
-              decoration: BoxDecoration(
-                color: uiMint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: const Color(0xFF81AE9D), size: 30),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    text,
-                    style: const TextStyle(fontSize: 10, color: uiMuted),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Chưa khả dụng',
-                    style: TextStyle(fontSize: 9, color: Color(0xFF9A732A)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          height: 34,
-          child: OutlinedButton(
-            onPressed: onTap,
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            child: const Text(
-              'Xem thông tin chức năng',
-              style: TextStyle(fontSize: 10),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class HouseholdDashboard extends StatefulWidget {
-  const HouseholdDashboard({super.key, required this.api});
+  const HouseholdDashboard({
+    super.key,
+    required this.api,
+    required this.onActionCount,
+    required this.onOrders,
+    required this.onCalendar,
+    required this.onBusiness,
+    required this.onNotifications,
+  });
   final TourismApi api;
+  final ValueChanged<int> onActionCount;
+  final ValueChanged<String> onOrders;
+  final VoidCallback onCalendar, onBusiness, onNotifications;
+
   @override
   State<HouseholdDashboard> createState() => _HouseholdDashboardState();
 }
 
-class _HouseholdDashboardState extends State<HouseholdDashboard> {
-  late Future<Json?> future;
-  late int epoch;
-  String? role;
+typedef _TaskSection = ({Json? page, Object? error});
+
+class _HouseholdDashboardState extends State<HouseholdDashboard>
+    with RefreshOnChanges<HouseholdDashboard> {
+  late Future<List<_TaskSection>> tasks;
+  late DateTimeRange arrivals;
   Timer? refreshTimer;
   bool loading = false;
+
   @override
   void initState() {
     super.initState();
-    epoch = widget.api.epoch;
-    role = widget.api.user?['role']?.toString();
     load();
-    widget.api.addListener(changed);
-    refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted &&
-          !loading &&
-          widget.api.isHousehold &&
-          (ModalRoute.of(context)?.isCurrent ?? true)) {
+    watchChanges(widget.api, {'profiles', 'bookings', 'exchanges'}, () async {
+      setState(load);
+      await tasks;
+    }, ready: () => !loading);
+    refreshTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted && !loading && (ModalRoute.of(context)?.isCurrent ?? true)) {
         setState(load);
       }
     });
@@ -520,482 +382,509 @@ class _HouseholdDashboardState extends State<HouseholdDashboard> {
   @override
   void dispose() {
     refreshTimer?.cancel();
-    widget.api.removeListener(changed);
     super.dispose();
   }
 
-  void changed() {
-    if ((epoch != widget.api.epoch || role != widget.api.user?['role']) &&
-        mounted) {
-      setState(() {
-        epoch = widget.api.epoch;
-        role = widget.api.user?['role']?.toString();
-        load();
-      });
-    }
-  }
-
-  Future<Json?> fetch() async {
-    if (!widget.api.signedIn || widget.api.user?['role'] == 'ADMIN') {
-      return null;
-    }
-    try {
-      final household = await widget.api.request('GET', '/households/me');
-      if (!widget.api.isHousehold) return household;
-      final results = await Future.wait([
-        widget.api.request(
-          'GET',
-          '/households/me/bookings',
-          query: {'page': 1, 'pageSize': 5},
-        ),
-        for (final kind in ResourceKind.values)
-          widget.api.request(
-            'GET',
-            kind.endpoint,
-            query: {'page': 1, 'pageSize': 1},
-          ),
-      ]);
-      return {
-        ...household,
-        'recentBookings': results.first,
-        'managedCounts': {
-          for (final (index, kind) in ResourceKind.values.indexed)
-            kind.name: results[index + 1]['total'],
-        },
-      };
-    } on ApiFailure catch (e) {
-      if (e.code == 'NOT_FOUND') return null;
-      rethrow;
-    }
-  }
-
   void load() {
+    if (!widget.api.isHousehold) {
+      tasks = Future.value([]);
+      return;
+    }
+    final today = DateTime.now().toUtc().add(const Duration(hours: 7));
+    final midnight = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(const Duration(hours: 7));
+    arrivals = DateTimeRange(
+      start: midnight,
+      end: midnight.add(const Duration(days: 2)),
+    );
+    const endpoint = '/households/me/bookings';
+    const paging = {'page': 1, 'pageSize': 3};
     loading = true;
-    future = fetch();
-    final current = future;
-    current.then<void>(
-      (_) {
-        if (identical(current, future)) loading = false;
+    tasks = Future.wait([
+      fetchSection(
+        endpoint,
+        query: {...paging, 'status': 'PENDING', 'sort': 'HOLD_EXPIRY', 'needsHostResponse': 'true'},
+      ),
+      fetchSection(
+        endpoint,
+        query: {...paging, 'status': 'CANCEL_REQUESTED', 'sort': 'START_TIME'},
+      ),
+      fetchSection(
+        '/households/me/schedule-requests',
+        query: {...paging, 'needsReply': 'true'},
+      ),
+      fetchSection(
+        endpoint,
+        query: {
+          ...paging,
+          'status': 'CONFIRMED',
+          'sort': 'START_TIME',
+          'from': arrivals.start.toIso8601String(),
+          'to': arrivals.end.toIso8601String(),
+        },
+      ),
+    ]);
+    final active = tasks;
+    active.then<void>(
+      (results) {
+        if (!mounted || !identical(active, tasks)) return;
+        loading = false;
+        if (results.take(3).every((section) => section.error == null)) {
+          widget.onActionCount(
+            results
+                .take(3)
+                .fold<int>(0, (total, result) => total + taskCount(result)),
+          );
+        }
       },
       onError: (Object _, StackTrace _) {
-        if (identical(current, future)) loading = false;
+        if (identical(active, tasks)) loading = false;
       },
     );
   }
 
-  Future<void> profile() async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Hồ sơ hộ dân')),
-          body: HouseholdHome(api: widget.api),
-        ),
-      ),
-    );
+  Future<_TaskSection> fetchSection(String path, {required Json query}) async {
+    try {
+      return (
+        page: await widget.api.request('GET', path, query: query),
+        error: null,
+      );
+    } catch (error) {
+      return (page: null, error: error);
+    }
+  }
+
+  Future<void> open(Widget page) async {
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => page));
     if (mounted) setState(load);
   }
 
-  void resources() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: Text(
-              'Quản lý hoạt động',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title: const Text('Đơn đặt và sổ tiền'),
-            onTap: () {
-              Navigator.pop(context);
-              _openBookings(this.context, widget.api, host: true);
-            },
-          ),
-          for (final kind in ResourceKind.values)
-            ListTile(
-              leading: Icon(
-                kind == ResourceKind.room
-                    ? Icons.bed_outlined
-                    : kind == ResourceKind.place
-                    ? Icons.place_outlined
-                    : Icons.explore_outlined,
-                color: uiGreen,
+  Widget bookingTile(Json booking, String action, String subtitle) {
+    final name = object(booking['contact'])['name']?.toString();
+    return _TaskTile(
+      title: name == null || name.isEmpty ? action : '$action · $name',
+      subtitle: subtitle,
+      onTap: () => open(
+        BookingDetailPage(
+          api: widget.api,
+          id: booking['id'].toString(),
+          host: true,
+        ),
+      ),
+    );
+  }
+
+  Widget section(
+    String title,
+    _TaskSection result,
+    String empty,
+    Widget Function(Json) tile, {
+    required IconData icon,
+    required int order,
+    bool priority = false,
+    required VoidCallback onViewAll,
+  }) {
+    final rows = records(result.page?['items']);
+    final count = (result.page?['total'] as num?)?.toInt() ?? rows.length;
+    final needsAttention = priority && count > 0;
+    final accent = needsAttention ? const Color(0xFF8A5115) : uiGreen;
+    final tint = needsAttention ? const Color(0xFFFFF0D9) : uiMint;
+    return Reveal(
+      order: order,
+      child: _Surface(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tint,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(icon, color: accent, size: 19),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
+                    ),
+                  ),
+                  if (count > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              title: Text(kind.title),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(context);
-                _push(this.context, ResourceList(api: widget.api, kind: kind));
-              },
             ),
-          ListTile(
-            leading: const Icon(Icons.calendar_month_outlined),
-            title: const Text('Lịch và sức chứa'),
-            subtitle: const Text('Khung giờ, tài nguyên và lịch chặn'),
-            onTap: () {
-              Navigator.pop(context);
-              _push(this.context, CalendarPage(api: widget.api));
-            },
+            if (result.error case final error?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: taskError(error),
+              )
+            else if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                child: Text(
+                  empty,
+                  style: const TextStyle(color: uiMuted, height: 1.4),
+                ),
+              )
+            else
+              for (final row in rows) ...[
+                const Divider(height: 1, color: uiBorder),
+                tile(row),
+              ],
+            if (count > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: TextButton(
+                  onPressed: onViewAll,
+                  child: const Text('Xem tất cả'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  int taskCount(_TaskSection result) =>
+      (result.page?['total'] as num?)?.toInt() ??
+      records(result.page?['items']).length;
+
+  bool hasTasks(_TaskSection result) =>
+      result.error != null || taskCount(result) > 0;
+
+  Widget taskError(Object? error) {
+    final code = error is ApiFailure ? error.code : null;
+    final message = switch (code) {
+      'INVALID_REQUEST' || 'VALIDATION_ERROR' =>
+        'Máy chủ không chấp nhận bộ lọc của màn này. Hãy thử tải lại.',
+      _ => error == null ? 'Chưa tải được việc cần làm của hộ.' : null,
+    };
+    if (message == null) return ErrorPanel(error!, retry: () => setState(load));
+    return Notice(
+      message,
+      error: true,
+      action: TextButton(
+        onPressed: () => setState(load),
+        child: const Text('Thử lại'),
+      ),
+    );
+  }
+
+  Widget summary(BuildContext context, List<_TaskSection> data) {
+    final today = arrivals.start.add(const Duration(hours: 7));
+    final day = today.day.toString().padLeft(2, '0');
+    final month = today.month.toString().padLeft(2, '0');
+    final pending = data.take(3);
+    final count = pending.fold<int>(
+      0,
+      (total, result) => total + taskCount(result),
+    );
+    final complete = pending.every((result) => result.error == null);
+    return Reveal(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Hôm nay, $day/$month',
+              style: const TextStyle(
+                color: uiMuted,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              complete && count > 0 ? '$count việc cần xử lý' : 'Cần xử lý',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: uiInk,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.api.signedIn) return SignInRequired(api: widget.api);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Việc cần làm'),
+        actions: [
+          TextButton(
+            onPressed: () => setState(load),
+            child: const Text('Tải lại'),
           ),
+        ],
+      ),
+      body: FutureBuilder<List<_TaskSection>>(
+        future: tasks,
+        builder: (context, snapshot) {
+          final data = snapshot.data;
+          if (data == null || data.isEmpty) {
+            return const _TaskDashboardLoading();
+          }
+          if (data.every((section) => section.error != null)) {
+            final firstError = data.first.error;
+            final sharedError =
+                firstError is ApiFailure &&
+                    data.every((section) {
+                      final error = section.error;
+                      return error is ApiFailure &&
+                          error.code == firstError.code;
+                    })
+                ? firstError
+                : null;
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [taskError(sharedError)],
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(load);
+              try {
+                await tasks;
+              } catch (_) {}
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                summary(context, data),
+                if (!data.take(3).any(hasTasks))
+                  const _Surface(
+                    child: Text('Chưa có đơn hoặc yêu cầu cần xử lý.'),
+                  ),
+                if (hasTasks(data[0])) ...[
+                  section(
+                    'Đơn cần xác nhận',
+                    data[0],
+                    'Chưa có đơn cần hộ xác nhận.',
+                    (booking) => bookingTile(
+                      booking,
+                      booking['paymentStage'] == 'AWAITING_ADVANCE'
+                          ? 'Chờ thanh toán trước'
+                          : 'Đơn mới',
+                      '${booking['paymentStage'] == 'AWAITING_ADVANCE' ? 'Hạn thanh toán' : 'Trả lời trước'} ${calendarTime(booking['holdExpiresAt'])}',
+                    ),
+                    icon: Icons.assignment_outlined,
+                    order: 1,
+                    priority: true,
+                    onViewAll: () => widget.onOrders('PENDING'),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (hasTasks(data[1])) ...[
+                  section(
+                    'Khách xin hủy',
+                    data[1],
+                    'Chưa có yêu cầu hủy cần xử lý.',
+                    (booking) => bookingTile(
+                      booking,
+                      'Xem yêu cầu hủy',
+                      booking['status'] == 'PENDING'
+                          ? 'Hạn giữ chỗ ${calendarTime(booking['holdExpiresAt'])}'
+                          : 'Lịch sử dụng ${calendarTime(booking['firstStartsAt'])}',
+                    ),
+                    icon: Icons.event_busy_outlined,
+                    order: 2,
+                    priority: true,
+                    onViewAll: () => widget.onOrders('CANCEL_REQUESTED'),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (hasTasks(data[2]))
+                  section(
+                    'Trao đổi cần trả lời',
+                    data[2],
+                    'Chưa có câu hỏi hoặc đề nghị đổi lịch.',
+                    (request) => _TaskTile(
+                      title: requestTitle(request),
+                      subtitle: '${request['message']}',
+                      onTap: () => open(
+                        CustomerRequestDetail(
+                          api: widget.api,
+                          id: '${request['id']}',
+                          host: true,
+                        ),
+                      ),
+                    ),
+                    icon: Icons.chat_bubble_outline,
+                    order: 3,
+                    onViewAll: () => widget.onOrders('REQUESTS'),
+                  ),
+                const SizedBox(height: 18),
+                section(
+                  'Đón khách hôm nay và ngày mai',
+                  data[3],
+                  'Chưa có lịch đón khách đã xác nhận.',
+                  (booking) => bookingTile(
+                    booking,
+                    'Lịch đón khách',
+                    calendarTime(booking['firstStartsAt']),
+                  ),
+                  icon: Icons.event_available_outlined,
+                  order: 4,
+                  onViewAll: widget.onCalendar,
+                ),
+                const SizedBox(height: 14),
+                HostTodayPanel(
+                  api: widget.api,
+                  onCalendar: widget.onCalendar,
+                  onBusiness: widget.onBusiness,
+                ),
+                if (widget.api.unreadNotifications > 0)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: Text(
+                      '${widget.api.unreadNotifications} thông báo chưa đọc',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: widget.onNotifications,
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TaskTile extends StatelessWidget {
+  const _TaskTile({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final String title, subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    minTileHeight: 60,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+    onTap: onTap,
+    title: Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.w700),
+    ),
+    subtitle: Text(
+      subtitle,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: uiMuted, height: 1.45),
+    ),
+    trailing: const Icon(Icons.chevron_right_rounded, color: uiGreen, size: 19),
+  );
+}
+
+class _TaskDashboardLoading extends StatelessWidget {
+  const _TaskDashboardLoading();
+
+  Widget bar(double width, double height, Color color) => Container(
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Đang tải việc cần làm',
+    child: ExcludeSemantics(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          Reveal(
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDAEAE4),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  bar(88, 13, const Color(0xFFC4DBD2)),
+                  const SizedBox(height: 10),
+                  bar(188, 21, const Color(0xFFC4DBD2)),
+                  const SizedBox(height: 10),
+                  bar(137, 14, const Color(0xFFC4DBD2)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (var index = 0; index < 3; index++) ...[
+            Reveal(
+              order: index + 1,
+              child: _Surface(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        bar(35, 35, uiMint),
+                        const SizedBox(width: 10),
+                        Flexible(child: bar(128, 15, uiBorder)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    bar(169, 13, uiBorder),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
         ],
       ),
     ),
   );
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.api.signedIn) {
-      return ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Text(
-            'Không gian hộ dân',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 24),
-          SignInRequired(api: widget.api),
-        ],
-      );
-    }
-    return FutureBuilder<Json?>(
-      key: ValueKey(epoch),
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return ErrorPanel(snapshot.error!, retry: () => setState(load));
-        }
-        if (snapshot.connectionState != ConnectionState.done &&
-            !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.data == null) return HouseholdHome(api: widget.api);
-        final data = snapshot.data!,
-            p = object(data['profile']),
-            h = object(data['household']),
-            recent = object(data['recentBookings']),
-            counts = object(data['managedCounts']);
-        final name = p['title']?.toString() ?? 'Hộ gia đình',
-            details = object(p['details']);
-        return RefreshIndicator(
-          onRefresh: () async {
-            setState(load);
-            try {
-              await future;
-            } catch (_) {}
-          },
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              Row(
-                children: [
-                  _InitialAvatar(name),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Xin chào,',
-                          style: TextStyle(fontSize: 11, color: uiMuted),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '⌖ ${details['locality'] ?? 'Chưa có địa phương'}',
-                          style: const TextStyle(fontSize: 10, color: uiMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Cập nhật thông tin hộ',
-                    onPressed: profile,
-                    icon: const Icon(
-                      Icons.settings_outlined,
-                      size: 21,
-                      color: uiMuted,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _Pill(
-                    label(h['approvalStatus']),
-                    color: uiMint,
-                    onTap: profile,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Tải lại hồ sơ và quyền',
-                    onPressed: () async {
-                      try {
-                        await widget.api.currentUser();
-                        if (mounted) setState(load);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(displayError(e))),
-                          );
-                        }
-                      }
-                    },
-                    icon: const Icon(Icons.refresh, size: 18),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              for (final row in [
-                [
-                  (
-                    'Đơn đặt của hộ',
-                    Icons.description_outlined,
-                    const Color(0xFF3E8FFF),
-                    recent['total'],
-                    null,
-                  ),
-                  (
-                    'Phòng đang quản lý',
-                    Icons.bed_outlined,
-                    const Color(0xFF00C390),
-                    counts['room'],
-                    ResourceKind.room,
-                  ),
-                ],
-                [
-                  (
-                    'Dịch vụ đang quản lý',
-                    Icons.explore_outlined,
-                    const Color(0xFFFFA000),
-                    counts['service'],
-                    ResourceKind.service,
-                  ),
-                  (
-                    'Điểm phục vụ',
-                    Icons.place_outlined,
-                    const Color(0xFFAE4BFE),
-                    counts['place'],
-                    ResourceKind.place,
-                  ),
-                ],
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        for (final (i, stat) in row.indexed) ...[
-                          if (i > 0) const SizedBox(width: 12),
-                          Expanded(
-                            child: _Surface(
-                              padding: const EdgeInsets.all(13),
-                              onTap: !widget.api.isHousehold
-                                  ? profile
-                                  : () => stat.$5 == null
-                                        ? _openBookings(
-                                            context,
-                                            widget.api,
-                                            host: true,
-                                          )
-                                        : _push(
-                                            context,
-                                            ResourceList(
-                                              api: widget.api,
-                                              kind: stat.$5!,
-                                            ),
-                                          ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(
-                                      color: stat.$3.withValues(alpha: .07),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Icon(
-                                      stat.$2,
-                                      color: stat.$3,
-                                      size: 21,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          stat.$4?.toString() ?? '—',
-                                          style: const TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        Text(
-                                          stat.$1,
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            color: uiMuted,
-                                            height: 1.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _CategoryShortcut(
-                    'Quản lý dịch vụ',
-                    Icons.cottage_outlined,
-                    const Color(0xFF00A477),
-                    Colors.white,
-                    widget.api.isHousehold ? resources : profile,
-                  ),
-                  _CategoryShortcut(
-                    'Lịch đặt',
-                    Icons.calendar_month_outlined,
-                    const Color(0xFFFF881B),
-                    Colors.white,
-                    () => _openBookings(context, widget.api, host: true),
-                  ),
-                  _CategoryShortcut(
-                    'Yêu cầu của khách',
-                    Icons.inbox_outlined,
-                    const Color(0xFF3E8FFF),
-                    Colors.white,
-                    widget.api.isHousehold
-                        ? () => _push(
-                            context,
-                            CustomerRequestsPage(api: widget.api, host: true),
-                          )
-                        : profile,
-                  ),
-                  _CategoryShortcut(
-                    'Cập nhật thông tin',
-                    Icons.edit_outlined,
-                    const Color(0xFF00BDAE),
-                    Colors.white,
-                    profile,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _Surface(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _push(
-                        context,
-                        BookingNotificationsPage(api: widget.api),
-                      ),
-                      icon: const Icon(Icons.notifications_outlined),
-                      label: const Text('Thông báo'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          _push(context, BookingLedgerPage(api: widget.api)),
-                      icon: const Icon(Icons.account_balance_wallet_outlined),
-                      label: const Text('Sổ thu–hoàn'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () =>
-                          _push(context, HouseholdReviewsPage(api: widget.api)),
-                      icon: const Icon(Icons.star_outline),
-                      label: const Text('Đánh giá của hộ'),
-                    ),
-                  ],
-                ),
-              ),
-              _Surface(
-                child: Column(
-                  children: [
-                    _SectionTitle(
-                      'Đơn đặt gần đây',
-                      onTap: () =>
-                          _openBookings(context, widget.api, host: true),
-                    ),
-                    if (records(recent['items']).isEmpty)
-                      const EmptyPanel(
-                        'Chưa có đơn đặt. Đơn khách gửi sẽ xuất hiện tại đây và trong mục Đơn đặt.',
-                      ),
-                    for (final booking in records(recent['items']))
-                      ListTile(
-                        title: Text('${booking['code']}'),
-                        subtitle: Text(
-                          '${bookingStates[booking['displayStatus'] ?? booking['status']] ?? booking['status']} · ${money((booking['totalVnd'] as num).toInt())}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.push<void>(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => BookingDetailPage(
-                                api: widget.api,
-                                id: '${booking['id']}',
-                                host: true,
-                              ),
-                            ),
-                          );
-                          if (mounted) setState(load);
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              if (widget.api.isHousehold) ...[
-                const _SectionTitle('Nội dung của hộ'),
-                for (final kind in ResourceKind.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _Surface(
-                      padding: EdgeInsets.zero,
-                      child: _MenuRow(
-                        kind.title,
-                        kind == ResourceKind.room
-                            ? Icons.bed_outlined
-                            : kind == ResourceKind.place
-                            ? Icons.place_outlined
-                            : Icons.explore_outlined,
-                        uiGreen,
-                        () => _push(
-                          context,
-                          ResourceList(api: widget.api, kind: kind),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
 }
