@@ -54,7 +54,8 @@ export function createCalendarService({repository,serviceService,roomService,now
   }
   async function loadSlot(tx,row) {
     const offers=await tx.slotOffers(row.id),assignments=await tx.assignments(row.id),rules=await tx.rules(row.id);
-    return {row,offers,assignments,rules,slot:slotOf(row,offers,assignments,rules)};
+    const preference=await tx.slotBookingPreference(row.id);
+    return {row,offers,assignments,rules,slot:slotOf({...row,instant_booking:preference?.instant_booking},offers,assignments,rules)};
   }
   async function availableOffers(tx,service) {
     return service.published_revision_id ? approvedOffers(await tx.revision(service.published_revision_id),await tx.serviceOffers(service.id)) : [];
@@ -178,6 +179,20 @@ export function createCalendarService({repository,serviceService,roomService,now
         };
       });
     },
+    async serviceBookingPreference(auth,serviceId,instantBooking,requestId) {
+      const write=typeof instantBooking==='boolean';
+      return repository.transaction(async tx=>{
+        const state=await context(tx,auth,{write,approved:write});
+        const service=await owned(tx,'service',serviceId,state.household.id);
+        const current=Boolean((await tx.serviceBookingPreference(serviceId))?.instant_booking);
+        if(!write||current===instantBooking)return {instantBooking:current};
+        if(service.archived_at||service.supply_status==='RETIRED')throw new AppError('INVALID_STATE');
+        await tx.saveServiceBookingPreference(serviceId,instantBooking);
+        await audit(tx,state,'SERVICE',serviceId,'SERVICE_BOOKING_PREFERENCE_UPDATED',requestId,
+          null,{instantBooking:current},{instantBooking});
+        return {instantBooking};
+      });
+    },
     async createSlot(auth,input,requestId) {
       input=normalize(parse(schemas.slotCreateSchema,input));
       if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('SLOT_START_IN_PAST');
@@ -185,6 +200,8 @@ export function createCalendarService({repository,serviceService,roomService,now
       return repository.transaction(async tx=>{
         const state=await context(tx,auth,{approved:true,write:true});await validateSlot(tx,state,input);
         const slotId=await tx.createSlot(state.household.id,state.actor.id,input),row=await tx.slot(slotId,state.household.id);
+        const instant=input.instantBooking??Boolean((await tx.serviceBookingPreference(input.serviceId))?.instant_booking);
+        if(instant)await tx.saveSlotBookingPreference(slotId,true);
         await tx.saveSlotConfiguration(row,input);const {slot}=await loadSlot(tx,row);
         await audit(tx,state,'SERVICE_SLOT',slotId,'SLOT_CREATED',requestId,null,null,slot);return {slot};
       });
@@ -194,6 +211,7 @@ export function createCalendarService({repository,serviceService,roomService,now
         const state=await context(tx,auth,{write:true}),row=await owned(tx,'slot',slotId,state.household.id),before=(await loadSlot(tx,row)).slot;
         match(before.token,input.expectedToken);if(row.archived_at)throw new AppError('INVALID_STATE');
         if(input.serviceId!==String(row.service_id))throw new AppError('INVALID_REQUEST');
+        input.instantBooking??=before.instantBooking;
         const {expectedToken,reason,...configuration}=input;
         if(token(slotConfiguration(before))===token(configuration))return {slot:before,changed:false};
         if(row.sales_status==='CANCELLED')throw new AppError('INVALID_STATE');
@@ -203,6 +221,10 @@ export function createCalendarService({repository,serviceService,roomService,now
         if(state.household.approval_status!=='APPROVED'&&(structural||input.salesStatus==='OPEN'||input.personCapacity!==before.personCapacity||token(input.offers)!==token(before.offers)))throw new AppError('HOUSEHOLD_NOT_APPROVED');
         if(input.salesStatus==='CANCELLED')input.assignments=[];
         await validateSlot(tx,state,input,slotId);
+        if(input.instantBooking!==before.instantBooking){
+          if(state.household.approval_status!=='APPROVED')throw new AppError('HOUSEHOLD_NOT_APPROVED');
+          await tx.saveSlotBookingPreference(slotId,input.instantBooking);
+        }
         await tx.updateSlot(slotId,state.actor.id,input);await tx.saveSlotConfiguration(row,input);
         const {slot}=await loadSlot(tx,await tx.slot(slotId,state.household.id));
         await audit(tx,state,'SERVICE_SLOT',slotId,'SLOT_UPDATED',requestId,input.reason,before,slot);return {slot,changed:true};
@@ -304,7 +326,8 @@ export function createCalendarService({repository,serviceService,roomService,now
           });
           if(!offers.length)continue;
           items.push({id:String(row.id),serviceId,placeId:String(row.place_id),startsAt:iso(row.starts_at),endsAt:iso(row.ends_at),personCapacity:row.person_capacity,
-            remainingCapacity:Math.max(0,...offers.map(o=>o.remainingCapacity)),available:offers.some(o=>o.available),offers});
+            remainingCapacity:Math.max(0,...offers.map(o=>o.remainingCapacity)),available:offers.some(o=>o.available),
+            instantBooking:data.slot.instantBooking,offers});
         }
         return {...page(items,result.total,input),timeZone:'Asia/Ho_Chi_Minh'};
       });

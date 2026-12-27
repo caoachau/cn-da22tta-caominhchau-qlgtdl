@@ -17,9 +17,10 @@ export const serviceItem=z.strictObject({kind:z.literal('SERVICE'),slotId:id,off
   .refine(i=>new Set(i.addons.map(a=>a.key)).size===i.addons.length);
 const items=z.array(z.union([roomItem,serviceItem])).min(1).max(20)
   .refine(items=>new Set(items.map(i=>i.kind==='ROOM'?`R${i.roomId}`:`S${i.slotId}`)).size===items.length);
-export const cart=z.strictObject({householdId:id,items,voucherCode:voucherCode.optional()});
+export const cart=z.strictObject({householdId:id,items,voucherCode:voucherCode.optional(),paymentMethod:z.enum(['BANK_TRANSFER','AT_HOUSEHOLD']).optional()});
 export const contact=z.strictObject({name:z.string().trim().min(1).max(150),phone:z.string().trim().regex(/^\+?[0-9][0-9 ()-]{6,30}$/),email:z.email().max(254).nullable().default(null)});
-export const hold=cart.safeExtend({contact,expectedQuoteToken:token,idempotencyKey:key});
+export const hold=cart.safeExtend({contact,expectedQuoteToken:token,idempotencyKey:key,
+  paymentMode:z.enum(['ADVANCE','FULL']).optional()});
 export const offlineChannels=['PHONE','WALK_IN','OTHER'];
 export const offlineQuote=z.strictObject({items});
 export const offlineBooking=offlineQuote.extend({

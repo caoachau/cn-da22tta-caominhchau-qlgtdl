@@ -41,8 +41,8 @@ class _HostCooperationEntryState extends State<HostCooperationEntry> {
         child: Panel(child: ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.handshake_outlined),
-          title: const Text('Hợp tác và gia hạn'),
-          subtitle: Text(_labels[data['status']] ?? ''),
+          title: Text(data['source'] == 'PLATFORM_VERIFIED' ? 'Hợp tác và tài khoản nhận tiền' : 'Hợp tác và gia hạn'),
+          subtitle: Text(data['source'] == 'PLATFORM_VERIFIED' ? object(data['payout'])['verifiedAt'] != null ? '?? x?c minh t?i kho?n nh?n ti?n' : 'Khai b?o t?i kho?n ?? nh?n gi?i ng?n' : _labels[data['status']] ?? ''),
           trailing: const Icon(Icons.chevron_right),
           onTap: () async {
             await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -140,7 +140,7 @@ class _HostCooperationPageState extends State<_HostCooperationPage>
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (error != null) ErrorPanel(error!),
-        section(_labels[data['status']] ?? 'Hợp tác', [
+        section(data['source'] == 'PLATFORM_VERIFIED' ? 'Tài khoản nhận giải ngân' : _labels[data['status']] ?? 'Hợp tác', [
           Text(data['acceptsBookings'] == true ? 'Có thể nhận đơn trực tuyến.' : 'Chưa thể nhận đơn trực tuyến mới.'),
           if (data['paidThrough'] != null) Text('Đã đóng phí đến ${calendarTime(data['paidThrough'])}'),
           if (agreement['endsAt'] != null) Text('Thỏa thuận đến ${calendarTime(agreement['endsAt'])}'),
@@ -158,7 +158,7 @@ class _HostCooperationPageState extends State<_HostCooperationPage>
             Text(agreement['body'].toString()),
           ],
         ]),
-        if (agreement.isNotEmpty && !renewalNeeded) section('Tài khoản nhận tiền', [
+        if (data['source'] == 'PLATFORM_VERIFIED' || (agreement.isNotEmpty && !renewalNeeded)) section('Tài khoản nhận tiền', [
           if (payout.isNotEmpty) ...[
             Text('${payout['bank']} · •••• ${payout['last4']}'),
             Text(payout['verifiedAt'] == null ? 'Chờ Admin xác minh' : 'Đã xác minh'),
@@ -196,9 +196,11 @@ class _HostCooperationPageState extends State<_HostCooperationPage>
             Text('${invoice['months']} tháng · ${money(invoice['amountVnd'] as int)}'),
             Text(switch (invoice['status']) {'PAID' => 'Đã đóng phí', 'OPEN' => 'Chờ thanh toán', _ => 'Đã hết hạn'}),
             if (invoice['status'] == 'OPEN') ...[
-              const Text('Kỳ thử nghiệm. Vui lòng không chuyển tiền.'),
+              if (data['source'] != 'PLATFORM_VERIFIED')
+                const Text('Kỳ thử nghiệm. Vui lòng không chuyển tiền.'),
               Text('Hạn thanh toán ${calendarTime(invoice['expiresAt'])}'),
               PaymentInstructions(data: object(invoice['instructions']), reference: invoice['referenceCode'].toString(),
+                compact: data['source'] == 'PLATFORM_VERIFIED', paymentQr: invoice['paymentQrPng'] as String?,
                 amount: (invoice['amountVnd'] as int) - (invoice['appliedVnd'] as int)),
             ],
             const Divider(),

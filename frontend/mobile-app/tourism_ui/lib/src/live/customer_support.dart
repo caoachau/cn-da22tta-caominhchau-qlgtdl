@@ -128,8 +128,14 @@ Uri? publicShareUri(
       base.hasQuery) {
     return null;
   }
-  if (base.scheme != 'https' &&
-      !['localhost', '127.0.0.1', '::1'].contains(base.host)) {
+  final host = base.host.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
+  // Links must be usable outside the local development network.
+  if (base.scheme != 'https' ||
+      !host.contains('.') ||
+      host.endsWith('.local') ||
+      host.endsWith('.localhost') ||
+      RegExp(r'^\d+(\.\d+){3}$').hasMatch(host) ||
+      host.contains(':')) {
     return null;
   }
   return base.replace(fragment: publicPath(type, id), query: null);
@@ -140,6 +146,8 @@ Uri? phoneUri(String? value) {
       !RegExp(r'^\+?[0-9 ()-]{8,32}$').hasMatch(value.trim())) {
     return null;
   }
+  final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty || RegExp(r'^0+$').hasMatch(digits)) return null;
   return Uri(scheme: 'tel', path: value.replaceAll(RegExp(r'[ ()-]'), ''));
 }
 

@@ -43,48 +43,69 @@ class _ReferenceMapState extends State<_ReferenceMap> {
           return const Center(child: CircularProgressIndicator());
         }
         final rows = records(s.data!['items']);
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            const Text(
-              'Chọn điểm để mở bản đồ ngoài. Điểm chưa có tọa độ sẽ hiện địa chỉ và chỉ dẫn do hộ cung cấp.',
-            ),
-            if (rows.isEmpty)
-              const EmptyPanel('Chưa có điểm phục vụ công khai.'),
-            for (final place in rows)
-              ListTile(
-                title: Text(titleOf(place)),
-                subtitle: Text(
-                  '${object(place['details'])['address'] ?? 'Chưa có địa chỉ'}',
-                ),
-                trailing: const Icon(Icons.directions_outlined),
-                onTap: () => _directions(context, object(place['details'])),
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 740),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
               children: [
-                TextButton(
-                  onPressed: page > 1
-                      ? () => setState(() {
-                          page--;
-                          load();
-                        })
-                      : null,
-                  child: const Text('Trước'),
+                const Text(
+                  'Chọn điểm để mở bản đồ ngoài. Điểm chưa có tọa độ sẽ hiện địa chỉ và chỉ dẫn do hộ cung cấp.',
                 ),
-                Text('Trang $page'),
-                TextButton(
-                  onPressed: page * 20 < (s.data!['total'] as num)
-                      ? () => setState(() {
-                          page++;
-                          load();
-                        })
-                      : null,
-                  child: const Text('Sau'),
+                if (rows.isEmpty)
+                  const EmptyPanel('Chưa có điểm phục vụ công khai.'),
+                for (final place in rows)
+                  ListTile(
+                    title: Text(titleOf(place)),
+                    subtitle: Text(
+                      '${object(place['details'])['address'] ?? 'Chưa có địa chỉ'}',
+                    ),
+                    leading: const Icon(
+                      Icons.place_outlined,
+                      color: _customerGreen,
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Chỉ đường',
+                      icon: const Icon(Icons.directions_outlined),
+                      onPressed: () =>
+                          _directions(context, object(place['details'])),
+                    ),
+                    onTap: () => _push(
+                      context,
+                      PublicDetail(
+                        api: widget.api,
+                        kind: PublicKind.place,
+                        id: place['id'].toString(),
+                      ),
+                    ),
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: page > 1
+                          ? () => setState(() {
+                              page--;
+                              load();
+                            })
+                          : null,
+                      child: const Text('Trước'),
+                    ),
+                    Text('Trang $page'),
+                    TextButton(
+                      onPressed: page * 20 < (s.data!['total'] as num)
+                          ? () => setState(() {
+                              page++;
+                              load();
+                            })
+                          : null,
+                      child: const Text('Sau'),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         );
       },
     ),

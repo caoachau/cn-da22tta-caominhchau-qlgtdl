@@ -71,20 +71,63 @@ Future<void> _sharePublic(
   String title,
 ) async {
   final uri = publicShareUri(type, id, browserBase: kIsWeb ? Uri.base : null);
-  if (uri == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Chưa có địa chỉ web công khai để chia sẻ.'),
+  final text = uri == null ? '$title – Nếp.' : '$title\n$uri';
+  if (uri != null && await sharePublicText(text)) return;
+  if (!context.mounted) return;
+  if (uri != null) {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Đã sao chép liên kết mở đúng trang.')),
+        );
+      }
+      return;
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Chia sẻ nội dung'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (uri == null)
+            const Text(
+              'Chưa có liên kết công khai. Bạn có thể gửi tên này cho bạn bè.',
+            ),
+          const SizedBox(height: 12),
+          SelectableText(text),
+        ],
       ),
-    );
-    return;
-  }
-  await Clipboard.setData(ClipboardData(text: '$title\n$uri'));
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đã sao chép liên kết mở đúng trang.')),
-    );
-  }
+      actions: [
+        TextButton(
+          onPressed: () async {
+            try {
+              await Clipboard.setData(ClipboardData(text: text));
+              if (dialog.mounted) Navigator.pop(dialog);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Đã sao chép nội dung chia sẻ.'),
+                  ),
+                );
+              }
+            } catch (_) {
+              // The selectable text remains available for manual copying.
+            }
+          },
+          child: const Text('Sao chép'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialog),
+          child: const Text('Đóng'),
+        ),
+      ],
+    ),
+  );
 }
 
 Future<void> _openExternal(
@@ -392,6 +435,51 @@ class _HouseholdArticleSectionState extends State<_HouseholdArticleSection>
   );
 }
 
+Widget? _demoEditorialArticle(Json article) {
+  if (!const bool.fromEnvironment('DEMO_CATALOG')) return null;
+  final title = titleOf(article);
+  final (String file, String caption, String link)? image = switch (title) {
+    'Bờ biển và những tên gọi quanh Ba Động' ||
+    'Bờ biển và những tên gọi quanh Ba Động (mô phỏng)' => (
+      'nep_ba_dong.webp',
+      'Biển Ba Động · Baoothersks · CC BY 4.0',
+      'https://commons.wikimedia.org/wiki/File:Bi%E1%BB%83n_Ba_%C4%90%E1%BB%99ng,_Tr%C3%A0_Vinh.jpg',
+    ),
+    'Tham quan không gian văn hóa quanh Ao Bà Om' ||
+    'Tham quan không gian văn hóa quanh Ao Bà Om (mô phỏng)' => (
+      'nep_ao_ba_om.webp',
+      'Ao Bà Om · ASM · CC BY-SA 3.0',
+      'https://commons.wikimedia.org/wiki/File:Ao_B%C3%A0_Om,_Tr%C3%A0_Vinh.jpg',
+    ),
+    _ => null,
+  };
+  if (image == null) return null;
+  return Builder(
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Image.asset(
+            'packages/tourism_ui/assets/images/${image.$1}',
+            width: double.infinity,
+            fit: BoxFit.cover,
+            semanticLabel: image.$2,
+          ),
+        ),
+        TextButton(
+          onPressed: () =>
+              _openExternal(context, Uri.parse(image.$3), image.$3),
+          child: Text(
+            '${image.$2} · Xem nguồn',
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _PublicArticlePage extends StatefulWidget {
   const _PublicArticlePage({required this.api, required this.id});
   final TourismApi api;
@@ -440,9 +528,15 @@ class _PublicArticlePageState extends State<_PublicArticlePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_demoEditorialArticle(article) case final Widget photo)
+                      photo,
                     Text(
                       title,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            fontFamily: 'packages/tourism_ui/Playfair',
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                     TextButton.icon(
                       onPressed: () => _push(
@@ -1218,27 +1312,51 @@ class _SavedRowState extends State<_SavedRow> {
       };
       final unavailable =
           s.error is ApiFailure && (s.error as ApiFailure).code == 'NOT_FOUND';
-      return ListTile(
-        title: Text(
-          s.hasData
-              ? titleOf(object(s.data![root]))
-              : unavailable
-              ? 'Nội dung không còn công khai'
+      return Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 8,
+          ),
+          leading: s.hasData && type != 'articles'
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 70,
+                    height: 70,
+                    child: PublicCover(
+                      api: widget.api,
+                      endpoint: '/public/$type/$id/images',
+                      height: 70,
+                      fallback: Container(
+                        color: _customerMint,
+                        child: const Icon(Icons.image_not_supported_outlined),
+                      ),
+                    ),
+                  ),
+                )
+              : const Icon(Icons.bookmark_outline),
+          title: Text(
+            s.hasData
+                ? titleOf(object(s.data![root]))
+                : unavailable
+                ? 'Nội dung không còn công khai'
+                : s.hasError
+                ? 'Chưa tải được · Bấm để thử lại'
+                : 'Đang kiểm tra…',
+          ),
+          subtitle: Text(label),
+          trailing: IconButton(
+            tooltip: 'Gỡ mục đã lưu',
+            onPressed: () => _toggleSaved(context, widget.api, type, id),
+            icon: const Icon(Icons.delete_outline),
+          ),
+          onTap: unavailable
+              ? null
               : s.hasError
-              ? 'Chưa tải được · Bấm để thử lại'
-              : 'Đang kiểm tra…',
+              ? () => setState(load)
+              : () => _push(context, _publicTargetPage(widget.api, type, id)),
         ),
-        subtitle: Text(label),
-        trailing: IconButton(
-          tooltip: 'Gỡ mục đã lưu',
-          onPressed: () => _toggleSaved(context, widget.api, type, id),
-          icon: const Icon(Icons.delete_outline),
-        ),
-        onTap: unavailable
-            ? null
-            : s.hasError
-            ? () => setState(load)
-            : () => _push(context, _publicTargetPage(widget.api, type, id)),
       );
     },
   );
@@ -1652,7 +1770,7 @@ class _NoPublicPhoto extends StatelessWidget {
           children: [
             Icon(Icons.image_not_supported_outlined, color: uiMuted),
             SizedBox(height: 8),
-            Text('Chưa có ảnh thực tế', style: TextStyle(color: uiMuted)),
+            Text('Hộ chưa cung cấp ảnh', style: TextStyle(color: uiMuted)),
           ],
         ),
       ),

@@ -45,7 +45,7 @@ void main() {
       await api.restore();
       await tester.pumpWidget(ConnectedTourismApp(api: api));
       await tester.pumpAndSettle();
-      expect(find.text('Đi gần hơn.\nHiểu nhiều hơn.'), findsOneWidget);
+      expect(find.text('Một chuyến đi,\nngàn thương mến.'), findsOneWidget);
       expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
       await tester.tap(find.text('Đã lưu'));
       await tester.pumpAndSettle();
@@ -162,7 +162,7 @@ void main() {
       );
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.getSize(home).width, 1080);
+      expect(tester.getSize(home).width, 1180);
       expect(tester.takeException(), isNull);
     },
   );
@@ -218,7 +218,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Đặt ngay'));
+      await tester.tap(find.text('Chọn lịch'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Phòng còn trống'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Email *'), findsNothing);

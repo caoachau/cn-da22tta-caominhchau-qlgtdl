@@ -91,72 +91,98 @@ class _AuthenticationContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: _paper,
-    child: ListView(
-      key: ValueKey(register),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-      children: [
-        Photo(
-          householdEntry ? 'food' : 'pao_landscape',
-          label: householdEntry
-              ? 'Gia đình quây quần bên mâm cơm'
-              : 'Nhà sàn giữa thung lũng',
-          width: double.infinity,
-          height: register ? 110 : (householdEntry ? 176 : 150),
-          radius: 22,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: householdEntry ? double.infinity : 480,
         ),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 13),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFDF8),
-            border: Border.all(color: const Color(0xFFE9E3D4)),
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                container: true,
-                headingLevel: 1,
+        child: ListView(
+          key: ValueKey(register),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            if (!householdEntry) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Image.asset(
+                  'packages/tourism_ui/assets/images/nep_editorial_river.webp',
+                  height: register ? 110 : 190,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
                 child: Text(
-                  register
-                      ? 'Tạo tài khoản Nếp'
-                      : householdEntry
-                      ? 'Đăng nhập hộ dân'
-                      : 'Chào bạn trở lại',
-                  style: const TextStyle(
-                    fontFamily: 'packages/tourism_ui/Playfair',
-                    fontSize: 29,
-                    fontWeight: FontWeight.w700,
-                    height: 1.18,
+                  'Ảnh minh họa AI từ bộ thiết kế Nếp.',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 11, color: _mutedInk),
+                ),
+              ),
+            ] else
+              Photo(
+                'food',
+                label: householdEntry
+                    ? 'Gia đình quây quần bên mâm cơm'
+                    : 'Nhà sàn giữa thung lũng',
+                width: double.infinity,
+                height: register ? 110 : (householdEntry ? 176 : 150),
+                radius: 22,
+              ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 13),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFDF8),
+                border: Border.all(color: const Color(0xFFE9E3D4)),
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    container: true,
+                    headingLevel: 1,
+                    child: Text(
+                      register
+                          ? 'Tạo tài khoản Nếp'
+                          : householdEntry
+                          ? 'Đăng nhập hộ dân'
+                          : 'Chào bạn trở lại',
+                      style: const TextStyle(
+                        fontFamily: 'packages/tourism_ui/Playfair',
+                        fontSize: 29,
+                        fontWeight: FontWeight.w700,
+                        height: 1.18,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    register
+                        ? 'Sau khi tạo tài khoản, bạn có thể đặt chỗ hoặc mở hồ sơ hộ dân trong mục Cá nhân.'
+                        : householdEntry
+                        ? 'Xem đơn đặt, quản lý lịch và các dịch vụ của gia đình.'
+                        : 'Đăng nhập để đặt chỗ và xem các chuyến đi của bạn.',
+                    style: const TextStyle(
+                      color: _mutedInk,
+                      fontSize: 13,
+                      height: 1.55,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  _CredentialsForm(
+                    api: api,
+                    register: register,
+                    onSwitch: onSwitch,
+                    onSuccess: onSuccess,
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                register
-                    ? 'Sau khi tạo tài khoản, bạn có thể đặt chỗ hoặc mở hồ sơ hộ dân trong mục Cá nhân.'
-                    : householdEntry
-                    ? 'Xem đơn đặt, quản lý lịch và các dịch vụ của gia đình.'
-                    : 'Đăng nhập để đặt chỗ và xem các chuyến đi của bạn.',
-                style: const TextStyle(
-                  color: _mutedInk,
-                  fontSize: 13,
-                  height: 1.55,
-                ),
-              ),
-              const SizedBox(height: 22),
-              _CredentialsForm(
-                api: api,
-                register: register,
-                onSwitch: onSwitch,
-                onSuccess: onSuccess,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }

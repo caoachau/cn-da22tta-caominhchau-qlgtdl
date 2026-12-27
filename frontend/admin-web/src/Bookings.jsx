@@ -13,7 +13,7 @@ function statusLabel(booking) {
   const state=booking.displayStatus??booking.status;
   const fulfillment=state==='CANCEL_REQUESTED'?null:fulfillmentLabel(booking.fulfillmentStage);
   if(fulfillment)return fulfillment;
-  if(state==='PENDING'&&booking.paymentStage==='AWAITING_ADVANCE')return 'Chờ thanh toán trước';
+  if(state==='PENDING'&&booking.paymentStage==='AWAITING_ADVANCE')return booking.paymentFullOnly?'Chờ thanh toán đủ':'Chờ thanh toán trước';
   if(state==='CONFIRMED'&&booking.paymentStage==='AWAITING_BALANCE')return 'Chờ thanh toán còn lại';
   return statuses[state]??state;
 }
@@ -101,7 +101,7 @@ function DemoFinanceLedger({api,bookingId,payment,policy}){
     finally{setBusy(false);}
   }
   return <section className="offer" aria-label="Sổ tài chính mô phỏng">
-    <header><h3>{payment.mode==='SEPAY_SANDBOX'?'Sổ tài chính Sandbox':'Sổ tài chính mô phỏng'}</h3>{ledger&&<strong>{money(ledger.receivedVnd)}</strong>}</header>
+    <header><h3>{payment.mode==='PLATFORM_VERIFIED'?'Sổ tài chính tiền thật':payment.mode==='SEPAY_SANDBOX'?'Sổ tài chính Sandbox':'Sổ tài chính mô phỏng'}</h3>{ledger&&<strong>{money(ledger.receivedVnd)}</strong>}</header>
     {policy&&<p>Chính sách #{policy.id} · Trả trước {policy.advancePercent}% · Hạn tối đa {policy.paymentMinutes} phút</p>}
     <ErrorNotice error={state.error??error} onRetry={state.error?state.reload:undefined}/>
     {state.loading&&<Loading/>}
@@ -152,7 +152,7 @@ function DemoPayment({api,bookingId,payment,stage,onSaved}) {
     }
   }
   return <section className="offer" aria-label="Thanh toán mô phỏng">
-    <h3>{payment.mode==='SEPAY_SANDBOX'?'Thanh toán thử SePay':'Thanh toán mô phỏng'}</h3>
+    <h3>{payment.mode==='PLATFORM_VERIFIED'?'Thanh toán qua SePay Production':payment.mode==='SEPAY_SANDBOX'?'Thanh toán thử SePay':'Thanh toán mô phỏng'}</h3>
     <p>Đã tính vào đơn {money(payment.appliedVnd)}{stage==='CLOSED'?' · Đơn đã đóng, không còn phải thanh toán.':` · Còn lại ${money(payment.outstandingVnd)}`}</p>
     {payment.needsReview&&<p className="notice">Cần đối soát. Tiền chưa phân bổ {money(payment.reviewUnallocatedVnd??payment.unappliedVnd)}.</p>}
     {!payment.intents.length&&<p>Đang chờ hộ đồng ý phục vụ.</p>}

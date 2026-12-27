@@ -12,6 +12,10 @@ export class DatabaseConfigError extends Error {
 export function databaseOptions(env = process.env, readCertificate = readFileSync) {
   if (env.NODE_TLS_REJECT_UNAUTHORIZED === '0') throw new DatabaseConfigError('TLS_VERIFICATION_DISABLED');
   if (!env.DATABASE_URL || !env.DB_EXPECTED_DATABASE) throw new DatabaseConfigError('MISSING_DATABASE_CONFIGURATION');
+  if (env.DB_LOCAL_MODE !== undefined && !['true', 'false'].includes(env.DB_LOCAL_MODE)) {
+    throw new DatabaseConfigError('INVALID_DB_LOCAL_MODE');
+  }
+  const local = env.DB_LOCAL_MODE === 'true';
 
   let url;
   let database;
@@ -26,9 +30,12 @@ export function databaseOptions(env = process.env, readCertificate = readFileSyn
     throw new DatabaseConfigError('INVALID_DATABASE_URL');
   }
   // A DNS hostname is required so mysql2 verifies the certificate identity.
-  if (url.protocol !== 'mysql:' || !url.hostname || isIP(url.hostname.replace(/^\[|\]$/g, '')) ||
+  if (url.protocol !== 'mysql:' || !url.hostname || (!local && isIP(url.hostname.replace(/^\[|\]$/g, ''))) ||
       !user || !password || !database || database.includes('/') || url.hash) {
     throw new DatabaseConfigError('INVALID_DATABASE_URL');
+  }
+  if (local && (env.NODE_ENV !== 'development' || env.RENDER === 'true' || url.hostname !== '127.0.0.1')) {
+    throw new DatabaseConfigError('LOCAL_DATABASE_REQUIRES_DEVELOPMENT_LOOPBACK');
   }
   if (database !== env.DB_EXPECTED_DATABASE) throw new DatabaseConfigError('UNEXPECTED_DATABASE');
   const port = Number(url.port || 3306);
@@ -36,19 +43,22 @@ export function databaseOptions(env = process.env, readCertificate = readFileSyn
   // Accept the copied Aiven CLI parameter, but enforce stronger TLS explicitly.
   // Never forward arbitrary URL options (debug, multipleStatements, ssl=false).
   for (const [key, value] of url.searchParams) {
-    if (key !== 'ssl-mode' || !['REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'].includes(value)) {
+    if (local || key !== 'ssl-mode' || !['REQUIRED', 'VERIFY_CA', 'VERIFY_IDENTITY'].includes(value)) {
       throw new DatabaseConfigError('UNSUPPORTED_DATABASE_URL_OPTIONS');
     }
   }
-  if (Boolean(env.DB_SSL_CA) === Boolean(env.DB_SSL_CA_PATH)) {
-    throw new DatabaseConfigError('SET_EXACTLY_ONE_CA_SOURCE');
-  }
-  let ca;
-  try {
-    ca = env.DB_SSL_CA || readCertificate(env.DB_SSL_CA_PATH, 'utf8');
-    if (!new X509Certificate(ca).ca) throw new Error();
-  } catch {
-    throw new DatabaseConfigError('INVALID_OR_UNREADABLE_CA_FILE');
+  let ssl;
+  if (!local) {
+    if (Boolean(env.DB_SSL_CA) === Boolean(env.DB_SSL_CA_PATH)) {
+      throw new DatabaseConfigError('SET_EXACTLY_ONE_CA_SOURCE');
+    }
+    try {
+      const ca = env.DB_SSL_CA || readCertificate(env.DB_SSL_CA_PATH, 'utf8');
+      if (!new X509Certificate(ca).ca) throw new Error();
+      ssl = { ca, rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' };
+    } catch {
+      throw new DatabaseConfigError('INVALID_OR_UNREADABLE_CA_FILE');
+    }
   }
   const connectionLimit = Number(env.DB_POOL_SIZE || 5);
   if (!Number.isInteger(connectionLimit) || connectionLimit < 1 || connectionLimit > 10) {
@@ -60,7 +70,7 @@ export function databaseOptions(env = process.env, readCertificate = readFileSyn
     user,
     password,
     database,
-    ssl: { ca, rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2' },
+    ...(ssl ? { ssl } : {}),
     connectTimeout: 10_000,
     connectionLimit,
     maxIdle: connectionLimit,

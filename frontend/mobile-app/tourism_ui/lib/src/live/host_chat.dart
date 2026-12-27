@@ -113,62 +113,69 @@ class _ChatInboxPageState extends State<ChatInboxPage>
         }
         return FutureBuilder<Json>(
           future: future,
-          builder: (context, snapshot) => ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                controller: search,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => applySearch(),
-                maxLength: 100,
-                decoration: InputDecoration(
-                  labelText: 'Tên khách, hộ hoặc nội dung',
-                  counterText: '',
-                  suffixIcon: IconButton(
-                    onPressed: applySearch,
-                    icon: const Icon(Icons.search),
-                    tooltip: 'Tìm cuộc trò chuyện',
-                  ),
-                ),
+          builder: (context, snapshot) => Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: widget.api.isHousehold ? double.infinity : 760,
               ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilterChip(
-                  label: const Text('Chưa đọc'),
-                  selected: unreadOnly,
-                  onSelected: (selected) => setState(() {
-                    unreadOnly = selected;
-                    page = 1;
-                    load();
-                  }),
-                ),
-              ),
-              if (snapshot.hasError)
-                ErrorPanel(snapshot.error!, retry: () => setState(load))
-              else if (!snapshot.hasData)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                if (records(snapshot.data!['items']).isEmpty)
-                  EmptyPanel(
-                    unreadOnly
-                        ? 'Bạn đã đọc hết những cuộc trò chuyện phù hợp.'
-                        : query.isEmpty
-                        ? 'Chưa có tin nhắn. Bạn có thể mở cuộc trò chuyện từ một đơn hoặc từ trang dịch vụ.'
-                        : 'Không tìm thấy cuộc trò chuyện phù hợp.',
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TextField(
+                    controller: search,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => applySearch(),
+                    maxLength: 100,
+                    decoration: InputDecoration(
+                      labelText: 'Tên khách, hộ hoặc nội dung',
+                      counterText: '',
+                      suffixIcon: IconButton(
+                        onPressed: applySearch,
+                        icon: const Icon(Icons.search),
+                        tooltip: 'Tìm cuộc trò chuyện',
+                      ),
+                    ),
                   ),
-                for (final thread in records(snapshot.data!['items']))
-                  _conversation(thread),
-                PageButtons(
-                  page: page,
-                  total: (snapshot.data!['total'] as num?)?.toInt() ?? 0,
-                  onPage: (index) => setState(() {
-                    page = index;
-                    load();
-                  }),
-                ),
-              ],
-            ],
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilterChip(
+                      label: const Text('Chưa đọc'),
+                      selected: unreadOnly,
+                      onSelected: (selected) => setState(() {
+                        unreadOnly = selected;
+                        page = 1;
+                        load();
+                      }),
+                    ),
+                  ),
+                  if (snapshot.hasError)
+                    ErrorPanel(snapshot.error!, retry: () => setState(load))
+                  else if (!snapshot.hasData)
+                    const Center(child: CircularProgressIndicator())
+                  else ...[
+                    if (records(snapshot.data!['items']).isEmpty)
+                      EmptyPanel(
+                        unreadOnly
+                            ? 'Bạn đã đọc hết những cuộc trò chuyện phù hợp.'
+                            : query.isEmpty
+                            ? 'Chưa có tin nhắn. Bạn có thể mở cuộc trò chuyện từ một đơn hoặc từ trang dịch vụ.'
+                            : 'Không tìm thấy cuộc trò chuyện phù hợp.',
+                      ),
+                    for (final thread in records(snapshot.data!['items']))
+                      _conversation(thread),
+                    PageButtons(
+                      page: page,
+                      total: (snapshot.data!['total'] as num?)?.toInt() ?? 0,
+                      onPage: (index) => setState(() {
+                        page = index;
+                        load();
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -453,147 +460,156 @@ class _ChatThreadPageState extends State<ChatThreadPage>
         body: !current
             ? const Center(child: Text('Vui lòng đăng nhập lại.'))
             : SafeArea(
-                child: Column(
-                  children: [
-                    if (target.isNotEmpty)
-                      ListTile(
-                        title: Text(
-                          '${target['title']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        leading: const Icon(Icons.link_outlined),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => openContext(target),
-                      ),
-                    if (failure != null)
-                      ErrorPanel(failure!, retry: () => load()),
-                    if (thread == null && loading)
-                      const LinearProgressIndicator(),
-                    Expanded(
-                      child: rows.isEmpty && thread != null
-                          ? const Center(
-                              child: Text('Hãy gửi tin nhắn đầu tiên.'),
-                            )
-                          : ListView.builder(
-                              controller: scroll,
-                              reverse: true,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              itemCount: rows.length + (hasOlder ? 1 : 0),
-                              itemBuilder: (context, index) =>
-                                  index == rows.length
-                                  ? TextButton(
-                                      onPressed: loading
-                                          ? null
-                                          : () => load(older: true),
-                                      child: const Text('Xem tin cũ hơn'),
-                                    )
-                                  : _bubble(rows[index]),
-                            ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: widget.api.isHousehold ? double.infinity : 820,
                     ),
-                    if (sendFailure != null) ErrorPanel(sendFailure!),
-                    if (pendingImage case final attachment?)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        child: Row(
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.memory(
-                                attachment.$2,
-                                height: 44,
-                                width: 44,
-                                fit: BoxFit.cover,
-                                semanticLabel: 'Ảnh đã chọn',
-                                errorBuilder: (_, _, _) =>
-                                    const SizedBox.square(
-                                      dimension: 44,
-                                      child: Icon(
-                                        Icons.image_not_supported_outlined,
-                                      ),
-                                    ),
-                              ),
+                    child: Column(
+                      children: [
+                        if (target.isNotEmpty)
+                          ListTile(
+                            title: Text(
+                              '${target['title']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                sendFailure == null
-                                    ? 'Ảnh sẵn sàng để gửi'
-                                    : 'Ảnh chưa gửi được',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: sending || picking
-                                  ? null
-                                  : () => send(photo: true),
-                              child: Text(
-                                sendFailure == null ? 'Gửi ảnh' : 'Gửi lại ảnh',
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Bỏ ảnh',
-                              onPressed: sending || picking
-                                  ? null
-                                  : () => setState(() {
-                                      pendingImage = null;
-                                      sendFailure = null;
-                                    }),
-                              icon: const Icon(Icons.close),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (thread != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                        child: Row(
-                          children: [
-                            IconButton(
-                              tooltip: 'Chọn ảnh',
-                              onPressed: sending || picking
-                                  ? null
-                                  : choosePhoto,
-                              icon: const Icon(
-                                Icons.add_photo_alternate_outlined,
-                              ),
-                            ),
-                            Expanded(
-                              child: TextField(
-                                controller: input,
-                                minLines: 1,
-                                maxLines: 4,
-                                maxLength: 4000,
-                                readOnly: sending,
-                                decoration: const InputDecoration(
-                                  hintText: 'Viết tin nhắn',
-                                  counterText: '',
+                            leading: const Icon(Icons.link_outlined),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => openContext(target),
+                          ),
+                        if (failure != null)
+                          ErrorPanel(failure!, retry: () => load()),
+                        if (thread == null && loading)
+                          const LinearProgressIndicator(),
+                        Expanded(
+                          child: rows.isEmpty && thread != null
+                              ? const Center(
+                                  child: Text('Hãy gửi tin nhắn đầu tiên.'),
+                                )
+                              : ListView.builder(
+                                  controller: scroll,
+                                  reverse: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  itemCount: rows.length + (hasOlder ? 1 : 0),
+                                  itemBuilder: (context, index) =>
+                                      index == rows.length
+                                      ? TextButton(
+                                          onPressed: loading
+                                              ? null
+                                              : () => load(older: true),
+                                          child: const Text('Xem tin cũ hơn'),
+                                        )
+                                      : _bubble(rows[index]),
                                 ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Gửi tin nhắn',
-                              onPressed: sending || picking
-                                  ? null
-                                  : () => send(),
-                              icon: sending
-                                  ? const SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.send_outlined),
-                            ),
-                          ],
                         ),
-                      ),
-                  ],
+                        if (sendFailure != null) ErrorPanel(sendFailure!),
+                        if (pendingImage case final attachment?)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.memory(
+                                    attachment.$2,
+                                    height: 44,
+                                    width: 44,
+                                    fit: BoxFit.cover,
+                                    semanticLabel: 'Ảnh đã chọn',
+                                    errorBuilder: (_, _, _) =>
+                                        const SizedBox.square(
+                                          dimension: 44,
+                                          child: Icon(
+                                            Icons.image_not_supported_outlined,
+                                          ),
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    sendFailure == null
+                                        ? 'Ảnh sẵn sàng để gửi'
+                                        : 'Ảnh chưa gửi được',
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: sending || picking
+                                      ? null
+                                      : () => send(photo: true),
+                                  child: Text(
+                                    sendFailure == null
+                                        ? 'Gửi ảnh'
+                                        : 'Gửi lại ảnh',
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Bỏ ảnh',
+                                  onPressed: sending || picking
+                                      ? null
+                                      : () => setState(() {
+                                          pendingImage = null;
+                                          sendFailure = null;
+                                        }),
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (thread != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  tooltip: 'Chọn ảnh',
+                                  onPressed: sending || picking
+                                      ? null
+                                      : choosePhoto,
+                                  icon: const Icon(
+                                    Icons.add_photo_alternate_outlined,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: TextField(
+                                    controller: input,
+                                    minLines: 1,
+                                    maxLines: 4,
+                                    maxLength: 4000,
+                                    readOnly: sending,
+                                    decoration: const InputDecoration(
+                                      hintText: 'Viết tin nhắn',
+                                      counterText: '',
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Gửi tin nhắn',
+                                  onPressed: sending || picking
+                                      ? null
+                                      : () => send(),
+                                  icon: sending
+                                      ? const SizedBox.square(
+                                          dimension: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.send_outlined),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
       );
@@ -610,7 +626,11 @@ class _ChatThreadPageState extends State<ChatThreadPage>
         child: Align(
           alignment: own ? Alignment.centerRight : Alignment.centerLeft,
           child: Card(
-            color: own ? const Color(0xFFE7F4EC) : Colors.white,
+            color: own
+                ? widget.api.isHousehold
+                      ? const Color(0xFFE7F4EC)
+                      : const Color(0xFFE5EDE6)
+                : Colors.white,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Column(

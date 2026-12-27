@@ -32,8 +32,12 @@ export function settlementOf(row){
 }
 
 export async function demoBookingBook(tx,row){
-  if(paymentPolicyOf(row)?.source!=='DEMO'||!fulfillmentPolicyOf(row))throw new AppError('NOT_FOUND');
-  const book=await tx.bookForBooking(row.id,'DEMO',true);
+  return settlementBookingBook(tx,row,'DEMO');
+}
+
+export async function settlementBookingBook(tx,row,source){
+  if(!['DEMO','PLATFORM_VERIFIED'].includes(source)||paymentPolicyOf(row)?.source!==source||!fulfillmentPolicyOf(row))throw new AppError('NOT_FOUND');
+  const book=await tx.bookForBooking(row.id,source,true);
   if(!book)throw new AppError('NOT_FOUND');
   return book;
 }
@@ -44,9 +48,9 @@ async function post(tx,book,actorId,scope,from,to,amountVnd){
     reason:'Phân bổ theo quyết toán mô phỏng đã chốt',actorId});
 }
 
-export async function settleBooking(tx,state,input){
+export async function settleBooking(tx,state,input,{source='DEMO'}={}){
   const {row,actor}=state;
-  const book=await demoBookingBook(tx,row);
+  const book=await settlementBookingBook(tx,row,source);
   const history=await tx.settlements(row.id),requestHash=digest(input);
   const existing=history.find(entry=>entry.request_key===input.idempotencyKey);
   if(existing){
@@ -61,6 +65,7 @@ export async function settleBooking(tx,state,input){
   const snapshot=json(row.terms_snapshot)?.contract?.financePolicy,feeBps=snapshot?.transactionFeeBps;
   if(!Number.isInteger(feeBps)||feeBps<0||feeBps>10000)throw new AppError('FINANCIAL_CONFLICT');
   const completed=row.status==='COMPLETED',voucher=bookingVoucher(row);
+  if(source==='PLATFORM_VERIFIED'&&voucher?.sponsor==='PLATFORM')throw new AppError('FINANCIAL_CONFLICT');
   const manual=new Map(input.itemAwards.map(entry=>[entry.itemId,entry]));
   if(manual.size!==input.itemAwards.length)throw new AppError('INVALID_REQUEST');
   const weights=items.map(item=>{

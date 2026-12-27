@@ -30,7 +30,7 @@ export function bookingFinanceDocument(detail,audience){
     rows.push({kind:'TRANSACTION_FEE',kindLabel:'Phí giao dịch',...common,amountVnd:String(settlement.feeVnd)});
   }
   return {reference:booking.referenceCode,source,asOf:detail.serverNow,subject:audience==='customer'?booking.contact.name:`Hộ #${booking.householdId}`,
-    label:source==='DEMO'?'Chứng từ mô phỏng Nếp.':'Chứng từ thử nghiệm SePay Sandbox · Nếp.',rows};
+    label:source==='PLATFORM_VERIFIED'?'Bảng đối chiếu thanh toán Nếp.':source==='DEMO'?'Chứng từ mô phỏng Nếp.':'Chứng từ thử nghiệm SePay Sandbox · Nếp.',rows};
 }
 
 export const statementColumns=['booking','source','statement','subject','kind','kindLabel','reference','at','timeLabel',

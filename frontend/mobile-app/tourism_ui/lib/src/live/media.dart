@@ -354,6 +354,50 @@ class _ImagePosition extends StatelessWidget {
   );
 }
 
+class _PublicPhotoCache {
+  final entries = <String, ({DateTime expires, Future<Uint8List> future})>{};
+  final sizes = <String, int>{};
+  void remove(String key) {
+    entries.remove(key);
+    sizes.remove(key);
+  }
+
+  Future<Uint8List> get(TourismApi api, String url, {required bool retry}) {
+    final now = DateTime.now();
+    final hit = entries[url];
+    if (!retry && hit != null && hit.expires.isAfter(now)) return hit.future;
+    remove(url);
+    while (entries.length >= 20) {
+      remove(entries.keys.first);
+    }
+    final future = api.imageBytes(url, authenticated: false);
+    entries[url] = (
+      expires: now.add(const Duration(minutes: 2)),
+      future: future,
+    );
+    future.then<void>(
+      (bytes) {
+        if (!identical(entries[url]?.future, future)) return;
+        if (bytes.length > 4 * 1024 * 1024) {
+          remove(url);
+          return;
+        }
+        sizes[url] = bytes.length;
+        while (sizes.values.fold<int>(0, (sum, size) => sum + size) >
+            16 * 1024 * 1024) {
+          remove(entries.keys.first);
+        }
+      },
+      onError: (Object _) {
+        if (identical(entries[url]?.future, future)) remove(url);
+      },
+    );
+    return future;
+  }
+}
+
+final _publicPhotoCaches = Expando<_PublicPhotoCache>();
+
 class ApiPhoto extends StatefulWidget {
   const ApiPhoto({
     super.key,
@@ -363,12 +407,14 @@ class ApiPhoto extends StatefulWidget {
     this.height = 150,
     this.width,
     this.label = 'Ảnh giới thiệu',
+    this.fit = BoxFit.cover,
   });
   final TourismApi api;
   final String url, label;
   final bool authenticated;
   final double height;
   final double? width;
+  final BoxFit fit;
   @override
   State<ApiPhoto> createState() => _ApiPhotoState();
 }
@@ -391,11 +437,14 @@ class _ApiPhotoState extends State<ApiPhoto> {
     }
   }
 
-  void load() {
-    future = widget.api.imageBytes(
-      widget.url,
-      authenticated: widget.authenticated,
-    );
+  void load({bool retry = false}) {
+    future = widget.authenticated
+        ? widget.api.imageBytes(widget.url)
+        : (_publicPhotoCaches[widget.api] ??= _PublicPhotoCache()).get(
+            widget.api,
+            widget.url,
+            retry: retry,
+          );
   }
 
   @override
@@ -405,22 +454,33 @@ class _ApiPhotoState extends State<ApiPhoto> {
     child: FutureBuilder<Uint8List>(
       future: future,
       builder: (context, snapshot) {
+        if (!widget.authenticated &&
+            snapshot.connectionState != ConnectionState.done) {
+          return _PublicImageLoading(height: widget.height);
+        }
         if (snapshot.hasData) {
           return Image.memory(
             snapshot.data!,
-            fit: BoxFit.cover,
+            fit: widget.fit,
             width: widget.width,
             height: widget.height,
             semanticLabel: widget.label,
-            errorBuilder: (_, _, _) =>
-                const Center(child: Icon(Icons.broken_image_outlined)),
+            errorBuilder: (_, _, _) => widget.authenticated
+                ? const Center(child: Icon(Icons.broken_image_outlined))
+                : Center(
+                    child: IconButton(
+                      tooltip: 'Tải lại ảnh',
+                      onPressed: () => setState(() => load(retry: true)),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ),
           );
         }
         if (snapshot.hasError) {
           return Center(
             child: IconButton(
               tooltip: 'Tải lại ảnh',
-              onPressed: () => setState(load),
+              onPressed: () => setState(() => load(retry: true)),
               icon: const Icon(Icons.refresh),
             ),
           );
@@ -429,6 +489,46 @@ class _ApiPhotoState extends State<ApiPhoto> {
       },
     ),
   );
+}
+
+// Only successful, public image manifests are cached. Never cache private media.
+final _publicManifests =
+    Expando<Map<String, ({DateTime expires, Future<Json> data})>>();
+Future<Json> _publicImages(
+  TourismApi api,
+  String endpoint, {
+  bool retry = false,
+  String? revisionKey,
+}) {
+  var cache = _publicManifests[api];
+  if (cache == null) {
+    final created = <String, ({DateTime expires, Future<Json> data})>{};
+    _publicManifests[api] = created;
+    api.changes.listen((tags) {
+      if (tags.contains('catalog')) created.clear();
+    });
+    cache = created;
+  }
+  final now = DateTime.now();
+  final key = '$endpoint|${revisionKey ?? ''}';
+  final existing = cache[key];
+  if (!retry && existing != null && existing.expires.isAfter(now)) {
+    return existing.data;
+  }
+  if (cache.length >= 48) cache.remove(cache.keys.first);
+  final request = api.request('GET', endpoint, authenticated: false);
+  final activeCache = cache;
+  activeCache[key] = (
+    expires: now.add(const Duration(seconds: 30)),
+    data: request,
+  );
+  request.then<void>(
+    (_) {},
+    onError: (Object _) {
+      if (identical(activeCache[key]?.data, request)) activeCache.remove(key);
+    },
+  );
+  return request;
 }
 
 class PublicCover extends StatefulWidget {
@@ -461,14 +561,35 @@ class _PublicCoverState extends State<PublicCover> {
     if (old.endpoint != widget.endpoint || old.api != widget.api) load();
   }
 
-  void load() {
-    future = widget.api.request('GET', widget.endpoint, authenticated: false);
+  void load({bool retry = false}) {
+    future = _publicImages(
+      widget.api,
+      widget.endpoint,
+      retry: retry,
+      revisionKey: widget.key?.toString(),
+    );
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: future,
     builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return _PublicImageLoading(height: widget.height);
+      }
+      if (snapshot.hasError) {
+        return SizedBox(
+          height: widget.height,
+          child: Center(
+            child: TextButton.icon(
+              onPressed: () => setState(() => load(retry: true)),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tải lại ảnh'),
+            ),
+          ),
+        );
+      }
+      if (!snapshot.hasData) return _PublicImageLoading(height: widget.height);
       final images = records(snapshot.data?['images']);
       if (images.isEmpty) return widget.fallback;
       final cover = images.firstWhere(
@@ -477,7 +598,7 @@ class _PublicCoverState extends State<PublicCover> {
       );
       return ApiPhoto(
         api: widget.api,
-        url: cover['url'] as String,
+        url: cover['url'].toString(),
         authenticated: false,
         height: widget.height,
         width: double.infinity,
@@ -487,73 +608,260 @@ class _PublicCoverState extends State<PublicCover> {
   );
 }
 
+class _PublicImageLoading extends StatelessWidget {
+  const _PublicImageLoading({required this.height});
+  final double height;
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    width: double.infinity,
+    color: const Color(0xFFE5EDE6),
+    child: const Center(
+      child: SizedBox.square(
+        dimension: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    ),
+  );
+}
+
 class PublicGallery extends StatefulWidget {
-  const PublicGallery({super.key, required this.api, required this.endpoint});
+  const PublicGallery({
+    super.key,
+    required this.api,
+    required this.endpoint,
+    this.height = 210,
+    this.fallback,
+  });
   final TourismApi api;
   final String endpoint;
+  final double height;
+  final Widget? fallback;
   @override
   State<PublicGallery> createState() => _PublicGalleryState();
 }
 
 class _PublicGalleryState extends State<PublicGallery> {
-  late final Future<Json> future = widget.api.request(
-    'GET',
-    widget.endpoint,
-    authenticated: false,
-  );
+  late Future<Json> future;
+  int index = 0;
+  final controller = PageController();
+  void load({bool retry = false}) {
+    future = _publicImages(
+      widget.api,
+      widget.endpoint,
+      retry: retry,
+      revisionKey: widget.key?.toString(),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => FutureBuilder<Json>(
-    future: future,
-    builder: (context, snapshot) {
-      final images = records(snapshot.data?['images']);
-      if (images.isEmpty) return const SizedBox.shrink();
-      return SizedBox(
-        height: 150,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(12),
-          scrollDirection: Axis.horizontal,
-          itemCount: images.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
-          itemBuilder: (context, index) => InkWell(
-            onTap: () => showDialog<void>(
-              context: context,
-              builder: (context) => Dialog(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        tooltip: 'Đóng ảnh',
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
-                      ),
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  @override
+  void didUpdateWidget(PublicGallery old) {
+    super.didUpdateWidget(old);
+    if (old.endpoint != widget.endpoint || old.api != widget.api) {
+      index = 0;
+      if (controller.hasClients) controller.jumpToPage(0);
+      load();
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void zoom(List<Json> images, int initial) => showDialog<void>(
+    context: context,
+    builder: (context) {
+      var current = initial;
+      return Dialog(
+        backgroundColor: const Color(0xFF102E24),
+        insetPadding: const EdgeInsets.all(12),
+        child: StatefulBuilder(
+          builder: (context, update) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      '${current + 1} / ${images.length}',
+                      style: const TextStyle(color: Colors.white),
                     ),
-                    ApiPhoto(
-                      api: widget.api,
-                      url: images[index]['url'] as String,
-                      authenticated: false,
-                      height: 340,
-                      width: double.infinity,
-                    ),
-                  ],
+                  ),
+                  IconButton(
+                    tooltip: 'Đóng ảnh',
+                    color: Colors.white,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * .65,
+                child: _GalleryPages(
+                  api: widget.api,
+                  images: images,
+                  initial: initial,
+                  onChanged: (value) => update(() => current = value),
                 ),
               ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: ApiPhoto(
-                api: widget.api,
-                url: images[index]['url'] as String,
-                authenticated: false,
-                height: 126,
-                width: 170,
-              ),
-            ),
+            ],
           ),
         ),
       );
     },
+  );
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return _PublicImageLoading(height: widget.height);
+      }
+      if (snapshot.hasError) {
+        return SizedBox(
+          height: 80,
+          child: Center(
+            child: TextButton.icon(
+              onPressed: () => setState(() => load(retry: true)),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tải lại bộ ảnh'),
+            ),
+          ),
+        );
+      }
+      if (!snapshot.hasData) return _PublicImageLoading(height: widget.height);
+      final images = records(snapshot.data?['images']);
+      if (images.isEmpty) {
+        return widget.fallback ??
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Hộ chưa cung cấp ảnh.'),
+            );
+      }
+      final cover = images.indexWhere((image) => image['isCover'] == true);
+      if (cover > 0) images.insert(0, images.removeAt(cover));
+      final visible = index.clamp(0, images.length - 1);
+      return SizedBox(
+        height: widget.height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            PageView.builder(
+              controller: controller,
+              itemCount: images.length,
+              onPageChanged: (value) => setState(() => index = value),
+              itemBuilder: (context, i) => GestureDetector(
+                onTap: () => zoom(images, i),
+                child: ApiPhoto(
+                  api: widget.api,
+                  url: images[i]['url'].toString(),
+                  authenticated: false,
+                  height: widget.height,
+                  width: double.infinity,
+                  label: 'Ảnh ${i + 1} trong ${images.length}',
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 10,
+              right: 10,
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xDD102E24),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () => zoom(images, visible),
+                icon: const Icon(Icons.photo_library_outlined, size: 17),
+                label: Text('${visible + 1}/${images.length}'),
+              ),
+            ),
+            if (images.length > 1)
+              Positioned(
+                left: 10,
+                bottom: 10,
+                child: Row(
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: 'Ảnh trước',
+                      onPressed: visible == 0
+                          ? null
+                          : () => controller.previousPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            ),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: 'Ảnh tiếp theo',
+                      onPressed: visible == images.length - 1
+                          ? null
+                          : () => controller.nextPage(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            ),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _GalleryPages extends StatefulWidget {
+  const _GalleryPages({
+    required this.api,
+    required this.images,
+    required this.initial,
+    required this.onChanged,
+  });
+  final TourismApi api;
+  final List<Json> images;
+  final int initial;
+  final ValueChanged<int> onChanged;
+  @override
+  State<_GalleryPages> createState() => _GalleryPagesState();
+}
+
+class _GalleryPagesState extends State<_GalleryPages> {
+  late final controller = PageController(initialPage: widget.initial);
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageView.builder(
+    controller: controller,
+    onPageChanged: widget.onChanged,
+    itemCount: widget.images.length,
+    itemBuilder: (context, i) => InteractiveViewer(
+      minScale: 1,
+      maxScale: 4,
+      child: ApiPhoto(
+        api: widget.api,
+        url: widget.images[i]['url'].toString(),
+        authenticated: false,
+        height: MediaQuery.sizeOf(context).height * .65,
+        width: double.infinity,
+        fit: BoxFit.contain,
+      ),
+    ),
   );
 }
 
@@ -795,7 +1103,7 @@ class _MediaManagerState extends State<MediaManager> {
           if (error != null) ErrorPanel(error!, retry: reload),
           if (canPrepare && !canEdit)
             const Notice(
-              'Tải ảnh sẽ tạo một bản chỉnh sửa. Gửi bản đó xét duyệt để cập nhật ảnh khách nhìn thấy.',
+              'Tải ảnh sẽ tạo một bản chỉnh sửa. Khi hoàn tất, quay lại hồ sơ để xác nhận công khai hoặc gửi duyệt lần đầu.',
             )
           else if (!widget.editable || (data != null && !canEdit))
             const Notice('Ảnh của phiên bản này chỉ được xem.'),

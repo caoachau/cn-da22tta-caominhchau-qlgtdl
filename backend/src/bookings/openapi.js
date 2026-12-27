@@ -26,14 +26,15 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     startsAt:date,endsAt:date,unitPriceVnd:vnd,baseAmountVnd:vnd,addonsAmountVnd:vnd,totalVnd:vnd,snapshot:opaque,addons:arr(addonSnapshot)};
   const summary=obj(Object.fromEntries(['receivedVnd','refundedVnd','netReceivedVnd','refundAgreedVnd','refundDueVnd','balanceDueVnd'].map(k=>[k,vnd])));
   const cancellation=obj({id,status:choice(['OPEN','ACCEPTED','WITHDRAWN','CLOSED']),reason:text,createdAt:date,closedAt:nilDate,closedReason:nullableText,resolutionCode:nullableText});
-  const sources=choice(['DEMO','SEPAY_SANDBOX']);
-  const instructions={...obj({mode:choice(['MOCK','SANDBOX']),bank:nullableText,accountNumber:nullableText,qrUrl:nullableText}),nullable:true};
+  const sources=choice(['DEMO','SEPAY_SANDBOX','PLATFORM_VERIFIED']);
+  const instructions={...obj({mode:choice(['MOCK','SANDBOX','PRODUCTION']),bank:nullableText,accountNumber:nullableText,qrUrl:nullableText,accountLast4:nullableText,holder:nullableText,contentPrefix:text},['mode','bank','accountNumber','qrUrl']),nullable:true};
   const intentFields={id,purpose:choice(['BOOKING_ADVANCE','BOOKING_BALANCE','BOOKING_ADJUSTMENT']),referenceCode:text,requiredVnd:vnd,paidVnd:vnd,expiresAt:date,canApply:{type:'boolean'}};
+  const syncStatus={status:choice(['STARTING','HEALTHY','RETRYING','CONFIGURATION_REQUIRED']),lastSuccessAt:nilDate};
   const paymentFields={mode:sources,totalVnd:vnd,appliedVnd:vnd,outstandingVnd:vnd,unappliedVnd:vnd,
     needsReview:{type:'boolean'},canSimulate:{type:'boolean'},
-    intents:arr(obj({...intentFields,mode:choice(['STANDARD','FULL'])},Object.keys(intentFields))),
+    intents:arr(obj({...intentFields,mode:choice(['STANDARD','FULL']),sandboxQrPng:{type:'string',format:'byte'},paymentQrPng:{type:'string',format:'byte'}},Object.keys(intentFields))),
     transactions:arr(obj({id,intentId:id,receivedVnd:vnd,appliedVnd:vnd,receivedAt:date}))};
-  const payment=obj({...paymentFields,reviewUnallocatedVnd:vnd,instructions,adjustment:obj({dueVnd:vnd,totalVnd:vnd,paidVnd:vnd,expiresAt:date})},Object.keys(paymentFields));
+  const payment=obj({...paymentFields,reviewUnallocatedVnd:vnd,instructions,sync:obj(syncStatus),adjustment:obj({dueVnd:vnd,totalVnd:vnd,paidVnd:vnd,expiresAt:date})},Object.keys(paymentFields));
   const policyTerms={advancePercent:{...integer,maximum:100},paymentMinutes:{...integer,maximum:1440},
     monthlyFeeVnd:vnd,transactionFeeBps:{type:'integer',minimum:0,maximum:10000},
     agreementMonths:{...integer,maximum:120},effectiveAt:date};
@@ -49,6 +50,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     .map(field=>[field,{type:'string',pattern:'^[0-9]+$'}])));
   const cooperationInvoice=obj({claimId:id,months:{type:'integer',enum:[1,3,6,12]},monthlyFeeVnd:vnd,
     amountVnd:vnd,appliedVnd:vnd,expiresAt:date,paidAt:nilDate,status:choice(['PAID','OPEN','EXPIRED']),referenceCode:text,intentId:id,instructions});
+  cooperationInvoice.properties.paymentQrPng={type:'string',nullable:true};
   const cooperationDetail=obj({
     householdId:id,source:sources,status:choice(['NOT_ACTIVATED','ACTIVE','EXPIRING','EXPIRED','PAUSED','SUSPENDED','TERMINATED']),
     acceptsBookings:{type:'boolean'},paidThrough:nilDate,policy:{...financePolicy,nullable:true},
@@ -74,7 +76,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   fulfillment.properties.unallocatedRefunds=unallocatedRefunds;
   const settlement=obj({id,bookingId:id,version:integer,serviceVnd:vnd,feeBps:{type:'integer',minimum:0,maximum:10000},feeVnd:vnd,
     compensationVnd:vnd,householdVnd:vnd,refundVnd:vnd,debtVnd:vnd,reason:text,evidence:opaque,at:date,actorId:id});
-  const orderFields={id,code:text,kind:choice(outboundKind),status:choice(outboundStatus),amountVnd:vnd,source:choice(['DEMO']),dueAt:date,createdAt:date,completedAt:nilDate};
+  const orderFields={id,code:text,kind:choice(outboundKind),status:choice(outboundStatus),amountVnd:vnd,source:choice(['DEMO','PLATFORM_VERIFIED']),dueAt:date,createdAt:date,completedAt:nilDate};
   const order=obj({...orderFields,transferredAt:nilDate},Object.keys(orderFields));
   const recipient=obj({bank:text,holder:text,accountNumber:{type:'string',pattern:'^[0-9]{5,32}$'}});
   const recipientFields={version:integer,last4:text,verifiedAt:nilDate};
@@ -83,7 +85,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     noTransferAllowed:{type:'boolean'},lines:arr(obj({...orderLine,settlementId:nilId,reservationCode:text,obligationIds:arr(id),
       reservationStatus:choice(['RESERVED','RELEASED','SPENT'])})),events:arr(obj({type:text,actorId:nilId,reason:nullableText,at:date})),
     mockTransfer:{...obj({reference:text,outcome:choice(['TRANSFERRED','FAILED']),amountVnd:vnd,matchesRecipient:{type:'boolean'},at:date}),nullable:true}};
-  const orderDetail=obj({...orderDetailFields,recipient},Object.keys(orderDetailFields));
+  const orderDetail=obj({...orderDetailFields,recipient,transferContent:text,verifiedTransfer:{...opaque,nullable:true}},Object.keys(orderDetailFields));
   const refundFields={refundVnd:vnd,refundPaidVnd:vnd,refundUnfundedVnd:vnd,refundReasons:arr(text),
     refundRecipient:{...obj(recipientFields),nullable:true},orders:arr(order)};
   const outbound=obj({...refundFields,settlement:{...settlement,nullable:true},
@@ -98,7 +100,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const bookingFields={id,code:text,householdId:id,customerId:nilId,status:choice(statuses),displayStatus:choice([...statuses,'CANCEL_REQUESTED']),pendingCancellation:{...cancellation,nullable:true},source:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL']),contact,totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,
     holdExpiresAt:nilDate,confirmedAt:nilDate,closedAt:nilDate,closedReason:nullableText,createdAt:date,summary,token};
   const booking=obj({...bookingFields,referenceCode:text,offlineChannel:text,paymentStage:choice(['AWAITING_HOST','AWAITING_ADVANCE','AWAITING_BALANCE','PAID','CLOSED']),
-    paymentOverview:obj({mode:sources,appliedVnd:vnd,dueVnd:vnd,expiresAt:nilDate}),fulfillmentStage:text,customerActionRequired:{type:'boolean'},
+    paymentOverview:obj({mode:sources,appliedVnd:vnd,dueVnd:vnd,expiresAt:nilDate}),paymentFullOnly:{type:'boolean'},fulfillmentStage:text,customerActionRequired:{type:'boolean'},
     financeStatus:obj({service:text,payment:text,settlement:text,dispute:text,refund:text,payout:text,refundAmountVnd:vnd,refundPaidVnd:vnd},
       ['service','payment','settlement','dispute','refund','refundAmountVnd','refundPaidVnd']),
     firstItemTitle:{...text,nullable:true},householdTitle:{...text,nullable:true},hasReview:{type:'boolean'},
@@ -110,14 +112,14 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token,
     moderationStatus,moderationReason:nullableText,moderatedAt:nilDate,version:integer,
     reply:{...obj({comment:text,status:moderationStatus,createdAt:date,moderationReason:nullableText,moderatedAt:nilDate}),nullable:true}});
-  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange','proposeChange','proposeSupplement'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
+  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange','proposeChange','proposeSupplement','enableBankTransfer','payHeldRoom'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
     history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry,payment,financeLedgerEnabled:{type:'boolean'},fulfillment,outbound,complaintId:id};
   const paged=item=>obj({items:arr(item),total:{type:'integer',minimum:0},page:integer,pageSize:{...integer,maximum:100}});
   const quoteFields={householdId:id,householdTitle:text,items:arr(obj({...itemFields,usages:arr(obj({assignmentId:id,quantity:integer,snapshot:opaque}))})),
     totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,timeZone:choice(['Asia/Ho_Chi_Minh']),token};
   const schemas={
     DemoBookingTransfer:obj({amountVnd:{...vnd,description:'Positive simulated VND amount.'},idempotencyKey:key}),
-    DemoFinanceLedger:successSchema(obj({source:choice(['DEMO','SEPAY_SANDBOX','HOUSEHOLD_MANUAL']),ledger:financeLedger})),
+    DemoFinanceLedger:successSchema(obj({source:choice(['DEMO','SEPAY_SANDBOX','PLATFORM_VERIFIED','HOUSEHOLD_MANUAL']),ledger:financeLedger})),
     DemoFinanceReserve:obj({kind:reservationKind,amountVnd:{...vnd,minimum:1},idempotencyKey:{...key,minLength:8}}),
     DemoFinanceReservationResult:successSchema(obj({reservation:financeReservation,replayed:{type:'boolean'}})),
     DemoFinancePolicyInput:obj(policyTerms),DemoFinancePolicy:successSchema(financePolicy),
@@ -127,13 +129,15 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     SePayWebhookEvent:{type:'object',required:['id','transferType','accountNumber','transferAmount','referenceCode','transactionDate'],
       properties:{id:{oneOf:[integer,text]},transferType:choice(['in']),accountNumber:text,transferAmount:vnd,
         referenceCode:text,transactionDate:text,content:text,code:nullableText}},
-    ProviderReceipts:successSchema(obj({source:sources,cooperationEnabled:{type:'boolean'},outboundEnabled:{type:'boolean'},nextBefore:nilId,items:arr(obj({id,provider:text,transactionId:text,
+    SePayProductionWebhookEvent:{type:'object',required:['id','gateway','transferType','accountNumber','transferAmount','transactionDate'],
+      properties:{id:{oneOf:[{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER},text]},gateway:text,transferType:choice(['in','out']),accountNumber:text,transferAmount:vnd,referenceCode:nullableText,transactionDate:text,content:nullableText,code:nullableText}},
+    ProviderReceipts:successSchema(obj({source:sources,cooperationEnabled:{type:'boolean'},voucherEnabled:{type:'boolean'},outboundEnabled:{type:'boolean'},sync:obj({...syncStatus,mode:choice(['POLLING']),exceptions:arr(obj({reason:text,count:integer})),policyReady:{type:'boolean'},fulfillmentReady:{type:'boolean'},webhookEnabled:{type:'boolean'},webhooks:arr(obj({status:choice(['PENDING','VERIFIED','REVIEW']),count:integer})),webhookReview:arr(obj({webhookId:text,bankReference:nullableText,amountVnd:vnd,receivedAt:date,status:choice(['PENDING','REVIEW']),reason:nullableText,transactionId:nullableText}))},[...Object.keys(syncStatus),'mode','exceptions']),nextBefore:nilId,items:arr(obj({id,provider:text,transactionId:text,
       bankReference:nullableText,paymentCode:nullableText,receivedVnd:vnd,appliedVnd:vnd,disposition:text,receivedAt:date,bookingId:nilId,subjectName:nullableText,purpose:nullableText}))},['source','cooperationEnabled','nextBefore','items'])),
     MockSettlementInput:obj({idempotencyKey:key,reason,itemAwards:{...arr(obj({itemId:id,amountVnd:vnd,reason})),maxItems:20}},['idempotencyKey','reason']),
     MockSettlementResult:successSchema(obj({settlement,replayed:{type:'boolean'}})),
     MockSettlementQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,totalVnd:vnd})),nextBefore:nilId})),
     MockOutboundBalanceQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,amountVnd:vnd,basis:nullableText,reviewedBy:nilId,dueAt:nilDate})),nextBefore:nilId})),
-    MockOutboundHousehold:successSchema(obj({source:choice(['DEMO']),asOf:date,from:{...localDate,nullable:true},to:{...localDate,nullable:true},
+    MockOutboundHousehold:successSchema(obj({source:choice(['DEMO','PLATFORM_VERIFIED']),asOf:date,from:{...localDate,nullable:true},to:{...localDate,nullable:true},
       nextBefore:nilId,...Object.fromEntries(['pendingServiceVnd','pendingSettlementVnd','payoutDueVnd',
       'payoutReservedVnd','payoutSentVnd','disputedVnd','feeVnd','debtVnd'].map(field=>[field,{type:'string',pattern:'^[0-9]+$'}])),
       orders:arr(obj({...orderFields,lines:arr(obj({...orderLine,grossVnd:vnd,feeVnd:vnd,adjustmentVnd:{type:'integer'},offsetVnd:vnd,receivedVnd:vnd}))}))})),
@@ -157,9 +161,10 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
       rows:arr(obj({kind:text,kindLabel:text,reference:text,at:date,timeLabel:text,basisAt:date,reconciledAt:nilDate,status:text,
         amountVnd:decimalVnd,appliedVnd:decimalVnd},['kind','kindLabel','reference','at','timeLabel','status','amountVnd']))})),
     FinanceVoucherInvite:obj(voucherFields),FinanceVoucherPlatform:obj({...voucherFields,householdId:id}),
-    FinanceVoucher:successSchema(voucherView),FinanceVouchers:successSchema(obj({items:arr(voucherView)})),
+    FinanceVoucher:successSchema(voucherView),FinanceVouchers:successSchema(obj({items:arr(voucherView),householdOnly:{type:'boolean'}},['items'])),
     FulfillmentPolicyVersions:successSchema(obj({currentId:nilId,items:arr(obj({id,effectiveAt:date,terms:opaque}))})),
-    MockOutboundRecord:obj({reference:{type:'string',pattern:'^[A-Za-z0-9_-]{8,80}$'},outcome:choice(['MATCH','FAIL','SHORT','EXCESS','WRONG_RECIPIENT'])}),
+    MockOutboundRecord:{oneOf:[obj({reference:{type:'string',pattern:'^[A-Za-z0-9_-]{8,80}$'},outcome:choice(['MATCH','FAIL','SHORT','EXCESS','WRONG_RECIPIENT'])}),
+      obj({transactionId:{type:'string',format:'uuid'},confirmedRecipient:{type:'boolean',enum:[true]}})]},
     MockDebtClaim:successSchema(obj({intentId:id,referenceCode:text,amountVnd:vnd,receivedVnd:vnd,expiresAt:date,instructions})),
     MockDebtConsent:obj({earningBookingId:id,amountVnd:vnd,reason}),MockDebtConsentResult:successSchema(obj({consentId:id})),
     MockDebtConsentAction:obj({earningBookingId:id,reason,action:choice(['DECLINE','REVOKE','REPORT'])},['reason','action']),
@@ -200,14 +205,14 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     FulfillmentPolicy:obj({effectiveAt:date,terms:obj({...fulfillmentTerms,specialCategoryIds:policyIds,
       refundBusinessDays:{...integer,maximum:30},payoutBusinessDays:{...integer,maximum:30}},Object.keys(fulfillmentTerms))}),
     FulfillmentQueue:successSchema(obj({items:arr(obj({bookingId:id,householdId:id,reason:text,openedAt:date,totalVnd:vnd}))})),
-    BookingCart:obj({...cart,voucherCode:voucherCodeDoc},Object.keys(cart)),BookingHold:obj({...cart,contact,expectedQuoteToken:token,idempotencyKey:key,voucherCode:voucherCodeDoc},[...Object.keys(cart),'contact','expectedQuoteToken','idempotencyKey']),BookingCommand:obj({expectedToken:token,reason}),BookingCancellationCommand:obj({expectedToken:token,idempotencyKey:key,reason}),
+    BookingCart:obj({...cart,voucherCode:voucherCodeDoc,paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD'])},Object.keys(cart)),BookingHold:obj({...cart,contact,expectedQuoteToken:token,idempotencyKey:key,voucherCode:voucherCodeDoc,paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD']),paymentMode:choice(['ADVANCE','FULL'])},[...Object.keys(cart),'contact','expectedQuoteToken','idempotencyKey']),BookingCommand:obj({expectedToken:token,reason}),BookingCancellationCommand:obj({expectedToken:token,idempotencyKey:key,reason}),
     OfflineBookingQuote:obj({items:cart.items}),
     OfflineBookingCreate:obj({items:cart.items,contact,channel:choice(offlineChannels),agreementNote:reason,expectedQuoteToken:token,idempotencyKey:key}),
     OfflineBookingQuoteResponse:successSchema(obj({quote:obj(quoteFields)})),
     BookingNotifications:successSchema(obj({...paged(notification).properties,unreadCount:{type:'integer',minimum:0}})),BookingNotification:successSchema(obj({notification})),
     NotificationsReadAll:successSchema(obj({unreadCount:{type:'integer',minimum:0}})),
     BookingQuoteResponse:successSchema(obj({quote:obj({...quoteFields,canHold:{type:'boolean'},holdExpiresAt:date,holdPolicyVersion:text,holdUnavailableReason:nullableText,serverNow:date,
-      voucher:voucherSnapshot,voucherEligible:{type:'boolean'}},[...Object.keys(quoteFields),'canHold','holdExpiresAt','holdPolicyVersion','holdUnavailableReason','serverNow'])})),
+      instant:obj({advanceVnd:vnd,fullVnd:vnd,paymentMinutes:{type:'number',minimum:0,maximum:15}}),voucher:voucherSnapshot,voucherEligible:{type:'boolean'},paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD']),paymentMethodOptions:arr(choice(['BANK_TRANSFER','AT_HOUSEHOLD'])),bankTransferAvailable:{type:'boolean'},paymentUnavailable:{type:'boolean'},paymentFullOnly:{type:'boolean'}},[...Object.keys(quoteFields),'canHold','holdExpiresAt','holdPolicyVersion','holdUnavailableReason','serverNow'])})),
     BookingDetail:successSchema(obj(detail,['booking','items','entries','review','terms','history','cancellations','serverNow','allowedActions'])),BookingList:successSchema(paged(booking)),
     BookingFinancialEntry:obj({expectedToken:token,idempotencyKey:key,type:choice(['RECEIPT','REFUND_AGREEMENT','REFUND_ADJUSTMENT','REFUND']),amountVnd:{type:'integer',minimum:-999999999999999,maximum:999999999999999,description:'Nonzero; negative only for REFUND_ADJUSTMENT.'},
       paymentMethod:{type:'string',enum:['CASH','BANK_TRANSFER','OTHER',null],nullable:true},receiptPurpose:{type:'string',enum:['DEPOSIT','BALANCE',null],nullable:true},agreementId:nilId,
@@ -272,6 +277,12 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   paths['/api/v1/payments/sepay/sandbox/webhook']={post:{
     operationId:'sepay-sandbox-webhook',summary:'Thông báo tiền vào SePay Test Mode, đối chứng qua Sandbox API v2',
     tags:['Bookings'],security:[{SePayWebhookKey:[]}],requestBody:{required:true,content:{'application/json':{schema:r('SePayWebhookEvent')}}},
+    responses:{201:jsonResponse('Đã nhận sự kiện',obj({success:{type:'boolean',enum:[true]}})),default:{$ref:'#/components/responses/ApiError'}},
+  }};
+  paths['/api/v1/payments/sepay/webhook']={post:{
+    operationId:'sepay-production-webhook',summary:'Tiếp nhận thông báo VietinBank Production, đối chứng qua API v2 và ghi vào sổ hiện tại',
+    description:'201 xác nhận đã tiếp nhận sự kiện. Worker xác minh giao dịch ngân hàng bằng UUID giao dịch API v2; trạng thái đơn chỉ thay đổi sau ghi sổ.',
+    tags:['Bookings'],security:[{SePayWebhookKey:[]}],requestBody:{required:true,content:{'application/json':{schema:r('SePayProductionWebhookEvent')}}},
     responses:{201:jsonResponse('Đã nhận sự kiện',obj({success:{type:'boolean',enum:[true]}})),default:{$ref:'#/components/responses/ApiError'}},
   }};
   paths['/api/v1/admin/finance/receipts']={get:op('provider-receipts','Sổ tiền vào và giao dịch cần đối soát, theo nguồn đang bật','ProviderReceipts',{
@@ -380,7 +391,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   paths[`${expensePath}/{id}`]={get:op('platform-expense-detail','Lịch sử khoản chi nội bộ','PlatformExpense',{parameters:[param('id'),sourceFilter]})};
   paths[`${expensePath}/{id}/events`]={post:op('platform-expense-action','Xác nhận đã thanh toán hoặc hủy bản ghi chưa chi','PlatformExpense',{body:'PlatformExpenseAction',parameters:[param('id')]})};
   for(const [scope,body] of [['admin','FinanceVoucherPlatform'],['households/me','FinanceVoucherInvite']]){
-    paths[`/api/v1/${scope}/finance/vouchers`]={get:op(`finance-voucher-list-${body}`,'Chương trình voucher Mock','FinanceVouchers'),
+    paths[`/api/v1/${scope}/finance/vouchers`]={get:op(`finance-voucher-list-${body}`,'Chương trình mã ưu đãi của hộ','FinanceVouchers'),
       post:op(`finance-voucher-create-${body}`,'Tạo voucher có hạn mức theo đúng bên tài trợ','FinanceVoucher',{body})};
   }
   for(const [base,who] of [['/bookings','customer'],['/households/me/bookings','household'],['/admin/bookings','admin']]){

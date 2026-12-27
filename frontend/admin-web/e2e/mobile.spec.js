@@ -38,7 +38,7 @@ test('Flutter registers a customer, submits a household and room, then shows the
   await page.setViewportSize({width:430,height:1400});
   await page.goto(`${apiOrigin}/mobile/`);
   await page.locator('flt-semantics-placeholder').evaluate(node=>node.click());
-  await page.getByRole('button',{name:'Khám phá ngay',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Khám phá ngay',exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'Cá nhân',exact:true})).toBeVisible({timeout:60000});
   await page.getByRole('button',{name:'Cá nhân',exact:true}).click();
   await page.getByRole('button',{name:'Tạo tài khoản khách thành viên',exact:true}).click();
@@ -74,6 +74,7 @@ test('Flutter registers a customer, submits a household and room, then shows the
   await reviewer.getByLabel('Email').fill('ui-admin@example.invalid');
   await reviewer.getByLabel('Mật khẩu',{exact:false}).first().fill('Isolated UI test administrator password');
   await reviewer.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await reviewer.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Hộ dân',exact:true}).click();
   await expect(reviewer.getByRole('heading',{name:'Hộ dân',exact:true})).toBeVisible();
   const application=reviewer.getByRole('row').filter({hasText:'Hộ Flutter kiểm thử'});
   await expect(application).toHaveCount(0);
@@ -205,7 +206,7 @@ test('Flutter registers a customer, submits a household and room, then shows the
   visitor.on('pageerror',error=>errors.push(error.message));
   await visitor.goto(`${apiOrigin}/mobile/`);
   await visitor.locator('flt-semantics-placeholder').evaluate(node=>node.click());
-  await visitor.getByRole('button',{name:'Khám phá ngay',exact:true}).click();
+  await expect(visitor.getByRole('button',{name:'Khám phá ngay',exact:true})).toBeVisible();
   await visitor.getByRole('button',{name:'Lưu trú',exact:true}).click();
   const roomSearch = visitor.getByRole('textbox').first();
   await roomSearch.focus();

@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data.dart' show money;
-import '../motion.dart' show Reveal, motionTime;
+import '../motion.dart' show motionTime;
 import '../widgets.dart' show Panel;
 import 'api.dart';
 import 'booking_fulfillment.dart';
@@ -40,19 +42,31 @@ String _hostBookingState(dynamic state) => switch (state) {
 String bookingStatusLabel(Json booking, {bool host = false}) {
   final state = booking['displayStatus'] ?? booking['status'];
   final fulfillment = booking['fulfillmentStage'];
+  if (!host && ['EXPIRED', 'CANCELLED', 'REJECTED'].contains(state)) {
+    return bookingStates[state]!;
+  }
   if (state != 'CANCEL_REQUESTED' &&
-      !['PENDING', 'WAITING_PAYMENT', 'READY_FOR_ARRIVAL'].contains(fulfillment) &&
+      ![
+        'PENDING',
+        'WAITING_PAYMENT',
+        'READY_FOR_ARRIVAL',
+      ].contains(fulfillment) &&
       fulfillmentLabels.containsKey(fulfillment)) {
     return fulfillmentLabels[fulfillment]!;
   }
   if (state == 'PENDING' && booking['paymentStage'] == 'AWAITING_ADVANCE') {
-    return 'Chờ thanh toán trước';
+    return booking['paymentFullOnly'] == true
+        ? 'Chờ thanh toán đủ'
+        : 'Chờ thanh toán trước';
   }
   if (state == 'CONFIRMED' && booking['paymentStage'] == 'AWAITING_BALANCE') {
     return 'Chờ thanh toán còn lại';
   }
-  return host ? _hostBookingState(state) : bookingStates[state] ?? state.toString();
+  return host
+      ? _hostBookingState(state)
+      : bookingStates[state] ?? state.toString();
 }
+
 String bookingReference(Json booking) =>
     '${booking['referenceCode'] ?? booking['code']}';
 const entryLabels = {
@@ -108,14 +122,19 @@ Future<void> selectBookingItem(
   BuildContext context,
   TourismApi api,
   String kind,
-  Json data,
-) async {
+  Json data, {
+  String? preferredOfferId,
+}) async {
   final result = await Navigator.push<({Json item, int epoch})>(
     context,
     MaterialPageRoute(
       builder: (_) => kind == 'rooms'
           ? _RoomSelection(api: api, data: data)
-          : _ServiceSelection(api: api, data: data),
+          : _ServiceSelection(
+              api: api,
+              data: data,
+              preferredOfferId: preferredOfferId,
+            ),
     ),
   );
   if (result == null || !context.mounted || api.epoch != result.epoch) return;
@@ -404,59 +423,67 @@ class _RoomSelectionState extends State<_RoomSelection>
         final available = !checking && snapshot.data?['available'] == true;
         return Scaffold(
           appBar: AppBar(title: const Text('Chọn lịch ở')),
-          body: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                widget.data['title'].toString(),
-                style: Theme.of(context).textTheme.titleLarge,
+          body: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: widget.direct ? double.infinity : 740,
               ),
-              const SizedBox(height: 12),
-              BookingDateButton(
-                label:
-                    '${localizations.formatShortDate(dates.start)} → ${localizations.formatShortDate(dates.end)}',
-                onPressed: saving ? null : changeDates,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    widget.data['title'].toString(),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  BookingDateButton(
+                    label:
+                        '${localizations.formatShortDate(dates.start)} → ${localizations.formatShortDate(dates.end)}',
+                    onPressed: saving ? null : changeDates,
+                  ),
+                  BookingCount(
+                    label: 'Số khách ở phòng',
+                    value: participants,
+                    max: min(
+                      1000,
+                      (widget.data['maxGuests'] as num?)?.toInt() ?? 1000,
+                    ),
+                    onChanged: saving
+                        ? null
+                        : (value) => setState(() {
+                            participants = value;
+                            error = null;
+                            availability = checkRoom();
+                          }),
+                  ),
+                  const SizedBox(height: 12),
+                  if (invalidRange)
+                    const Notice(
+                      'Chọn ít nhất một đêm và tối đa 365 đêm.',
+                      error: true,
+                    ),
+                  if (checking) const LinearProgressIndicator(),
+                  if (!checking && snapshot.hasError) ...[
+                    ErrorPanel(snapshot.error!),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => availability = checkRoom()),
+                      child: const Text('Kiểm tra lại'),
+                    ),
+                  ] else if (!checking && available)
+                    Notice(
+                      widget.direct ? 'Phòng còn trống theo lịch đã chọn.' : 'Phòng còn trống theo lịch đã chọn. Thêm vào giỏ chưa giữ chỗ.',
+                    )
+                  else if (!checking)
+                    Notice(switch (snapshot.data?['reason']) {
+                      'CAPACITY' => 'Số khách vượt sức chứa của phòng. Hãy giảm số khách hoặc chọn phòng khác.',
+                      'PAST' => 'Giờ nhận phòng đã qua. Hãy chọn ngày khác.',
+                      _ => 'Phòng không còn trống trong khoảng này. Hãy đổi ngày hoặc chọn phòng khác.',
+                    }),
+                  if (error != null) ErrorPanel(error!),
+                ],
               ),
-              BookingCount(
-                label: 'Số khách ở phòng',
-                value: participants,
-                max: min(
-                  1000,
-                  (widget.data['maxGuests'] as num?)?.toInt() ?? 1000,
-                ),
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() {
-                        participants = value;
-                        error = null;
-                        availability = checkRoom();
-                      }),
-              ),
-              const SizedBox(height: 12),
-              if (invalidRange)
-                const Notice(
-                  'Chọn ít nhất một đêm và tối đa 365 đêm.',
-                  error: true,
-                ),
-              if (checking) const LinearProgressIndicator(),
-              if (!checking && snapshot.hasError) ...[
-                ErrorPanel(snapshot.error!),
-                TextButton(
-                  onPressed: () => setState(() => availability = checkRoom()),
-                  child: const Text('Kiểm tra lại'),
-                ),
-              ] else if (!checking && available)
-                Notice(
-                  widget.direct ? 'Phòng còn trống theo lịch đã chọn.' : 'Phòng còn trống theo lịch đã chọn. Thêm vào giỏ chưa giữ chỗ.',
-                )
-              else if (!checking)
-                Notice(switch (snapshot.data?['reason']) {
-                  'CAPACITY' => 'Số khách vượt sức chứa của phòng. Hãy giảm số khách hoặc chọn phòng khác.',
-                  'PAST' => 'Giờ nhận phòng đã qua. Hãy chọn ngày khác.',
-                  _ => 'Phòng không còn trống trong khoảng này. Hãy đổi ngày hoặc chọn phòng khác.',
-                }),
-              if (error != null) ErrorPanel(error!),
-            ],
+            ),
           ),
           bottomNavigationBar: SafeArea(
             minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -483,11 +510,13 @@ class _ServiceSelection extends StatefulWidget {
     required this.data,
     this.replaceRow,
     this.direct = false,
+    this.preferredOfferId,
   });
   final TourismApi api;
   final Json data;
   final Json? replaceRow;
   final bool direct;
+  final String? preferredOfferId;
 
   @override
   State<_ServiceSelection> createState() => _ServiceSelectionState();
@@ -499,6 +528,12 @@ class _ServiceSelectionState extends State<_ServiceSelection>
   late final int? ownerEpoch;
   late int participants;
   DateTime? selectedDay;
+  late DateTime periodStart = today;
+  bool monthView = false;
+  String? preferredOfferId;
+  DateTime get periodEnd => monthView
+      ? DateTime(periodStart.year, periodStart.month + 1, 0)
+      : periodStart.add(const Duration(days: 6));
   late Future<Json> slots;
   Json? selectedSlot, selectedOffer;
   int units = 1;
@@ -514,34 +549,109 @@ class _ServiceSelectionState extends State<_ServiceSelection>
     super.initState();
     ownerEpoch = widget.api.signedIn ? widget.api.epoch : null;
     final item = object(widget.replaceRow?['payload']);
-    participants = (item['participants'] as num?)?.toInt() ?? 1;
+    preferredOfferId = widget.preferredOfferId ?? item['offerId']?.toString();
+    final initialOffer = records(widget.data['offers'])
+        .where((o) => o['id']?.toString() == preferredOfferId)
+        .firstOrNull;
+    participants =
+        (item['participants'] as num?)?.toInt() ??
+        (initialOffer?['minParticipants'] as num?)?.toInt() ??
+        1;
     final oldStart = DateTime.tryParse(
       '${object(widget.data['selectedSlot'])['startsAt']}',
     );
     if (oldStart != null) {
       final local = oldStart.toUtc().add(const Duration(hours: 7));
       final day = DateTime(local.year, local.month, local.day);
-      if (!day.isBefore(today)) selectedDay = day;
+      if (!day.isBefore(today)) {
+        selectedDay = day;
+        periodStart = day;
+      }
     }
     loadSlots(previous: item);
     watchChanges(widget.api, {'availability'}, () async {
-      setState(() => slots = findSlots());
+      setState(() {
+        final previous = selectedItem();
+        clearSelection();
+        loadSlots(previous: previous);
+      });
       await slots;
     }, ready: () => !saving);
   }
 
-  Future<Json> findSlots() => widget.api.request(
-    'GET',
-    '/public/services/${widget.data['id']}/slots',
-    authenticated: false,
-    query: {
-      'from': '${calendarDay(selectedDay ?? today)}T00:00:00+07:00',
-      'to':
-          '${calendarDay(selectedDay ?? today.add(const Duration(days: 6)))}T23:59:59+07:00',
-      'participants': participants,
-      'pageSize': 100,
-    },
-  );
+  Future<Json> findSlots() async {
+    final start = widget.direct ? selectedDay ?? today : periodStart;
+    final end = widget.direct
+        ? selectedDay ?? today.add(const Duration(days: 6))
+        : periodEnd;
+    final people = participants;
+    final options = records(widget.data['offers']);
+    final neededUnits = <int>{
+      1,
+      if (!widget.direct)
+        for (final offer in options)
+          if (offer['pricingType'] == 'PER_UNIT' &&
+              (preferredOfferId == null ||
+                  offer['id'].toString() == preferredOfferId))
+            minimumUnits(offer),
+    };
+    final combined = <String, Json>{};
+    for (final unitCount in neededUnits) {
+      var page = 1;
+      while (true) {
+        final result = await widget.api.request(
+          'GET',
+          '/public/services/${widget.data['id']}/slots',
+          authenticated: false,
+          query: {
+            'from': '${calendarDay(start)}T00:00:00+07:00',
+            'to': '${calendarDay(end)}T23:59:59+07:00',
+            'participants': people,
+            'units': unitCount,
+            'pageSize': 100,
+            'page': page,
+          },
+        );
+        for (final slot in records(result['items'])) {
+          final key = slot['id'].toString();
+          final entry = combined.putIfAbsent(
+            key,
+            () => {...slot, 'offers': <Json>[]},
+          );
+          final own = entry['offers'] as List<Json>;
+          for (final current in records(slot['offers'])) {
+            final offer = options
+                .where((o) => o['id'] == current['offerId'])
+                .firstOrNull;
+            if (offer == null) continue;
+            final requiredUnits = widget.direct
+                ? 1
+                : offer['pricingType'] == 'PER_UNIT'
+                ? (people +
+                          max(
+                            1,
+                            (offer['participantsPerUnit'] as num?)?.toInt() ??
+                                1,
+                          ) -
+                          1) ~/
+                      max(
+                        1,
+                        (offer['participantsPerUnit'] as num?)?.toInt() ?? 1,
+                      )
+                : 1;
+            if (requiredUnits == unitCount) own.add(current);
+          }
+        }
+        if (page * 100 >= ((result['total'] as num?) ?? 0)) break;
+        page++;
+      }
+    }
+    final items = combined.values.toList()
+      ..sort(
+        (a, b) => a['startsAt'].toString().compareTo(b['startsAt'].toString()),
+      );
+    return {'items': items, 'total': items.length};
+  }
 
   @override
   void dispose() {
@@ -583,7 +693,18 @@ class _ServiceSelectionState extends State<_ServiceSelection>
   void selectDay(DateTime? value) => setState(() {
     selectedDay = value;
     clearSelection();
-    slots = findSlots();
+    if (widget.direct ||
+        value == null ||
+        value.isBefore(periodStart) ||
+        value.isAfter(periodEnd)) {
+      if (!widget.direct) {
+        periodStart = value ?? today;
+        if (monthView) {
+          periodStart = DateTime(periodStart.year, periodStart.month);
+        }
+      }
+      slots = findSlots();
+    }
   });
 
   Future<void> changeDate() async {
@@ -612,7 +733,8 @@ class _ServiceSelectionState extends State<_ServiceSelection>
 
   bool canChoose(Json current, Json offer) =>
       current['available'] == true ||
-      (offer['pricingType'] == 'PER_UNIT' &&
+      (widget.direct &&
+          offer['pricingType'] == 'PER_UNIT' &&
           minimumUnits(offer) > 1 &&
           minimumUnits(offer) <= maximumUnits(offer) &&
           participants >= ((offer['minParticipants'] as num?) ?? 1) &&
@@ -721,35 +843,108 @@ class _ServiceSelectionState extends State<_ServiceSelection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          enabled: chooseable && !saving,
-          selected: active,
-          onTap: chooseable && !active && !saving
-              ? () => choose(slot, offer)
-              : null,
-          leading: Icon(
-            active ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-          ),
-          title: Text(
-            mealMode == 'MENU' && rate == 0
-                ? '${offer['name']} · Tính theo món'
-                : '${offer['name']} · ${money(rate.toInt())} / ${offer['unitLabel']}${mealMode == 'MENU' ? ' + giá món' : ''}',
-          ),
-          subtitle: Text(
-            chooseable
-                ? 'Còn ${current['remainingCapacity']} chỗ'
-                : participants < ((offer['minParticipants'] as num?) ?? 1)
-                ? 'Cần ít nhất ${offer['minParticipants']} khách'
-                : 'Không đủ chỗ cho nhóm này',
-          ),
-          trailing: TextButton(
-            onPressed: chooseable && !active && !saving
+        if (!widget.direct)
+          Material(
+            color: active ? const Color(0xFFE5EDE6) : Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: active
+                    ? const Color(0xFF0C503E)
+                    : const Color(0xFFE1E6E0),
+              ),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: chooseable && !active && !saving
+                  ? () => choose(slot, offer)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      active
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: chooseable ? const Color(0xFF0C503E) : Colors.grey,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            offer['name'].toString(),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            mealMode == 'MENU' && rate == 0
+                                ? 'Tính theo món'
+                                : '${money(rate.toInt())} / ${offer['unitLabel']}${mealMode == 'MENU' ? ' + giá món' : ''}',
+                          ),
+                          Text(
+                            chooseable
+                                ? 'Còn ${current['remainingCapacity']} chỗ'
+                                : participants <
+                                      ((offer['minParticipants'] as num?) ?? 1)
+                                ? 'Cần ít nhất ${offer['minParticipants']} khách'
+                                : 'Không đủ chỗ cho nhóm',
+                            style: TextStyle(
+                              color: chooseable
+                                  ? const Color(0xFF0C503E)
+                                  : const Color(0xFFA12D27),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (chooseable)
+                      Text(
+                        active ? 'Đã chọn' : 'Chọn',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0C503E),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            enabled: chooseable && !saving,
+            selected: active,
+            onTap: chooseable && !active && !saving
                 ? () => choose(slot, offer)
                 : null,
-            child: Text(active ? 'Đã chọn' : 'Chọn'),
+            leading: Icon(
+              active
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+            ),
+            title: Text(
+              mealMode == 'MENU' && rate == 0
+                  ? '${offer['name']} · Tính theo món'
+                  : '${offer['name']} · ${money(rate.toInt())} / ${offer['unitLabel']}${mealMode == 'MENU' ? ' + giá món' : ''}',
+            ),
+            subtitle: Text(
+              chooseable
+                  ? 'Còn ${current['remainingCapacity']} chỗ'
+                  : participants < ((offer['minParticipants'] as num?) ?? 1)
+                  ? 'Cần ít nhất ${offer['minParticipants']} khách'
+                  : 'Không đủ chỗ cho nhóm này',
+            ),
+            trailing: TextButton(
+              onPressed: chooseable && !active && !saving
+                  ? () => choose(slot, offer)
+                  : null,
+              child: Text(active ? 'Đã chọn' : 'Chọn'),
+            ),
           ),
-        ),
         if (active) ...[
           if (object(offer['terms'])['scopeDescription'] case final String scope
               when scope.isNotEmpty)
@@ -810,129 +1005,472 @@ class _ServiceSelectionState extends State<_ServiceSelection>
     );
   }
 
+  bool matchesOffer(Json current) =>
+      preferredOfferId == null ||
+      current['offerId'].toString() == preferredOfferId;
+
+  DateTime slotDay(Json slot) {
+    final time = DateTime.parse(slot['startsAt'].toString())
+        .toUtc()
+        .add(const Duration(hours: 7));
+    return DateTime(time.year, time.month, time.day);
+  }
+
+  void movePeriod(int direction) => setState(() {
+    final next = monthView
+        ? DateTime(periodStart.year, periodStart.month + direction)
+        : periodStart.add(Duration(days: direction * 7));
+    if (next.isBefore(today) &&
+        (!monthView || next.month != today.month || next.year != today.year)) {
+      periodStart = monthView ? DateTime(today.year, today.month) : today;
+    } else {
+      periodStart = next;
+    }
+    selectedDay = null;
+    clearSelection();
+    slots = findSlots();
+  });
+
+  Widget datePicker(List<Json> items, Map<dynamic, Json> offers) {
+    final first = periodStart;
+    final count = periodEnd.difference(first).inDays + 1;
+    final days = List.generate(count, (i) => first.add(Duration(days: i)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Lịch trước',
+              onPressed:
+                  saving ||
+                      (monthView
+                          ? first.year == today.year &&
+                                first.month == today.month
+                          : !first.isAfter(today))
+                  ? null
+                  : () => movePeriod(-1),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                'Tháng ${first.month}/${first.year}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Lịch tiếp theo',
+              onPressed:
+                  saving ||
+                      periodEnd.isAfter(today.add(const Duration(days: 700)))
+                  ? null
+                  : () => movePeriod(1),
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        for (
+          var row = 0;
+          row < (days.length + (monthView ? first.weekday - 1 : 0) + 6) ~/ 7;
+          row++
+        )
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                for (var col = 0; col < 7; col++)
+                  Expanded(
+                    child: Builder(
+                      builder: (context) {
+                        final i =
+                            row * 7 + col - (monthView ? first.weekday - 1 : 0);
+                        if (i < 0 || i >= days.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final date = days[i];
+                        final offersToday = items
+                            .where((s) => slotDay(s) == date)
+                            .expand((s) => records(s['offers']))
+                            .where(matchesOffer)
+                            .toList();
+                        final open = offersToday.any(
+                          (o) =>
+                              offers[o['offerId']] != null &&
+                              canChoose(o, offers[o['offerId']]!),
+                        );
+                        final active = date == selectedDay;
+                        final status = offersToday.isEmpty
+                            ? 'Chưa mở'
+                            : open
+                            ? 'Còn chỗ'
+                            : 'Hết chỗ';
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Semantics(
+                            button: true,
+                            selected: active,
+                            label: '${date.day}/${date.month}, $status',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: saving || date.isBefore(today)
+                                  ? null
+                                  : () => selectDay(date),
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minHeight: 66,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: active
+                                        ? Theme.of(context).colorScheme.primary
+                                        : const Color(0xFFE1E6E0),
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      '${date.day}',
+                                      style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: active ? Colors.white : null,
+                                      ),
+                                    ),
+                                    Text(
+                                      monthView
+                                          ? (offersToday.isEmpty
+                                                ? '–'
+                                                : open
+                                                ? 'Có'
+                                                : 'Hết')
+                                          : status,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: active
+                                            ? Colors.white
+                                            : open
+                                            ? const Color(0xFF0C503E)
+                                            : const Color(0xFF616B63),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const Text(
+          'Còn chỗ · Hết chỗ cho nhóm · Chưa mở lịch',
+          style: TextStyle(fontSize: 12, color: Color(0xFF616B63)),
+        ),
+      ],
+    );
+  }
+
+  int? get estimatedTotal {
+    final offer = selectedOffer;
+    final slot = selectedSlot;
+    final current = records(slot?['offers'])
+        .where((o) => o['offerId'] == offer?['id'])
+        .firstOrNull;
+    final price = (current?['unitPriceVnd'] as num?)?.toInt();
+    if (offer == null || slot == null || price == null) return null;
+    final int base;
+    switch (offer['pricingType']) {
+      case 'PER_PERSON':
+        base = price * participants;
+      case 'PER_UNIT':
+        base = price * units;
+      case 'PER_HOUR':
+        final start = DateTime.tryParse(slot['startsAt'].toString());
+        final end = DateTime.tryParse(slot['endsAt'].toString());
+        if (start == null || end == null) return null;
+        base = (price * end.difference(start).inMinutes / 60).round();
+      default:
+        base = price;
+    }
+    return records(offer['addons']).fold<int>(
+      base,
+      (sum, addon) =>
+          sum +
+          ((addon['unitPriceVnd'] as num?)?.toInt() ?? 0) *
+              (quantities[addon['key'].toString()] ?? 0),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final day = selectedDay;
     return Scaffold(
       appBar: AppBar(title: const Text('Chọn lịch dịch vụ')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            widget.data['title'].toString(),
-            style: Theme.of(context).textTheme.titleLarge,
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: widget.direct ? double.infinity : 740,
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              BookingDateButton(
-                label: day == null
-                    ? 'Chọn ngày'
-                    : MaterialLocalizations.of(context).formatShortDate(day),
-                onPressed: saving ? null : changeDate,
+              Text(
+                widget.data['title'].toString(),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              if (day != null)
-                TextButton(
-                  onPressed: saving ? null : () => selectDay(null),
-                  child: const Text('Xem 7 ngày tới'),
-                ),
-            ],
-          ),
-          BookingCount(
-            label: 'Số người tham gia',
-            value: participants,
-            onChanged: saving
-                ? null
-                : (value) => setState(() {
-                    final previous = selectedItem();
-                    participants = value;
-                    clearSelection();
-                    loadSlots(previous: previous);
-                  }),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            day == null ? 'Khung giờ trong 7 ngày tới' : 'Khung giờ trong ngày',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (error != null) ErrorPanel(error!),
-          FutureBuilder<Json>(
-            future: slots,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LinearProgressIndicator();
-              }
-              if (snapshot.hasError) {
-                return Column(
-                  children: [
-                    ErrorPanel(snapshot.error!),
-                    TextButton(
-                      onPressed: () => selectDay(day),
-                      child: const Text('Tải lại khung giờ'),
-                    ),
-                  ],
-                );
-              }
-              final items = records(snapshot.data?['items']);
-              final offers = {
-                for (final offer in records(widget.data['offers']))
-                  offer['id']: offer,
-              };
-              final available = items.any(
-                (slot) => records(slot['offers']).any((current) {
-                  final offer = offers[current['offerId']];
-                  return offer != null && canChoose(current, offer);
-                }),
-              );
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!available)
-                    Notice(
-                      items.isEmpty
-                          ? 'Hộ chưa mở lịch cho khoảng này. Hãy chọn ngày khác.'
-                          : 'Chưa có khung giờ đủ chỗ cho nhóm này. Hãy đổi ngày hoặc số người.',
-                    ),
-                  for (final slot in items)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${calendarTime(slot['startsAt'])} → ${calendarTime(slot['endsAt'])}',
-                            ),
-                            for (final current in records(slot['offers']))
-                              if (offers[current['offerId']]
-                                  case final Json offer)
-                                slotOption(slot, current, offer),
-                          ],
+              const SizedBox(height: 12),
+              if (!widget.direct) ...[
+                if (records(widget.data['offers']).length > 1)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Tất cả phương thức'),
+                        selected: preferredOfferId == null,
+                        onSelected: saving
+                            ? null
+                            : (_) => setState(() {
+                                preferredOfferId = null;
+                                clearSelection();
+                                slots = findSlots();
+                              }),
+                      ),
+                      for (final offer in records(widget.data['offers']))
+                        ChoiceChip(
+                          label: Text(offer['name'].toString()),
+                          selected: preferredOfferId == offer['id'].toString(),
+                          onSelected: saving
+                              ? null
+                              : (_) => setState(() {
+                                  preferredOfferId = offer['id'].toString();
+                                  clearSelection();
+                                  slots = findSlots();
+                                }),
                         ),
+                    ],
+                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('Tuần')),
+                          ButtonSegment(value: true, label: Text('Tháng')),
+                        ],
+                        selected: {monthView},
+                        onSelectionChanged: saving
+                            ? null
+                            : (value) => setState(() {
+                                monthView = value.first;
+                                periodStart = selectedDay ?? today;
+                                if (monthView) {
+                                  periodStart = DateTime(
+                                    periodStart.year,
+                                    periodStart.month,
+                                  );
+                                }
+                                clearSelection();
+                                slots = findSlots();
+                              }),
                       ),
                     ),
-                  if (((snapshot.data?['total'] as num?) ?? 0) > items.length &&
-                      day == null)
-                    const Notice(
-                      'Chọn một ngày để xem thêm lịch trong ngày đó.',
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Chọn ngày',
+                      onPressed: saving ? null : changeDate,
+                      icon: const Icon(Icons.calendar_month_outlined),
                     ),
-                ],
-              );
-            },
+                  ],
+                ),
+              ] else
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    BookingDateButton(
+                      label: day == null
+                          ? 'Chọn ngày'
+                          : MaterialLocalizations.of(context)
+                                .formatShortDate(day),
+                      onPressed: saving ? null : changeDate,
+                    ),
+                    if (day != null)
+                      TextButton(
+                        onPressed: saving ? null : () => selectDay(null),
+                        child: const Text('Xem 7 ngày tới'),
+                      ),
+                  ],
+                ),
+              BookingCount(
+                label: 'Số người tham gia',
+                value: participants,
+                onChanged: saving
+                    ? null
+                    : (value) => setState(() {
+                        final previous = selectedItem();
+                        participants = value;
+                        clearSelection();
+                        loadSlots(previous: previous);
+                      }),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                widget.direct && day == null
+                    ? 'Khung giờ trong 7 ngày tới'
+                    : 'Lịch phục vụ',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (error != null) ErrorPanel(error!),
+              FutureBuilder<Json>(
+                future: slots,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const LinearProgressIndicator();
+                  }
+                  if (snapshot.hasError) {
+                    return Column(
+                      children: [
+                        ErrorPanel(snapshot.error!),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            clearSelection();
+                            slots = findSlots();
+                          }),
+                          child: const Text('Tải lại khung giờ'),
+                        ),
+                      ],
+                    );
+                  }
+                  final items = records(snapshot.data?['items']);
+                  final offers = {
+                    for (final offer in records(widget.data['offers']))
+                      offer['id']: offer,
+                  };
+                  final shown = widget.direct
+                      ? items
+                      : items
+                            .where(
+                              (slot) =>
+                                  (day == null || slotDay(slot) == day) &&
+                                  records(slot['offers']).any(matchesOffer),
+                            )
+                            .toList();
+                  final available = shown.any(
+                    (slot) => records(slot['offers']).any((current) {
+                      final offer = offers[current['offerId']];
+                      return (widget.direct || matchesOffer(current)) &&
+                          offer != null &&
+                          canChoose(current, offer);
+                    }),
+                  );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!widget.direct) ...[
+                        datePicker(items, offers),
+                        const SizedBox(height: 12),
+                        Text(
+                          day == null
+                              ? 'Khung giờ có lịch'
+                              : 'Ngày ${day.day}/${day.month}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                      if (!available)
+                        Notice(
+                          shown.isEmpty
+                              ? 'Hộ chưa mở lịch cho khoảng này. Hãy chọn ngày khác.'
+                              : 'Chưa có khung giờ đủ chỗ cho nhóm này. Hãy đổi ngày hoặc số người.',
+                        ),
+                      for (final slot in shown)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${calendarTime(slot['startsAt'])} → ${calendarTime(slot['endsAt'])}',
+                                ),
+                                for (final current in records(slot['offers']))
+                                  if ((widget.direct ||
+                                          matchesOffer(current)) &&
+                                      offers[current['offerId']] != null)
+                                    if (offers[current['offerId']]
+                                        case final Json offer)
+                                      slotOption(slot, current, offer),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (((snapshot.data?['total'] as num?) ?? 0) >
+                              items.length &&
+                          day == null)
+                        const Notice(
+                          'Chọn một ngày để xem thêm lịch trong ngày đó.',
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: FilledButton(
-          onPressed: selectedSlot == null || saving ? null : add,
-          child: Text(
-            saving
-                ? 'Đang kiểm tra…'
-                : widget.replaceRow == null
-                ? 'Thêm dịch vụ'
-                : 'Lưu lịch mới',
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: widget.direct ? double.infinity : 740,
+            ),
+            child: Row(
+              children: [
+                if (!widget.direct && estimatedTotal != null) ...[
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Tạm tính'),
+                        Text(
+                          money(estimatedTotal!),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    onPressed: selectedSlot == null || saving ? null : add,
+                    child: Text(
+                      saving
+                          ? 'Đang kiểm tra…'
+                          : widget.replaceRow == null
+                          ? 'Thêm dịch vụ'
+                          : 'Lưu lịch mới',
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -971,6 +1509,27 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
   final vouchers = <String, String>{};
   final voucherEnabled = <String>{};
   final availability = <String, _CartAvailability>{};
+  final visibleTotals = <String, int>{};
+  final referenceTotals = <String, int>{};
+  final groupSignatures = <String, String>{};
+  void syncGroupSignatures() {
+    final groups = widget.api.bookingGroups;
+    groupSignatures.removeWhere((id, _) => !groups.containsKey(id));
+    for (final group in groups.entries) {
+      final signature = group.value
+          .map((r) => object(r['payload']).toString())
+          .join('|');
+      if (groupSignatures[group.key] != signature) {
+        referenceTotals.remove(group.key);
+        groupSignatures[group.key] = signature;
+      }
+    }
+  }
+
+  bool reviewing = false;
+  String paymentMode = 'ADVANCE';
+  final Map<String, String> paymentMethods = {};
+  Json get instant => object(quote?['instant']);
   Timer? _refreshTimer;
   bool _checkingAvailability = false;
   Object? error;
@@ -978,6 +1537,7 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
   @override
   void initState() {
     super.initState();
+    syncGroupSignatures();
     final groups = widget.api.bookingGroups;
     final focused = widget.api.bookingCart.where(
       (row) => bookingItemKey(object(row['payload'])) == widget.focusItemKey,
@@ -1009,6 +1569,11 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
     pending = retry?.request;
     quote = retry?.quote;
     accepted = pending != null;
+    reviewing = pending != null;
+    paymentMode = pending?['paymentMode']?.toString() ?? 'ADVANCE';
+    if (householdId != null && pending?['paymentMethod'] is String) {
+      paymentMethods[householdId] = pending!['paymentMethod'] as String;
+    }
     error = null;
     name.text =
         object(pending?['contact'])['name']?.toString() ??
@@ -1029,6 +1594,11 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
       setState(() {
         revision = widget.api.bookingCartRevision;
         availability.clear();
+        visibleTotals.clear();
+        syncGroupSignatures();
+        referenceTotals.removeWhere(
+          (id, _) => !widget.api.bookingGroups.containsKey(id),
+        );
         final groups = widget.api.bookingGroups;
         if (!groups.containsKey(selectedHousehold)) {
           selectGroup(groups.keys.firstOrNull);
@@ -1037,6 +1607,7 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
           accepted = false;
         }
       });
+      unawaited(getQuote());
       refreshAvailability();
     }
   }
@@ -1087,7 +1658,11 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
         (await widget.api.request(
           'POST',
           '/bookings/quote',
-          body: {...basket(householdId, rows), 'voucherCode': ?vouchers[householdId]},
+          body: {
+            ...basket(householdId, rows),
+            'voucherCode': ?vouchers[householdId],
+            'paymentMethod': ?paymentMethods[householdId],
+          },
         ))['quote'],
       );
 
@@ -1176,12 +1751,19 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
         }
         setState(() {
           availability[id] = (items: messages, group: warning);
+          if (messages.isEmpty && checkedQuote?['totalVnd'] is int) {
+            final total = checkedQuote!['totalVnd'] as int;
+            visibleTotals[id] = total;
+            referenceTotals.putIfAbsent(id, () => total);
+          } else {
+            visibleTotals.remove(id);
+          }
           if (selectedHousehold != id || previousQuote == null) return;
           if (messages.isNotEmpty || checkedQuote == null) {
             quote = null;
             accepted = false;
           } else if (previousQuote['token'] != checkedQuote['token']) {
-            quote = null;
+            quote = checkedQuote;
             accepted = false;
             error = const ApiFailure('QUOTE_CHANGED');
           } else {
@@ -1216,6 +1798,10 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
       if (mounted && widget.api.epoch == epoch && startedRevision == revision) {
         setState(() {
           quote = result;
+          if (result['totalVnd'] case final int total) {
+            referenceTotals.putIfAbsent(id, () => total);
+            visibleTotals[id] = total;
+          }
           if (result['voucherEligible'] == true) voucherEnabled.add(id);
           availability.remove(id);
         });
@@ -1247,13 +1833,18 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
     }
     final request = pending ??= {
       ...basket(id, widget.api.bookingGroups[id]!),
-      if (object(quote!['voucher'])['code'] case final String code) 'voucherCode': code,
+      if (object(quote!['voucher'])['code'] case final String code)
+        'voucherCode': code,
       'contact': {
         'name': name.text.trim(),
         'phone': phone.text.trim(),
         'email': email.text.trim().isEmpty ? null : email.text.trim(),
       },
       'expectedQuoteToken': quote!['token'],
+      if (quote!['paymentMethod'] is String)
+        'paymentMethod': quote!['paymentMethod'],
+      if (instant.isNotEmpty)
+        'paymentMode': quote!['paymentFullOnly'] == true ? 'FULL' : paymentMode,
       'idempotencyKey': bookingKey(),
     };
     widget.api.pendingBookings[id] = (request: request, quote: quote!);
@@ -1327,20 +1918,52 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
   Future<void> enterVoucher(String id) async {
     var value = vouchers[id] ?? '';
     final form = GlobalKey<FormState>();
-    final selected = await showDialog<String>(context: context, builder: (dialog) => AlertDialog(
-      title: const Text('Mã ưu đãi'),
-      content: Form(key: form, child: TextFormField(initialValue: value, autofocus: true, maxLength: 32,
-        textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Mã ưu đãi của đơn'),
-        onChanged: (next) => value = next.trim().toUpperCase(),
-        validator: (_) => RegExp(r'^[A-Z0-9][A-Z0-9_-]{2,31}$').hasMatch(value) ? null : 'Nhập mã ưu đãi hợp lệ')),
-      actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Đóng')),
-        if (vouchers.containsKey(id)) TextButton(onPressed: () => Navigator.pop(dialog, ''), child: const Text('Bỏ mã')),
-        FilledButton(onPressed: () {
-          if (form.currentState!.validate()) Navigator.pop(dialog, value);
-        }, child: const Text('Áp dụng'))],
-    ));
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Mã ưu đãi'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            initialValue: value,
+            autofocus: true,
+            maxLength: 32,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Mã ưu đãi của đơn'),
+            onChanged: (next) => value = next.trim().toUpperCase(),
+            validator: (_) =>
+                RegExp(r'^[A-Z0-9][A-Z0-9_-]{2,31}$').hasMatch(value)
+                ? null
+                : 'Nhập mã ưu đãi hợp lệ',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: const Text('Đóng'),
+          ),
+          if (vouchers.containsKey(id))
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, ''),
+              child: const Text('Bỏ mã'),
+            ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(dialog, value);
+            },
+            child: const Text('Áp dụng'),
+          ),
+        ],
+      ),
+    );
     if (!mounted || selected == null || selectedHousehold != id) return;
-    setState(() { if (selected.isEmpty) { vouchers.remove(id); } else { vouchers[id] = selected; } });
+    setState(() {
+      if (selected.isEmpty) {
+        vouchers.remove(id);
+      } else {
+        vouchers[id] = selected;
+      }
+    });
     await getQuote();
   }
 
@@ -1519,6 +2142,16 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
               ),
             ),
           ],
+          if ((widget.api.pendingBookings[id]?.quote['totalVnd'] ??
+                  visibleTotals[id])
+              case final int total)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Tạm tính: ${money(total)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           if (status?.group case final String warning)
             Semantics(liveRegion: true, child: Notice(warning)),
           if (selectedHousehold != id)
@@ -1540,175 +2173,405 @@ class _BookingCheckoutPageState extends State<BookingCheckoutPage>
     api: widget.api,
     epoch: epoch,
     page: () => Scaffold(
-      appBar: AppBar(title: const Text('Giỏ đặt chỗ')),
-      body: ListView(
-        controller: scroll,
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (widget.api.bookingCart.isNotEmpty)
-            const Notice(
-              'Giỏ chưa giữ chỗ. Khi bạn gửi yêu cầu, hệ thống kiểm tra lại giá và chỗ trống cho từng hộ.',
-            ),
-          if (widget.api.bookingCart.isEmpty)
-            const EmptyPanel(
-              'Giỏ đang trống. Mở chi tiết phòng hoặc dịch vụ để thêm.',
-            ),
-          if (widget.api.bookingGroups[selectedHousehold]
-              case final List<Json> rows) ...[
-            Text(
-              'Đặt chỗ với ${groupName(selectedHousehold!, rows)}',
-              key: checkout,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: groupCard(selectedHousehold!, rows),
-            ),
-            if (error != null) ErrorPanel(error!),
-            TextButton.icon(
+      appBar: AppBar(
+        title: Text(reviewing ? 'Xác nhận yêu cầu' : 'Giỏ đặt chỗ'),
+        actions: [
+          if (reviewing && pending == null)
+            TextButton(
               onPressed: busy
                   ? null
-                  : widget.onBrowse ??
-                        (Navigator.of(context).canPop()
-                            ? () => Navigator.pop(context)
-                            : null),
-              icon: const Icon(Icons.add),
-              label: const Text('Chọn thêm phòng hoặc dịch vụ'),
+                  : () => setState(() {
+                      reviewing = false;
+                      accepted = false;
+                    }),
+              child: const Text('Về giỏ'),
             ),
-            if (busy && quote == null) const LinearProgressIndicator(),
-            if (pending == null && voucherEnabled.contains(selectedHousehold))
-              TextButton.icon(onPressed: busy ? null : () => enterVoucher(selectedHousehold!), icon: const Icon(Icons.local_offer_outlined),
-                label: Text(vouchers.containsKey(selectedHousehold) ? 'Mã ưu đãi ${vouchers[selectedHousehold]}' : 'Thêm mã ưu đãi')),
-            if (pending == null)
-              TextButton(
-                onPressed: busy ? null : getQuote,
-                child: const Text('Kiểm tra và lấy báo giá'),
-              ),
-            if (quote != null) ...[
-              if (quote!['voucher'] case final Map voucher)
-                Text('Giá trước ưu đãi ${money(voucher['grossVnd'] as int)} · Giảm ${money(voucher['discountVnd'] as int)}'),
-              const Notice(
-                'Giữ chỗ tối đa 24 giờ và kết thúc trước giờ sử dụng 2 giờ. Hộ cần ít nhất 30 phút để phản hồi.',
-              ),
-              if (quote!['canHold'] == false)
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 740),
+          child: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (widget.api.bookingCart.isNotEmpty)
                 const Notice(
-                  'Đã quá thời gian nhận yêu cầu giữ chỗ cho lịch này. Vui lòng chọn lịch khác.',
+                  'Giỏ chưa giữ chỗ. Khi bạn gửi yêu cầu, hệ thống kiểm tra lại giá và chỗ trống cho từng hộ.',
                 ),
-              if (quote!['holdExpiresAt'] != null)
-                Text('Hạn dự kiến: ${calendarTime(quote!['holdExpiresAt'])}'),
-              Reveal(
-                child: Panel(
+              if (!reviewing &&
+                  widget.api.bookingGroups.length > 1 &&
+                  widget.api.bookingGroups.keys.every(
+                    (id) =>
+                        visibleTotals[id] != null ||
+                        widget.api.pendingBookings[id] != null,
+                  ))
+                Panel(
                   child: Text(
-                    'Tổng: ${money(quote!['totalVnd'] as int)}',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    'Tạm tính toàn giỏ: ${money(widget.api.bookingGroups.keys.fold<int>(0, (sum, id) => sum + ((widget.api.pendingBookings[id]?.quote['totalVnd'] ?? visibleTotals[id]) as int)))}',
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-              ),
-              for (final item in records(quote!['items']))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${object(item['snapshot'])['title']} · ${money(item['totalVnd'] as int)}\n${calendarTime(item['startsAt'])} → ${calendarTime(item['endsAt'])}',
+              if (widget.api.bookingCart.isEmpty)
+                const EmptyPanel(
+                  'Giỏ đang trống. Mở chi tiết phòng hoặc dịch vụ để thêm.',
+                ),
+              if (widget.api.bookingGroups[selectedHousehold]
+                  case final List<Json> rows) ...[
+                Text(
+                  'Đặt chỗ với ${groupName(selectedHousehold!, rows)}',
+                  key: checkout,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                if (!reviewing || quote == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: groupCard(selectedHousehold!, rows),
+                  ),
+                if (error != null) ErrorPanel(error!),
+                if (!reviewing)
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : widget.onBrowse ??
+                              (Navigator.of(context).canPop()
+                                  ? () => Navigator.pop(context)
+                                  : null),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Chọn thêm phòng hoặc dịch vụ'),
+                  ),
+                if (busy && quote == null) const LinearProgressIndicator(),
+                if (!reviewing &&
+                    pending == null &&
+                    voucherEnabled.contains(selectedHousehold))
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => enterVoucher(selectedHousehold!),
+                    icon: const Icon(Icons.local_offer_outlined),
+                    label: Text(
+                      vouchers.containsKey(selectedHousehold)
+                          ? 'Mã ưu đãi ${vouchers[selectedHousehold]}'
+                          : 'Thêm mã ưu đãi',
+                    ),
+                  ),
+                if (pending == null)
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : getQuote,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(busy ? 'Đang cập nhật giá…' : 'Cập nhật giá'),
+                  ),
+                if (quote != null) ...[
+                  if (referenceTotals[selectedHousehold] case final int previous
+                      when previous != quote!['totalVnd'])
+                    Notice(
+                      'Giá cũ ${money(previous)} · Giá mới ${money(quote!['totalVnd'] as int)}. Vui lòng xác nhận lại.',
+                    ),
+                  if (quote!['voucher'] case final Map voucher)
+                    Text(
+                      'Giá trước ưu đãi ${money(voucher['grossVnd'] as int)} · Giảm ${money(voucher['discountVnd'] as int)}',
+                    ),
+                  if (reviewing && quote!['paymentMethodOptions'] is List) ...[
+                    const Text('Phương thức thanh toán'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final option in ['BANK_TRANSFER', 'AT_HOUSEHOLD'])
+                          ChoiceChip(
+                            label: Text(
+                              option == 'BANK_TRANSFER'
+                                  ? 'Chuyển khoản VietQR'
+                                  : 'Thanh toán với hộ',
+                            ),
+                            selected: quote!['paymentMethod'] == option,
+                            onSelected:
+                                busy ||
+                                    pending != null ||
+                                    (option == 'BANK_TRANSFER' &&
+                                        quote!['bankTransferAvailable'] != true)
+                                ? null
+                                : (_) {
+                                    final id = selectedHousehold;
+                                    if (id == null ||
+                                        quote!['paymentMethod'] == option) {
+                                      return;
+                                    }
+                                    paymentMethods[id] = option;
+                                    getQuote();
+                                  },
+                          ),
+                      ],
+                    ),
+                    if (quote!['bankTransferAvailable'] != true)
+                      const Notice(
+                        'Chuyển khoản đang tạm thời chưa khả dụng. Bạn có thể thanh toán với hộ.',
                       ),
-                      BookingConditions(snapshot: object(item['snapshot'])),
-                      for (final addon in records(item['addons']))
-                        Text(
-                          '${addon['name']} ×${addon['quantity']} · ${money(addon['amount_vnd'] as int)}',
+                    if (quote!['paymentMethod'] == 'BANK_TRANSFER' &&
+                        instant.isEmpty)
+                      const Notice(
+                        'Hộ xác nhận lịch trước, sau đó bạn sẽ nhận mã VietQR để thanh toán.',
+                      ),
+                  ],
+                  if (instant.isNotEmpty) ...[
+                    Notice(
+                      'Đặt ngay · Giữ chỗ ${instant['paymentMinutes']} phút để thanh toán.',
+                    ),
+                    if (reviewing && quote!['paymentFullOnly'] == true)
+                      Text(
+                        'Thanh toán toàn bộ ${money(instant['fullVnd'] as int)}',
+                      ),
+                    if (reviewing && quote!['paymentFullOnly'] != true)
+                      SegmentedButton<String>(
+                        segments: [
+                          ButtonSegment(
+                            value: 'ADVANCE',
+                            label: Text(
+                              'Trả trước ${money(instant['advanceVnd'] as int)}',
+                            ),
+                          ),
+                          ButtonSegment(
+                            value: 'FULL',
+                            label: Text(
+                              'Trả đủ ${money(instant['fullVnd'] as int)}',
+                            ),
+                          ),
+                        ],
+                        selected: {paymentMode},
+                        onSelectionChanged: busy || pending != null
+                            ? null
+                            : (value) => setState(() {
+                                paymentMode = value.first;
+                                accepted = false;
+                              }),
+                      ),
+                    if (reviewing &&
+                        paymentMode == 'ADVANCE' &&
+                        quote!['paymentFullOnly'] != true)
+                      Text(
+                        'Còn lại sau khi trả trước: ${money((instant['fullVnd'] as int) - (instant['advanceVnd'] as int))}',
+                      ),
+                  ],
+                  if (instant.isEmpty)
+                    const ExpansionTile(
+                      title: Text('Điều kiện giữ chỗ'),
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            'Giữ chỗ tối đa 24 giờ và kết thúc trước giờ sử dụng 2 giờ. Hộ cần ít nhất 30 phút để phản hồi.',
+                          ),
                         ),
+                      ],
+                    ),
+                  if (quote!['canHold'] == false)
+                    Notice(
+                      quote!['paymentUnavailable'] == true
+                          ? 'Chuyển khoản tạm thời chưa khả dụng. Hãy chọn phương thức thanh toán khác.'
+                          : 'Đã quá thời gian nhận yêu cầu giữ chỗ cho lịch này. Vui lòng chọn lịch khác.',
+                    ),
+                  if (quote!['holdExpiresAt'] != null)
+                    Text(
+                      'Hạn dự kiến: ${calendarTime(quote!['holdExpiresAt'])}',
+                    ),
+                  if (reviewing) ...[
+                    for (final item in records(quote!['items']))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${object(item['snapshot'])['title']} · ${money(item['totalVnd'] as int)}\n${calendarTime(item['startsAt'])} → ${calendarTime(item['endsAt'])}',
+                            ),
+                            ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              title: const Text('Điểm hẹn và điều kiện'),
+                              expandedCrossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: BookingConditions(
+                                    snapshot: object(item['snapshot']),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            for (final addon in records(item['addons']))
+                              Text(
+                                '${addon['name']} ×${addon['quantity']} · ${money(addon['amount_vnd'] as int)}',
+                              ),
+                          ],
+                        ),
+                      ),
+                    Text(
+                      'Thông tin liên hệ',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Form(
+                      key: form,
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: name,
+                            enabled: !busy && pending == null,
+                            decoration: const InputDecoration(
+                              labelText: 'Tên người liên hệ',
+                            ),
+                            maxLength: 150,
+                            validator: (s) => s == null || s.trim().isEmpty
+                                ? 'Nhập tên liên hệ'
+                                : null,
+                          ),
+                          TextFormField(
+                            controller: phone,
+                            enabled: !busy && pending == null,
+                            decoration: const InputDecoration(
+                              labelText: 'Số điện thoại',
+                            ),
+                            keyboardType: TextInputType.phone,
+                            validator: (s) =>
+                                RegExp(r'^\+?[0-9][0-9 ()-]{6,30}$')
+                                    .hasMatch(s?.trim() ?? '')
+                                ? null
+                                : 'Nhập số điện thoại hợp lệ',
+                          ),
+                          TextFormField(
+                            controller: email,
+                            enabled: !busy && pending == null,
+                            decoration: const InputDecoration(
+                              labelText: 'Email liên hệ (tùy chọn)',
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                          ),
+                        ],
+                      ),
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: accepted,
+                      onChanged: busy || pending != null
+                          ? null
+                          : (v) => setState(() {
+                              accepted = v ?? false;
+                              if (accepted &&
+                                  selectedHousehold != null &&
+                                  quote?['totalVnd'] is int) {
+                                referenceTotals[selectedHousehold!] =
+                                    quote!['totalVnd'] as int;
+                                if (error is ApiFailure &&
+                                    (error as ApiFailure).code ==
+                                        'QUOTE_CHANGED') {
+                                  error = null;
+                                }
+                              }
+                            }),
+                      title: const Text(
+                        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
+                      ),
+                    ),
+                  ],
+                ],
+                if (pending != null)
+                  const Notice(
+                    'Máy chủ chưa xác nhận kết quả. Thử lại gửi cùng yêu cầu để tránh tạo đơn trùng.',
+                  ),
+              ],
+              if ((!reviewing || quote == null) &&
+                  widget.api.bookingGroups.length > 1) ...[
+                const SizedBox(height: 20),
+                Text(
+                  'Các hộ khác trong giỏ',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                for (final group in widget.api.bookingGroups.entries)
+                  if (group.key != selectedHousehold)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: groupCard(group.key, group.value),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: widget.api.bookingGroups[selectedHousehold] == null
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 740),
+                  child: Row(
+                    children: [
+                      if (quote?['totalVnd'] is int) ...[
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                reviewing && instant.isNotEmpty
+                                    ? 'Thanh toán kỳ này'
+                                    : 'Tổng của hộ',
+                              ),
+                              Text(
+                                money(
+                                  reviewing && instant.isNotEmpty
+                                      ? instant[paymentMode == 'FULL'
+                                                ? 'fullVnd'
+                                                : 'advanceVnd']
+                                            as int
+                                      : quote!['totalVnd'] as int,
+                                ),
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: reviewing
+                            ? FilledButton(
+                                onPressed:
+                                    busy ||
+                                        (pending == null &&
+                                            (!accepted ||
+                                                quote?['canHold'] == false))
+                                    ? null
+                                    : hold,
+                                child: Text(
+                                  busy
+                                      ? 'Đang xử lý…'
+                                      : pending != null
+                                      ? 'Thử lại giữ chỗ'
+                                      : instant.isNotEmpty
+                                      ? 'Thanh toán'
+                                      : 'Gửi yêu cầu giữ chỗ',
+                                ),
+                              )
+                            : FilledButton(
+                                onPressed:
+                                    busy ||
+                                        quote == null ||
+                                        quote?['canHold'] == false
+                                    ? null
+                                    : () => setState(() {
+                                        reviewing = true;
+                                        accepted = false;
+                                        if (scroll.hasClients) scroll.jumpTo(0);
+                                      }),
+                                child: const Text('Xem lại và xác nhận'),
+                              ),
+                      ),
                     ],
                   ),
                 ),
-              Form(
-                key: form,
-                child: Column(
-                  children: [
-                    TextFormField(
-                      controller: name,
-                      enabled: !busy && pending == null,
-                      decoration: const InputDecoration(
-                        labelText: 'Tên người liên hệ',
-                      ),
-                      maxLength: 150,
-                      validator: (s) => s == null || s.trim().isEmpty
-                          ? 'Nhập tên liên hệ'
-                          : null,
-                    ),
-                    TextFormField(
-                      controller: phone,
-                      enabled: !busy && pending == null,
-                      decoration: const InputDecoration(
-                        labelText: 'Số điện thoại',
-                      ),
-                      keyboardType: TextInputType.phone,
-                      validator: (s) =>
-                          RegExp(r'^\+?[0-9][0-9 ()-]{6,30}$')
-                              .hasMatch(s?.trim() ?? '')
-                          ? null
-                          : 'Nhập số điện thoại hợp lệ',
-                    ),
-                    TextFormField(
-                      controller: email,
-                      enabled: !busy && pending == null,
-                      decoration: const InputDecoration(
-                        labelText: 'Email liên hệ (tùy chọn)',
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                  ],
-                ),
-              ),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: accepted,
-                onChanged: busy || pending != null
-                    ? null
-                    : (v) => setState(() => accepted = v ?? false),
-                title: const Text(
-                  'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
-                ),
-              ),
-            ],
-            if (pending != null)
-              const Notice(
-                'Máy chủ chưa xác nhận kết quả. Thử lại gửi cùng yêu cầu để tránh tạo đơn trùng.',
-              ),
-            FilledButton(
-              onPressed:
-                  busy ||
-                      (pending == null &&
-                          (!accepted || quote?['canHold'] == false))
-                  ? null
-                  : hold,
-              child: Text(
-                busy
-                    ? 'Đang xử lý…'
-                    : pending != null
-                    ? 'Thử lại giữ chỗ'
-                    : 'Gửi yêu cầu giữ chỗ',
               ),
             ),
-          ],
-          if (widget.api.bookingGroups.length > 1) ...[
-            const SizedBox(height: 20),
-            Text(
-              'Các hộ khác trong giỏ',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            for (final group in widget.api.bookingGroups.entries)
-              if (group.key != selectedHousehold)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: groupCard(group.key, group.value),
-                ),
-          ],
-        ],
-      ),
     ),
   );
 }
@@ -1922,92 +2785,103 @@ class _BookingNotificationsPageState extends State<BookingNotificationsPage>
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (data != null) Text('${data!['unreadCount']} thông báo chưa đọc'),
-          SwitchListTile(
-            title: const Text('Chỉ chưa đọc'),
-            value: unreadOnly,
-            onChanged: busy
-                ? null
-                : (v) {
-                    setState(() {
-                      unreadOnly = v;
-                      page = 1;
-                    });
-                    load();
-                  },
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: widget.api.isHousehold ? double.infinity : 840,
           ),
-          Wrap(
-            spacing: 8,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              for (final (key, title) in const [
-                ('', 'Tất cả'),
-                ('BOOKINGS', 'Đơn đặt'),
-                ('REQUESTS', 'Yêu cầu'),
-                ('MONEY', 'Thu và hoàn tiền'),
-                ('SYSTEM', 'Hệ thống'),
-              ])
-                ChoiceChip(
-                  label: Text(title),
-                  selected: group == key,
-                  onSelected: busy
-                      ? null
-                      : (_) {
-                          setState(() {
-                            group = key;
-                            page = 1;
-                          });
-                          load();
-                        },
-                ),
-            ],
-          ),
-          if (busy) const LinearProgressIndicator(),
-          if (error != null) ErrorPanel(error!, retry: load),
-          if (data != null && records(data!['items']).isEmpty)
-            const EmptyPanel('Chưa có thông báo trong bộ lọc này.'),
-          for (final n in records(data?['items']))
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  n['readAt'] == null
-                      ? Icons.notifications_active_outlined
-                      : Icons.notifications_none,
-                ),
-                title: Text(n['title'].toString()),
-                subtitle: Text('${n['body']}\n${calendarTime(n['createdAt'])}'),
-                onTap: busy ? null : () => open(n),
-              ),
-            ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: busy || page <= 1
+              if (data != null)
+                Text('${data!['unreadCount']} thông báo chưa đọc'),
+              SwitchListTile(
+                title: const Text('Chỉ chưa đọc'),
+                value: unreadOnly,
+                onChanged: busy
                     ? null
-                    : () {
-                        setState(() => page--);
+                    : (v) {
+                        setState(() {
+                          unreadOnly = v;
+                          page = 1;
+                        });
                         load();
                       },
-                child: const Text('Trang trước'),
               ),
-              Text('Trang $page'),
-              TextButton(
-                onPressed: busy || page * 20 >= (data?['total'] as int? ?? 0)
-                    ? null
-                    : () {
-                        setState(() => page++);
-                        load();
-                      },
-                child: const Text('Trang sau'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final (key, title) in const [
+                    ('', 'Tất cả'),
+                    ('BOOKINGS', 'Đơn đặt'),
+                    ('REQUESTS', 'Yêu cầu'),
+                    ('MONEY', 'Thu và hoàn tiền'),
+                    ('SYSTEM', 'Hệ thống'),
+                  ])
+                    ChoiceChip(
+                      label: Text(title),
+                      selected: group == key,
+                      onSelected: busy
+                          ? null
+                          : (_) {
+                              setState(() {
+                                group = key;
+                                page = 1;
+                              });
+                              load();
+                            },
+                    ),
+                ],
+              ),
+              if (busy) const LinearProgressIndicator(),
+              if (error != null) ErrorPanel(error!, retry: load),
+              if (data != null && records(data!['items']).isEmpty)
+                const EmptyPanel('Chưa có thông báo trong bộ lọc này.'),
+              for (final n in records(data?['items']))
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      n['readAt'] == null
+                          ? Icons.notifications_active_outlined
+                          : Icons.notifications_none,
+                    ),
+                    title: Text(n['title'].toString()),
+                    subtitle: Text(
+                      '${n['body']}\n${calendarTime(n['createdAt'])}',
+                    ),
+                    onTap: busy ? null : () => open(n),
+                  ),
+                ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: busy || page <= 1
+                        ? null
+                        : () {
+                            setState(() => page--);
+                            load();
+                          },
+                    child: const Text('Trang trước'),
+                  ),
+                  Text('Trang $page'),
+                  TextButton(
+                    onPressed:
+                        busy || page * 20 >= (data?['total'] as int? ?? 0)
+                        ? null
+                        : () {
+                            setState(() => page++);
+                            load();
+                          },
+                    child: const Text('Trang sau'),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     ),
   );
@@ -2171,157 +3045,180 @@ class _BookingListPageState extends State<BookingListPage>
                   ),
               ],
             ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (!widget.host)
-            ListenableBuilder(
-              listenable: widget.api,
-              builder: (context, _) => OutlinedButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BookingCheckoutPage(api: widget.api),
-                  ),
-                ),
-                icon: const Icon(Icons.shopping_bag_outlined),
-                label: Text('Giỏ đặt chỗ (${widget.api.bookingCart.length})'),
-              ),
-            ),
-          if (widget.host) ...[
-            TextField(
-              controller: search,
-              textInputAction: TextInputAction.search,
-              maxLength: 100,
-              decoration: InputDecoration(
-                counterText: '',
-                labelText: 'Tên khách, điện thoại hoặc mã đơn',
-                suffixIcon: IconButton(
-                  tooltip: 'Tìm đơn',
-                  onPressed: searchOrders,
-                  icon: const Icon(Icons.search),
-                ),
-              ),
-              onSubmitted: (_) => searchOrders(),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: chooseDates,
-                  icon: const Icon(Icons.date_range_outlined, size: 18),
-                  label: Text(
-                    dates == null
-                        ? 'Lọc theo ngày'
-                        : '${calendarDay(dates!.start.add(const Duration(hours: 7)))} đến ${calendarDay(dates!.end.add(const Duration(hours: 7)).subtract(const Duration(days: 1)))}',
-                  ),
-                ),
-                if (dates != null)
-                  IconButton(
-                    tooltip: 'Bỏ lọc ngày',
-                    onPressed: () => setState(() {
-                      dates = null;
-                      page = 1;
-                      load();
-                    }),
-                    icon: const Icon(Icons.close),
-                  ),
-                IconButton(
-                  tooltip: 'T?i l?i đến ??t',
-                  onPressed: () => setState(load),
-                  icon: const Icon(Icons.refresh),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          DropdownButtonFormField<String>(
-            initialValue: status,
-            decoration: const InputDecoration(labelText: 'Lọc theo trạng thái'),
-            items: [
-              const DropdownMenuItem(value: '', child: Text('Tất cả')),
-              for (final state in bookingStates.entries)
-                DropdownMenuItem(
-                  value: state.key,
-                  child: Text(
-                    widget.host ? _hostBookingState(state.key) : state.value,
-                  ),
-                ),
-            ],
-            onChanged: (v) => setState(() {
-              status = v ?? '';
-              page = 1;
-              load();
-            }),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: widget.host ? double.infinity : 840,
           ),
-          const SizedBox(height: 12),
-          FutureBuilder<Json>(
-            future: future,
-            builder: (context, s) {
-              if (s.hasError) {
-                return ErrorPanel(s.error!, retry: () => setState(load));
-              }
-              if (!s.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final data = s.data!;
-              return Column(
-                children: [
-                  if (records(data['items']).isEmpty)
-                    const EmptyPanel('Chưa có đơn đặt trong trạng thái này.'),
-                  for (final b in records(data['items']))
-                    Card(
-                      child: ListTile(
-                        title: Text(
-                          (widget.host ? object(b['contact'])['name'] : null)
-                                  ?.toString() ??
-                              bookingReference(b),
-                        ),
-                        subtitle: widget.host
-                            ? _HostOrderSummary(booking: b)
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${bookingStatusLabel(b)} · ${money(b['totalVnd'] as int)}\n'
-                                    '${calendarTime(b['firstStartsAt'])}',
-                                  ),
-                                  BookingPaymentProgress(booking: b),
-                                  if ((object(b['paymentOverview'])['dueVnd'] as num? ?? 0) > 0)
-                                    const Text('Thanh toán ngay'),
-                                ],
-                              ),
-                        isThreeLine: true,
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => BookingDetailPage(
-                                api: widget.api,
-                                id: b['id'].toString(),
-                                host: widget.host,
-                              ),
-                            ),
-                          );
-                          if (mounted) setState(load);
-                        },
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (!widget.host)
+                ListenableBuilder(
+                  listenable: widget.api,
+                  builder: (context, _) => OutlinedButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BookingCheckoutPage(api: widget.api),
                       ),
                     ),
-                  PageButtons(
-                    page: page,
-                    total: data['total'] as int,
-                    onPage: (v) => setState(() {
-                      page = v;
-                      load();
-                    }),
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: Text(
+                      'Giỏ đặt chỗ (${widget.api.bookingCart.length})',
+                    ),
                   ),
+                ),
+              if (widget.host) ...[
+                TextField(
+                  controller: search,
+                  textInputAction: TextInputAction.search,
+                  maxLength: 100,
+                  decoration: InputDecoration(
+                    counterText: '',
+                    labelText: 'Tên khách, điện thoại hoặc mã đơn',
+                    suffixIcon: IconButton(
+                      tooltip: 'Tìm đơn',
+                      onPressed: searchOrders,
+                      icon: const Icon(Icons.search),
+                    ),
+                  ),
+                  onSubmitted: (_) => searchOrders(),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: chooseDates,
+                      icon: const Icon(Icons.date_range_outlined, size: 18),
+                      label: Text(
+                        dates == null
+                            ? 'Lọc theo ngày'
+                            : '${calendarDay(dates!.start.add(const Duration(hours: 7)))} đến ${calendarDay(dates!.end.add(const Duration(hours: 7)).subtract(const Duration(days: 1)))}',
+                      ),
+                    ),
+                    if (dates != null)
+                      IconButton(
+                        tooltip: 'Bỏ lọc ngày',
+                        onPressed: () => setState(() {
+                          dates = null;
+                          page = 1;
+                          load();
+                        }),
+                        icon: const Icon(Icons.close),
+                      ),
+                    IconButton(
+                      tooltip: 'T?i l?i đến ??t',
+                      onPressed: () => setState(load),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+              DropdownButtonFormField<String>(
+                initialValue: status,
+                decoration: const InputDecoration(
+                  labelText: 'Lọc theo trạng thái',
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Tất cả')),
+                  for (final state in bookingStates.entries)
+                    DropdownMenuItem(
+                      value: state.key,
+                      child: Text(
+                        widget.host
+                            ? _hostBookingState(state.key)
+                            : state.value,
+                      ),
+                    ),
                 ],
-              );
-            },
+                onChanged: (v) => setState(() {
+                  status = v ?? '';
+                  page = 1;
+                  load();
+                }),
+              ),
+              const SizedBox(height: 12),
+              FutureBuilder<Json>(
+                future: future,
+                builder: (context, s) {
+                  if (s.hasError) {
+                    return ErrorPanel(s.error!, retry: () => setState(load));
+                  }
+                  if (!s.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final data = s.data!;
+                  return Column(
+                    children: [
+                      if (records(data['items']).isEmpty)
+                        const EmptyPanel(
+                          'Chưa có đơn đặt trong trạng thái này.',
+                        ),
+                      for (final b in records(data['items']))
+                        Card(
+                          child: ListTile(
+                            title: Text(
+                              (widget.host
+                                          ? object(b['contact'])['name']
+                                          : null)
+                                      ?.toString() ??
+                                  bookingReference(b),
+                            ),
+                            subtitle: widget.host
+                                ? _HostOrderSummary(booking: b)
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${bookingStatusLabel(b)} · ${money(b['totalVnd'] as int)}\n'
+                                        '${calendarTime(b['firstStartsAt'])}',
+                                      ),
+                                      BookingPaymentProgress(booking: b),
+                                      if ((object(
+                                                    b['paymentOverview'],
+                                                  )['dueVnd']
+                                                  as num? ??
+                                              0) >
+                                          0)
+                                        const Text('Thanh toán ngay'),
+                                    ],
+                                  ),
+                            isThreeLine: true,
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => BookingDetailPage(
+                                    api: widget.api,
+                                    id: b['id'].toString(),
+                                    host: widget.host,
+                                  ),
+                                ),
+                              );
+                              if (mounted) setState(load);
+                            },
+                          ),
+                        ),
+                      PageButtons(
+                        page: page,
+                        total: data['total'] as int,
+                        onPage: (v) => setState(() {
+                          page = v;
+                          load();
+                        }),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
   );
@@ -2407,10 +3304,20 @@ class _BookingDetailPageState extends State<BookingDetailPage>
     watchChanges(widget.api, {'bookings'}, () async {
       await load();
     }, ready: () => !busy);
-    timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if ((detail?['booking']?['status'] == 'PENDING' ||
-              detail?['booking']?['pendingCancellation'] != null) &&
-          !busy) {
+    timer = Timer.periodic(Duration(seconds: widget.host ? 30 : 5), (_) {
+      if (!mounted ||
+          busy ||
+          widget.api.epoch != epoch ||
+          (ModalRoute.of(context)?.isCurrent != true) ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final booking = object(detail?['booking']);
+      final hasPayment = records(object(detail?['payment'])['intents'])
+          .any((i) => i['canApply'] == true);
+      if (booking['status'] == 'PENDING' ||
+          booking['pendingCancellation'] != null ||
+          (!widget.host && hasPayment)) {
         load();
       }
     });
@@ -2422,8 +3329,54 @@ class _BookingDetailPageState extends State<BookingDetailPage>
     super.dispose();
   }
 
+  Future<void> chooseNewSchedule(Json item) async {
+    if (busy) return;
+    final room = item['kind'] == 'ROOM';
+    final id = room ? item['roomId'] : item['serviceId'];
+    if (id == null) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final path = room ? 'rooms' : 'services';
+      final data = await widget.api.request(
+        'GET',
+        '/public/$path/$id',
+        authenticated: false,
+      );
+      if (!mounted) return;
+      setState(() => busy = false);
+      await selectBookingItem(
+        context,
+        widget.api,
+        path,
+        object(data[room ? 'room' : 'service']),
+      );
+    } catch (failure) {
+      if (mounted) setState(() => error = failure);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  DateTime? lastManualPaymentCheck;
+  Future<void> checkPaymentStatus() async {
+    final now = DateTime.now();
+    if (lastManualPaymentCheck != null &&
+        now.difference(lastManualPaymentCheck!) < const Duration(seconds: 10)) {
+      return;
+    }
+    lastManualPaymentCheck = now;
+    await load();
+  }
+
+  bool loadingDetail = false;
   Future<void> load() async {
-    if (!widget.api.signedIn || widget.api.epoch != epoch) return;
+    if (loadingDetail || !widget.api.signedIn || widget.api.epoch != epoch) {
+      return;
+    }
+    loadingDetail = true;
     final version = ++loadVersion;
     try {
       final data = await widget.api.request('GET', path);
@@ -2435,6 +3388,8 @@ class _BookingDetailPageState extends State<BookingDetailPage>
       }
     } catch (e) {
       if (mounted) setState(() => error = e);
+    } finally {
+      loadingDetail = false;
     }
   }
 
@@ -2446,10 +3401,14 @@ class _BookingDetailPageState extends State<BookingDetailPage>
     if (busy) return;
     setState(() => busy = true);
     try {
-      await widget.api.request('POST', '$path/payment-attempts', body: {
-        'mode': 'FULL',
-        'idempotencyKey': fullAttemptKey ??= bookingKey(),
-      });
+      await widget.api.request(
+        'POST',
+        '$path/payment-attempts',
+        body: {
+          'mode': 'FULL',
+          'idempotencyKey': fullAttemptKey ??= bookingKey(),
+        },
+      );
       await load();
     } catch (e) {
       if (mounted) setState(() => error = e);
@@ -2816,17 +3775,38 @@ class _BookingDetailPageState extends State<BookingDetailPage>
                         .isAfter(currentTime);
                 final payment = object(detail!['payment']);
                 final intents = records(payment['intents']);
+                final sync = object(payment['sync']);
+                bool payable(Json intent) {
+                  final expiry = DateTime.tryParse(
+                    intent['expiresAt']?.toString() ?? '',
+                  );
+                  return intent['canApply'] == true &&
+                      (expiry == null || expiry.isAfter(currentTime));
+                }
+
                 final awaitingPayment =
                     b['paymentStage'] == 'AWAITING_ADVANCE' && !cancelPending;
                 final status = b['displayStatus'] ?? b['status'];
                 final finance = object(b['financeStatus']);
-                final refundFirst = !widget.host && detail!['outbound'] != null &&
-                    (['CANCELLED', 'CANCEL_REQUESTED', 'REJECTED', 'EXPIRED', 'NO_SHOW'].contains(status) ||
-                      finance['refund'] == 'NEEDS_RECIPIENT');
-                final paymentFirst = widget.host || intents.any((intent) => intent['canApply'] == true);
-                final outboundPanel = BookingOutboundPanel(api: widget.api,
-                  bookingId: widget.id, data: object(detail!['outbound']),
-                  host: widget.host, reload: load);
+                final refundFirst =
+                    !widget.host &&
+                    detail!['outbound'] != null &&
+                    ([
+                          'CANCELLED',
+                          'CANCEL_REQUESTED',
+                          'REJECTED',
+                          'EXPIRED',
+                          'NO_SHOW',
+                        ].contains(status) ||
+                        finance['refund'] == 'NEEDS_RECIPIENT');
+                final paymentFirst = widget.host || intents.any(payable);
+                final outboundPanel = BookingOutboundPanel(
+                  api: widget.api,
+                  bookingId: widget.id,
+                  data: object(detail!['outbound']),
+                  host: widget.host,
+                  reload: load,
+                );
                 final (icon, fill, tone) = switch (status) {
                   'CONFIRMED' || 'COMPLETED' => (
                     Icons.event_available_outlined,
@@ -2849,541 +3829,767 @@ class _BookingDetailPageState extends State<BookingDetailPage>
                     const Color(0xFF485954),
                   ),
                 };
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    AnimatedContainer(
-                      duration: motionTime(context, 180),
-                      curve: Curves.easeOutCubic,
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: widget.host ? double.infinity : 840,
+                    ),
+                    child: ListView(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: fill,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: tone.withValues(alpha: .2)),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(icon, color: tone, size: 24),
+                      children: [
+                        AnimatedContainer(
+                          duration: motionTime(context, 180),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: fill,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: tone.withValues(alpha: .2),
+                            ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Icon(icon, color: tone, size: 24),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      awaitingPayment
+                                          ? widget.host ? 'Chờ khách thanh toán' : 'Chờ thanh toán'
+                                          : bookingStatusLabel(b, host: widget.host),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                            color: tone,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    if (widget.host && contact['name'] != null)
+                                      Text(
+                                        '${contact['name']} · ${calendarTime(b['firstStartsAt'])}',
+                                      ),
+                                    if (!widget.host && confirmed)
+                                      Text(
+                                        '${calendarTime(b['firstStartsAt'])} – ${calendarTime(b['lastEndsAt'])}',
+                                      ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Tổng giá trị ${money(b['totalVnd'] as int)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                    if (widget.host || !awaitingPayment) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Mã đơn ${bookingReference(b)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        if (pending && payment['mode'] != 'PLATFORM_VERIFIED')
+                          Notice(
+                            '${awaitingPayment
+                                ? 'Hạn thanh toán'
+                                : widget.host
+                                ? 'Trả lời trước'
+                                : 'Chờ hộ trả lời trước'} ${calendarTime(b['holdExpiresAt'])}. Hết hạn, hệ thống sẽ giải phóng chỗ.',
+                          ),
+                        if (refundFirst) ...[
+                          if (finance['refund'] == 'PAID' &&
+                              finance['settlement'] == 'PENDING')
+                            const Notice(
+                              'Đã hoàn đủ số tiền được duyệt. Nếp đang chốt sổ đơn này.',
+                            ),
+                          outboundPanel,
+                        ],
+                        if (!widget.host &&
+                            detail!['allowedActions'] is List &&
+                            can('enableBankTransfer'))
+                          FilledButton.icon(
+                            onPressed: busy ? null : requestFullPayment,
+                            icon: const Icon(Icons.qr_code_2),
+                            label: const Text('Thanh toán chuyển khoản VietQR'),
+                          ),
+                        if (!widget.host &&
+                            detail!['allowedActions'] is List &&
+                            can('payHeldRoom')) ...[
+                          const Notice(
+                            'Chỗ đang được giữ cho bạn. Mở mã QR và thanh toán trong thời hạn hiển thị để xác nhận đơn.',
+                          ),
+                          FilledButton.icon(
+                            onPressed: busy ? null : requestFullPayment,
+                            icon: const Icon(Icons.qr_code_2),
+                            label: const Text('Thanh toán ngay bằng VietQR'),
+                          ),
+                        ],
+                        if (payment.isNotEmpty && paymentFirst)
+                          if (payment['mode'] == 'PLATFORM_VERIFIED')
+                            CustomerTransferPayment(
+                              host: widget.host,
+                              payment: payment,
+                              serverNow: currentTime,
+                              onRefresh: checkPaymentStatus,
+                              busy: busy || loadingDetail,
+                            )
+                          else
+                          Panel(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  bookingStatusLabel(b, host: widget.host),
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(
-                                        color: tone,
-                                        fontWeight: FontWeight.w700,
+                                  switch (payment['mode']) {
+                                    'PLATFORM_VERIFIED' =>
+                                      'Thanh toán qua VietinBank',
+                                    'SEPAY_SANDBOX' => 'Thanh toán thử SePay',
+                                    _ => 'Thanh toán mô phỏng',
+                                  },
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                if (sync.isNotEmpty) ...[
+                                  Text(switch (sync['status']) {
+                                    'HEALTHY' =>
+                                      payment['mode'] == 'PLATFORM_VERIFIED'
+                                          ? 'Đang theo dõi giao dịch ngân hàng'
+                                          : 'Đang theo dõi giao dịch thử',
+                                    'CONFIGURATION_REQUIRED' =>
+                                      'Chưa xác minh được cấu hình SePay',
+                                    'RETRYING' => 'Đang đối soát · Kết nối SePay tạm gián đoạn',
+                                    _ =>
+                                      payment['mode'] == 'PLATFORM_VERIFIED'
+                                          ? 'Đang kết nối SePay'
+                                          : 'Đang kết nối SePay Test Mode',
+                                  }),
+                                  if (sync['lastSuccessAt'] != null)
+                                    Text(
+                                      'Đồng bộ gần nhất ${calendarTime(sync['lastSuccessAt'])}',
+                                    ),
+                                  if (!widget.host)
+                                    TextButton.icon(
+                                      onPressed: busy
+                                          ? null
+                                          : checkPaymentStatus,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text(
+                                        'Kiểm tra lại thanh toán',
                                       ),
-                                ),
-                                if (widget.host && contact['name'] != null)
-                                  Text(
-                                    '${contact['name']} · ${calendarTime(b['firstStartsAt'])}',
+                                    ),
+                                ],
+                                if (payment['mode'] == 'PLATFORM_VERIFIED')
+                                  const Text(
+                                    'Thanh toán bằng tiền thật. Kiểm tra tên người nhận và số tiền trước khi chuyển.',
+                                  )
+                                else
+                                  const Text(
+                                    'Môi trường thử nghiệm. Vui lòng không chuyển tiền.',
                                   ),
-                                if (!widget.host && confirmed)
-                                  Text('${calendarTime(b['firstStartsAt'])} – ${calendarTime(b['lastEndsAt'])}'),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Tổng giá trị ${money(b['totalVnd'] as int)}',
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Mã đơn ${bookingReference(b)}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
+                                if (intents.isEmpty && pending)
+                                  Text(
+                                    detail!['allowedActions'] is List &&
+                                            can('payHeldRoom')
+                                        ? 'Chỗ đã được giữ. Bấm Thanh toán ngay để mở mã QR.'
+                                        : 'Có thể thanh toán sau khi hộ đồng ý phục vụ.',
+                                  ),
+                                if (intents.isNotEmpty) ...[
+                                  Text(
+                                    'Đã tính vào đơn ${money(payment['appliedVnd'] as int)}',
+                                  ),
+                                  if (pending || confirmed)
+                                    Text(
+                                      'Còn lại ${money(payment['outstandingVnd'] as int)}',
+                                    ),
+                                ],
+                                for (final intent in {
+                                  for (final i in intents.where(payable))
+                                    '${i['purpose']}:${i['mode'] ?? 'STANDARD'}':
+                                        i,
+                                }.values) ...[
+                                  const Divider(),
+                                  Text(
+                                    intent['mode'] == 'FULL'
+                                        ? 'Thanh toán toàn bộ'
+                                        : intent['purpose'] == 'BOOKING_ADVANCE'
+                                        ? 'Thanh toán trước'
+                                        : intent['purpose'] ==
+                                              'BOOKING_ADJUSTMENT'
+                                        ? 'Thanh toán phần điều chỉnh hoặc dịch vụ bổ sung'
+                                        : 'Thanh toán phần còn lại',
+                                  ),
+                                  Text(
+                                    'Cần thanh toán ${money((intent['requiredVnd'] as int) - (intent['paidVnd'] as int))} trước ${calendarTime(intent['expiresAt'])}',
+                                  ),
+                                  if (!widget.host &&
+                                      payment['mode'] == 'PLATFORM_VERIFIED' &&
+                                      payment['instructions'] == null)
+                                    const Notice(
+                                      'Đang kết nối ngân hàng. Vui lòng chờ mã QR thanh toán.',
+                                    )
+                                  else if (!widget.host)
+                                    PaymentInstructions(
+                                      data: object(payment['instructions']),
+                                      reference: intent['referenceCode']
+                                          .toString(),
+                                      sandboxQr:
+                                          intent['sandboxQrPng'] as String?,
+                                      paymentQr:
+                                          intent['paymentQrPng'] as String?,
+                                      amount:
+                                          ((intent['requiredVnd'] as int) -
+                                                  (intent['paidVnd'] as int))
+                                              .clamp(0, 999999999999999)
+                                              .toInt(),
+                                    ),
+                                ],
+                                if (!widget.host &&
+                                    object(
+                                          detail!['terms'],
+                                        )['instantPaymentMode'] ==
+                                        null &&
+                                    payment['instructions'] != null &&
+                                    intents.any(
+                                      (i) =>
+                                          i['canApply'] == true &&
+                                          i['purpose'] == 'BOOKING_ADVANCE',
+                                    ) &&
+                                    !intents.any((i) => i['mode'] == 'FULL'))
+                                  OutlinedButton(
+                                    onPressed: busy ? null : requestFullPayment,
+                                    child: const Text(
+                                      'Chuẩn bị thanh toán toàn bộ',
+                                    ),
+                                  ),
+                                if (payment['needsReview'] == true)
+                                  Text(
+                                    payment['mode'] == 'PLATFORM_VERIFIED'
+                                        ? 'Có khoản thanh toán cần quản trị viên đối soát.'
+                                        : 'Có khoản mô phỏng cần quản trị viên đối soát.',
+                                  ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (pending)
-                      Notice(
-                        '${awaitingPayment
-                            ? 'Hạn thanh toán'
-                            : widget.host
-                            ? 'Trả lời trước'
-                            : 'Chờ hộ trả lời trước'} ${calendarTime(b['holdExpiresAt'])}. Hết hạn, hệ thống sẽ giải phóng chỗ.',
-                      ),
-                    if (refundFirst) ...[
-                      if (finance['refund'] == 'PAID' && finance['settlement'] == 'PENDING')
-                        const Notice('Đã hoàn đủ số tiền được duyệt. Nếp đang chốt sổ đơn này.'),
-                      outboundPanel,
-                    ],
-                    if (payment.isNotEmpty && paymentFirst)
-                      Panel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              payment['mode'] == 'SEPAY_SANDBOX'
-                                  ? 'Thanh toán thử SePay'
-                                  : 'Thanh toán mô phỏng',
-                              style: Theme.of(context).textTheme.titleMedium,
+                        if (detail!['fulfillment'] != null &&
+                            (widget.host ||
+                                ![
+                                  'EXPIRED',
+                                  'REJECTED',
+                                  'CANCELLED',
+                                ].contains(status) ||
+                                object(detail!['fulfillment'])['arrivalAt'] !=
+                                    null ||
+                                ((object(detail!['fulfillment'])['handledItems']
+                                            as num?) ??
+                                        0) >
+                                    0 ||
+                                (object(detail!['fulfillment'])['actions']
+                                            as List?)
+                                        ?.isNotEmpty ==
+                                    true ||
+                                records(
+                                  object(detail!['fulfillment'])['decisions'],
+                                ).isNotEmpty))
+                          BookingFulfillmentPanel(
+                            api: widget.api,
+                            path: path,
+                            detail: detail!,
+                            host: widget.host,
+                            reload: load,
+                            requestKey: bookingKey,
+                          ),
+                        if (widget.host && can('proposeSupplement'))
+                          FilledButton.tonalIcon(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await requestBookingChange(
+                                      context,
+                                      widget.api,
+                                      b,
+                                      host: true,
+                                      supplement: true,
+                                    );
+                                    if (mounted) load();
+                                  },
+                            icon: const Icon(Icons.add_circle_outline),
+                            label: const Text('Bổ sung dịch vụ đang phục vụ'),
+                          ),
+                        if (detail!['outbound'] != null && !refundFirst)
+                          if (widget.host || finance['refund'] != 'NONE')
+                            outboundPanel
+                          else
+                            ExpansionTile(
+                              title: const Text(
+                                'Chứng từ và lịch sử thanh toán',
+                              ),
+                              children: [outboundPanel],
                             ),
-                            const Text('Môi trường thử nghiệm. Vui lòng không chuyển tiền.'),
-                            if (intents.isEmpty && pending)
-                              const Text(
-                                'Có thể thanh toán sau khi hộ đồng ý phục vụ.',
-                              ),
-                            if (intents.isNotEmpty) ...[
-                              Text(
-                                'Đã tính vào đơn ${money(payment['appliedVnd'] as int)}',
-                              ),
-                              if (pending || confirmed)
-                                Text(
-                                  'Còn lại ${money(payment['outstandingVnd'] as int)}',
-                                ),
-                            ],
-                            for (final intent in {
-                              for (final i in intents.where((i) => i['canApply'] == true))
-                                '${i['purpose']}:${i['mode'] ?? 'STANDARD'}': i,
-                            }.values) ...[
-                              const Divider(),
-                              Text(
-                                intent['mode'] == 'FULL'
-                                    ? 'Thanh toán toàn bộ'
-                                    : intent['purpose'] == 'BOOKING_ADVANCE'
-                                    ? 'Thanh toán trước'
-                                    : intent['purpose'] == 'BOOKING_ADJUSTMENT'
-                                        ? 'Thanh toán phần điều chỉnh hoặc dịch vụ bổ sung'
-                                        : 'Thanh toán phần còn lại',
-                              ),
-                              Text(
-                                'Cần thanh toán ${money((intent['requiredVnd'] as int) - (intent['paidVnd'] as int))} trước ${calendarTime(intent['expiresAt'])}',
-                              ),
-                              if (!widget.host)
-                                PaymentInstructions(
-                                  data: object(payment['instructions']),
-                                  reference: intent['referenceCode'].toString(),
-                                  amount: ((intent['requiredVnd'] as int) - (intent['paidVnd'] as int)).clamp(0, 999999999999999).toInt(),
-                                ),
-                            ],
-                            if (!widget.host &&
-                                payment['instructions'] != null &&
-                                intents.any((i) => i['canApply'] == true && i['purpose'] == 'BOOKING_ADVANCE') &&
-                                !intents.any((i) => i['mode'] == 'FULL'))
-                              OutlinedButton(
-                                onPressed: busy ? null : requestFullPayment,
-                                child: const Text('Chuẩn bị thanh toán toàn bộ'),
-                              ),
-                            if (payment['needsReview'] == true)
-                              const Text(
-                                'Có khoản mô phỏng cần quản trị viên đối soát.',
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (detail!['fulfillment'] != null)
-                      BookingFulfillmentPanel(api: widget.api, path: path, detail: detail!, host: widget.host,
-                        reload: load, requestKey: bookingKey),
-                    if (widget.host && can('proposeSupplement'))
-                      FilledButton.tonalIcon(
-                        onPressed: busy ? null : () async {
-                          await requestBookingChange(context, widget.api, b, host:true, supplement:true);
-                          if (mounted) load();
-                        },
-                        icon: const Icon(Icons.add_circle_outline),
-                        label: const Text('Bổ sung dịch vụ đang phục vụ'),
-                      ),
-                    if (detail!['outbound'] != null && !refundFirst)
-                      if (widget.host || finance['refund'] != 'NONE')
-                        outboundPanel
-                      else
-                        ExpansionTile(title: const Text('Chứng từ và lịch sử thanh toán'), children: [outboundPanel]),
-                    if (payment.isNotEmpty && !paymentFirst)
-                      ExpansionTile(
-                        title: const Text('Tóm tắt thanh toán'),
-                        children: [
-                          ListTile(title: const Text('Đã thanh toán'),
-                            trailing: Text(money((payment['appliedVnd'] as num?)?.toInt() ?? 0))),
-                          if (payment['needsReview'] == true)
-                            const ListTile(title: Text('Có khoản thanh toán đang được quản trị viên đối soát.')),
-                        ],
-                      ),
-                    if (error != null) ErrorPanel(error!),
-                    if (widget.host &&
-                        object(detail!['terms'])['customerRequest'] != null)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Yêu cầu của khách'),
-                        subtitle: Text(
-                          object(
-                            detail!['terms'],
-                          )['customerRequest'].toString(),
-                        ),
-                      ),
-                    if (cancelPending) ...[
-                      Notice(
-                        'Yêu cầu hủy lúc ${calendarTime(object(b['pendingCancellation'])['createdAt'])}. ${object(b['pendingCancellation'])['reason']}\nChỗ vẫn được giữ đến khi hộ xác nhận hủy. Khoản thu/hoàn được xử lý riêng.',
-                      ),
-                      if (widget.host && can('confirmCancellation'))
-                        FilledButton(
-                          onPressed: busy || cancellationRetry != null
-                              ? null
-                              : () => cancellationAction('confirm'),
-                          child: const Text('Xác nhận hủy theo yêu cầu khách'),
-                        ),
-                      if (!widget.host && future && can('withdrawCancellation'))
-                        OutlinedButton(
-                          onPressed: busy || cancellationRetry != null
-                              ? null
-                              : () => cancellationAction('withdraw'),
-                          child: const Text('Rút yêu cầu hủy'),
-                        ),
-                    ],
-                    if (cancellationRetry != null) ...[
-                      const Notice(
-                        'Chưa xác định được kết quả. Thử lại cùng yêu cầu để tránh xử lý trùng.',
-                      ),
-                      FilledButton(
-                        onPressed: busy ? null : retryCancellation,
-                        child: const Text('Thử lại thao tác hủy'),
-                      ),
-                    ],
-                    if (widget.host &&
-                        pending &&
-                        !cancelPending &&
-                        (can('confirm') || can('reject')))
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          if (can('confirm'))
-                            FilledButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => transition('confirm'),
-                              child: Text(
-                                payment.isEmpty
-                                    ? 'Xác nhận nhận khách'
-                                    : 'Đồng ý phục vụ',
-                              ),
-                            ),
-                          if (can('reject'))
-                            OutlinedButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => transition('reject'),
-                              child: const Text('Từ chối'),
-                            ),
-                        ],
-                      ),
-                    if (widget.host &&
-                        can('complete') &&
-                        !cancelPending &&
-                        confirmed &&
-                        DateTime.parse(b['lastEndsAt'].toString())
-                            .isBefore(currentTime))
-                      FilledButton(
-                        onPressed: busy ? null : () => transition('complete'),
-                        child: const Text('Hoàn thành phục vụ'),
-                      ),
-                    for (final request in records(
-                      detail!['cancellations'],
-                    ).where((r) => r['status'] != 'OPEN'))
-                      ListTile(
-                        title: Text(
-                          {
-                                'ACCEPTED': 'Hộ đã xác nhận hủy',
-                                'WITHDRAWN': 'Khách đã rút yêu cầu hủy',
-                                'CLOSED': 'Yêu cầu hủy đã đóng',
-                              }[request['status']] ??
-                              request['status'].toString(),
-                        ),
-                        subtitle: Text(
-                          '${request['reason']}\n${request['closedReason'] ?? ''} · ${calendarTime(request['closedAt'])}',
-                        ),
-                      ),
-                    if (b['closedReason'] != null)
-                      Notice(b['closedReason'].toString()),
-                    if (records(detail!['items']).isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'Lịch và hạng mục đã đặt',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    for (final item in records(detail!['items']))
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        if (payment.isNotEmpty && !paymentFirst)
+                          ExpansionTile(
+                            title: const Text('Tóm tắt thanh toán'),
                             children: [
-                              Text(
-                                object(item['snapshot'])['title'].toString(),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${calendarTime(item['startsAt'])} → ${calendarTime(item['endsAt'])}',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                              Text(
-                                '${item['participants']} khách · ${money(item['totalVnd'] as int)}',
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
+                              ListTile(
+                                title: const Text('Đã thanh toán'),
+                                trailing: Text(
+                                  money(
+                                    (payment['appliedVnd'] as num?)?.toInt() ??
+                                        0,
+                                  ),
                                 ),
                               ),
-                              ExpansionTile(
-                                tilePadding: EdgeInsets.zero,
-                                childrenPadding: const EdgeInsets.only(
-                                  bottom: 8,
+                              if (payment['needsReview'] == true)
+                                const ListTile(
+                                  title: Text(
+                                    'Có khoản thanh toán đang được quản trị viên đối soát.',
+                                  ),
                                 ),
-                                expandedCrossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                leading: const Icon(Icons.place_outlined),
-                                title: const Text('Điểm hẹn và điều kiện'),
+                            ],
+                          ),
+                        if (error != null) ErrorPanel(error!),
+                        if (widget.host &&
+                            object(detail!['terms'])['customerRequest'] != null)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Yêu cầu của khách'),
+                            subtitle: Text(
+                              object(
+                                detail!['terms'],
+                              )['customerRequest'].toString(),
+                            ),
+                          ),
+                        if (cancelPending) ...[
+                          Notice(
+                            'Yêu cầu hủy lúc ${calendarTime(object(b['pendingCancellation'])['createdAt'])}. ${object(b['pendingCancellation'])['reason']}\nChỗ vẫn được giữ đến khi hộ xác nhận hủy. Khoản thu/hoàn được xử lý riêng.',
+                          ),
+                          if (widget.host && can('confirmCancellation'))
+                            FilledButton(
+                              onPressed: busy || cancellationRetry != null
+                                  ? null
+                                  : () => cancellationAction('confirm'),
+                              child: const Text(
+                                'Xác nhận hủy theo yêu cầu khách',
+                              ),
+                            ),
+                          if (!widget.host &&
+                              future &&
+                              can('withdrawCancellation'))
+                            OutlinedButton(
+                              onPressed: busy || cancellationRetry != null
+                                  ? null
+                                  : () => cancellationAction('withdraw'),
+                              child: const Text('Rút yêu cầu hủy'),
+                            ),
+                        ],
+                        if (cancellationRetry != null) ...[
+                          const Notice(
+                            'Chưa xác định được kết quả. Thử lại cùng yêu cầu để tránh xử lý trùng.',
+                          ),
+                          FilledButton(
+                            onPressed: busy ? null : retryCancellation,
+                            child: const Text('Thử lại thao tác hủy'),
+                          ),
+                        ],
+                        if (widget.host &&
+                            pending &&
+                            !cancelPending &&
+                            (can('confirm') || can('reject')))
+                          Wrap(
+                            spacing: 8,
+                            children: [
+                              if (can('confirm'))
+                                FilledButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => transition('confirm'),
+                                  child: Text(
+                                    payment.isEmpty
+                                        ? 'Xác nhận nhận khách'
+                                        : 'Đồng ý phục vụ',
+                                  ),
+                                ),
+                              if (can('reject'))
+                                OutlinedButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => transition('reject'),
+                                  child: const Text('Từ chối'),
+                                ),
+                            ],
+                          ),
+                        if (widget.host &&
+                            can('complete') &&
+                            !cancelPending &&
+                            confirmed &&
+                            DateTime.parse(b['lastEndsAt'].toString())
+                                .isBefore(currentTime))
+                          FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () => transition('complete'),
+                            child: const Text('Hoàn thành phục vụ'),
+                          ),
+                        for (final request in records(
+                          detail!['cancellations'],
+                        ).where((r) => r['status'] != 'OPEN'))
+                          ListTile(
+                            title: Text(
+                              {
+                                    'ACCEPTED': 'Hộ đã xác nhận hủy',
+                                    'WITHDRAWN': 'Khách đã rút yêu cầu hủy',
+                                    'CLOSED': 'Yêu cầu hủy đã đóng',
+                                  }[request['status']] ??
+                                  request['status'].toString(),
+                            ),
+                            subtitle: Text(
+                              '${request['reason']}\n${request['closedReason'] ?? ''} · ${calendarTime(request['closedAt'])}',
+                            ),
+                          ),
+                        if (b['closedReason'] != null)
+                          Notice(b['closedReason'].toString()),
+                        if (records(detail!['items']).isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            'Lịch và hạng mục đã đặt',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        for (final item in records(detail!['items']))
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: BookingConditions(
-                                      snapshot: object(item['snapshot']),
-                                    ),
+                                  Text(
+                                    object(
+                                      item['snapshot'],
+                                    )['title'].toString(),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${calendarTime(item['startsAt'])} → ${calendarTime(item['endsAt'])}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium,
                                   ),
                                   Text(
-                                    '${item['quantity']} ${label(item['pricingType'])}',
+                                    '${item['participants']} khách · ${money(item['totalVnd'] as int)}',
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                  for (final addon in records(item['addons']))
-                                    Text(
-                                      '${addon['name']} ×${addon['quantity']} · ${money(addon['amount_vnd'] as int)}',
+                                  ExpansionTile(
+                                    tilePadding: EdgeInsets.zero,
+                                    childrenPadding: const EdgeInsets.only(
+                                      bottom: 8,
+                                    ),
+                                    expandedCrossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    leading: const Icon(Icons.place_outlined),
+                                    title: const Text('Điểm hẹn và điều kiện'),
+                                    children: [
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: BookingConditions(
+                                          snapshot: object(item['snapshot']),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${item['quantity']} ${label(item['pricingType'])}',
+                                      ),
+                                      for (final addon in records(
+                                        item['addons'],
+                                      ))
+                                        Text(
+                                          '${addon['name']} ×${addon['quantity']} · ${money(addon['amount_vnd'] as int)}',
+                                        ),
+                                    ],
+                                  ),
+                                  if (!widget.host &&
+                                      [
+                                        'EXPIRED',
+                                        'REJECTED',
+                                        'CANCELLED',
+                                      ].contains(status) &&
+                                      (item['roomId'] != null ||
+                                          item['serviceId'] != null))
+                                    OutlinedButton.icon(
+                                      onPressed: busy
+                                          ? null
+                                          : () => chooseNewSchedule(item),
+                                      icon: const Icon(
+                                        Icons.calendar_month_outlined,
+                                      ),
+                                      label: const Text('Chọn lịch mới'),
                                     ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    Panel(
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.contact_phone_outlined),
-                        title: const Text('Liên hệ đặt chỗ'),
-                        subtitle: Text(
-                          [
-                            '${contact['name']} · ${contact['phone']}',
-                            if (contact['email'] != null) '${contact['email']}',
-                          ].join('\n'),
-                        ),
-                      ),
-                    ),
-                    if (b['customerId'] != null)
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            openChat(context, widget.api, 'BOOKING', widget.id),
-                        icon: const Icon(
-                          Icons.chat_bubble_outline_rounded,
-                          size: 18,
-                        ),
-                        label: Text(
-                          widget.host
-                              ? 'Nhắn tin với khách'
-                              : 'Nhắn tin với hộ',
-                        ),
-                      ),
-                    if (can(widget.host ? 'proposeChange' : 'requestChange'))
-                      OutlinedButton(
-                        onPressed: busy
-                            ? null
-                            : () async {
-                                await requestBookingChange(
-                                  context,
-                                  widget.api,
-                                  b,
-                                  host: widget.host,
-                                  flexible: object(detail?['fulfillment']).isNotEmpty,
-                                );
-                                if (mounted) load();
-                              },
-                        child: Text(widget.host
-                            ? 'Đề xuất điều chỉnh đơn'
-                            : 'Đề nghị đổi ngày / giờ'),
-                      ),
-                    if ((pending || confirmed) &&
-                        future &&
-                        !cancelPending &&
-                        can(widget.host ? 'cancel' : 'requestCancellation'))
-                      OutlinedButton(
-                        onPressed: busy || cancellationRetry != null
-                            ? null
-                            : () => widget.host
-                                  ? transition('cancel')
-                                  : cancellationAction('request'),
-                        child: Text(
-                          widget.host
-                              ? 'Hộ chủ động hủy đơn'
-                              : 'Yêu cầu hủy đơn',
-                        ),
-                      ),
-                    if (!widget.host)
-                      TextButton.icon(
-                        onPressed: () => sendCustomerComplaint(
-                          context,
-                          widget.api,
-                          householdId: '${b['householdId']}',
-                          bookingId: widget.id,
-                          subject: 'Hỗ trợ đơn ${bookingReference(b)}',
-                        ),
-                        icon: const Icon(Icons.support_agent),
-                        label: const Text('Cần hỗ trợ / Báo vấn đề'),
-                      ),
-                    if (payment.isEmpty) ...[
-                      const Divider(height: 32),
-                      Text(
-                        widget.host
-                            ? 'Thu và hoàn của đơn'
-                            : 'Thu và hoàn tiền do hộ ghi nhận',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Panel(
-                        child: Column(
-                          children: [
-                            for (final (title, key) in const [
-                              ('Đã thu', 'receivedVnd'),
-                              ('Đã hoàn', 'refundedVnd'),
-                              ('Hộ đang giữ', 'netReceivedVnd'),
-                              ('Còn phải thu', 'balanceDueVnd'),
-                              ('Còn phải hoàn', 'refundDueVnd'),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 5,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(child: Text(title)),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: Text(
-                                        money(summary[key] as int),
-                                        textAlign: TextAlign.end,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (widget.host &&
-                          ![
-                            'PENDING',
-                            'REJECTED',
-                            'EXPIRED',
-                          ].contains(b['status']))
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            if ([
-                              'CONFIRMED',
-                              'COMPLETED',
-                            ].contains(b['status']))
-                              OutlinedButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => record('RECEIPT'),
-                                child: const Text('Ghi thu tiền'),
-                              ),
-                            OutlinedButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => record('REFUND_AGREEMENT'),
-                              child: const Text('Thỏa thuận hoàn'),
                             ),
-                            if (records(detail!['entries'])
-                                .any((e) => e['type'] == 'REFUND_AGREEMENT'))
-                              OutlinedButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => record('REFUND_ADJUSTMENT'),
-                                child: const Text('Điều chỉnh khoản hoàn'),
-                              ),
-                            if (records(detail!['entries'])
-                                .any((e) => e['type'] == 'REFUND_AGREEMENT'))
-                              OutlinedButton(
-                                onPressed: busy ? null : () => record('REFUND'),
-                                child: const Text('Ghi hoàn tiền'),
-                              ),
-                          ],
-                        ),
-                      for (final entry in records(detail!['entries']))
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            '${entryLabels[entry['type']] ?? entry['type']} ${entry['reversesEntryId'] != null ? '(đảo #${entry['reversesEntryId']})' : ''} · ${money(entry['amountVnd'] as int)}',
                           ),
-                          subtitle: Text(
-                            '${entry['note']}\n${calendarTime(entry['occurredAt'])}',
+                        const SizedBox(height: 12),
+                        Panel(
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.contact_phone_outlined),
+                            title: const Text('Liên hệ đặt chỗ'),
+                            subtitle: Text(
+                              [
+                                '${contact['name']} · ${contact['phone']}',
+                                if (contact['email'] != null)
+                                  '${contact['email']}',
+                              ].join('\n'),
+                            ),
                           ),
-                          trailing:
-                              widget.host &&
-                                  entry['reversesEntryId'] == null &&
-                                  [
-                                    'RECEIPT',
-                                    'REFUND',
-                                  ].contains(entry['type']) &&
-                                  !records(detail!['entries']).any(
-                                    (e) => e['reversesEntryId'] == entry['id'],
-                                  )
-                              ? IconButton(
-                                  tooltip: 'Đảo chứng từ',
-                                  onPressed: busy ? null : () => reverse(entry),
-                                  icon: const Icon(Icons.undo),
-                                )
-                              : null,
                         ),
-                    ],
-                    const Divider(height: 32),
-                    if (detail!['review'] != null)
-                      BookingReviewCard(
-                        review: object(detail!['review']),
-                        onReply: widget.host
-                            ? () async {
-                                await submitReviewReply(
-                                  context,
-                                  widget.api,
-                                  object(detail!['review']),
-                                );
-                                if (mounted) await load();
-                              }
-                            : null,
-                      )
-                    else if (!widget.host && b['status'] == 'COMPLETED')
-                      FilledButton(
-                        onPressed: review,
-                        child: const Text('Viết đánh giá'),
-                      ),
-                    if (records(detail!['history']).isNotEmpty)
-                      ExpansionTile(
-                        leading: const Icon(Icons.history),
-                        title: const Text('Lịch sử xử lý'),
-                        children: [
-                          for (final h in records(detail!['history']))
+                        if (b['customerId'] != null)
+                          OutlinedButton.icon(
+                            onPressed: () => openChat(
+                              context,
+                              widget.api,
+                              'BOOKING',
+                              widget.id,
+                            ),
+                            icon: const Icon(
+                              Icons.chat_bubble_outline_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              widget.host
+                                  ? 'Nhắn tin với khách'
+                                  : 'Nhắn tin với hộ',
+                            ),
+                          ),
+                        if (can(
+                          widget.host ? 'proposeChange' : 'requestChange',
+                        ))
+                          OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await requestBookingChange(
+                                      context,
+                                      widget.api,
+                                      b,
+                                      host: widget.host,
+                                      flexible: object(detail?['fulfillment'])
+                                          .isNotEmpty,
+                                    );
+                                    if (mounted) load();
+                                  },
+                            child: Text(
+                              widget.host
+                                  ? 'Đề xuất điều chỉnh đơn'
+                                  : 'Đề nghị đổi ngày / giờ',
+                            ),
+                          ),
+                        if ((pending || confirmed) &&
+                            future &&
+                            !cancelPending &&
+                            can(widget.host ? 'cancel' : 'requestCancellation'))
+                          OutlinedButton(
+                            onPressed: busy || cancellationRetry != null
+                                ? null
+                                : () => widget.host
+                                      ? transition('cancel')
+                                      : cancellationAction('request'),
+                            child: Text(
+                              widget.host
+                                  ? 'Hộ chủ động hủy đơn'
+                                  : 'Yêu cầu hủy đơn',
+                            ),
+                          ),
+                        if (!widget.host)
+                          TextButton.icon(
+                            onPressed: () => sendCustomerComplaint(
+                              context,
+                              widget.api,
+                              householdId: '${b['householdId']}',
+                              bookingId: widget.id,
+                              subject: 'Hỗ trợ đơn ${bookingReference(b)}',
+                            ),
+                            icon: const Icon(Icons.support_agent),
+                            label: const Text('Cần hỗ trợ / Báo vấn đề'),
+                          ),
+                        if (payment.isEmpty) ...[
+                          const Divider(height: 32),
+                          Text(
+                            widget.host
+                                ? 'Thu và hoàn của đơn'
+                                : 'Thu và hoàn tiền do hộ ghi nhận',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 8),
+                          Panel(
+                            child: Column(
+                              children: [
+                                for (final (title, key) in const [
+                                  ('Đã thu', 'receivedVnd'),
+                                  ('Đã hoàn', 'refundedVnd'),
+                                  ('Hộ đang giữ', 'netReceivedVnd'),
+                                  ('Còn phải thu', 'balanceDueVnd'),
+                                  ('Còn phải hoàn', 'refundDueVnd'),
+                                ])
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 5,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(child: Text(title)),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            money(summary[key] as int),
+                                            textAlign: TextAlign.end,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (widget.host &&
+                              ![
+                                'PENDING',
+                                'REJECTED',
+                                'EXPIRED',
+                              ].contains(b['status']))
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                if ([
+                                  'CONFIRMED',
+                                  'COMPLETED',
+                                ].contains(b['status']))
+                                  OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => record('RECEIPT'),
+                                    child: const Text('Ghi thu tiền'),
+                                  ),
+                                OutlinedButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => record('REFUND_AGREEMENT'),
+                                  child: const Text('Thỏa thuận hoàn'),
+                                ),
+                                if (records(
+                                  detail!['entries'],
+                                ).any((e) => e['type'] == 'REFUND_AGREEMENT'))
+                                  OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => record('REFUND_ADJUSTMENT'),
+                                    child: const Text('Điều chỉnh khoản hoàn'),
+                                  ),
+                                if (records(
+                                  detail!['entries'],
+                                ).any((e) => e['type'] == 'REFUND_AGREEMENT'))
+                                  OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => record('REFUND'),
+                                    child: const Text('Ghi hoàn tiền'),
+                                  ),
+                              ],
+                            ),
+                          for (final entry in records(detail!['entries']))
                             ListTile(
+                              contentPadding: EdgeInsets.zero,
                               title: Text(
-                                bookingStates[h['to']] ?? h['to'].toString(),
+                                '${entryLabels[entry['type']] ?? entry['type']} ${entry['reversesEntryId'] != null ? '(đảo #${entry['reversesEntryId']})' : ''} · ${money(entry['amountVnd'] as int)}',
                               ),
                               subtitle: Text(
-                                '${calendarTime(h['createdAt'])} · ${h['reason'] ?? ''}',
+                                '${entry['note']}\n${calendarTime(entry['occurredAt'])}',
                               ),
+                              trailing:
+                                  widget.host &&
+                                      entry['reversesEntryId'] == null &&
+                                      [
+                                        'RECEIPT',
+                                        'REFUND',
+                                      ].contains(entry['type']) &&
+                                      !records(detail!['entries']).any(
+                                        (e) =>
+                                            e['reversesEntryId'] == entry['id'],
+                                      )
+                                  ? IconButton(
+                                      tooltip: 'Đảo chứng từ',
+                                      onPressed: busy
+                                          ? null
+                                          : () => reverse(entry),
+                                      icon: const Icon(Icons.undo),
+                                    )
+                                  : null,
                             ),
                         ],
-                      ),
-                  ],
+                        const Divider(height: 32),
+                        if (detail!['review'] != null)
+                          BookingReviewCard(
+                            review: object(detail!['review']),
+                            onReply: widget.host
+                                ? () async {
+                                    await submitReviewReply(
+                                      context,
+                                      widget.api,
+                                      object(detail!['review']),
+                                    );
+                                    if (mounted) await load();
+                                  }
+                                : null,
+                          )
+                        else if (!widget.host && b['status'] == 'COMPLETED')
+                          FilledButton(
+                            onPressed: review,
+                            child: const Text('Viết đánh giá'),
+                          ),
+                        if (records(detail!['history']).isNotEmpty)
+                          ExpansionTile(
+                            leading: const Icon(Icons.history),
+                            title: const Text('Lịch sử xử lý'),
+                            children: [
+                              for (final h in records(detail!['history']))
+                                ListTile(
+                                  title: Text(
+                                    bookingStates[h['to']] ??
+                                        h['to'].toString(),
+                                  ),
+                                  subtitle: Text(
+                                    '${calendarTime(h['createdAt'])} · ${h['reason'] ?? ''}',
+                                  ),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
@@ -3391,33 +4597,340 @@ class _BookingDetailPageState extends State<BookingDetailPage>
   );
 }
 
-class PaymentInstructions extends StatelessWidget {
-  const PaymentInstructions({super.key, required this.data, required this.reference, required this.amount});
-  final Json data;
-  final String reference;
-  final int amount;
+class CustomerTransferPayment extends StatefulWidget {
+  const CustomerTransferPayment({
+    super.key, required this.payment, required this.serverNow,
+    required this.onRefresh, this.busy = false, this.host = false,
+  });
+  final Json payment;
+  final DateTime serverNow;
+  final Future<void> Function() onRefresh;
+  final bool busy;
+  final bool host;
 
-  Future<void> copy(BuildContext context, String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã sao chép')));
+  @override
+  State<CustomerTransferPayment> createState() => _CustomerTransferPaymentState();
+}
+
+class _CustomerTransferPaymentState extends State<CustomerTransferPayment> {
+  late DateTime receivedAt;
+  Timer? timer;
+  bool refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    receivedAt = DateTime.now();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomerTransferPayment oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.serverNow != widget.serverNow) receivedAt = DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> refresh() async {
+    if (refreshing || widget.busy) return;
+    setState(() => refreshing = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) setState(() => refreshing = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final payment = widget.payment;
+    final now = widget.serverNow.add(DateTime.now().difference(receivedAt));
+    final intents = records(payment['intents']).where((intent) => intent['canApply'] == true);
+    final byPurpose = <String, Json>{
+      for (final intent in intents) '${intent['purpose']}:${intent['mode'] ?? 'STANDARD'}': intent,
+    };
+    final sync = object(payment['sync']);
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(widget.host ? 'Thanh toán của khách' : 'Thanh toán đơn đặt chỗ', style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          if (byPurpose.isNotEmpty && (payment['appliedVnd'] as num? ?? 0) > 0)
+            Text('Đã nhận ${money((payment['appliedVnd'] as num).toInt())}'),
+          if (byPurpose.isEmpty)
+            if (widget.host) ...[
+              const Text('Đã nhận qua Nếp'),
+              Text(money((payment['appliedVnd'] as num? ?? 0).toInt()),
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: const Color(0xFF075B46), fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              if ((payment['outstandingVnd'] as num? ?? 0) > 0)
+                Text('Còn cần thanh toán ${money((payment['outstandingVnd'] as num).toInt())}'),
+              Text(payment['needsReview'] == true
+                ? 'Có khoản tiền cần Admin đối soát. Trạng thái sẽ được cập nhật sau khi xử lý.'
+                : (payment['outstandingVnd'] as num? ?? 0) == 0
+                ? 'Hệ thống đã ghi nhận đủ tiền thanh toán của đơn.'
+                : 'Hiện chưa có yêu cầu thanh toán đang mở. Xem lịch sử để đối chiếu khoản đã nhận.'),
+            ] else
+              const Text('Đang cập nhật thông tin thanh toán.'),
+          for (final intent in byPurpose.values) ...[
+            if (widget.host) const Text('Khách cần thanh toán'),
+            if (byPurpose.length > 1)
+              Text(intent['purpose'] == 'BOOKING_ADJUSTMENT' ? 'Phần dịch vụ bổ sung' : 'Khoản thanh toán của đơn'),
+            Text(money(((intent['requiredVnd'] as num).toInt() - (intent['paidVnd'] as num).toInt()).clamp(0, 999999999999999)),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: const Color(0xFF075B46), fontWeight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Builder(builder: (context) {
+              final expiry = DateTime.tryParse(intent['expiresAt']?.toString() ?? '');
+              final remaining = expiry?.difference(now) ?? Duration.zero;
+              final seconds = (remaining.inMilliseconds / 1000).ceil().clamp(0, 8640000);
+              final expired = expiry != null && !expiry.isAfter(now);
+              final countdown = '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBF1DB), borderRadius: BorderRadius.circular(12)),
+                  child: Row(children: [
+                    const Icon(Icons.timer_outlined, color: Color(0xFF79501C), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(expired ? 'Đã hết thời gian thanh toán' : expiry == null ? 'Kiểm tra hạn thanh toán của đơn' : widget.host ? 'Khách còn thời gian' : 'Thời gian còn lại',
+                      style: const TextStyle(color: Color(0xFF79501C)))),
+                    if (expiry != null && !expired)
+                      Text(countdown, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Color(0xFF79501C))),
+                  ]),
+                ),
+                const SizedBox(height: 10),
+                Text(widget.host
+                  ? expired
+                    ? 'Bấm Cập nhật thanh toán để kiểm tra kết quả. Các khoản cần đối soát sẽ được Admin xử lý.'
+                    : 'Hệ thống đang giữ chỗ cho khách. Khi nhận đủ tiền, đơn sẽ tự xác nhận để bạn chuẩn bị phục vụ.'
+                  : expired
+                    ? 'Bấm Kiểm tra thanh toán để xem trạng thái mới nhất. Nếu đã chuyển tiền, bạn có thể liên hệ hỗ trợ từ đơn này.'
+                    : 'Chỗ được giữ trong thời gian này. Khi nhận đủ tiền, đơn sẽ tự xác nhận.',
+                  style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 18),
+                if (!expired && !widget.host)
+                  PaymentInstructions(
+                    compact: true, data: object(payment['instructions']),
+                    reference: intent['referenceCode'].toString(),
+                    paymentQr: intent['paymentQrPng'] as String?,
+                    amount: ((intent['requiredVnd'] as num).toInt() - (intent['paidVnd'] as num).toInt()).clamp(0, 999999999999999),
+                  ),
+              ]);
+            }),
+          ],
+          const SizedBox(height: 12),
+          if (byPurpose.isNotEmpty) Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(sync['status'] == 'HEALTHY' ? Icons.autorenew : Icons.info_outline, size: 18, color: const Color(0xFF075B46)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(sync['status'] == 'HEALTHY'
+              ? widget.host ? 'Đang tự động theo dõi thanh toán của khách.' : 'Đã chuyển tiền? Đơn sẽ tự cập nhật khi ngân hàng xác nhận.'
+              : 'Kết nối ngân hàng đang gián đoạn. Hệ thống sẽ tiếp tục cập nhật khi kết nối lại.',
+              style: Theme.of(context).textTheme.bodySmall)),
+          ]),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: widget.busy || refreshing ? null : refresh,
+            icon: const Icon(Icons.refresh, size: 20),
+            label: Text(refreshing ? 'Đang kiểm tra…' : widget.host ? 'Cập nhật thanh toán' : 'Kiểm tra thanh toán'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PaymentInstructions extends StatelessWidget {
+  const PaymentInstructions({
+    super.key,
+    required this.data,
+    required this.reference,
+    required this.amount,
+    this.sandboxQr,
+    this.paymentQr,
+    this.compact = false,
+  });
+  final Json data;
+  final String reference;
+  final int amount;
+  final String? sandboxQr;
+  final String? paymentQr;
+  final bool compact;
+  bool get production => data['mode'] == 'PRODUCTION';
+  String get transferContent => '${data['contentPrefix'] ?? ''}$reference';
+
+  Uint8List? get imageBytes {
+    final value = production ? paymentQr : sandboxQr;
+    if (value == null || value.length > (production ? 180000 : 20000)) {
+      return null;
+    }
+    try {
+      return base64Decode(value);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> saveQr(BuildContext context, Uint8List bytes) async {
+    try {
+      await FilePicker.saveFile(
+        fileName: production ? 'nep-$reference.png' : 'nep-test-$reference.png',
+        bytes: bytes,
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Chưa lưu được ảnh QR.')));
+      }
+    }
+  }
+
+  Future<void> copy(BuildContext context, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Đã sao chép')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => production && compact
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (imageBytes case final Uint8List bytes) ...[
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE0E8E3)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Image.memory(bytes, width: 216, height: 216,
+                    semanticLabel: 'Mã QR thanh toán ${money(amount)}'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text('Mở ứng dụng ngân hàng để quét mã',
+                textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+              Center(child: TextButton.icon(
+                onPressed: () => saveQr(context, bytes),
+                icon: const Icon(Icons.download_outlined, size: 20),
+                label: const Text('Lưu mã QR vào máy'),
+              )),
+            ] else
+              const Notice('Chưa tải được mã QR. Bấm Kiểm tra thanh toán hoặc chuyển khoản bằng thông tin bên dưới.'),
+            const SizedBox(height: 4),
+            Text('${data['holder'] ?? ''}', textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleSmall),
+            Text('${data['bank'] ?? ''}', textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Chuyển khoản thủ công'),
+              subtitle: const Text('Sao chép thông tin nếu cần'),
+              children: [
+                if (data['accountNumber'] != null)
+                  ListTile(contentPadding: EdgeInsets.zero,
+                    title: const Text('Số tài khoản'),
+                    subtitle: SelectableText('${data['accountNumber']}'),
+                    trailing: IconButton(tooltip: 'Sao chép số tài khoản',
+                      onPressed: () => copy(context, '${data['accountNumber']}'),
+                      icon: const Icon(Icons.copy_outlined)),
+                  ),
+                ListTile(contentPadding: EdgeInsets.zero,
+                  title: const Text('Số tiền'),
+                  subtitle: Text(money(amount)),
+                  trailing: IconButton(tooltip: 'Sao chép số tiền',
+                    onPressed: () => copy(context, amount.toString()),
+                    icon: const Icon(Icons.copy_outlined)),
+                ),
+                ListTile(contentPadding: EdgeInsets.zero,
+                  title: const Text('Nội dung chuyển khoản'),
+                  subtitle: SelectableText(transferContent),
+                  trailing: IconButton(tooltip: 'Sao chép nội dung',
+                    onPressed: () => copy(context, transferContent),
+                    icon: const Icon(Icons.copy_outlined)),
+                ),
+                const Padding(padding: EdgeInsets.only(bottom: 12),
+                  child: Text('Giữ nguyên số tiền và nội dung để hệ thống nhận đúng đơn của bạn.')),
+              ],
+            ),
+          ],
+        )
+      : Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      if (data['bank'] != null) Text('Ngân hàng thử: ${data['bank']}'),
+      if (data['mode'] == 'SANDBOX') ...[
+        const Notice(
+          'SePay Test Mode. Mô phỏng giao dịch trong SePay bằng mã và số tiền này.',
+        ),
+        if (data['accountLast4'] != null)
+          Text('Tài khoản thử kết thúc bằng ${data['accountLast4']}'),
+      ],
+      if (production) ...[
+        if (data['holder'] != null) Text('Người nhận: ${data['holder']}'),
+        if (data['accountLast4'] != null)
+          Text('Tài khoản kết thúc bằng ${data['accountLast4']}'),
+        if (imageBytes == null)
+          const Notice('QR chưa tải được. Vui lòng kiểm tra lại thanh toán.'),
+      ],
+      if (data['bank'] != null)
+        Text('${production ? 'Ngân hàng' : 'Ngân hàng thử'}: ${data['bank']}'),
       if (data['accountNumber'] != null)
-        TextButton.icon(onPressed: () => copy(context, data['accountNumber'].toString()),
-          icon: const Icon(Icons.copy), label: Text('Tài khoản thử ${data['accountNumber']}')),
-      SelectableText(reference),
+        TextButton.icon(
+          onPressed: () => copy(context, data['accountNumber'].toString()),
+          icon: const Icon(Icons.copy),
+          label: Text(
+            '${production ? 'Tài khoản' : 'Tài khoản thử'} ${data['accountNumber']}',
+          ),
+        ),
+      if (imageBytes case final Uint8List bytes)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Image.memory(
+                bytes,
+                width: 160,
+                height: 160,
+                semanticLabel: production
+                    ? 'VietQR chuyển khoản'
+                    : 'QR mô phỏng, không chuyển khoản',
+              ),
+              TextButton.icon(
+                onPressed: () => saveQr(context, bytes),
+                icon: const Icon(Icons.download_outlined),
+                label: Text(production ? 'Lưu QR' : 'Lưu QR mô phỏng'),
+              ),
+            ],
+          ),
+        ),
+      SelectableText(transferContent),
       Wrap(
         spacing: 8,
         children: [
-          TextButton(onPressed: () => copy(context, reference), child: const Text('Sao chép nội dung')),
-          TextButton(onPressed: () => copy(context, amount.toString()), child: const Text('Sao chép số tiền')),
+          TextButton(
+            onPressed: () => copy(context, transferContent),
+            child: const Text('Sao chép nội dung'),
+          ),
+          TextButton(
+            onPressed: () => copy(context, amount.toString()),
+            child: const Text('Sao chép số tiền'),
+          ),
         ],
       ),
     ],
@@ -3442,14 +4955,22 @@ class BookingPaymentProgress extends StatelessWidget {
         children: [
           Text('Đã trả ${money(paid)} / ${money(total)}'),
           const SizedBox(height: 4),
-          ExcludeSemantics(child: LinearProgressIndicator(
-            value: total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0)),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0,
+            ),
+          ),
           if (due > 0) ...[
             const SizedBox(height: 4),
-            Text('Cần thanh toán ${money(due)} trước ${calendarTime(payment['expiresAt'])}'),
+            Text(
+              'Cần thanh toán ${money(due)} trước ${calendarTime(payment['expiresAt'])}',
+            ),
           ],
-          Text(payment['mode'] == 'SEPAY_SANDBOX' ? 'SePay Sandbox' : 'Mô phỏng',
-            style: Theme.of(context).textTheme.bodySmall),
+          Text(switch (payment['mode']) {
+            'PLATFORM_VERIFIED' => 'SePay Production',
+            'SEPAY_SANDBOX' => 'SePay Sandbox',
+            _ => 'Mô phỏng',
+          }, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );

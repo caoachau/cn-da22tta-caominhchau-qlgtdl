@@ -110,11 +110,13 @@ export function createProductService(repository, context) {
       writable(state);
       const revision = await tx.contentRevision('products', id);
       match(revision, input);
-      if (revision.status === 'PENDING') return view(tx, state.root, revision);
-      if (revision.status !== 'DRAFT') throw new AppError('INVALID_STATE');
+      if(revision.status==='APPROVED'&&String(state.root.published_revision_id)===String(revision.id))return view(tx,state.root,revision);
+      if (!['DRAFT','PENDING'].includes(revision.status)) throw new AppError('INVALID_STATE');
       await checkCategory(tx, revisionOf(revision).details);
-      await tx.submit(revision.id);
-      await record(tx, state, 'PRODUCT_SUBMITTED', requestId, null, revision);
+      if(revision.status==='DRAFT')await tx.submit(revision.id);
+      await tx.review(revision.id,state.actor.id,'APPROVED','Chủ hộ tự công khai sản phẩm');
+      state.root=await tx.publishProduct(id,revision.id,revisionOf(revision).details);
+      await record(tx, state, 'PRODUCT_OWNER_PUBLISHED', requestId, null, revision);
       return view(tx, state.root);
     }),
     status: (auth, id, input, requestId) => repository.transaction(async tx => {
@@ -122,6 +124,7 @@ export function createProductService(repository, context) {
       writable(state);
       if (state.root.supply_status !== input.expectedState.supplyStatus ||
           state.root.visibility !== input.expectedState.visibility) throw new AppError('STALE_VERSION');
+      if(input.visibility==='VISIBLE')await tx.assertContentCanShow('PRODUCT',id);
       await tx.setProductStatus(id, input);
       await record(tx, state, 'PRODUCT_STATUS_CHANGED', requestId, input.reason);
       return view(tx, await tx.contentRoot('products', id, state.household.id));
@@ -152,6 +155,7 @@ export function createProductService(repository, context) {
         writable({household, root});
         const latest = await tx.contentRevision('products', root.id);
         match(latest, {revisionId, version: input.version});
+        if(latest.status==='APPROVED'&&input.decision==='APPROVED'&&String(latest.reviewed_by)===String(target.owner_user_id)&&String(root.published_revision_id)===String(latest.id))return view(tx,root,latest);
         if (latest.status !== 'PENDING') throw new AppError('INVALID_STATE');
         const reason = input.reason ?? 'Sản phẩm đáp ứng yêu cầu công khai';
         let updated = root;

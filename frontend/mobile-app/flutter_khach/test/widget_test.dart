@@ -38,9 +38,22 @@ void main() {
       expect(find.text('Khám phá'), findsOneWidget);
       expect(find.text('Đã lưu'), findsOneWidget);
       expect(find.text('Tin nhắn'), findsOneWidget);
-      expect(find.text('Đi gần hơn.\nHiểu nhiều hơn.'), findsOneWidget);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-      await tester.pumpAndSettle();
+      expect(find.text('Một chuyến đi,\nngàn thương mến.'), findsOneWidget);
+      final scroll = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      for (
+        var step = 0;
+        step < 8 &&
+            find
+                .textContaining('Chưa có nội dung công khai phù hợp')
+                .evaluate()
+                .isEmpty;
+        step++
+      ) {
+        scroll.jumpTo((scroll.pixels + 200).clamp(0, scroll.maxScrollExtent));
+        await tester.pumpAndSettle();
+      }
       expect(
         find.textContaining('Chưa có nội dung công khai phù hợp'),
         findsOneWidget,

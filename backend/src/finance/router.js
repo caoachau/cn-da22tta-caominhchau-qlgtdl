@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createAuthLimiter } from '../auth/router.js';
 import { z } from 'zod';
 import { authenticate, requireRoles } from '../auth/middleware.js';
 import { databaseIdSchema as id, validate } from '../shared/validation.js';
@@ -25,8 +26,13 @@ export function createFinanceRouter(service,authService,cooperation){
     await service.sePayWebhook(req.get('authorization'),req.body);
     res.status(201).json({success:true});
   });
+  router.post('/payments/sepay/webhook',createAuthLimiter({windowMs:60000,maxIp:600}),async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    await service.sePayProductionWebhook(req.get('authorization'),req.body);
+    res.status(201).json({success:true});
+  });
   router.post('/bookings/:bookingId/payment-attempts',auth,requireRoles('CUSTOMER','HOUSEHOLD'),validate({params:bid,body:attempt}),
-    $((actor,{params,body})=>service.paymentAttempt(actor,params.bookingId,body)));
+    $((actor,{params,body},requestId)=>service.paymentAttempt(actor,params.bookingId,body,requestId)));
   router.get('/admin/finance/receipts',auth,admin,validate({query:z.strictObject({before:id.optional(),needsReview:z.enum(['true','false']).optional()})}),
     $((actor,{query})=>service.paymentReceipts(actor,query)));
   router.post('/admin/finance/reconcile',auth,admin,validate({body:z.strictObject({transactionId:z.uuid()})}),

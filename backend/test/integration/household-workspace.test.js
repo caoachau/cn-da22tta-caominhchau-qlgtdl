@@ -164,7 +164,7 @@ test('agenda checks ownership and uses real blocking and resource allocation tot
   assert.equal(denied.data.resourceUsage.length,0);
 });
 
-test('content requires admin approval of the exact submitted revision',async()=>{
+test('household articles are published by the approved owner, and retain the last published revision',async()=>{
   const root='/households/me/articles';
   const draft=await request(root,{session:host,method:'POST',body:{kind:'CULTURE',title:'Bữa cơm quê',body:'Câu chuyện về lễ hội và sinh hoạt của người dân địa phương.'}});
   assert.equal(draft.status,201,draft.code);
@@ -175,16 +175,14 @@ test('content requires admin approval of the exact submitted revision',async()=>
   assert.equal((await request('/public/articles/'+article.id)).status,404);
   const submitted=await request(root+'/'+article.id+'/submit',{session:host,method:'POST',body:{expectedToken:article.token}});
   assert.equal(submitted.status,200,submitted.code);
-  const locked=await request(root+'/'+article.id,{session:host,method:'PATCH',body:{
-    kind:article.kind,title:article.title,body:article.body,expectedToken:submitted.data.article.token,
+  assert.equal(submitted.data.article.status,'APPROVED');
+  const edited=await request(root+'/'+article.id,{session:host,method:'PATCH',body:{
+    kind:article.kind,title:'Bữa cơm mới',body:article.body,expectedToken:submitted.data.article.token,
   }});
-  assert.equal(locked.status,409);
-  assert.equal(locked.code,'INVALID_STATE');
+  assert.equal(edited.status,200,edited.code);
+  assert.equal(edited.data.article.status,'DRAFT');
   const review='/admin/article-submissions/'+article.revisionId+'/review';
   assert.equal((await request(review,{session:host,method:'POST',body:{decision:'APPROVED'}})).status,403);
-  const approved=await request(review,{session:admin,method:'POST',body:{decision:'APPROVED'}});
-  assert.equal(approved.status,200,approved.code);
-  assert.equal((await request(review,{session:admin,method:'POST',body:{decision:'REJECTED',note:'Cần bổ sung'}})).status,409);
   assert.equal((await request(publicPath)).data.items[0].title,'Bữa cơm quê');
   assert.equal((await request('/public/articles',{query:{q:'bua com que'}})).data.total,1);
   assert.equal((await request('/public/articles/'+article.id)).data.article.householdId,hostId);

@@ -25,6 +25,8 @@ import 'media.dart';
 import 'calendar.dart';
 import 'bookings.dart';
 import 'customer_support.dart';
+import 'public_share_native.dart'
+    if (dart.library.js_interop) 'public_share_web.dart';
 import 'requests.dart';
 import 'offline_booking.dart';
 import 'realtime.dart';
@@ -96,7 +98,7 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
       builder: (context, child) {
         final host = api.signedIn ? api.isHousehold : widget.initialHost;
         final width = MediaQuery.sizeOf(context).width;
-        final contentWidth = math.min(width, host ? 430.0 : 1080.0);
+        final contentWidth = math.min(width, host ? 430.0 : 1180.0);
         final theme = host
             ? Theme.of(context)
             : _customerTheme(Theme.of(context));
@@ -112,7 +114,36 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
                   data: MediaQuery.of(context).copyWith(
                     size: Size(contentWidth, MediaQuery.sizeOf(context).height),
                   ),
-                  child: child!,
+                  child: !host && const bool.fromEnvironment('DEMO_CATALOG')
+                      ? Column(
+                          children: [
+                            const Material(
+                              color: Color(0xFFF8EDD8),
+                              child: SafeArea(
+                                bottom: false,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 5,
+                                  ),
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: Text(
+                                      'Bản trình diễn · Hồ sơ, giá và thanh toán Mock',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF6E431E),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(child: child!),
+                          ],
+                        )
+                      : child!,
                 ),
               ),
             ),
@@ -203,6 +234,20 @@ class _LiveShellState extends State<LiveShell>
       widget.api.signedIn ? widget.api.isHousehold : widget.initialHost;
   NavigatorState? get activeNavigator =>
       (showingHost ? hostNavigator : customerNavigator).currentState;
+
+  bool allowNavigation() {
+    final route = (showingHost ? hostRoutes : customerRoutes).topRoute;
+    if (route == null ||
+        route.isFirst ||
+        route.popDisposition != RoutePopDisposition.doNotPop) {
+      return true;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Vui lòng chờ thao tác hiện tại hoàn tất.')),
+    );
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -341,6 +386,7 @@ class _LiveShellState extends State<LiveShell>
   }
 
   Future<void> select(int value) async {
+    if (!allowNavigation()) return;
     final host = showingHost;
     if (!widget.api.signedIn && host) {
       final navigator = activeNavigator;
@@ -369,6 +415,7 @@ class _LiveShellState extends State<LiveShell>
   }
 
   Future<void> headerAction(_HeaderAction action) async {
+    if (!allowNavigation()) return;
     final api = widget.api;
     final navigator = activeNavigator;
     if (navigator == null) return;
@@ -468,71 +515,80 @@ class _LiveShellState extends State<LiveShell>
     final hostDetail = host && widget.api.isHousehold && hostDetailOpen;
     final detail = host ? hostDetail : customerDetailOpen;
     final customerTabBack = !host && !detail && customerTab.value != 0;
+    Widget navigation() => _BottomNavigation(
+      selected: host ? hostTab.value : customerTab.value,
+      host: host,
+      chatCount: widget.api.showChatBadge ? widget.api.unreadChat : 0,
+      actionCount: hostActionCount,
+      onSelect: select,
+    );
     return PopScope(
       canPop: !customerTabBack,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && customerTabBack) select(0);
       },
       child: Scaffold(
-        appBar: detail || (!host && customerTab.value != 0)
-            ? null
-            : _LiveHeader(
-                api: widget.api,
-                host: host,
-                hostTitle: _hostDestinations[hostTab.value].$2,
-                hostAvatarUrl: widget.api.epoch == hostAvatarEpoch
-                    ? hostAvatarUrl
-                    : null,
-                onHome: () {
-                  if (host && !widget.api.signedIn) {
-                    activeNavigator?.popUntil((route) => route.isFirst);
-                  } else {
-                    select(0);
-                  }
-                },
-                onAction: headerAction,
-              ),
+        appBar: _LiveHeader(
+          api: widget.api,
+          host: host,
+          hostTitle: _hostDestinations[hostTab.value].$2,
+          hostAvatarUrl: widget.api.epoch == hostAvatarEpoch
+              ? hostAvatarUrl
+              : null,
+          onHome: () {
+            if (!allowNavigation()) return;
+            if (host && !widget.api.signedIn) {
+              activeNavigator?.popUntil((route) => route.isFirst);
+            } else {
+              select(0);
+            }
+          },
+          onAction: headerAction,
+        ),
         body: SafeArea(
           bottom: detail,
-          child: NavigatorPopHandler<Object?>(
-            onPopWithResult: (result) {
-              final navigator = activeNavigator;
-              if (navigator != null && navigator.canPop()) {
-                navigator.pop(result);
-              }
-            },
-            child: Navigator(
-              key: host ? hostNavigator : customerNavigator,
-              observers: host ? [hostRoutes] : [customerRoutes],
-              reportsRouteUpdateToEngine: true,
-              onGenerateRoute: (settings) => shellHome(settings, host),
-              onGenerateInitialRoutes: (_, name) {
-                final root = shellHome(RouteSettings(name: name), host);
-                if (target == null || openedPublicTarget) return [root];
-                openedPublicTarget = true;
-                return [
-                  root,
-                  MaterialPageRoute<void>(
-                    builder: (_) => _publicTargetPage(
-                      widget.api,
-                      target['type']!,
-                      target['id']!,
-                    ),
+          child: Column(
+            children: [
+              Expanded(
+                child: NavigatorPopHandler<Object?>(
+                  onPopWithResult: (result) {
+                    final navigator = activeNavigator;
+                    if (navigator != null && navigator.canPop()) {
+                      navigator.pop(result);
+                    }
+                  },
+                  child: Navigator(
+                    key: host ? hostNavigator : customerNavigator,
+                    observers: host ? [hostRoutes] : [customerRoutes],
+                    reportsRouteUpdateToEngine: true,
+                    onGenerateRoute: (settings) => shellHome(settings, host),
+                    onGenerateInitialRoutes: (_, name) {
+                      final root = shellHome(RouteSettings(name: name), host);
+                      if (target == null || openedPublicTarget) return [root];
+                      openedPublicTarget = true;
+                      return [
+                        root,
+                        MaterialPageRoute<void>(
+                          builder: (_) => _publicTargetPage(
+                            widget.api,
+                            target['type']!,
+                            target['id']!,
+                          ),
+                        ),
+                      ];
+                    },
                   ),
-                ];
-              },
-            ),
+                ),
+              ),
+            ],
           ),
         ),
-        bottomNavigationBar: (host && !widget.api.signedIn) || detail
-            ? null
-            : _BottomNavigation(
-                selected: host ? hostTab.value : customerTab.value,
-                host: host,
-                chatCount: widget.api.showChatBadge ? widget.api.unreadChat : 0,
-                actionCount: hostActionCount,
-                onSelect: select,
-              ),
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: navigation(),
+        ),
       ),
     );
   }
@@ -541,9 +597,11 @@ class _LiveShellState extends State<LiveShell>
 class _HostRouteObserver extends NavigatorObserver {
   _HostRouteObserver(this.changed);
   final ValueChanged<bool> changed;
+  Route<dynamic>? topRoute;
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    this.topRoute = topRoute;
     changed(!topRoute.isFirst);
   }
 }

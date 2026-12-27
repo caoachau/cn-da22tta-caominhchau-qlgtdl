@@ -4,7 +4,7 @@ Suite `integration/bookings.test.js` kiểm chứng giỏ hỗn hợp, khóa ch�
 
 Suite `integration/content.test.js` kiểm chứng quản lý ảnh và xóa mềm/khôi phục bằng HTTP trên schema khảo sát: upload ảnh thật, thứ tự/ảnh bìa/gỡ ảnh, snapshot theo phiên bản, quyền chủ hộ/Admin/khách, giới hạn và upload đồng thời, rollback khi audit lỗi, thu hồi quyền và giữ nguyên dữ liệu đặt phòng. Unit test `content.test.js` kiểm tra giải mã, metadata, giới hạn tài nguyên và storage local. Xem [hướng dẫn chức năng](../CONTENT.md).
 
-Harness dùng Node.js `node:test`, mysql2/promise và MySQL **8.4.11** trong Docker. Unit test chạy độc lập; integration test chạy migration thật và truy vấn trên InnoDB. MySQL local được publish ở loopback `127.0.0.1:3307`.
+Harness dùng Node.js `node:test`, mysql2/promise và MySQL 8.4 trong Docker hoặc một instance MySQL kiểm thử độc lập. Unit test chạy độc lập; integration test chạy migration thật và truy vấn trên InnoDB. Cổng riêng cho kiểm thử là `127.0.0.1:33307`. Instance Nếp Local ở cổng 3307 được harness từ chối để bảo vệ database ứng dụng.
 
 ## Chạy từ thư mục gốc repository
 
@@ -39,7 +39,7 @@ Lệnh tạo một schema mới dạng `ctp_test_<pid>_<random>`, chạy migrati
 | --- | --- |
 | Connection Method | Standard TCP/IP |
 | Hostname | `127.0.0.1` |
-| Port | `3307` |
+| Port | `33307` |
 | Username | `ctp_test` |
 | Password | `ctp_local_test_only` |
 | Default Schema | Tên schema từ `test:db:prepare` |

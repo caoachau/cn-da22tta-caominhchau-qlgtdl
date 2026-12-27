@@ -62,6 +62,10 @@ export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   const submission = `${submissions}/{revisionId}`;
   const paging = ['page','pageSize'].map(name => ({name,in:'query',schema:{type:'integer',minimum:1,maximum:name==='page'?100000:100}}));
   const household = {name:'householdId',in:'query',schema:reference('DatabaseId')};
+  const moderationKind = {type:'string',enum:['households','places','rooms','services','products','articles']};
+  const moderationKindParam = {name:'kind',in:'path',required:true,schema:moderationKind};
+  paths['/api/v1/admin/content-moderation/{kind}'] = {get:operation('list-content-moderation','Admin xem và kiểm soát nội dung hộ công khai','ContentModerationListResponse',[moderationKindParam,...paging,household,{name:'q',in:'query',schema:{type:'string',minLength:1,maxLength:100}}])};
+  paths['/api/v1/admin/content-moderation/{kind}/{resourceId}'] = {post:operation('moderate-content','Admin tạm ẩn hoặc gỡ hạn chế nội dung','ContentModerationResponse',[moderationKindParam,parameter('resourceId')],'ContentModerationRequest')};
   paths['/api/v1/public/products'] = {get: operation('public-products', 'Sản phẩm đã duyệt và đang cung cấp', 'PublicProductsResponse', [...paging, household, {name:'q',in:'query',schema:text(100)}], undefined, true)};
   paths['/api/v1/public/products/{resourceId}'] = {get: operation('public-product-detail', 'Chi tiết đặc sản công khai', 'PublicProductResponse', [parameter('resourceId')], undefined, true)};
   const createProduct = operation('create-product', 'Tạo bản nháp sản phẩm', 'ProductResponse', [], 'ProductProfileRequest');
@@ -70,7 +74,7 @@ export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   paths[product].get = operation('get-product', 'Xem sản phẩm của hộ', 'ProductResponse', [parameter('resourceId')]);
   paths[`${product}/profile`] = {put: operation('save-product', 'Lưu phiên bản sản phẩm mới', 'ProductResponse', [parameter('resourceId')], 'ProductSaveRequest')};
   paths[`${product}/revisions`] = {get: operation('product-history', 'Lịch sử phiên bản sản phẩm', 'ProductHistoryResponse', [parameter('resourceId'), ...paging])};
-  paths[`${product}/submissions`] = {post: operation('submit-product', 'Gửi sản phẩm xét duyệt', 'ProductResponse', [parameter('resourceId')], 'ProductSubmissionRequest')};
+  paths[`${product}/submissions`] = {post: operation('submit-product', 'Hộ đã duyệt tự công khai sản phẩm', 'ProductResponse', [parameter('resourceId')], 'ProductSubmissionRequest')};
   paths[`${product}/status`] = {patch: operation('product-status', 'Đổi trạng thái cung cấp hoặc hiển thị', 'ProductResponse', [parameter('resourceId')], 'ProductStatusRequest')};
   paths[submissions] = {get: operation('product-review-list', 'Danh sách phiên bản sản phẩm cần xét duyệt', 'ProductReviewListResponse', [...paging, household, {name:'status',in:'query',schema:{type:'string',enum:['PENDING','APPROVED','REJECTED']}}])};
   paths[submission] = {get: operation('product-review-detail', 'Xem phiên bản sản phẩm đã gửi', 'ProductResponse', [parameter('revisionId')])};
@@ -92,9 +96,14 @@ export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   const revision = object({...ref,...profile,status,submittedAt:date,reviewedAt:date,createdAt:date,reviewNote:{...text(2000),nullable:true}});
   const productView = object({product:object(root),profile:revision,publishedProfile:{...revision,nullable:true}});
   const page = items => successSchema(object({items:{type:'array',items},total:{type:'integer',minimum:0},page:{type:'integer',minimum:1},pageSize:{type:'integer',minimum:1}}));
+  const moderation = {kind:moderationKind,id:reference('DatabaseId'),householdId:reference('DatabaseId'),visibility:state.visibility,
+    publishedRevisionId:{type:'string',nullable:true},archivedAt:date,hiddenByAdmin:{type:'boolean'},reason:{...text(2000),nullable:true},token};
   const publicProduct = object({...root,title:text(200),body:text(20000),referencePriceVnd:{...price,nullable:true},
     priceUnit:{...text(60),nullable:true},publishedAt:date,householdTitle:text(200),locality:{...text(200),nullable:true}});
   return { paths, schemas: {
+    ContentModerationRequest:object({expectedToken:token,hidden:{type:'boolean'},reason:{...text(2000),minLength:1}}),
+    ContentModerationListResponse:page(object({...moderation,revisionId:reference('DatabaseId'),title:text(200),body:text(20000),householdTitle:text(200),profileStatus:status})),
+    ContentModerationResponse:successSchema(object({content:object(moderation),changed:{type:'boolean'}})),
     ProductProfileRequest:{...object(profile),required:['title','body']},
     ProductSaveRequest:{...object({...profile,...ref}),required:['title','body','revisionId','version']},
     ProductSubmissionRequest:object(ref),

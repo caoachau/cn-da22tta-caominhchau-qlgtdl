@@ -2,14 +2,14 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../shared/errors.js';
 import { databaseIdSchema as id } from '../shared/validation.js';
-import { lockCurrentActor } from '../auth/transaction.js';
+import { lockCurrentActor,readCurrentActor } from '../auth/transaction.js';
 import { isActiveAccount, isBlockedAccount } from '../auth/policies.js';
 import { digest, json } from '../services/models.js';
 import { iso } from '../calendar/models.js';
 import { accountCipher, payoutInput } from './cooperation.js';
 import { assertNoDispute, releaseOrderFunding } from './fulfillment-money.js';
 import { financeLedgerOf, reserveObligation, spendObligation } from './ledger.js';
-import { demoBookingBook, platformRefundBalance, settleBooking, settlementOf, terminalSettlementStates } from './settlement.js';
+import { settlementBookingBook, platformRefundBalance, settleBooking, settlementOf, terminalSettlementStates } from './settlement.js';
 import { debtMethods } from './debt.js';
 import { fulfillmentPolicyOf } from './fulfillment-policy.js';
 
@@ -31,7 +31,7 @@ export const householdOutboundFilters=z.strictObject({before:id.optional(),from:
 export const orderCommands={start:z.strictObject({}),cancel:z.strictObject({reason:outboundReason}),
   unknown:z.strictObject({reason:outboundReason}),reconcile:z.strictObject({}),
   verify:z.strictObject({finding:z.enum(['NOTE','NO_TRANSFER']),reason:outboundReason}),
-  record:z.strictObject({reference:z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),outcome:z.enum(['MATCH','FAIL','SHORT','EXCESS','WRONG_RECIPIENT'])})};
+  record:z.union([z.strictObject({reference:z.string().regex(/^[A-Za-z0-9_-]{8,80}$/),outcome:z.enum(['MATCH','FAIL','SHORT','EXCESS','WRONG_RECIPIENT'])}),z.strictObject({transactionId:z.uuid(),confirmedRecipient:z.literal(true)})])};
 const abilities={start:'execute',record:'execute',cancel:'create',unknown:'reconcile',reconcile:'reconcile',verify:'reconcile'};
 const beforeAll='18446744073709551615';
 const executionWindow=15*60000;
@@ -51,7 +51,9 @@ const publicOrder=(row,amount=row.amount_vnd)=>({id:String(row.id),code:row.code
   amountVnd:Number(amount),source:row.source,dueAt:iso(row.due_at),createdAt:iso(row.created_at),completedAt:iso(row.completed_at)});
 
 export function outboundMethods({repository,bookingContext,cooperation,provider,options,audit,notify}){
-  const enabled=Boolean(options);
+  const enabled=Boolean(options),production=provider?.source==='PLATFORM_VERIFIED';
+  const source=production?'PLATFORM_VERIFIED':'DEMO';
+  const bookingBook=(tx,row)=>settlementBookingBook(tx,row,source);
   if(enabled&&(!(options.key instanceof Buffer)||options.key.length!==32||typeof options.permit!=='function'))throw new Error('Invalid outbound test configuration');
   const requireEnabled=()=>{if(!enabled)throw new AppError('NOT_FOUND');};
   const permit=(actor,ability)=>{
@@ -117,13 +119,14 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
     const status=order.status;
     const actions=[
       ...(status==='READY'?['start']:[]),...(['READY','BLOCKED'].includes(status)&&!order.claimed_at?['cancel']:[]),
-      ...(status==='EXECUTING'&&String(order.claimed_by)===actor?.id?['record']:[]),...(['EXECUTING','RECONCILING'].includes(status)?['unknown']:[]),
+      ...((status==='EXECUTING'||(production&&status==='UNKNOWN'))&&String(order.claimed_by)===actor?.id?['record']:[]),...(['EXECUTING','RECONCILING'].includes(status)?['unknown']:[]),
       ...(protectedStates.has(status)?['reconcile']:[]),...(['UNKNOWN','MISMATCH','BLOCKED'].includes(status)?['verify']:[]),
     ].filter(action=>actor&&options.permit(actor.id,abilities[action]));
-    const noTransferAllowed=status==='UNKNOWN'&&!mock&&actions.includes('verify');
+    const noTransferAllowed=!production&&status==='UNKNOWN'&&!mock&&actions.includes('verify');
     return {...publicOrder({...order,completed_at:events.findLast(event=>event.event_type==='COMPLETED')?.created_at}),
       householdId:String(order.household_id),recipientLast4:order.recipient_last4,
       actions,noTransferAllowed,
+      ...(production?{verifiedTransfer:await tx.verifiedOutbound(order.id),transferContent:`SEVQR ${order.code}`} : {}),
       ...(showAccount?{recipient:cipher('order',order.code).open(String(order.recipient_sealed))}:{}),
       claimedBy:order.claimed_by?String(order.claimed_by):null,claimedAt:iso(order.claimed_at),
       lines:lines.map(line=>({bookingId:String(line.booking_id),amountVnd:Number(line.amount_vnd),settlementId:line.settlement_id?String(line.settlement_id):null,
@@ -137,7 +140,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
     for(const row of state.bookings){
       await assertNoDispute(tx,row);
       const line=lines.find(entry=>String(entry.booking_id)===String(row.id));
-      const book=await demoBookingBook(tx,row);
+      const book=await bookingBook(tx,row);
       const saved=await tx.financeReservation(book.id,line.reservation_id,true);
       if(!saved||saved.spent_at||saved.released_at||Number(saved.amount_vnd)!==Number(line.amount_vnd))throw new AppError('FINANCIAL_CONFLICT');
       if(order.kind==='PAYOUT'&&String((await tx.settlements(row.id)).at(-1)?.id)!==String(line.settlement_id))throw new AppError('STALE_VERSION');
@@ -165,7 +168,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         let total=0;
         for(const row of bookings){
           await assertNoDispute(tx,row);
-          const book=await demoBookingBook(tx,row);
+          const book=await bookingBook(tx,row);
           const latest=(await tx.settlements(row.id)).at(-1);
           const {accounts}=await financeLedgerOf(tx,book);
           const payout=input.kind==='PAYOUT',amount=payout?accounts.HOUSEHOLD_DUE:accounts.REFUND_DUE;
@@ -179,7 +182,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         }
         const refund=input.kind==='REFUND';
         const days=Math.min(...bookings.map(row=>refund?(fulfillmentPolicyOf(row)?.refundBusinessDays??3):(fulfillmentPolicyOf(row)?.payoutBusinessDays??2)));
-        const orderId=await tx.addOutboundOrder({code,household_id:id,source:'DEMO',kind:input.kind,status:'READY',amount_vnd:total,
+        const orderId=await tx.addOutboundOrder({code,household_id:id,source,kind:input.kind,status:'READY',amount_vnd:total,
           recipient_sealed:cipher('order',code).seal(detailsOfAccount(target)),recipient_version:target.version,
           recipient_hash:hashAccount(target),recipient_last4:target.accountNumber.slice(-4),request_key:input.idempotencyKey,
           request_hash:requestHash,due_at:workingDays(at,days),created_by:actor.id});
@@ -191,7 +194,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
   }
 
   return {
-    ...debtMethods({repository,provider,options,bookingContext,batchScope,permit,audit}),
+    ...debtMethods({repository,provider,options:production?null:options,bookingContext,batchScope,permit,audit}),
     async sweepOutbound(){
       if(!enabled)return;
       await repository.transaction(async tx=>{
@@ -211,7 +214,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         const {now_at:at}=await tx.databaseNow();
         const local=new Date(+at+7*3600000),day=local.toISOString().slice(0,10);
         if(local.getUTCHours()<9||lastBatchDay===day)return null;
-        return {day,rows:await tx.automaticPayoutCandidates()};
+        return {day,rows:await tx.automaticPayoutCandidates(source)};
       });
       if(!plan)return;
       const byHousehold=new Map();
@@ -231,7 +234,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
     async outboundProjection(tx,state){
       if(!enabled||!state?.row)return null;
       let book;
-      try{book=await demoBookingBook(tx,state.row);}catch(error){if(error.code==='NOT_FOUND')return null;throw error;}
+      try{book=await bookingBook(tx,state.row);}catch(error){if(error.code==='NOT_FOUND')return null;throw error;}
       const {accounts}=await financeLedgerOf(tx,book);
       const orders=(await tx.outboundForBooking(state.row.id)).filter(order=>!state.customer||state.owner||order.kind==='REFUND');
       const settlement=(await tx.settlements(state.row.id)).at(-1),target=await tx.refundRecipient(state.row.id);
@@ -255,7 +258,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
       return repository.transaction(async tx=>{
         const state=await bookingContext(tx,auth,id);
         permit(state.actor,'settle');
-        const result=await settleBooking(tx,state,input);
+        const result=await settleBooking(tx,state,input,{source});
         if(!result.replayed){
           await audit(tx,state,'MOCK_BOOKING_SETTLED',requestId,null,{settlementId:result.settlement.id},input.reason);
           tx.changeAdmin('bookings');
@@ -270,7 +273,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
       return repository.transaction(async tx=>{
         const state=await bookingContext(tx,auth,id);
         permit(state.actor,'verify');
-        await demoBookingBook(tx,state.row);
+        await bookingBook(tx,state.row);
         const saved=await tx.refundRecipient(id);
         if(!saved)throw new AppError('NOT_FOUND');
         return {version:saved.version,last4:saved.last4,verifiedAt:iso(saved.verified_at),
@@ -281,7 +284,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
       requireEnabled();
       return repository.transaction(async tx=>{
         const state=await bookingContext(tx,auth,id),{row,actor,at}=state;
-        await demoBookingBook(tx,row);
+        await bookingBook(tx,row);
         const previous=await tx.refundRecipient(id);
         if(verify){
           permit(actor,'verify');
@@ -308,14 +311,20 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
       });
     },
     outboundCreate:(auth,input)=>createOutbound(auth,input),
-    outboundAdmin(auth,{orderId,action,body={}}){
+    async outboundAdmin(auth,{orderId,action,body={}}){
       requireEnabled();
+      let bankTransfer=null;
+      if(production&&action==='record'){
+        await repository.transaction(tx=>readCurrentActor(tx,auth,['ADMIN']));
+        if(!body.transactionId||body.confirmedRecipient!==true)throw new AppError('INVALID_REQUEST');
+        bankTransfer=await provider.verifyOutbound(body.transactionId);
+      }
       return repository.transaction(async tx=>{
         const lines=await tx.outboundLines(orderId);
         if(!lines.length)throw new AppError('NOT_FOUND');
         const state=await batchScope(tx,auth,lines.map(line=>String(line.booking_id)),abilities[action]??'read');
         const order=await tx.outboundOrder(orderId),{actor,at}=state;
-        if(!order||order.source!=='DEMO')throw new AppError('NOT_FOUND');
+        if(!order||order.source!==source)throw new AppError('NOT_FOUND');
         if(!action)return {order:await detail(tx,order,{actor})};
         const status=order.status;
         const finish=async(next,reason)=>{await tx.setOutboundStatus(orderId,next);await log(tx,state,order,next,reason);};
@@ -333,6 +342,36 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         if(action==='unknown'){
           if(!['EXECUTING','RECONCILING','UNKNOWN','MISMATCH'].includes(status))throw new AppError('INVALID_STATE');
           if(status!=='UNKNOWN')await finish('UNKNOWN',body.reason);
+        }
+        if(production&&['record','reconcile'].includes(action)){
+          const saved=await tx.verifiedOutbound(orderId);
+          if(saved&&(action==='record'||status==='COMPLETED')){
+            if(bankTransfer&&saved.provider_tx_id!==bankTransfer.transactionId)throw new AppError('IDEMPOTENCY_CONFLICT');
+            return {order:await detail(tx,order,{actor})};
+          }
+          if(action==='record'){
+            if(!['EXECUTING','UNKNOWN'].includes(status)||String(order.claimed_by)!==actor.id)throw new AppError('INVALID_STATE');
+            await executionAllowed(tx,state,order,lines);
+            const marker=new RegExp('\\b'+order.code+'\\b','i');
+            if(!bankTransfer||bankTransfer.amountVnd!==Number(order.amount_vnd)||!marker.test(bankTransfer.content)||
+              +bankTransfer.at<+order.claimed_at-1000||+bankTransfer.at>+at+60000)throw new AppError('FINANCIAL_CONFLICT');
+            if(await tx.verifiedOutboundTransaction(bankTransfer.accountId,bankTransfer.transactionId))throw new AppError('IDEMPOTENCY_CONFLICT');
+            try{await tx.addVerifiedOutbound({order_id:orderId,provider_tx_id:bankTransfer.transactionId,account_id:bankTransfer.accountId,
+              bank_reference:bankTransfer.reference,amount_vnd:bankTransfer.amountVnd,provider_at:bankTransfer.at,content:bankTransfer.content,
+              evidence_hash:bankTransfer.evidenceHash,recipient_hash:order.recipient_hash,recipient_confirmed_by:actor.id});}
+            catch(error){if(error.code==='ER_DUP_ENTRY')throw new AppError('IDEMPOTENCY_CONFLICT');throw error;}
+            await finish('RECONCILING','?? x?c th?c giao d?ch ti?n ra qua SePay; Admin x?c nh?n ??ng ng??i nh?n');
+          }else{
+            if(!protectedStates.has(status))throw new AppError('INVALID_STATE');
+            if(!saved){if(status!=='UNKNOWN')await finish('UNKNOWN','Ch?a c? giao d?ch ti?n ra ?? ???c x?c minh');}
+            else{
+              await executionAllowed(tx,state,order,lines);
+              if(Number(saved.amount_vnd)!==Number(order.amount_vnd)||saved.recipient_hash!==order.recipient_hash)throw new AppError('FINANCIAL_CONFLICT');
+              for(const line of lines)await spendObligation(tx,line.book_id,line.reservation_id,actor.id);
+              await finish('COMPLETED','?? ??i so?t SePay v? x?c nh?n t?i kho?n nh?n ti?n');
+            }
+          }
+          return {order:await detail(tx,await tx.outboundOrder(orderId),{actor})};
         }
         if(action==='record'){
           if(String(order.claimed_by)!==actor.id)throw new AppError('FORBIDDEN');
@@ -359,7 +398,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
           }else{
             // In the isolated provider, the registry below is the only way a
             // transfer can occur. The locked UNKNOWN order cannot execute again.
-            if(status!=='UNKNOWN'||await tx.mockOutbound(orderId))throw new AppError('INVALID_STATE');
+            if(production||status!=='UNKNOWN'||await tx.mockOutbound(orderId))throw new AppError('INVALID_STATE');
             await tx.addMockOutbound({order_id:orderId,reference_code:`VOID-${order.code}`,outcome:'FAILED',
               amount_vnd:0,recipient_hash:order.recipient_hash,recorded_by:actor.id});
             await releaseOrderFunding(tx,order,lines,actor.id);
@@ -391,7 +430,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         const {actor}=await lockCurrentActor(tx,auth,['ADMIN']);
         permit(actor,'read');
         const before=query.before??beforeAll;
-        const rows=settlements?await tx.settlementQueue(before):await tx.outboundQueue({...query,before});
+        const rows=settlements?await tx.settlementQueue(before,source):await tx.outboundQueue({...query,before,source});
         return {items:rows.slice(0,50).map(row=>settlements?
           {id:String(row.id),householdId:String(row.household_id),status:row.status,totalVnd:Number(row.total_vnd)}:
           {...publicOrder(row),householdId:String(row.household_id),recipientLast4:row.recipient_last4,
@@ -405,7 +444,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         const {actor}=await lockCurrentActor(tx,auth,['ADMIN']);
         permit(actor,'read');
         const account=kind==='payout'?'HOUSEHOLD_DUE':kind==='debt'?'DEBT':'REFUND_DUE';
-        const rows=await tx.outboundBalances({...query,before:query.before??beforeAll,account});
+        const rows=await tx.outboundBalances({...query,source,before:query.before??beforeAll,account});
         return {items:rows.slice(0,50).map(row=>({id:String(row.id),householdId:String(row.household_id),status:row.status,
           amountVnd:Number(row.amount_vnd),basis:row.basis,reviewedBy:row.reviewed_by?String(row.reviewed_by):null,
           dueAt:iso(row.due_at)})),nextBefore:rows.length>50?String(rows[49].id):null};
@@ -421,7 +460,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         if(!home||String(home.owner_user_id)!==actor.id)throw new AppError('NOT_FOUND');
         const totals=new Map();
         let pendingSettlement=0n;
-        for(const row of await tx.outboundHouseholdMoney(home.id)){
+        for(const row of await tx.outboundHouseholdMoney(home.id,source)){
           const amount=BigInt(row.amount_vnd);
           totals.set(row.from_account,(totals.get(row.from_account)??0n)-amount);
           totals.set(row.to_account,(totals.get(row.to_account)??0n)+amount);
@@ -434,7 +473,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         const {now_at:at}=await tx.databaseNow();
         const from=query.from?new Date(`${query.from}T00:00:00+07:00`):null;
         const to=query.to?new Date(+new Date(`${query.to}T00:00:00+07:00`)+86400000):null;
-        const rows=await tx.outboundHouseholdOrders(home.id,{before:query.before??beforeAll,from,to,status:query.status,limit:query.pageSize+1});
+        const rows=await tx.outboundHouseholdOrders(home.id,{before:query.before??beforeAll,from,to,status:query.status,limit:query.pageSize+1,source});
         const orders=[];
         for(const row of rows.slice(0,query.pageSize)){
           orders.push({...publicOrder(row),lines:(await tx.outboundHouseholdLines(row.id)).map(line=>({
@@ -443,7 +482,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
             receivedVnd:row.status==='COMPLETED'?Number(line.amount_vnd):0,
           }))});
         }
-        return {source:'DEMO',asOf:iso(at),from:query.from??null,to:query.to??null,nextBefore:rows.length>query.pageSize?orders.at(-1).id:null,
+        return {source,asOf:iso(at),from:query.from??null,to:query.to??null,nextBefore:rows.length>query.pageSize?orders.at(-1).id:null,
           pendingServiceVnd:String(BigInt(get('PENDING_SERVICE'))-pendingSettlement),pendingSettlementVnd:String(pendingSettlement),
           payoutDueVnd:get('HOUSEHOLD_DUE'),payoutReservedVnd:get('PAYOUT_RESERVED'),payoutSentVnd:get('PAYOUT_SENT'),
           disputedVnd:get('DISPUTED'),feeVnd:get('PLATFORM_FEE'),debtVnd:get('DEBT'),orders};

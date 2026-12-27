@@ -439,6 +439,10 @@ Module dùng `req.log` để thêm sự kiện với request ID sẵn có, hoặ
 
 Log vận hành này không thay thế audit lịch sử nghiệp vụ trong database.
 
+### SePay Production
+
+`POST /api/v1/payments/sepay/webhook` tiếp nhận JSON từ SePay, xác thực `Authorization: Apikey …`. HTTP 201 ghi nhận sự kiện đã lưu bền vững. Worker xác minh giao dịch bằng API v2, sau đó sử dụng cùng pipeline đối chiếu thanh toán và Financial Ledger với Polling. `GET /api/v1/admin/finance/receipts` cho biết trạng thái đồng bộ, giao dịch cần đối soát và các Webhook đang chờ xử lý. `POST /api/v1/bookings/quote` và `POST /api/v1/bookings` hỗ trợ lựa chọn `paymentMethod` là `BANK_TRANSFER` hoặc `AT_HOUSEHOLD` khi Production được bật. `POST /api/v1/bookings/:bookingId/payment-attempts` tạo khoản thanh toán được khách chủ động chọn trong các điều kiện nghiệp vụ cho phép. Các trường QR không chứa API Token. [Cấu hình vận hành](FINANCE.md#sepay-production-qua-vietinbank).
+
 ## Kiểm chứng
 
 Chạy `npm test` và `npm run check --workspace backend` từ root. HTTP tests chạy server cổng ngẫu nhiên, không cần MySQL/Aiven. Suite kiểm tra parse/validation, lỗi async, CORS, giới hạn body, precision ID/VND, request ID, log che dữ liệu, partial response và Swagger. OpenAPI được kiểm tra bằng Swagger Parser; Ajv đối chiếu response thực tế với schema công khai. Khi thêm endpoint, bổ sung schema OpenAPI và test contract cùng thay đổi code.

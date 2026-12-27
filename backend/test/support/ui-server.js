@@ -9,7 +9,7 @@ import os from 'node:os';
 import mysql from 'mysql2/promise';
 import {createTestDatabase} from './mysql.js';
 import {testDatabaseOptions,HarnessError} from './config.js';
-import {apiPort,apiOrigin,adminPort,adminOrigin,hostOrigin} from './ui-addresses.js';
+import {apiPort,apiOrigin,adminPort,adminOrigin,hostOrigin,customerOrigin} from './ui-addresses.js';
 import {databaseAccess} from '../../src/database.js';
 import {createChangeFeed} from '../../src/shared/realtime.js';
 import {createApp} from '../../src/app.js';
@@ -45,16 +45,27 @@ import {createCustomerService} from '../../src/customers/service.js';
 import {createCustomerRequestService} from '../../src/customers/requests.js';
 import {createLogger} from '../../src/shared/logger.js';
 
+import {createSePayPollingProvider,createSePayPoller,createSePayPollStore,sePayPollingConfig} from '../../src/finance/sepay-polling.js';
+import {openSePayTestDatabase} from './sepay-sandbox-state.js';
+
 if(process.env.NODE_ENV!=='test')throw new Error('UI acceptance server requires NODE_ENV=test');
-let database,pool,server,mediaDirectory,stopExpiry,recognitionTimer;
+let database,pool,server,mediaDirectory,stopExpiry,recognitionTimer,stopPolling,temporaryMedia;
 try {
-  database=await createTestDatabase(process.env,{schema:'survey'});
+  const polling=sePayPollingConfig(process.env);
+  if(polling?.production)throw new Error('SEPAY_PRODUCTION_FORBIDDEN_IN_TEST_SERVER');
+  if(process.argv.includes('--sepay-polling')&&!polling)throw new Error('INVALID_SEPAY_MODE');
+  if(polling&&(process.env.NEP_TEST_PAYMENT_PROVIDER||process.env.BOOKING_FINANCE_LEDGER||
+    process.env.BOOKING_PAYMENT_MODE||process.env.NEP_TEST_OUTBOUND==='1'))throw new Error('SEPAY_MIXED_MODE');
+  database=polling?await openSePayTestDatabase(polling.accountId):await createTestDatabase(process.env,{schema:'survey'});
   pool=mysql.createPool({...testDatabaseOptions(),database:database.name,connectionLimit:8});
   const changeFeed=createChangeFeed(),access=databaseAccess(pool,changeFeed.publish),authRepository=createAuthRepository(access);
   const passwordHash=await hashPassword('Isolated UI test administrator password');
-  const uiAdmin=await authRepository.transaction(tx=>tx.createUser({email:'ui-admin@example.invalid',displayName:'Admin kiểm thử',passwordHash,role:'ADMIN'}));
+  const uiAdmin=database.reused?null:await authRepository.transaction(tx=>tx.createUser({email:'ui-admin@example.invalid',displayName:'Admin kiểm thử',passwordHash,role:'ADMIN'}));
   const authService=createAuthService({repository:authRepository,options:authOptions({JWT_SECRET:randomBytes(48).toString('base64url')})});
-  mediaDirectory=await fs.mkdtemp(path.join(os.tmpdir(),'ctp-ui-media-'));
+  temporaryMedia=!polling;
+  mediaDirectory=temporaryMedia ? await fs.mkdtemp(path.join(os.tmpdir(),'ctp-ui-media-'))
+    : fileURLToPath(new URL('../../../.cache/sepay-sandbox/media-'+polling.accountId+'/',import.meta.url));
+  if(polling)await fs.mkdir(mediaDirectory,{recursive:true});
   const serviceService=createServiceService({repository:createServiceRepository(access)}),roomService=createRoomService({repository:createRoomRepository(access)});
   const catalogService=createCatalogService({repository:createCatalogRepository(access)});
   const storage=createImageStorage({NODE_ENV:'test',MEDIA_STORAGE_DIR:mediaDirectory});
@@ -63,7 +74,7 @@ try {
   const bookingRepository=createBookingRepository(access);
   const providerName=process.env.NEP_TEST_PAYMENT_PROVIDER;
   if(providerName&&!['mock','sepay-sandbox'].includes(providerName))throw new Error('Unknown payment provider');
-  const paymentProvider=providerName==='mock'?createMockProvider():providerName==='sepay-sandbox'?createSePaySandboxProvider(process.env):null;
+  const paymentProvider=polling?createSePayPollingProvider(polling):providerName==='mock'?createMockProvider():providerName==='sepay-sandbox'?createSePaySandboxProvider(process.env):null;
   const financeLedgerEnabled=Boolean(paymentProvider)||process.env.BOOKING_FINANCE_LEDGER==='demo';
   const cooperation=paymentProvider&&process.env.NEP_TEST_COOPERATION==='1'?createCooperation({
     repository:bookingRepository,provider:paymentProvider,key:randomBytes(32),
@@ -74,7 +85,7 @@ try {
     ...(process.env.NEP_TEST_DAILY_PAYOUT==='1'?{schedulerActorId:String(uiAdmin.id)}:{})}:null;
   const bookingService=createBookingService({repository:bookingRepository,demoPaymentPolicy,financeLedgerEnabled,paymentProvider,cooperation,
     fulfillmentSecret,fulfillmentStorage:storage,outboundOptions});
-  if(financeLedgerEnabled){
+  if(financeLedgerEnabled&&!database.reused){
     const {advancePercent,paymentMinutes}=demoPaymentPolicy??demoFinanceTerms;
     await bookingRepository.transaction(async tx=>{
       const source=paymentProvider?.source??'DEMO';
@@ -91,7 +102,7 @@ try {
       }
     });
   }
-  const app=createApp({authService,changeFeed,workspace:{database:access,storage},logger:log,allowedOrigins:[adminOrigin,`http://localhost:${adminPort}`,apiOrigin,...((demoPaymentPolicy||paymentProvider)?[hostOrigin]:[])],
+  const app=createApp({authService,changeFeed,workspace:{database:access,storage},logger:log,allowedOrigins:[adminOrigin,`http://localhost:${adminPort}`,apiOrigin,...((demoPaymentPolicy||paymentProvider)?[hostOrigin]:[]),...(polling?[customerOrigin]:[])],
     contentService:createContentService({repository:createContentRepository(access),storage}),
     householdService:createHouseholdService({repository:createHouseholdRepository(access)}),catalogService,
     customerService:createCustomerService({repository:createCustomerRepository(access),serviceService,roomService,catalogService}),
@@ -112,10 +123,45 @@ try {
     }catch{res.writeHead(404).end();}
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(apiPort,'127.0.0.1',resolve);});
+  if(polling){
+    const connection=await pool.getConnection();
+    const store=createSePayPollStore(connection,polling.accountId);
+    const pollingAbort = new AbortController();
+    let stopped=false,timer,active=Promise.resolve(),owned=false,idleUntil=0;
+    const poller=createSePayPoller({config:polling,provider:paymentProvider,store,
+      ingest:event=>bookingService.ingestPolledPayment(event),signal:pollingAbort.signal,
+      report:code=>console.warn(code)});
+    const cycle=async()=>{
+      let delay=polling.idleMs;
+      try{
+        if(!owned)owned=await store.acquire();
+        if(owned){
+          const remaining=idleUntil-Date.now();
+          if(remaining>0&&!await store.pending()){
+            delay=Math.min(remaining,polling.pollMs);
+          }else{
+            idleUntil=0;
+            delay=await poller.tick();
+            if(delay===polling.idleMs&&paymentProvider.sync.status==='HEALTHY'){
+              idleUntil=Date.now()+delay;
+              delay=polling.pollMs;
+            }
+          }
+        }
+      }catch{console.warn('SEPAY_SYNC_FAILED');}
+      if(!stopped)timer=setTimeout(()=>{active=cycle();},Math.min(delay,2_147_483_647));
+    };
+    stopPolling=async()=>{
+      stopped=true;clearTimeout(timer);pollingAbort.abort();await active;
+      if(owned)await store.release().catch(()=>{});
+      connection.release();
+    };
+    active=cycle();
+  }
   if(demoPaymentPolicy||paymentProvider)stopExpiry=startBookingExpiry(bookingService,log);
   if(cooperation)recognitionTimer=setInterval(()=>cooperation.recognize().catch(()=>console.error('Demo revenue recognition failed')),60000);
   console.log(`Isolated UI test API ready at ${apiOrigin}`);
-}catch(error){console.error('UI test server failed to start:',error instanceof HarnessError?error.code:error.code==='EADDRINUSE'?'TEST_PORT_IN_USE':'TEST_SERVER_START_FAILED');await pool?.end();await database?.dispose();process.exitCode=1;}
+}catch(error){console.error('UI test server failed to start:',error instanceof HarnessError?error.code:error.code==='EADDRINUSE'?'TEST_PORT_IN_USE':/^(?:INVALID_SEPAY_[A-Z_]+|SEPAY_[A-Z_]+)$/.test(error.message)?error.message:'TEST_SERVER_START_FAILED');await stopPolling?.();await pool?.end();await database?.dispose();process.exitCode=1;}
 let stopping=false;
-async function stop(){if(stopping)return;stopping=true;clearInterval(recognitionTimer);await stopExpiry?.();await new Promise(resolve=>server?server.close(resolve):resolve());await pool?.end();await database?.dispose();if(mediaDirectory)await fs.rm(mediaDirectory,{recursive:true,force:true});process.exit();}
+async function stop(){if(stopping)return;stopping=true;clearInterval(recognitionTimer);await stopPolling?.();await stopExpiry?.();await new Promise(resolve=>server?server.close(resolve):resolve());await pool?.end();await database?.dispose();if(mediaDirectory&&temporaryMedia)await fs.rm(mediaDirectory,{recursive:true,force:true});process.exit();}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);

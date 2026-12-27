@@ -699,7 +699,8 @@ class _DataFormState extends State<DataForm> {
     final addon = field.kind == InputKind.addons;
     final menu =
         addon &&
-        (field.key == 'quickOffer.addons' || _values['mealMode'] == 'MENU');
+        (field.key == 'quickOffer.addons' ||
+            (_values['mealMode'] ?? widget.initial['mealMode']) == 'MENU');
     final fields = addon
         ? [
             if (!menu)
@@ -982,7 +983,8 @@ class _DataFormState extends State<DataForm> {
       final rows = records(_values[f.key]);
       final menu =
           f.kind == InputKind.addons &&
-          (f.key == 'quickOffer.addons' || _values['mealMode'] == 'MENU');
+          (f.key == 'quickOffer.addons' ||
+              (_values['mealMode'] ?? widget.initial['mealMode']) == 'MENU');
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

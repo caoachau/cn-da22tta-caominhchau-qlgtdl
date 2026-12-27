@@ -156,6 +156,11 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
                   count: chat,
                   onPressed: () => onAction(_HeaderAction.chat),
                 ),
+                IconButton(
+                  tooltip: 'Tải lại dữ liệu',
+                  onPressed: api.reloadData,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
                 _HeaderIcon(
                   icon: Icons.notifications_none_rounded,
                   label: notifications == 0

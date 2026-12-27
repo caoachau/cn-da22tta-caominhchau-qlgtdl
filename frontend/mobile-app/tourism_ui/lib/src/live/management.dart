@@ -60,7 +60,7 @@ String? _validateForReview(Json input, ResourceKind? kind) {
   );
   if (kind != null) {
     if (kind == ResourceKind.room && input['placeId'] == null) {
-      issues.add('Chọn điểm lưu trú đã được Admin duyệt.');
+      issues.add('Chọn điểm lưu trú đã công khai.');
     }
   }
   final firstPlace = object(input['details'])['initialPlaceName'];
@@ -192,6 +192,13 @@ Future<void> _reviewSubmission(
   );
 }
 
+bool _canSelfPublish(Json data, ResourceKind? kind) {
+  if (kind != null) return true;
+  final root = object(data[kind?.root ?? 'household']);
+  return root['publishedRevisionId'] != null &&
+      root['approvalStatus'] == 'APPROVED';
+}
+
 class _SubmissionReview extends StatefulWidget {
   const _SubmissionReview({
     required this.api,
@@ -225,7 +232,8 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
     final data = await widget.api.request('GET', widget.path);
     final profile = object(data['profile']);
     final expected = object(draft['profile']);
-    if (profile['status'] != 'DRAFT' ||
+    if ((profile['status'] != 'DRAFT' &&
+            !(profile['status'] == 'PENDING' && _canSelfPublish(data, widget.kind))) ||
         profile['revisionId'] != expected['revisionId'] ||
         profile['version'] != expected['version']) {
       throw const ApiFailure('STALE_VERSION');
@@ -308,7 +316,8 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
     builder: (context, _) => PopScope(
       canPop: !sending,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Xác nhận gửi xét duyệt')),
+        appBar: AppBar(title: Text(_canSelfPublish(draft, widget.kind)
+            ? 'Xác nhận công khai' : 'Xác nhận gửi xét duyệt')),
         body: epoch != widget.api.epoch
             ? const EmptyPanel('Phiên đã thay đổi. Vui lòng mở lại hồ sơ.')
             : FutureBuilder<Json>(
@@ -325,6 +334,8 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                   }
                   final data = snapshot.data!;
                   final profile = object(data['profile']);
+                  final selfPublish = _canSelfPublish(data, widget.kind);
+                  final pending = profile['status'] == 'PENDING';
                   final place = object(data['reviewPlace']);
                   final offers = records(data['offers'])
                       .where((offer) => offer['isActive'] == true)
@@ -340,8 +351,8 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                           widget.kind == ResourceKind.place,
                       contact: widget.kind == null,
                     ),
-                    if (requiresPlace && !readyPlace(place)) 'Điểm phục vụ cần được duyệt, đang cung cấp và hiển thị công khai.',
-                    if (service && offers.isEmpty)
+                    if (requiresPlace && !readyPlace(place)) 'Điểm phục vụ cần đang cung cấp và hiển thị công khai.',
+                    if (service && offers.isEmpty && data['publishedProfile'] == null)
                       'Thêm ít nhất một phương thức bán đang bật.',
                     if (service)
                       for (final offer in offers)
@@ -358,11 +369,13 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                     children: [
                       Notice(
                         service && !readyPlace(place)
-                            ? 'Bước 2/2 · Dịch vụ đã lưu. Bạn có thể quay lại gửi khi điểm tổ chức đã được duyệt và đang cung cấp công khai.'
+                            ? 'Bước 2/2 · Dịch vụ đã lưu. Bạn có thể công khai khi điểm tổ chức đang cung cấp công khai.'
                             : object(profile['details'])['initialPlaceName'] !=
                                       null &&
                                   data['publishedProfile'] == null
                             ? 'Bước 2/2 · Hồ sơ hộ và điểm phục vụ đầu tiên cùng được gửi duyệt.'
+                            : selfPublish
+                            ? 'Bước 2/2 · Kiểm tra thông tin và ảnh, sau đó công khai nội dung.'
                             : 'Bước 2/2 · Kiểm tra nội dung và ảnh. Khi sẵn sàng, bấm Gửi Admin duyệt.',
                       ),
                       const SizedBox(height: 12),
@@ -373,7 +386,7 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                         ),
                       ),
                       TextButton.icon(
-                        onPressed: sending ? null : () => edit(profile),
+                        onPressed: sending || pending ? null : () => edit(profile),
                         icon: const Icon(Icons.edit_outlined),
                         label: const Text('Sửa thông tin'),
                       ),
@@ -412,7 +425,7 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                                   api: widget.api,
                                   path: widget.path,
                                   profile: profile,
-                                  editable: true,
+                                  editable: !pending,
                                 ),
                               ),
                         child: const Text('Xem hoặc bổ sung ảnh'),
@@ -487,7 +500,7 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                                       ? null
                                       : () => send(data),
                                   child: Text(
-                                    sending ? 'Đang gửi…' : 'Gửi Admin duyệt',
+                                    sending ? 'Đang xử lý…' : selfPublish ? 'Công khai' : 'Gửi Admin duyệt',
                                   ),
                                 ),
                               ),
@@ -868,8 +881,8 @@ class _HouseholdHomeState extends State<HouseholdHome>
                     ),
                   ),
                 if (profile['status'] == 'PENDING')
-                  const Notice(
-                    'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý.',
+                  Notice(
+                    _canSelfPublish(data, null) ? 'Hồ sơ đã duyệt trước đây. Bạn có thể tự công khai bản cập nhật này.' : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý.',
                   ),
                 if (error != null) ErrorPanel(error!),
                 if (busy) const LinearProgressIndicator(),
@@ -918,13 +931,13 @@ class _HouseholdHomeState extends State<HouseholdHome>
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Sửa hồ sơ'),
                     ),
-                    if (profile['status'] == 'DRAFT')
+                    if (profile['status'] == 'DRAFT' || (pending && _canSelfPublish(data, null)))
                       OutlinedButton.icon(
                         onPressed: busy || archived || issues.isNotEmpty
                             ? null
                             : () => submit(data),
                         icon: const Icon(Icons.send_outlined),
-                        label: const Text('Tiếp tục'),
+                        label: Text(_canSelfPublish(data, null) ? 'Công khai' : 'Tiếp tục'),
                       ),
                     TextButton(
                       onPressed: () => Navigator.push(
@@ -1207,7 +1220,7 @@ class _ResourceListState extends State<ResourceList>
           builder: (context) => AlertDialog(
             title: const Text('Cần có điểm phục vụ trước'),
             content: const Text(
-              'Hãy thêm địa điểm khách sẽ đến. Khi điểm đã được duyệt và đang cung cấp công khai, bạn có thể thêm phòng tại đó.',
+              'Hãy thêm địa điểm khách sẽ đến. Khi điểm đang cung cấp công khai, bạn có thể thêm phòng tại đó.',
             ),
             actions: [
               TextButton(
@@ -1342,7 +1355,7 @@ class _ResourceListState extends State<ResourceList>
             ResourceKind.place =>
               'Bước 1/2 · Nhập địa chỉ và cách khách tìm đến điểm phục vụ.',
             ResourceKind.room => 'Bước 1/2 · Thêm một phòng cụ thể. Giá tính cho một phòng mỗi đêm.',
-            ResourceKind.service => 'Bước 1/2 · Giới thiệu hoạt động và nhập mức giá. Có thể chuẩn bị dịch vụ khi điểm tổ chức đang chờ duyệt.',
+            ResourceKind.service => 'Bước 1/2 · Giới thiệu hoạt động và nhập mức giá. Có thể chuẩn bị dịch vụ khi điểm tổ chức chưa công khai.',
             ResourceKind.product =>
               'Bước 1/2 · Mô tả sản phẩm, giá tham khảo và thêm ảnh thực tế.',
           },
@@ -1743,10 +1756,10 @@ class _ResourceDetailState extends State<ResourceDetail>
               ? 'placeId'
               : 'defaultPlaceId'];
       if (placeId == null) {
-        issues.add('Chọn điểm phục vụ đã được Admin duyệt.');
+        issues.add('Chọn điểm phục vụ đã công khai.');
       } else if (!readyPlace(object(data['submissionPlace']))) {
         issues.add(
-          'Điểm phục vụ đang chọn chưa đủ điều kiện: cần được Admin duyệt, đang cung cấp và bật hiển thị.',
+          'Điểm phục vụ đang chọn cần đang cung cấp và bật hiển thị.',
         );
       }
     }
@@ -1754,7 +1767,7 @@ class _ResourceDetailState extends State<ResourceDetail>
       final offers = records(data['offers'])
           .where((offer) => offer['isActive'] == true)
           .toList();
-      if (offers.isEmpty) {
+      if (offers.isEmpty && data['publishedProfile'] == null) {
         issues.add(
           'Thêm ít nhất một phương thức bán đang bật, có giá và phạm vi phục vụ.',
         );
@@ -2070,7 +2083,7 @@ class _ResourceDetailState extends State<ResourceDetail>
         referenceMetadata: {'categoryId': category},
         initial: row,
         validatePayload: validateOffer,
-        description: 'Số người tham gia, số đơn vị tính tiền và mức dùng tài nguyên là các đại lượng riêng. Giá theo giờ do backend tính từ lịch. Cấu trúc đã gửi duyệt hoặc được dùng phải tạo phương thức thay thế.',
+        description: 'Bạn tự cập nhật phương thức bán. Khi cách tính giá hoặc cách tham gia đã gắn lịch, hãy tạo phương thức thay thế để bảo toàn lịch hiện tại.',
         save: (input) => widget.api.request(
           'PUT',
           '$path/offers/${row['id']}',
@@ -2078,6 +2091,50 @@ class _ResourceDetailState extends State<ResourceDetail>
             'configuration': offerPayload(input),
             'expectedToken': row['token'],
             'reason': reason,
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> editMenu(Json row) async {
+    await form(
+      DataForm(
+        api: widget.api,
+        title: 'Quản lý thực đơn',
+        action: 'Lưu thực đơn',
+        description: 'Thêm, sửa hoặc bỏ món. Thực đơn mới áp dụng cho lượt đặt tiếp theo; khách đã đặt giữ thông tin đã chốt.',
+        initial: row,
+        fields: const [
+          FieldSpec('addons', 'Thực đơn', kind: InputKind.addons, maxItems: 32),
+        ],
+        validatePayload: (input) => records(input['addons']).isEmpty
+            ? 'Thêm ít nhất một món vào thực đơn hoặc tạm ngừng mở bán.'
+            : null,
+        save: (input) => widget.api.request(
+          'PUT',
+          '$path/offers/${row['id']}',
+          body: {
+            'expectedToken': row['token'],
+            'reason': 'Cập nhật thực đơn',
+            'configuration': {
+              for (final key in [
+                'name',
+                'participationMode',
+                'pricingType',
+                'unitPriceVnd',
+                'unitLabel',
+                'minParticipants',
+                'maxParticipants',
+                'maxUnits',
+                'participantsPerUnit',
+                'terms',
+                'isActive',
+                'mealMode',
+              ])
+                if (row.containsKey(key)) key: row[key],
+              'addons': input['addons'],
+            },
           },
         ),
       ),
@@ -2208,6 +2265,8 @@ class _ResourceDetailState extends State<ResourceDetail>
                     retired = root['supplyStatus'] == 'RETIRED';
                 final editable = approved && !archived && !retired,
                     mutable = editable && profile['status'] != 'PENDING';
+                final selfPublish = _canSelfPublish(data, widget.kind);
+                final canManageOffers = editable && (mutable || root['publishedRevisionId'] != null);
                 final issues = submissionIssues(data);
                 return RefreshIndicator(
                   onRefresh: () async {
@@ -2413,8 +2472,8 @@ class _ResourceDetailState extends State<ResourceDetail>
                           ),
                         ),
                       if (profile['status'] == 'PENDING')
-                        const Notice(
-                          'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý; chỉ sửa lại sau khi có kết quả.',
+                        Notice(
+                          selfPublish ? 'Bạn có thể công khai nội dung này.' : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý.',
                         ),
                       const SizedBox(height: 18),
                       Wrap(
@@ -2428,7 +2487,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                             icon: const Icon(Icons.edit_outlined),
                             label: const Text('Sửa nội dung'),
                           ),
-                          if (profile['status'] == 'DRAFT')
+                          if (profile['status'] == 'DRAFT' || (profile['status'] == 'PENDING' && selfPublish))
                             OutlinedButton.icon(
                               onPressed:
                                   busy ||
@@ -2438,7 +2497,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                                   ? null
                                   : () => submit(data),
                               icon: const Icon(Icons.send_outlined),
-                              label: const Text('Tiếp tục'),
+                              label: Text(selfPublish ? 'Công khai' : 'Tiếp tục'),
                             ),
                           if (widget.kind == ResourceKind.room)
                             OutlinedButton(
@@ -2468,7 +2527,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                           ),
                         ],
                       ),
-                      if (profile['status'] == 'PENDING')
+                      if (profile['status'] == 'PENDING' && !selfPublish)
                         const Notice(
                           'Bản này đang chờ Admin duyệt. Nội dung đã gửi không sửa trực tiếp; giá hiện hành vẫn cập nhật được khi hộ đủ điều kiện.',
                         ),
@@ -2501,7 +2560,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                             ),
                             IconButton(
                               tooltip: 'Thêm phương thức bán',
-                              onPressed: busy || !mutable
+                              onPressed: busy || !canManageOffers
                                   ? null
                                   : () => offer(data),
                               icon: const Icon(Icons.add),
@@ -2510,7 +2569,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                         ),
                         if (records(data['offers']).isEmpty)
                           const EmptyPanel(
-                            'Tạo ít nhất một phương thức bán đang bật trước khi gửi duyệt dịch vụ.',
+                            'Tạo ít nhất một phương thức bán đang bật trước khi công khai dịch vụ.',
                           ),
                         for (final row in records(data['offers']))
                           Padding(
@@ -2525,8 +2584,18 @@ class _ResourceDetailState extends State<ResourceDetail>
                                     spacing: 8,
                                     runSpacing: 8,
                                     children: [
+                                      if (row['mealMode'] == 'MENU')
+                                        FilledButton.tonalIcon(
+                                          onPressed: busy || !editable
+                                              ? null
+                                              : () => editMenu(row),
+                                          icon: const Icon(
+                                            Icons.restaurant_menu,
+                                          ),
+                                          label: const Text('Quản lý thực đơn'),
+                                        ),
                                       OutlinedButton(
-                                        onPressed: busy || !mutable
+                                        onPressed: busy || !canManageOffers
                                             ? null
                                             : () => offer(data, row: row),
                                         child: const Text('Sửa cấu trúc'),

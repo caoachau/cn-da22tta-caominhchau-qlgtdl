@@ -22,7 +22,7 @@ const parse = (schema, value) => {
   if(!result.success)throw new AppError('INVALID_REQUEST');
   return result.data;
 };
-function bankDate(value){
+export function bankDate(value){
   if(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value))throw new AppError('INVALID_REQUEST');
   const date=new Date(value.replace(' ','T')+'+07:00');
   if(!Number.isFinite(+date)||new Date(+date+7*3600_000).toISOString().slice(0,19).replace('T',' ')!==value){
@@ -30,7 +30,7 @@ function bankDate(value){
   }
   return date;
 }
-function paymentCode(code,content){
+export function paymentCode(code,content){
   const matches=new Set([...(code??'').matchAll(paymentPattern),...(content??'').matchAll(paymentPattern)].map(match=>match[0].toUpperCase()));
   return matches.size===1?[...matches][0]:null;
 }

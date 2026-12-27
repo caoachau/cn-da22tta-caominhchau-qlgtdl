@@ -2,6 +2,7 @@ import { markChange, userAudience } from '../shared/realtime.js';
 import { AppError } from '../shared/errors.js';
 import { createAuthQueries } from '../auth/repository.js';
 import { createMediaQueries } from '../content/images.js';
+import { moderationQueries } from '../content/moderation.js';
 
 const execute = (c, sql, values = []) => c.execute({ sql, timeout: 10000 }, values);
 const first = async (c, sql, values = []) => (await execute(c, sql, values))[0][0] ?? null;
@@ -32,6 +33,7 @@ export function createCatalogQueries(connection) {
     ownedHousehold: ownerId => first(connection, 'SELECT id,owner_user_id,approval_status,visibility,archived_at FROM households WHERE owner_user_id=?', [ownerId]),
     household: (id, lock = false) => first(connection, `SELECT id,owner_user_id,approval_status,visibility,archived_at FROM households WHERE id=?${lock ? ' FOR UPDATE' : ''}`, [id]),
     category: (id, lock = false) => first(connection, `SELECT ${categoryFields} FROM categories WHERE id=?${lock ? ' FOR UPDATE' : ''}`, [id]),
+    ...moderationQueries(connection),
     async createCategory(input) {
       try {
         await execute(connection, 'INSERT INTO categories (kind,code,name,is_active) VALUES (?,?,?,?)', [input.kind,input.code,input.name,Number(input.isActive)]);
@@ -78,7 +80,7 @@ export function createCatalogQueries(connection) {
     async review(revisionId, actorId, decision, reason) {
       await execute(connection, 'UPDATE content_revisions SET status=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6),review_note=? WHERE id=?', [decision,actorId,reason,revisionId]);
     },
-    async publish(placeId, revisionId) { await execute(connection, 'UPDATE places SET published_revision_id=? WHERE id=?', [revisionId,placeId]); },
+    async publish(placeId, revisionId) { await execute(connection, 'UPDATE places SET published_revision_id=? WHERE id=?', [revisionId,placeId]); markChange(connection,'public','catalog','availability');markChange(connection,'admin','profiles'); },
     async setPlaceStatus(placeId, input) { await execute(connection, 'UPDATE places SET supply_status=?,visibility=? WHERE id=?', [input.supplyStatus,input.visibility,placeId]); },
     reviewTarget: revisionId => first(connection, `SELECT p.id place_id,p.household_id,h.owner_user_id FROM content_revisions cr
       JOIN places p ON p.id=cr.place_id JOIN households h ON h.id=p.household_id

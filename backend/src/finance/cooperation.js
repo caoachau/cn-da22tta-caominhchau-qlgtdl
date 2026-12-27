@@ -100,7 +100,9 @@ export function createCooperation({repository,provider,key,cutoff=null}){
     const policy=await tx.activeFinancePolicy(source,at);
     const invoices=[];
     for(const invoice of await tx.cooperationInvoices(id,source))invoices.push(await quoteInvoice(tx,invoice,at));
-    return {householdId:id,source,status,acceptsBookings:['ACTIVE','EXPIRING'].includes(status)||(!profile&&(!cutoff||+state.household.created_at<+cutoff)),
+    return {householdId:id,source,status,acceptsBookings:source==='PLATFORM_VERIFIED'
+      ? state.household.approval_status==='APPROVED'&&!state.household.archived_at&&(!profile||profile.operation_status==='NORMAL')
+      : ['ACTIVE','EXPIRING'].includes(status)||(!profile&&(!cutoff||+state.household.created_at<+cutoff)),
       terms:terms?{id:String(terms.id),body:terms.body,effectiveAt:iso(terms.effective_at)}:null,
       agreement:agreement?{id:String(agreement.id),termsId:String(agreement.terms_id),body:agreement.body_snapshot,
         acceptedAt:iso(agreement.accepted_at),endsAt:iso(agreement.ends_at)}:null,
@@ -117,6 +119,10 @@ export function createCooperation({repository,provider,key,cutoff=null}){
     },
     async assertCanReceive(tx,household,at){
       const {status,profile}=await facts(tx,household.id,at);
+      if(source==='PLATFORM_VERIFIED'){
+        if(profile&&profile.operation_status!=='NORMAL')throw new AppError('COOPERATION_INACTIVE');
+        return;
+      }
       if(!profile&&(!cutoff||+household.created_at<+cutoff))return;
       if(!['ACTIVE','EXPIRING'].includes(status))throw new AppError('COOPERATION_INACTIVE');
     },
@@ -141,7 +147,14 @@ export function createCooperation({repository,provider,key,cutoff=null}){
         await tx.payCooperationInvoice(claim.id,at);
       },
     },
-    get:(auth,id)=>repository.transaction(async tx=>detail(tx,await scope(tx,auth,id),Boolean(id))),
+    get:(auth,id)=>repository.transaction(async tx=>detail(tx,await scope(tx,auth,id),Boolean(id))).then(async data=>{
+      if(source==='PLATFORM_VERIFIED'&&provider.paymentQr){
+        for(const invoice of data.invoices.filter(invoice=>invoice.status==='OPEN')){
+          invoice.paymentQrPng=await provider.paymentQr(invoice.referenceCode,invoice.amountVnd-invoice.appliedVnd);
+        }
+      }
+      return data;
+    }),
     list:(auth,{before,q,status,renewBefore})=>repository.transaction(async tx=>{
       await readCurrentActor(tx,auth,['ADMIN']);
       const {now_at:at}=await tx.databaseNow();
@@ -170,7 +183,8 @@ export function createCooperation({repository,provider,key,cutoff=null}){
     }),
     saveAccount:(auth,input,requestId)=>repository.transaction(async tx=>{
       const state=await scope(tx,auth),{id,at}=state;
-      if(!isLive(await tx.currentCooperationAgreement(id,source),at))throw new AppError('INVALID_STATE');
+      if(source!=='PLATFORM_VERIFIED'&&!isLive(await tx.currentCooperationAgreement(id,source),at))throw new AppError('INVALID_STATE');
+      await tx.ensureCooperationProfile(id);
       const last4=input.accountNumber.slice(-4);
       await tx.savePayoutAccount(id,input.bank,last4,accountCipher(key,id).seal(input));
       await audit(tx,state,'PAYOUT_ACCOUNT_SUBMITTED',requestId,{bank:input.bank,last4});

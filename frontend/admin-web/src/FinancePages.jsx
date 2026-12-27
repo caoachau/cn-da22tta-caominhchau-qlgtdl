@@ -35,8 +35,8 @@ export function FinancePage({api,section,filters,onNavigate}){
     <ErrorNotice error={configuration.error?.code==='NOT_FOUND'?null:configuration.error} onRetry={configuration.reload}/>
     {configuration.loading?<Loading/>:configuration.data?tab==='disputes'?
       <FulfillmentQueue embedded api={api} onBooking={setSelected}/>:
-      ['outbound','vouchers'].includes(tab)&&!configuration.data.outboundEnabled?
-        <Empty>Tiền ra và voucher chỉ có trong hệ thống Mock được cấu hình.</Empty>:
+      tab==='outbound'&&!configuration.data.outboundEnabled?
+        <Empty>{configuration.data.source==='PLATFORM_VERIFIED'?'Quyết toán và lệnh chi Production chưa được tích hợp.':'Tiền ra chỉ có trong hệ thống Mock được cấu hình.'}</Empty>:
       tab==='cooperation'&&!configuration.data.cooperationEnabled?<Empty>Chưa bật quản lý phí định kỳ.</Empty>:
       <FinanceConsole embedded api={api} source={configuration.data.source} initialTab={tab}
         initialQueue={{section:filters?.allStatuses?'orders':queue,filters:{...defaults,...Object.fromEntries(Object.entries(filters??{}).filter(([key])=>key!=='allStatuses'))}}}

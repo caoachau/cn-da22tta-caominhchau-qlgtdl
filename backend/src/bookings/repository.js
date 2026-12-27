@@ -45,6 +45,10 @@ export function createBookingQueries(c){
     createBooking:data=>insert('bookings',data),createSet:data=>insert('reservation_sets',data),createItem:data=>insert('booking_items',data),createUsage:data=>insert('item_resource_usages',data),
     createEntry:data=>insert('financial_entries',data),createReview:data=>insert('reviews',data),
     setCurrent:(bookingId,setId)=>execute('UPDATE bookings SET current_reservation_set_id=? WHERE id=?',[setId,bookingId]),
+    async selectBookingPayment(row,snapshot){
+      await execute('UPDATE bookings SET terms_snapshot=? WHERE id=?',[JSON.stringify(snapshot),row.id]);
+      await execute('UPDATE reservation_sets SET terms_snapshot=? WHERE id=?',[JSON.stringify(snapshot.contract),row.current_reservation_set_id]);
+    },
     history:(householdId,bookingId,from,to,actorId,actorType,reason)=>insert('activity_events',{household_id:householdId,booking_id:bookingId,entity_type:'BOOKING',entity_id:bookingId,event_type:'BOOKING_STATUS',from_status:from,to_status:to,actor_type:actorType,actor_user_id:actorId,reason,correlation_id:randomUUID()}),
     histories:id=>rows("SELECT from_status,to_status,actor_type,reason,created_at FROM activity_events WHERE booking_id=? AND event_type='BOOKING_STATUS' ORDER BY id",[id]),
     expired:householdId=>rows("SELECT * FROM bookings WHERE household_id=? AND status='PENDING' AND hold_expires_at<=UTC_TIMESTAMP(6) ORDER BY id FOR UPDATE",[householdId]),

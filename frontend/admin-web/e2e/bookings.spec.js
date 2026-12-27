@@ -9,11 +9,11 @@ async function fill(page,label,value){const field=page.getByRole('textbox',{name
 function changed(page,path,method='POST'){return page.waitForResponse(r=>new URL(r.url()).pathname===`/api/v1${path}`&&r.request().method()===method);}
 async function saved(response){const r=await response;expect(r.ok()).toBeTruthy();return(await r.json()).data;}
 async function mobileLogin(page,email){
-  await page.setViewportSize({width:430,height:1500});await page.goto(`${apiOrigin}/mobile/`);await page.locator('flt-semantics-placeholder').evaluate(node=>node.click());await page.getByRole('button',{name:'Khám phá ngay',exact:true}).click();
+  await page.setViewportSize({width:430,height:1500});await page.goto(`${apiOrigin}/mobile/`);await page.locator('flt-semantics-placeholder').evaluate(node=>node.click());await expect(page.getByRole('button',{name:'Khám phá ngay',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Cá nhân',exact:true}).click();await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await fill(page,'Email',email);await fill(page,'Mật khẩu',password);const response=changed(page,'/auth/login');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await saved(response);await expect(page.getByRole('heading',{name:'Đăng nhập',exact:true})).not.toBeVisible();
 }
 async function back(page){await page.getByRole('button',{name:/Quay lại/}).first().click();}
-async function seed(request, serviceTitle='Trải nghiệm Booking UI'){
+async function seed(request, serviceTitle='Trải nghiệm Booking UI',{instantBooking=false,price=150000}={}){
   const admin=await api(request,'/auth/login',{method:'POST',body:{email:'ui-admin@example.invalid',password:'Isolated UI test administrator password'}}),suffix=Date.now();
   const register=name=>api(request,'/auth/register',{method:'POST',body:{email:`${name}-${suffix}@example.invalid`,displayName:name,password,phone:'0901234567'}});
   const owner=await register('booking-host'),guest=await register('booking-guest'),token=owner.accessToken;
@@ -24,22 +24,99 @@ async function seed(request, serviceTitle='Trải nghiệm Booking UI'){
   const rooms=[];for(const title of ['Phòng Booking A','Phòng Booking B']){let r=await api(request,'/households/me/rooms',{token,method:'POST',body:{title,body:'Phòng riêng thoáng mát, phục vụ lưu trú theo đêm.',placeId:p.place.id,maxGuests:4,nightlyPriceVnd:400000,terms:{includedItems:['Bữa sáng tại nhà vườn'],excludedItems:[]}}});await submit(`/households/me/rooms/${r.room.id}/submissions`,r);await approve('room-submissions',r);rooms.push(r.room);}
   const category=await api(request,'/admin/categories',{token:admin.accessToken,method:'POST',body:{kind:'SERVICE',code:`BK_UI_${suffix}`,name:'Booking UI',isActive:true,reason:'Kiểm thử booking'}});
   let s=await api(request,'/households/me/services',{token,method:'POST',body:{title:serviceTitle,body:'Trải nghiệm tại vườn, theo khung giờ và số người đặt.',categoryId:category.category.id,defaultPlaceId:p.place.id,defaultDurationMinutes:120}});
-  await api(request,`/households/me/services/${s.service.id}/offers`,{token,method:'POST',body:{name:'Khách ghép Booking UI',pricingType:'PER_PERSON',participationMode:'SHARED',unitPriceVnd:150000,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Trọn hoạt động trong khung giờ đã chọn.'}}});s=await api(request,`/households/me/services/${s.service.id}`,{token});await submit(`/households/me/services/${s.service.id}/submissions`,s);await approve('service-submissions',s);
+  await api(request,`/households/me/services/${s.service.id}/offers`,{token,method:'POST',body:{name:'Khách ghép Booking UI',pricingType:'PER_PERSON',participationMode:'SHARED',unitPriceVnd:price,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Trọn hoạt động trong khung giờ đã chọn.'}}});s=await api(request,`/households/me/services/${s.service.id}`,{token});await submit(`/households/me/services/${s.service.id}/submissions`,s);await approve('service-submissions',s);
   const day=new Date(Date.now()+7*3600000+86400000).toISOString().slice(0,10),end=new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
-  await api(request,'/households/me/calendar/slots',{token,method:'POST',body:{serviceId:s.service.id,startsAt:`${day}T09:00:00+07:00`,endsAt:`${day}T11:00:00+07:00`,personCapacity:10,readinessStatus:'CONFIRMED',salesStatus:'OPEN',offers:[{offerId:s.offers[0].id}]}});
-  return {owner,guest,rooms,day,end};
+  await api(request,'/households/me/calendar/slots',{token,method:'POST',body:{serviceId:s.service.id,startsAt:`${day}T09:00:00+07:00`,endsAt:`${day}T11:00:00+07:00`,personCapacity:10,readinessStatus:'CONFIRMED',salesStatus:'OPEN',instantBooking,offers:[{offerId:s.offers[0].id}]}});
+  return {owner,guest,rooms,day,end,serviceId:s.service.id};
 }
+
+test('Flutter instant checkout confirms after a Mock receipt and both roles read the same booking',async({page,request,browser})=>{
+  test.skip(process.env.NEP_TEST_PAYMENT_PROVIDER!=='mock','Requires explicit isolated Mock mode');
+  const fixture=await seed(request,'Một buổi đặt ngay kiểm thử',{instantBooking:true,price:500000});
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setViewportSize({width:430,height:1200});
+  await page.goto(`${apiOrigin}/mobile/#/kham-pha/dich-vu/${fixture.serviceId}`);
+  await page.locator('flt-semantics-placeholder').dispatchEvent('click');
+  await page.getByRole('button',{name:'Chọn lịch',exact:true}).click();
+  await page.getByRole('button',{name:/Còn 10 chỗ Chọn$/}).first().click();
+  await page.getByRole('button',{name:'Thêm dịch vụ',exact:true}).click();
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await fill(page,'Email',fixture.guest.user.email);
+  await fill(page,'Mật khẩu',password);
+  const signedIn=changed(page,'/auth/login');
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await saved(signedIn);
+  await page.getByRole('button',{name:'Xem lại và xác nhận',exact:true}).click();
+  await expect(page.getByText(/Trả trước 150.000đ/).first()).toBeVisible();
+  await expect(page.getByText(/Còn lại sau khi trả trước: 350.000đ/)).toBeVisible();
+  await page.getByRole('checkbox',{name:/Tôi đã kiểm tra/}).check();
+  const created=changed(page,'/bookings');
+  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
+  const booked=await saved(created);
+  expect(booked.booking.status).toBe('PENDING');
+  expect(booked.payment.intents).toHaveLength(1);
+  const intent=booked.payment.intents[0];
+  expect(intent.requiredVnd).toBe(150000);
+  for(const width of [360,390,430,1280]){
+    await page.setViewportSize({width,height:width>=768?900:1040});
+    await expect(page.getByRole('textbox',{name:/Cần thanh toán 150\.000đ/})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Sao chép nội dung'})).toBeVisible();
+    const evidence=test.info().outputPath(`instant-checkout-mock-${width}.png`);
+    await page.screenshot({path:evidence});
+    await test.info().attach(`instant-checkout-mock-${width}`,{path:evidence,contentType:'image/png'});
+  }
+  await page.setViewportSize({width:430,height:1040});
+  const admin=await api(request,'/auth/login',{method:'POST',body:{email:'ui-admin@example.invalid',password:'Isolated UI test administrator password'}});
+  // The deposit below is a test fixture, issued through the explicit Mock API.
+  await api(request,`/admin/bookings/${booked.booking.id}/demo-payments/${intent.id}`,{
+    token:admin.accessToken,method:'POST',body:{amountVnd:150000,idempotencyKey:'mock-ui-instant-deposit-01'}});
+  await expect(page.getByRole('textbox',{name:/Cần thanh toán 350\.000đ/})).toBeVisible({timeout:20000});
+  const owner=await api(request,'/auth/login',{method:'POST',body:{email:fixture.owner.user.email,password}});
+  for(const [root,token] of [['/households/me/bookings',owner.accessToken],['/admin/bookings',admin.accessToken]]){
+    const detail=await api(request,`${root}/${booked.booking.id}`,{token});
+    expect(detail.booking.referenceCode).toBe(booked.booking.referenceCode);
+    expect(detail.booking.status).toBe('CONFIRMED');
+    expect(detail.payment.outstandingVnd).toBe(350000);
+  }
+  const host=await browser.newPage();
+  try{
+    host.on('pageerror',error=>errors.push(error.message));
+    await mobileLogin(host,fixture.owner.user.email);
+    await host.getByRole('button',{name:/^Đơn đặt(?:,|$)/}).click();
+    await host.getByRole('button',{name:new RegExp(booked.booking.referenceCode)}).click();
+    await expect(host.getByText(new RegExp(booked.booking.referenceCode)).first()).toBeVisible();
+    await expect(host.getByText(/Đã tính vào đơn 150\.000đ/)).toBeVisible();
+    await expect(host.getByText(/Còn lại 350\.000đ/)).toBeVisible();
+    await host.screenshot({path:test.info().outputPath('instant-payment-host.png')});
+  }finally{
+    await host.close();
+  }
+  const consolePage=await browser.newPage();
+  try{
+    await consolePage.goto(adminOrigin);
+    await consolePage.getByLabel('Email').fill('ui-admin@example.invalid');
+    await consolePage.getByLabel('Mật khẩu',{exact:false}).first().fill('Isolated UI test administrator password');
+    await consolePage.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+    await consolePage.getByRole('button',{name:'Giao dịch tiền vào',exact:true}).click();
+    const receipt=consolePage.getByRole('row').filter({hasText:booked.booking.referenceCode});
+    await expect(receipt).toContainText(/150[.,]000/);
+    await consolePage.screenshot({path:test.info().outputPath('instant-payment-admin.png')});
+  }finally{
+    await consolePage.close();
+  }
+  expect(errors).toEqual([]);
+});
 
 test('Flutter creates a mixed booking, host confirms and records money, React Admin reads the same records',async({page,request,browser})=>{
   test.setTimeout(240000);const f=await seed(request),errors=[];page.on('pageerror',e=>errors.push(e.message));await mobileLogin(page,f.guest.user.email);await page.getByRole('button',{name:'Khám phá',exact:true}).click();await page.getByRole('button',{name:'Lưu trú',exact:true}).click();
   for(const title of ['Phòng Booking A','Phòng Booking B']){
     await page.getByRole('button',{name:new RegExp(`Xem chi tiết ${title}`)}).click({position:{x:70,y:220}});await page.getByRole('button',{name:'Chọn lịch',exact:true}).click();await page.getByRole('button',{name:'Tăng số khách ở phòng',exact:true}).click();let response=changed(page,'/bookings/quote');await page.getByRole('button',{name:'Thêm phòng',exact:true}).click();await saved(response);
     await expect(page.getByRole('heading',{name:'Giỏ đặt chỗ',exact:true})).toBeVisible();
-    await expect(page.getByRole('button',{name:/^Giỏ \(/})).toBeVisible();
+    expect(await page.locator('body').ariaSnapshot()).toContain(title);
     await back(page);await expect(page.getByRole('button',{name:'Chọn lịch',exact:true})).toBeVisible();await back(page);
   }
-  await page.getByRole('button',{name:'Trải nghiệm',exact:true}).click();await page.getByRole('button',{name:/Xem chi tiết Trải nghiệm Booking UI/}).click({position:{x:70,y:220}});await page.getByRole('button',{name:'Chọn lịch',exact:true}).click();let response=page.waitForResponse(r=>r.url().includes('/slots?')&&r.request().method()==='GET'&&new URL(r.url()).searchParams.get('participants')==='2');await page.getByRole('button',{name:'Tăng số người tham gia',exact:true}).click();await saved(response);await page.getByRole('button',{name:'Chọn',exact:true}).click();response=changed(page,'/bookings/quote');await page.getByRole('button',{name:'Thêm dịch vụ',exact:true}).click();await saved(response);
-  await expect(page.getByRole('heading',{name:'Giỏ đặt chỗ',exact:true})).toBeVisible();await page.getByRole('checkbox',{name:'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.'}).check();response=changed(page,'/bookings');await page.getByRole('button',{name:'Gửi yêu cầu giữ chỗ',exact:true}).click();let d=await saved(response);expect(d.items).toHaveLength(3);expect(d.booking.totalVnd).toBe(1100000);expect(d.booking.status).toBe('PENDING');
+  await page.getByRole('button',{name:'Trải nghiệm',exact:true}).click();await page.getByRole('button',{name:/Xem chi tiết Trải nghiệm Booking UI/}).click({position:{x:70,y:220}});await page.getByRole('button',{name:'Chọn lịch',exact:true}).click();let response=page.waitForResponse(r=>r.url().includes('/slots?')&&r.request().method()==='GET'&&new URL(r.url()).searchParams.get('participants')==='2');await page.getByRole('button',{name:'Tăng số người tham gia',exact:true}).click();await saved(response);await page.getByRole('button',{name:/Còn \d+ chỗ Chọn$/}).first().click();response=changed(page,'/bookings/quote');await page.getByRole('button',{name:'Thêm dịch vụ',exact:true}).click();await saved(response);
+  await expect(page.getByRole('heading',{name:'Giỏ đặt chỗ',exact:true})).toBeVisible();await page.getByRole('button',{name:'Xem lại và xác nhận',exact:true}).click();await expect(page.getByRole('heading',{name:'Xác nhận yêu cầu',exact:true})).toBeVisible();await page.getByRole('checkbox',{name:'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.'}).check();response=changed(page,'/bookings');await page.getByRole('button',{name:'Gửi yêu cầu giữ chỗ',exact:true}).click();let d=await saved(response);expect(d.items).toHaveLength(3);expect(d.booking.totalVnd).toBe(1100000);expect(d.booking.status).toBe('PENDING');
   const host=await browser.newPage();host.on('pageerror',e=>errors.push(e.message));await mobileLogin(host,f.owner.user.email);await host.getByRole('button',{name:new RegExp(`Đơn mới · ${d.booking.contact.name}`)}).click();await host.getByRole('button',{name:'Xác nhận nhận khách',exact:true}).click();response=changed(host,`/households/me/bookings/${d.booking.id}/confirm`);await host.getByRole('button',{name:'Xác nhận',exact:true}).click();d=await saved(response);expect(d.booking.status).toBe('CONFIRMED');
   await host.getByRole('button',{name:'Ghi thu tiền',exact:true}).click();await fill(host,'Số tiền \\(VND\\)','200000');await fill(host,'Nội dung / chứng từ','Thu tiền mặt tại hộ');response=changed(host,`/households/me/bookings/${d.booking.id}/financial-entries`);await host.getByRole('button',{name:'Ghi nhận',exact:true}).click();d=await saved(response);expect(d.booking.summary.receivedVnd).toBe(200000);
   await host.getByRole('button',{name:'Thỏa thuận hoàn',exact:true}).click();await fill(host,'Số tiền \\(VND\\)','50000');await fill(host,'Nội dung / chứng từ','Thống nhất hoàn một phần cho khách');response=changed(host,`/households/me/bookings/${d.booking.id}/financial-entries`);await host.getByRole('button',{name:'Ghi nhận',exact:true}).click();d=await saved(response);expect(d.booking.summary.refundDueVnd).toBe(50000);expect(d.booking.summary.refundedVnd).toBe(0);

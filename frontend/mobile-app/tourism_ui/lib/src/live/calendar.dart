@@ -583,6 +583,16 @@ class _CalendarPageState extends State<CalendarPage>
             max: 100000,
           ),
           const FieldSpec(
+            'bookingMode',
+            'Cách nhận đặt chỗ',
+            kind: InputKind.choice,
+            choices: {
+              'DEFAULT': 'Theo cài đặt dịch vụ',
+              'INSTANT': 'Đặt ngay và thanh toán',
+              'CONFIRM': 'Hộ xác nhận trước',
+            },
+          ),
+          const FieldSpec(
             'publishMode',
             'Sau khi tạo',
             kind: InputKind.choice,
@@ -599,6 +609,7 @@ class _CalendarPageState extends State<CalendarPage>
           'durationMinutes': widget.defaultDurationMinutes,
           'personCapacity': 10,
           'publishMode': 'OPEN',
+          'bookingMode': 'DEFAULT',
           'placeId': ?initialPlace,
         },
         (input) async {
@@ -613,6 +624,8 @@ class _CalendarPageState extends State<CalendarPage>
               'startsAt': localInstant(times, 'start'),
               'endsAt': localInstant(times, 'end'),
               'personCapacity': input['personCapacity'],
+              if (['INSTANT', 'CONFIRM'].contains(input['bookingMode']))
+                'instantBooking': input['bookingMode'] == 'INSTANT',
               'visibility': 'PUBLIC',
               'salesStatus': open ? 'OPEN' : 'DRAFT',
               'readinessStatus': open ? 'CONFIRMED' : 'AWAITING_CONFIRMATION',
@@ -970,10 +983,80 @@ class _CalendarPageState extends State<CalendarPage>
     page: () => buildPage(context),
   );
 
+  Future<void> bookingPreference() async {
+    final path =
+        '$calendarRoot/services/${widget.serviceId}/booking-preference';
+    try {
+      final current = await widget.api.request('GET', path);
+      if (!mounted) return;
+      final choice = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => SimpleDialog(
+          title: const Text('Chế độ đặt cho lịch mới'),
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Text(
+                'Lịch hiện có giữ chế độ đang dùng. Bạn có thể chọn riêng khi mở từng khung giờ.',
+              ),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(
+                current['instantBooking'] == true
+                    ? 'Cần hộ xác nhận'
+                    : '✓ Cần hộ xác nhận',
+              ),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(
+                current['instantBooking'] == true
+                    ? '✓ Đặt ngay và thanh toán'
+                    : 'Đặt ngay và thanh toán',
+              ),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || choice == null || choice == current['instantBooking']) {
+        return;
+      }
+      await widget.api.request('PUT', path, body: {'instantBooking': choice});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Đã cập nhật chế độ đặt cho lịch mới.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: const Text('Chưa cập nhật được chế độ đặt'),
+            content: ErrorPanel(error),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Đóng'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+  }
+
   Widget buildPage(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(widget.serviceTitle ?? 'Lịch phục vụ'),
       actions: [
+        if (widget.serviceId != null)
+          IconButton(
+            tooltip: 'Chế độ đặt cho lịch mới',
+            onPressed: bookingPreference,
+            icon: const Icon(Icons.settings_outlined),
+          ),
         IconButton(
           tooltip: 'Tải lại lịch',
           onPressed: () => setState(load),
@@ -1622,6 +1705,11 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
         advanced: true,
       ),
       const FieldSpec(
+        'instantBooking',
+        'Cho khách đặt ngay và thanh toán',
+        kind: InputKind.toggle,
+      ),
+      const FieldSpec(
         'readinessNote',
         'Ghi chú sẵn sàng',
         kind: InputKind.paragraph,
@@ -1634,6 +1722,7 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
       'startsAt': localInstant(input, 'start'),
       'endsAt': localInstant(input, 'end'),
       'personCapacity': input['personCapacity'],
+      'instantBooking': input['instantBooking'] == true,
       'visibility': input['visibility'],
       'readinessStatus': input['readinessStatus'],
       'readinessNote': input['readinessNote'],
@@ -1684,6 +1773,53 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
         ],
       },
     );
+  }
+
+  Future<void> changePrice(Json slot, Json current) async {
+    final servicePath = '/households/me/services/${slot['serviceId']}';
+    final service = await widget.api.request('GET', servicePath);
+    if (!mounted) return;
+    final method = records(service['offers'])
+        .where((row) => row['id'] == current['offerId']).firstOrNull;
+    if (method == null) return;
+    final defaultPrice = (method['unitPriceVnd'] as num).toInt();
+    final slotPrice = (current['priceOverrideVnd'] as num?)?.toInt() ?? defaultPrice;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(title: const Text('Đổi giá buổi này'),
+          subtitle: Text('Đang áp dụng ${money(slotPrice)}'),
+          leading: const Icon(Icons.event_outlined),
+          onTap: () => Navigator.pop(context, 'slot')),
+        ListTile(title: const Text('Đổi giá mặc định của dịch vụ'),
+          subtitle: Text('Đang áp dụng ${money(defaultPrice)}'),
+          leading: const Icon(Icons.sell_outlined),
+          onTap: () => Navigator.pop(context, 'default')),
+        const SizedBox(height: 16),
+      ]),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'slot') {
+      await offer(slot, current);
+      return;
+    }
+    final saved = await Navigator.push<Json>(context, MaterialPageRoute(
+      builder: (_) => DataForm(
+        api: widget.api, title: 'Đổi giá mặc định', action: 'Cập nhật giá',
+        description: 'Áp dụng cho dịch vụ và các buổi dùng giá mặc định. Đơn đã đặt sử dụng giá đã chốt.',
+        fields: const [
+          FieldSpec('unitPriceVnd', 'Giá mặc định (đồng)', kind: InputKind.integer,
+            required: true, min: 0, max: 999999999999999),
+          calendarReason,
+        ],
+        initial: {'unitPriceVnd': defaultPrice},
+        save: (input) => widget.api.request('PATCH', '$servicePath/offers/${method['id']}/pricing',
+          body: {...input, 'expectedToken': method['token']}),
+      ),
+    ));
+    if (saved != null && mounted) setState(load);
   }
 
   Future<void> assignment(Json slot) async {
@@ -1925,15 +2061,15 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
             for (final o in records(slot['offers']))
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                onTap: immutable ? null : () => safe(() => offer(slot, o)),
+                onTap: immutable ? null : () => safe(() => changePrice(slot, o)),
                 title: Text(
                   _calendarName(offers[o['offerId'].toString()]) ??
                       'Cách đặt chưa có tên',
                 ),
                 subtitle: Text(
-                  '${o['isEnabled'] == true ? 'Đang bật' : 'Đã tắt'} · ${o['priceOverrideVnd'] is num ? money((o['priceOverrideVnd'] as num).toInt()) : 'Giá của dịch vụ'}',
+                  '${o['isEnabled'] == true ? 'Đang bật' : 'Đã tắt'} · ${o['priceOverrideVnd'] is num ? 'Giá buổi này ${money((o['priceOverrideVnd'] as num).toInt())}' : 'Dùng giá mặc định'}',
                 ),
-                trailing: immutable ? null : const Icon(Icons.chevron_right),
+                trailing: immutable ? null : const Icon(Icons.edit_outlined),
               ),
             OutlinedButton(
               onPressed: immutable ? null : () => safe(() => offer(slot)),

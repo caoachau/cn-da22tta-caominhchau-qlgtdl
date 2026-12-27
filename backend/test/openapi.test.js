@@ -55,7 +55,8 @@ test('OpenAPI is valid with resolved references and documents implemented system
     '/api/v1/households/me/workspace/preferences', '/api/v1/households/me/workspace/expenses',
     '/api/v1/households/me/workspace/expenses/{expenseId}/void',
     '/api/v1/households/me/articles', '/api/v1/households/me/articles/{articleId}',
-    '/api/v1/households/me/articles/{articleId}/submit', '/api/v1/admin/article-submissions',
+    '/api/v1/households/me/articles/{articleId}/submit', '/api/v1/households/me/articles/{articleId}/visibility', '/api/v1/admin/article-submissions',
+    '/api/v1/admin/content-moderation/{kind}', '/api/v1/admin/content-moderation/{kind}/{resourceId}',
     '/api/v1/admin/article-submissions/{revisionId}/review', '/api/v1/public/households/{householdId}/articles',
     '/api/v1/public/articles', '/api/v1/public/articles/{articleId}',
     '/api/v1/public/home-banners', '/api/v1/admin/home-banners', '/api/v1/admin/home-banners/{id}',
@@ -99,6 +100,7 @@ test('OpenAPI is valid with resolved references and documents implemented system
     ...[['slots','slotId'],['resources','resourceId'],['blocks','blockId']].flatMap(([path,key])=>[
       `/api/v1/households/me/calendar/${path}`,`/api/v1/households/me/calendar/${path}/{${key}}`]),
     '/api/v1/households/me/calendar/slots/{slotId}/close',
+    '/api/v1/households/me/calendar/services/{serviceId}/booking-preference',
     '/api/v1/households/me/calendar/slots/{slotId}/cancel',
     '/api/v1/public/services/{serviceId}/slots','/api/v1/public/rooms/{roomId}/availability',
     ...Object.keys(bookingsOpenApi({reference:()=>({}),jsonResponse:()=>({}),successSchema:()=>({})}).paths),

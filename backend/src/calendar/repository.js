@@ -1,4 +1,5 @@
 import { createCatalogQueries } from '../catalog/repository.js';
+import { publishedOfferMatchSql } from '../services/repository.js';
 
 const live = `i.released_at IS NULL AND i.ends_at>UTC_TIMESTAMP(6) AND rs.released_at IS NULL
   AND (rs.status='COMMITTED' OR (rs.status='HELD' AND rs.expires_at>UTC_TIMESTAMP(6)))
@@ -31,6 +32,12 @@ export function createCalendarQueries(c) {
     room: (id,householdId) => first('SELECT * FROM rooms WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
     resource: (id,householdId) => first('SELECT * FROM resources WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
     slot: (id,householdId) => first('SELECT * FROM service_slots WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
+    slotBookingPreference: id => first('SELECT instant_booking FROM slot_booking_preferences WHERE slot_id=?',[id]),
+    saveSlotBookingPreference: (id,instant) => execute(`INSERT INTO slot_booking_preferences(slot_id,instant_booking)
+      VALUES (?,?) ON DUPLICATE KEY UPDATE instant_booking=VALUES(instant_booking)`,[id,instant]),
+    serviceBookingPreference: id => first('SELECT instant_booking FROM service_booking_preferences WHERE service_id=?',[id]),
+    saveServiceBookingPreference: (id,instant) => execute(`INSERT INTO service_booking_preferences(service_id,instant_booking)
+      VALUES (?,?) ON DUPLICATE KEY UPDATE instant_booking=VALUES(instant_booking)`,[id,instant]),
     block: (id,householdId) => first('SELECT * FROM availability_blocks WHERE id=? AND household_id=? FOR UPDATE',[id,householdId]),
     slotLabels: (slotId,householdId) => first(`SELECT ${slotLabels} FROM service_slots s ${slotLabelJoins}
       WHERE s.id=? AND s.household_id=?`,[slotId,householdId]),
@@ -155,7 +162,7 @@ export function createCalendarQueries(c) {
         AND EXISTS (SELECT 1 FROM slot_offers so JOIN service_offers o ON o.id=so.offer_id AND o.service_id=s.service_id
           JOIN services sv ON sv.id=s.service_id JOIN content_revisions cr ON cr.id=sv.published_revision_id AND cr.status='APPROVED'
           WHERE so.slot_id=s.id AND so.is_enabled=1 AND o.is_active=1
-            AND JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1)`;
+            AND ${publishedOfferMatchSql})`;
       const count=await first(`SELECT COUNT(*) total FROM service_slots s WHERE ${where}`,values);
       return {rows:await rows(`SELECT s.*${publicOnly?'':`,${slotLabels}`} FROM service_slots s ${publicOnly?'':slotLabelJoins}
         WHERE ${where} ORDER BY s.starts_at,s.id ${limit(input)}`,values),total:Number(count.total)};

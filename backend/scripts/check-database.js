@@ -39,11 +39,15 @@ async function expectTlsRejection(name, options) {
 }
 
 let database;
+let check = 'MYSQL_CONNECTION';
 try {
   const options = databaseOptions();
+  const local = !options.ssl;
+  check = local ? 'MYSQL_LOCAL_LOOPBACK' : 'MYSQL_AIVEN_TLS';
+  if (local && process.argv.includes('--negative-tests')) throw new DatabaseConfigError('TLS_TEST_REQUIRES_CLOUD_CONFIGURATION');
   database = createDatabase();
   const result = await database.check();
-  report({ check: 'VALID_CA_AND_HOSTNAME', status: 'PASS', ...result });
+  report({ check: local ? 'VALID_LOOPBACK_AND_DATABASE' : 'VALID_CA_AND_HOSTNAME', status: 'PASS', ...result });
   await database.close();
   database = undefined;
 
@@ -60,9 +64,9 @@ try {
       stream: () => connect({ host: options.host, port: options.port }),
     });
   }
-  report({ check: 'MYSQL_AIVEN_TLS', status: 'PASS', writesPerformed: false });
+  report({ check, status: 'PASS', writesPerformed: false });
 } catch (error) {
-  report({ check: 'MYSQL_AIVEN_TLS', status: 'FAIL', code: databaseErrorCode(error) });
+  report({ check, status: 'FAIL', code: databaseErrorCode(error) });
   process.exitCode = 1;
 } finally {
   await database?.close();

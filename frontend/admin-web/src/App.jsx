@@ -13,7 +13,7 @@ gsap.registerPlugin(useGSAP);
 const Bookings=lazy(()=>import('./Bookings.jsx').then(module=>({default:module.Bookings})));
 const Complaints=lazy(()=>import('./Complaints.jsx').then(module=>({default:module.Complaints})));
 const HomeBanners=lazy(()=>import('./HomeBanners.jsx').then(module=>({default:module.HomeBanners})));
-const ArticleReviews=lazy(()=>import('./ArticleReviews.jsx').then(module=>({default:module.ArticleReviews})));
+const ContentModeration=lazy(()=>import('./ContentModeration.jsx').then(module=>({default:module.ContentModeration})));
 const api=new ApiClient({baseUrl:import.meta.env.VITE_API_BASE_URL??'/api/v1'});
 export default function App({client=api}) {
   const [user,setUser]=useState(client.user);
@@ -53,7 +53,7 @@ function Login({api}) {
       <Button className="full-width" type="submit">{busy?'Đang đăng nhập…':'Đăng nhập'}</Button>
     </fieldset></form><p className="session-note">Phiên làm việc được giữ trong bộ nhớ trình duyệt. Tải lại trang sẽ cần đăng nhập lại.</p></div></section></main>;
 }
-const navigation=[['overview','Tổng quan quản trị',House],['households','Hộ dân',House],['places','Điểm phục vụ',MapPin],['rooms','Phòng lưu trú',Bed],['services','Dịch vụ / trải nghiệm',Compass],['products','Sản phẩm địa phương',Shapes],['bookings','Đặt chỗ và sổ tiền',ClipboardText],['complaints','Phản ánh',ChatsCircle],['categories','Danh mục',Shapes],['home-banners','Banner Khám phá',ImageSquare],['articles','Bài viết địa phương',BookOpenText],['accounts','Tài khoản',ShieldCheck]];
+const navigation=[['overview','Tổng quan quản trị',House],['households','Hộ dân',House],['content-moderation','Kiểm soát nội dung',ShieldCheck],['places','Điểm phục vụ',MapPin],['rooms','Phòng lưu trú',Bed],['services','Dịch vụ / trải nghiệm',Compass],['products','Sản phẩm địa phương',Shapes],['bookings','Đặt chỗ và sổ tiền',ClipboardText],['complaints','Phản ánh',ChatsCircle],['categories','Danh mục',Shapes],['home-banners','Banner Khám phá',ImageSquare],['articles','Bài viết địa phương',BookOpenText],['accounts','Tài khoản',ShieldCheck]];
 function AdminShell({api,user}) {
   const [tab,setTab]=useState('overview'),[targetId,setTargetId]=useState(''),[mobileOpen,setMobileOpen]=useState(false),[toast,setToast]=useState(''),[error,setError]=useState(null),[loggingOut,setLoggingOut]=useState(false);
   const [financeFilters,setFinanceFilters]=useState(null);
@@ -64,7 +64,7 @@ function AdminShell({api,user}) {
     inboxRequest.current?.abort();
     const controller=new AbortController();
     inboxRequest.current=controller;
-    const counts=await Promise.allSettled(Object.entries(reviewKinds).map(async([key,config])=>{
+    const counts=await Promise.allSettled(Object.entries(reviewKinds).filter(([key])=>key==='households').map(async([key,config])=>{
       const data=await api.request('GET',config.path,{query:{status:'PENDING',page:1,pageSize:1},signal:controller.signal});
       return [key,data.total];
     }));
@@ -113,16 +113,17 @@ function AdminShell({api,user}) {
       <div className="review-inbox" onKeyDown={event=>{if(event.key==='Escape')setInboxOpen(false);}}>
         <button type="button" className="icon-button review-bell" aria-label={`Thông báo xét duyệt${waiting?`, ${waiting} đang chờ`:''}`} aria-expanded={inboxOpen} onClick={()=>{setInboxOpen(value=>!value);if(!inboxOpen)refreshInbox();}}><Bell/>{waiting>0&&<span aria-hidden="true">{waiting>99?'99+':waiting}</span>}</button>
         {inboxOpen&&<section className="review-inbox-panel" aria-label="Hồ sơ chờ duyệt"><strong>Hồ sơ chờ duyệt</strong>
-          {Object.entries(reviewKinds).map(([key,config])=><button key={key} type="button" className="text-button" onClick={()=>{setInboxOpen(false);setQueueSelection(value=>value+1);change(key);}}>{config.title}<span>{reviewInbox[key]??'—'}</span></button>)}
+          {Object.entries(reviewKinds).filter(([key])=>key==='households').map(([key,config])=><button key={key} type="button" className="text-button" onClick={()=>{setInboxOpen(false);setQueueSelection(value=>value+1);change(key);}}>{config.title}<span>{reviewInbox[key]??'—'}</span></button>)}
         </section>}
       </div></header>
       <main ref={content} className="content"><ErrorNotice error={error}/><Suspense fallback={<Loading/>}>{
         section?<FinancePage key={`${tab}:${JSON.stringify(financeFilters)}`} api={api} section={section} filters={financeFilters} onNavigate={financeNavigation}/>:
-        tab==='overview'?<OperationsDashboard api={api} counts={reviewInbox} reviewKinds={reviewKinds} onNavigate={change}/>:
-        reviewKinds[tab]?<Reviews key={`${tab}:${queueSelection}`} api={api} kind={tab} notify={notify} onRefresh={refreshInbox} onAccount={id=>change('accounts',id)}/>:
+        tab==='overview'?<OperationsDashboard api={api} counts={reviewInbox} reviewKinds={{households:reviewKinds.households}} onNavigate={change}/>:
+        tab==='households'?<Reviews key={`${tab}:${queueSelection}`} api={api} kind={tab} notify={notify} onRefresh={refreshInbox} onAccount={id=>change('accounts',id)}/>:
+        (reviewKinds[tab]||tab==='articles'||tab==='content-moderation')?<ContentModeration key={tab} api={api} kind={tab==='content-moderation'?undefined:tab} notify={notify}/>:
         tab==='bookings'?<Bookings api={api} notify={notify} onFinance={()=>financeNavigation('finance-overview')} onDisputes={()=>financeNavigation('finance-disputes')}/>:
         tab==='complaints'?<Complaints api={api} notify={notify}/>:tab==='categories'?<Categories api={api} notify={notify}/>:
-        tab==='home-banners'?<HomeBanners api={api} notify={notify}/>:tab==='articles'?<ArticleReviews api={api} notify={notify}/>:
+        tab==='home-banners'?<HomeBanners api={api} notify={notify}/>:
         <Accounts api={api} targetId={targetId} notify={notify}/>}</Suspense></main>
       <footer className="admin-footer">nếp. · Nền tảng du lịch cộng đồng <span>Giờ Việt Nam · UTC+7</span></footer>
     </div>{toast&&<div ref={toastContainer} className="toast" role="status"><CheckCircle size={20} aria-hidden="true"/>{toast}</div>}

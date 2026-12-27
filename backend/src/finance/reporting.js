@@ -7,7 +7,7 @@ import { iso } from '../calendar/models.js';
 import { statuses } from '../bookings/schemas.js';
 
 export const platformExpenseKinds=['INFRASTRUCTURE','SERVERS','STORAGE','MARKETING','PROMOTION','SUPPORT','PAYMENT','OTHER'];
-export const financeSource=z.enum(['DEMO','SEPAY_SANDBOX']);
+export const financeSource=z.enum(['DEMO','SEPAY_SANDBOX','PLATFORM_VERIFIED']);
 const range={from:z.iso.date(),to:z.iso.date(),source:financeSource.optional()};
 const boundedRange=({from,to})=>{
   const days=(Date.parse(to)-Date.parse(from))/86400000;
@@ -91,7 +91,7 @@ const expenseOf=(row,events=[])=>({id:String(row.id),source:row.source,category:
   events:events.map(event=>({kind:event.kind,reason:event.reason,actorId:String(event.actor_id),at:iso(event.occurred_at)}))});
 
 export function financeReportingMethods({repository,provider,outboundOptions}){
-  const enabled=Boolean(provider&&process.env.NODE_ENV==='test');
+  const enabled=Boolean(provider&&(process.env.NODE_ENV==='test'||provider.source==='PLATFORM_VERIFIED'));
   async function authorize(tx,auth,ability,lock=false){
     if(!enabled)throw new AppError('NOT_FOUND');
     const actor=lock?(await lockCurrentActor(tx,auth,['ADMIN'])).actor:await readCurrentActor(tx,auth,['ADMIN']);
@@ -118,6 +118,7 @@ export function financeReportingMethods({repository,provider,outboundOptions}){
     });},
     writeFinanceExpense(auth,input,id){return repository.transaction(async tx=>{
       const actor=await authorize(tx,auth,'adjust',true),source=input.source??provider.source;
+      if(provider.source==='PLATFORM_VERIFIED')throw new AppError('NOT_FOUND');
       if(source!==provider.source)throw new AppError('FORBIDDEN');
       const {now_at:at}=await tx.databaseNow();
       if(!id){

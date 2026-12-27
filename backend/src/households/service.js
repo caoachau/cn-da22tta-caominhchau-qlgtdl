@@ -119,12 +119,18 @@ export function createHouseholdService({ repository }) {
       return repository.transaction(async tx => {
         const { actor, household } = await ownerContext(tx, auth); assertWritable(household);
         const latest = await tx.latestRevision(household.id, true); referenceMatches(latest, reference);
-        if (latest.status === 'PENDING') return { ...await view(tx, household, actor, latest), changed: false };
-        if (latest.status !== 'DRAFT' || household.approval_status === 'PENDING') throw new AppError('INVALID_STATE');
+        const ownerPublished=household.approval_status==='APPROVED'&&Boolean(household.published_revision_id)&&actor.role==='HOUSEHOLD';
+        if(latest.status==='APPROVED'&&ownerPublished&&String(latest.id)===String(household.published_revision_id))return {...await view(tx,household,actor,latest),changed:false};
+        if (latest.status === 'PENDING'&&!ownerPublished) return { ...await view(tx, household, actor, latest), changed: false };
+        if (!['DRAFT','PENDING'].includes(latest.status) || household.approval_status === 'PENDING') throw new AppError('INVALID_STATE');
         if (!submissionProfileSchema.safeParse({ title: latest.title, body: latest.body, details: detailsOf(latest) }).success) throw new AppError('HOUSEHOLD_PROFILE_INCOMPLETE');
         const approvalStatus = household.approval_status === 'APPROVED' ? 'APPROVED' : 'PENDING';
-        await tx.submit(latest.id, household.id, approvalStatus);
-        await tx.recordEvent({ householdId: household.id, actor, action: 'HOUSEHOLD_SUBMITTED', from: household.approval_status, to: approvalStatus, correlationId,
+        if(latest.status==='DRAFT')await tx.submit(latest.id, household.id, approvalStatus);
+        if(ownerPublished){
+          await tx.review(latest.id,actor.id,'APPROVED','Chủ hộ tự công khai bản cập nhật sau lần duyệt đầu');
+          await tx.setApproval(household.id,'APPROVED',latest.id);
+        }
+        await tx.recordEvent({ householdId: household.id, actor, action: ownerPublished?'HOUSEHOLD_OWNER_PUBLISHED':'HOUSEHOLD_SUBMITTED', from: household.approval_status, to: approvalStatus, correlationId,
           after: { revisionId: String(latest.id), version: latest.version } });
         return { ...await view(tx, await tx.householdById(household.id), actor), changed: true };
       });

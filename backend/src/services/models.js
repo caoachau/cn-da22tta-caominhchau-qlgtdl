@@ -23,15 +23,24 @@ export function structureToken(configuration) {
   const {unitPriceVnd,isActive,addons,...fixed}=configuration;
   return digest({...fixed,addons:addons.map(({unitPriceVnd:price,isActive:active,...rest})=>rest)});
 }
+// A restaurant menu is maintained by its household. The submitted snapshot
+// still retains the complete menu, including its original structural hash.
+export function approvalStructureToken(configuration) {
+  return structureToken(configuration.mealMode==='MENU'?{...configuration,addons:[]}:configuration);
+}
+export function matchesApprovedStructure(snapshot,configuration) {
+  const {id,structureToken:storedToken,...approved}=snapshot;
+  return approvalStructureToken(configuration)===approvalStructureToken(approved);
+}
 export function offerOf(row) {
   const config=offerConfiguration(row);
   return {id:String(row.id),...config,quantityRule:quantityRules[config.pricingType],token:digest({id:String(row.id),...config}),structureToken:structureToken(config),createdAt:timestamp(row.created_at)};
 }
 export const offersToken = rows => digest(rows.map(row=>{const offer=offerOf(row);return {id:offer.id,token:offer.token};}));
 export const snapshotOf = row => { const {token,quantityRule,createdAt,...snapshot}=offerOf(row);return snapshot; };
-export function encodeOffer(config) {
+export function encodeOffer(config,{ownerPublished=false}={}) {
   return {
-    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,meal_mode:config.mealMode,_structure_token:structureToken(config)}),
+    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,meal_mode:config.mealMode,_structure_token:structureToken(config),...(ownerPublished?{_owner_published:true}:{})}),
     addons:JSON.stringify({schema_version:1,items:config.addons.map(item=>({key:item.key,name:item.name,unit_price_vnd:item.unitPriceVnd,max_quantity:item.maxQuantity,is_active:item.isActive}))}),
   };
 }
@@ -47,14 +56,24 @@ export function snapshotsOf(revision) {
   });
 }
 export function approvedOffers(revision, rows, filters={}) {
-  const byId=new Map(rows.map(row=>[String(row.id),row]));
-  return snapshotsOf(revision).flatMap(snapshot=>{
-    const row=byId.get(snapshot.id);
-    if (!row || !row.is_active) return [];
+  const snapshots=snapshotsOf(revision);
+  const byId=new Map(snapshots.map(snapshot=>[snapshot.id,snapshot]));
+  return rows.flatMap(row=>{
+    if (!row.is_active) return [];
     const live=offerConfiguration(row);
-    if (structureToken(live)!==snapshot.structureToken || (filters.pricingType&&snapshot.pricingType!==filters.pricingType) ||
+    const snapshot=byId.get(String(row.id));
+    if(json(row.terms)?._owner_published===true){
+      if(!offerConfigSchema.safeParse(live).success||live.terms.scopeDescription.length<10||
+        (filters.pricingType&&live.pricingType!==filters.pricingType)||(filters.participationMode&&live.participationMode!==filters.participationMode)||(filters.meals&&!live.mealMode))return [];
+      const addons=live.addons.filter(item=>item.isActive);
+      if(live.mealMode==='MENU'&&!addons.length)return [];
+      return [{id:String(row.id),...live,addons,quantityRule:quantityRules[live.pricingType]}];
+    }
+    if(!snapshot)return [];
+    if (!matchesApprovedStructure(snapshot,live) || (filters.pricingType&&snapshot.pricingType!==filters.pricingType) ||
         (filters.participationMode&&snapshot.participationMode!==filters.participationMode) || (filters.meals&&!live.mealMode)) return [];
-    const addons=snapshot.addons.flatMap(addon=>{const current=live.addons.find(item=>item.key===addon.key);return current?.isActive?[{...addon,unitPriceVnd:current.unitPriceVnd,isActive:true}]:[];});
+    const addons=live.mealMode==='MENU'?live.addons.filter(item=>item.isActive):
+      snapshot.addons.flatMap(addon=>{const current=live.addons.find(item=>item.key===addon.key);return current?.isActive?[{...addon,unitPriceVnd:current.unitPriceVnd,isActive:true}]:[];});
     if(live.mealMode==='MENU'&&!addons.length) return [];
     const {structureToken:internal,...safe}=snapshot;
     return [{...safe,unitPriceVnd:live.unitPriceVnd,isActive:true,addons,quantityRule:quantityRules[snapshot.pricingType]}];

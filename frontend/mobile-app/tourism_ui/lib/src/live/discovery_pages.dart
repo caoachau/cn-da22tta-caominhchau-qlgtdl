@@ -148,6 +148,7 @@ class _PublicCatalogState extends State<PublicCatalog>
             _CustomerActivityStrip(api: widget.api, onTrips: widget.onTrips!),
           const SizedBox(height: 20),
           _CatalogHero(
+            api: widget.api,
             banners: configuredBanners,
             onOpen: (target) => switch (target) {
               'rooms' => search(kind: PublicKind.room),
@@ -159,10 +160,10 @@ class _PublicCatalogState extends State<PublicCatalog>
               _ => search(),
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
           _CustomerGrid(
-            minWidth: 59,
-            maxColumns: grid ? 8 : 4,
+            minWidth: 56,
+            maxColumns: 5,
             children: [
               _CategoryShortcut(
                 'Lưu trú',
@@ -185,47 +186,60 @@ class _PublicCatalogState extends State<PublicCatalog>
                 () => search(scope: 'products'),
               ),
               _CategoryShortcut(
-                'Hướng dẫn',
-                Icons.groups_outlined,
-                () => search(kind: PublicKind.service, query: 'hướng dẫn'),
-              ),
-              _CategoryShortcut(
-                'Thuê xe',
-                Icons.directions_bike_outlined,
-                () => search(kind: PublicKind.service, query: 'thuê xe'),
-              ),
-              _CategoryShortcut(
-                'Hộ dân',
-                Icons.cottage_outlined,
-                () => search(scope: 'households'),
-              ),
-              _CategoryShortcut(
                 'Tất cả',
                 Icons.grid_view_rounded,
                 () => search(),
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () => search(scope: 'households'),
+                icon: const Icon(Icons.cottage_outlined, size: 17),
+                label: const Text('Hộ dân'),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    search(kind: PublicKind.service, query: 'hướng dẫn'),
+                icon: const Icon(Icons.groups_outlined, size: 17),
+                label: const Text('Hướng dẫn'),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    search(kind: PublicKind.service, query: 'thuê xe'),
+                icon: const Icon(Icons.directions_bike_outlined, size: 17),
+                label: const Text('Thuê xe'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 0),
           _SectionTitle(
-            'Nội dung nổi bật',
+            'Gợi ý cho chuyến đi',
             onTap: () => search(kind: featuredKind),
           ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final kind in [
-                null,
-                PublicKind.room,
-                PublicKind.service,
-                PublicKind.place,
-              ])
-                ChoiceChip(
-                  label: Text(kind?.title ?? 'Tất cả'),
-                  selected: featuredKind == kind,
-                  onSelected: (_) => setState(() => featuredKind = kind),
-                ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final kind in [
+                  null,
+                  PublicKind.room,
+                  PublicKind.service,
+                  PublicKind.place,
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(kind?.title ?? 'Tất cả'),
+                      selected: featuredKind == kind,
+                      onSelected: (_) => setState(() => featuredKind = kind),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           FutureBuilder<List<_Listing>>(
@@ -348,8 +362,23 @@ class _LocalityDialogState extends State<_LocalityDialog> {
   );
 }
 
+String _bannerDescription(Json item) {
+  final body = item['body']?.toString() ?? '';
+  // The demo banner stores its picture credit in the description.
+  // Keep the complete credit in the image information dialog.
+  if (body.contains('creativecommons.org/licenses/')) {
+    return 'Khám phá nhịp sống và cảnh quan cùng người địa phương.';
+  }
+  return body;
+}
+
 class _CatalogHero extends StatefulWidget {
-  const _CatalogHero({required this.banners, required this.onOpen});
+  const _CatalogHero({
+    required this.api,
+    required this.banners,
+    required this.onOpen,
+  });
+  final TourismApi api;
   final Future<Json> banners;
   final ValueChanged<String> onOpen;
   @override
@@ -359,22 +388,10 @@ class _CatalogHero extends StatefulWidget {
 class _CatalogHeroState extends State<_CatalogHero> {
   static const defaults = <Json>[
     {
-      'title': 'Đi gần hơn.\nHiểu nhiều hơn.',
-      'body': 'Tìm chỗ nghỉ và trải nghiệm cùng người địa phương.',
-      'asset': 'pao_landscape',
+      'title': 'Một chuyến đi,\nngàn thương mến.',
+      'body': 'Gặp người địa phương, thưởng thức bữa cơm quê và những trải nghiệm đáng nhớ.',
+      'asset': 'nep_editorial_river.webp',
       'target': 'all',
-    },
-    {
-      'title': 'Rời phố thị.\nVề với thiên nhiên.',
-      'body': 'Tìm chuyến đi cùng những người hiểu vùng đất này nhất.',
-      'asset': 'terraces',
-      'target': 'services',
-    },
-    {
-      'title': 'Một bữa cơm.\nNgàn câu chuyện.',
-      'body': 'Đặt món và thưởng thức bữa ăn do hộ dân chuẩn bị.',
-      'asset': 'food',
-      'target': 'meals',
     },
   ];
   final controller = PageController();
@@ -390,12 +407,16 @@ class _CatalogHeroState extends State<_CatalogHero> {
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: widget.banners,
     builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done &&
+          !snapshot.hasData) {
+        return const _LoadingBlock(height: 240, radius: 18);
+      }
       final remote = records(snapshot.data?['items']);
       final items = remote.isEmpty ? defaults : remote;
       return LayoutBuilder(
         builder: (context, box) {
           final scale = MediaQuery.textScalerOf(context).scale(1);
-          final bannerHeight = box.maxWidth >= 650 ? 330.0 : 270.0;
+          final bannerHeight = box.maxWidth >= 650 ? 330.0 : 220.0;
           return Column(
             children: [
               SizedBox(
@@ -416,17 +437,31 @@ class _CatalogHeroState extends State<_CatalogHero> {
                           fit: StackFit.expand,
                           children: [
                             if (asset is String)
-                              Photo(asset)
-                            else if (photoUrl is String)
-                              Image.network(
-                                photoUrl,
+                              Image.asset(
+                                'packages/tourism_ui/assets/images/$asset',
                                 fit: BoxFit.cover,
-                                webHtmlElementStrategy:
-                                    WebHtmlElementStrategy.fallback,
                                 excludeFromSemantics: true,
-                                errorBuilder: (_, _, _) =>
-                                    const SizedBox.shrink(),
-                              ),
+                              )
+                            else if (photoUrl is String)
+                              if (photoUrl.startsWith('/media/'))
+                                ApiPhoto(
+                                  api: widget.api,
+                                  url: photoUrl,
+                                  authenticated: false,
+                                  height: bannerHeight,
+                                  label: 'Ảnh giới thiệu',
+                                )
+                              else if (Uri.tryParse(photoUrl)?.scheme ==
+                                  'https')
+                                Image.network(
+                                  photoUrl,
+                                  fit: BoxFit.cover,
+                                  webHtmlElementStrategy:
+                                      WebHtmlElementStrategy.fallback,
+                                  excludeFromSemantics: true,
+                                  errorBuilder: (_, _, _) =>
+                                      const SizedBox.shrink(),
+                                ),
                             const DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
@@ -457,7 +492,10 @@ class _CatalogHeroState extends State<_CatalogHero> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        titleOf(item),
+                                        titleOf(item).replaceFirst(
+                                          RegExp(r' \(mô phỏng\)$'),
+                                          '',
+                                        ),
                                         style: TextStyle(
                                           fontFamily:
                                               'packages/tourism_ui/Playfair',
@@ -473,7 +511,7 @@ class _CatalogHeroState extends State<_CatalogHero> {
                                           .isNotEmpty) ...[
                                         const SizedBox(height: 8),
                                         Text(
-                                          item['body'].toString(),
+                                          _bannerDescription(item),
                                           style: const TextStyle(
                                             color: Colors.white,
                                             height: 1.45,
@@ -497,6 +535,37 @@ class _CatalogHeroState extends State<_CatalogHero> {
                                         ),
                                         iconAlignment: IconAlignment.end,
                                         label: const Text('Khám phá ngay'),
+                                      ),
+                                      TextButton(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          minimumSize: const Size(44, 44),
+                                          padding: EdgeInsets.zero,
+                                        ),
+                                        onPressed: () => showDialog<void>(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: const Text('Thông tin ảnh'),
+                                            content: SelectableText(
+                                              asset != null
+                                                  ? 'Ảnh minh họa AI từ bộ thiết kế Nếp.'
+                                                  : item['body']?.toString() ?? 'Chưa có thông tin nguồn ảnh.',
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(context),
+                                                child: const Text('Đóng'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Text(
+                                          asset != null
+                                              ? 'Ảnh minh họa'
+                                              : 'Nguồn ảnh',
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -860,6 +929,12 @@ class SearchResults extends StatefulWidget {
   @override
   State<SearchResults> createState() => _SearchResultsState();
 }
+
+String _searchGroup((String, Json) entry) =>
+    entry.$1 == 'services' &&
+        records(entry.$2['offers']).any((o) => o['mealMode'] != null)
+    ? 'meals'
+    : entry.$1;
 
 class _SearchResultsState extends State<SearchResults>
     with RefreshOnChanges<SearchResults> {
@@ -1261,31 +1336,47 @@ class _SearchResultsState extends State<SearchResults>
                             child: const Text('Đặt lại tìm kiếm'),
                           ),
                         ),
-                      _CustomerGrid(
-                        minWidth: 270,
-                        maxColumns: 3,
-                        children: [
-                          for (final (path, row) in data.rows)
-                            if (path == 'households' ||
-                                path == 'products' ||
-                                path == 'articles')
-                              _CatalogExtraCard(
-                                api: widget.api,
-                                type: path,
-                                row: row,
-                              )
-                            else
-                              _ListingCard(
-                                api: widget.api,
-                                item: _Listing(
-                                  PublicKind.values.firstWhere(
-                                    (kind) => kind.path == path,
+                      for (final (group, title) in [
+                        ('households', 'Hộ dân'),
+                        ('rooms', 'Lưu trú'),
+                        ('meals', 'Ẩm thực'),
+                        ('services', 'Trải nghiệm và dịch vụ'),
+                        ('places', 'Điểm phục vụ'),
+                        ('products', 'Đặc sản'),
+                        ('articles', 'Câu chuyện bản địa'),
+                      ])
+                        if (data.rows.any(
+                          (entry) => _searchGroup(entry) == group,
+                        )) ...[
+                          _SectionTitle(title),
+                          _CustomerGrid(
+                            minWidth: 145,
+                            children: [
+                              for (final (path, row) in data.rows.where(
+                                (entry) => _searchGroup(entry) == group,
+                              ))
+                                if (path == 'households' ||
+                                    path == 'products' ||
+                                    path == 'articles')
+                                  _CatalogExtraCard(
+                                    api: widget.api,
+                                    type: path,
+                                    row: row,
+                                  )
+                                else
+                                  _ListingCard(
+                                    api: widget.api,
+                                    item: _Listing(
+                                      PublicKind.values.firstWhere(
+                                        (kind) => kind.path == path,
+                                      ),
+                                      row,
+                                    ),
+                                    compact: true,
                                   ),
-                                  row,
-                                ),
-                              ),
+                            ],
+                          ),
                         ],
-                      ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

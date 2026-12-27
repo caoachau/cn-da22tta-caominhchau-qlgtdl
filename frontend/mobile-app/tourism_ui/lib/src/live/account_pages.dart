@@ -93,192 +93,230 @@ class _LiveAccountState extends State<LiveAccount> {
     builder: (context, _) {
       final user = widget.api.user,
           name = user?['displayName']?.toString() ?? 'Khách vãng lai';
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        children: [
-          Reveal(
-            child: _Surface(
-              padding: const EdgeInsets.all(18),
-              child: Row(
-                children: [
-                  _InitialAvatar(name, size: 52),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: widget.api.isHousehold ? double.infinity : 740,
+          ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              if (user == null) ...[
+                Text(
+                  'Chuyến đi của bạn bắt đầu ở đây',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontFamily: 'packages/tourism_ui/Playfair',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Reveal(
+                child: _Surface(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
+                    children: [
+                      _InitialAvatar(name, size: 52),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            if (user != null) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                label(user['role']),
+                                style: const TextStyle(
+                                  color: uiGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (user != null) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            label(user['role']),
-                            style: const TextStyle(
-                              color: uiGreen,
-                              fontWeight: FontWeight.w600,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (error != null) ErrorPanel(error!),
+              if (widget.api.sessionNotice != null)
+                Notice(widget.api.sessionNotice!),
+              const SizedBox(height: 20),
+              Text(
+                'Tài khoản và chuyến đi',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              _Surface(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    if (user != null && user['role'] != 'ADMIN')
+                      _MenuRow(
+                        'Chỉnh sửa hồ sơ',
+                        Icons.manage_accounts_outlined,
+                        uiGreen,
+                        () => editProfile(user),
+                      ),
+                    _MenuRow(
+                      'Địa điểm đã lưu',
+                      Icons.favorite_border,
+                      uiGreen,
+                      () => _push(context, SavedCatalogPage(api: widget.api)),
+                    ),
+                    if (widget.api.isHousehold)
+                      _MenuRow(
+                        'Đánh giá của hộ',
+                        Icons.reviews_outlined,
+                        uiGreen,
+                        () => _push(
+                          context,
+                          HouseholdReviewsPage(api: widget.api),
+                        ),
+                      ),
+                    if (user != null) ...[
+                      _MenuRow(
+                        'Chuyến đi của tôi',
+                        Icons.event_available_outlined,
+                        uiGreen,
+                        () => _openBookings(context, widget.api),
+                      ),
+                      _MenuRow(
+                        'Chuyến đi đã hoàn thành',
+                        Icons.star_outline,
+                        uiGreen,
+                        () => _openBookings(
+                          context,
+                          widget.api,
+                          status: 'COMPLETED',
+                        ),
+                      ),
+                      if (!widget.api.isHousehold) ...[
+                        _MenuRow(
+                          'Phản ánh đã gửi',
+                          Icons.support_agent_outlined,
+                          uiGreen,
+                          () => _push(
+                            context,
+                            CustomerRequestsPage(
+                              api: widget.api,
+                              initialComplaints: true,
                             ),
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (error != null) ErrorPanel(error!),
-          if (widget.api.sessionNotice != null)
-            Notice(widget.api.sessionNotice!),
-          const SizedBox(height: 20),
-          _Surface(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                if (user != null && user['role'] != 'ADMIN')
-                  _MenuRow(
-                    'Chỉnh sửa hồ sơ',
-                    Icons.manage_accounts_outlined,
-                    uiGreen,
-                    () => editProfile(user),
-                  ),
-                _MenuRow(
-                  'Địa điểm đã lưu',
-                  Icons.favorite_border,
-                  uiGreen,
-                  () => _push(context, SavedCatalogPage(api: widget.api)),
-                ),
-                if (widget.api.isHousehold)
-                  _MenuRow(
-                    'Đánh giá của hộ',
-                    Icons.reviews_outlined,
-                    uiGreen,
-                    () => _push(context, HouseholdReviewsPage(api: widget.api)),
-                  ),
-                if (user != null) ...[
-                  _MenuRow(
-                    'Chuyến đi của tôi',
-                    Icons.event_available_outlined,
-                    uiGreen,
-                    () => _openBookings(context, widget.api),
-                  ),
-                  _MenuRow(
-                    'Chuyến đi đã hoàn thành',
-                    Icons.star_outline,
-                    uiGreen,
-                    () =>
-                        _openBookings(context, widget.api, status: 'COMPLETED'),
-                  ),
-                  if (!widget.api.isHousehold) ...[
-                    _MenuRow(
-                      'Phản ánh đã gửi',
-                      Icons.support_agent_outlined,
-                      uiGreen,
-                      () => _push(
-                        context,
-                        CustomerRequestsPage(
-                          api: widget.api,
-                          initialComplaints: true,
                         ),
-                      ),
-                    ),
-                    _MenuRow(
-                      'Đổi mật khẩu',
-                      Icons.lock_outline_rounded,
-                      uiGreen,
-                      () => openPasswordChange(context, widget.api),
-                    ),
+                        _MenuRow(
+                          'Đổi mật khẩu',
+                          Icons.lock_outline_rounded,
+                          uiGreen,
+                          () => openPasswordChange(context, widget.api),
+                        ),
+                      ],
+                    ],
                   ],
-                ],
+                ),
+              ),
+              if (user == null) ...[
+                _PrimaryButton(
+                  'Đăng nhập',
+                  onTap: () => openAuthentication(context, widget.api),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      openAuthentication(context, widget.api, register: true),
+                  child: const Text('Tạo tài khoản khách thành viên'),
+                ),
               ],
-            ),
-          ),
-          if (user == null) ...[
-            _PrimaryButton(
-              'Đăng nhập',
-              onTap: () => openAuthentication(context, widget.api),
-            ),
-            TextButton(
-              onPressed: () =>
-                  openAuthentication(context, widget.api, register: true),
-              child: const Text('Tạo tài khoản khách thành viên'),
-            ),
-          ],
-          if (user?['role'] == 'CUSTOMER')
-            _Surface(
-              padding: EdgeInsets.zero,
-              child: _MenuRow(
-                'Đăng ký trở thành hộ dân',
-                Icons.add_home_outlined,
-                uiGreen,
-                () => _push(
-                  context,
-                  Scaffold(
-                    appBar: AppBar(
-                      title: const Text('Đăng ký trở thành hộ dân'),
-                    ),
-                    body: HouseholdHome(api: widget.api),
-                  ),
+              if (user?['role'] == 'CUSTOMER') ...[
+                const SizedBox(height: 20),
+                Text(
+                  'Trở thành người đón khách',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
-              ),
-            ),
-          if (widget.api.isHousehold)
-            _Surface(
-              padding: EdgeInsets.zero,
-              child: _MenuRow(
-                'Quản lý hồ sơ hộ dân',
-                Icons.cottage_outlined,
-                uiGreen,
-                () => _push(
-                  context,
-                  Scaffold(
-                    appBar: AppBar(title: const Text('Hồ sơ hộ dân')),
-                    body: HouseholdHome(api: widget.api),
-                  ),
-                ),
-              ),
-            ),
-          if (user != null) ...[
-            const SizedBox(height: 12),
-            _Surface(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user['email'].toString(),
-                    style: const TextStyle(fontSize: 11),
-                  ),
-                  if (user['phone'] != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        user['phone'].toString(),
-                        style: const TextStyle(fontSize: 11, color: uiMuted),
+                const SizedBox(height: 8),
+                _Surface(
+                  padding: EdgeInsets.zero,
+                  child: _MenuRow(
+                    'Đăng ký trở thành hộ dân',
+                    Icons.add_home_outlined,
+                    uiGreen,
+                    () => _push(
+                      context,
+                      Scaffold(
+                        appBar: AppBar(
+                          title: const Text('Đăng ký trở thành hộ dân'),
+                        ),
+                        body: HouseholdHome(api: widget.api),
                       ),
                     ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tài khoản: ${user['status'] == 'ACTIVE' ? 'Đang hoạt động' : 'Không hoạt động'}',
-                    style: const TextStyle(fontSize: 10, color: uiMuted),
                   ),
-                ],
-              ),
-            ),
-            TextButton.icon(
-              onPressed: busy ? null : refresh,
-              icon: const Icon(Icons.refresh, size: 17),
-              label: const Text('Cập nhật thông tin và quyền'),
-            ),
-            TextButton.icon(
-              onPressed: busy ? null : logout,
-              icon: const Icon(Icons.logout, size: 17),
-              label: Text(busy ? 'Đang đăng xuất…' : 'Đăng xuất'),
-            ),
-          ],
-        ],
+                ),
+              ],
+              if (widget.api.isHousehold)
+                _Surface(
+                  padding: EdgeInsets.zero,
+                  child: _MenuRow(
+                    'Quản lý hồ sơ hộ dân',
+                    Icons.cottage_outlined,
+                    uiGreen,
+                    () => _push(
+                      context,
+                      Scaffold(
+                        appBar: AppBar(title: const Text('Hồ sơ hộ dân')),
+                        body: HouseholdHome(api: widget.api),
+                      ),
+                    ),
+                  ),
+                ),
+              if (user != null) ...[
+                const SizedBox(height: 12),
+                _Surface(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user['email'].toString(),
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      if (user['phone'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            user['phone'].toString(),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: uiMuted,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tài khoản: ${user['status'] == 'ACTIVE' ? 'Đang hoạt động' : 'Không hoạt động'}',
+                        style: const TextStyle(fontSize: 10, color: uiMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: busy ? null : refresh,
+                  icon: const Icon(Icons.refresh, size: 17),
+                  label: const Text('Cập nhật thông tin và quyền'),
+                ),
+                TextButton.icon(
+                  onPressed: busy ? null : logout,
+                  icon: const Icon(Icons.logout, size: 17),
+                  label: Text(busy ? 'Đang đăng xuất…' : 'Đăng xuất'),
+                ),
+              ],
+            ],
+          ),
+        ),
       );
     },
   );

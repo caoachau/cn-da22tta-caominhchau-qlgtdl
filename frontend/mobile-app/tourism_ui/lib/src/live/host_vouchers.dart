@@ -5,6 +5,7 @@ import '../widgets.dart' show Panel;
 import 'api.dart';
 import 'calendar.dart' show calendarTime;
 import 'common.dart';
+import 'realtime.dart';
 
 const _path = '/households/me/finance/vouchers';
 
@@ -15,8 +16,15 @@ class HostVouchersEntry extends StatefulWidget {
   State<HostVouchersEntry> createState() => _HostVouchersEntryState();
 }
 
-class _HostVouchersEntryState extends State<HostVouchersEntry> {
-  late final Future<Json> data = widget.api.request('GET', _path);
+class _HostVouchersEntryState extends State<HostVouchersEntry> with RefreshOnChanges {
+  late Future<Json> data = widget.api.request('GET', _path);
+  @override
+  void initState() {
+    super.initState();
+    watchChanges(widget.api, {'bookings'}, () {
+      setState(() => data = widget.api.request('GET', _path));
+    });
+  }
   @override
   Widget build(BuildContext context) => FutureBuilder<Json>(
     future: data,
@@ -101,8 +109,9 @@ class _HostVouchersPageState extends State<_HostVouchersPage> {
           FilledButton.icon(
             onPressed: busy ? null : edit,
             icon: const Icon(Icons.add),
-            label: const Text('Tạo mã ưu đãi Mock'),
+            label: const Text('Tạo mã ưu đãi'),
           ),
+          const Notice('Hộ chịu phần giảm giá cho khách. Ngân sách là tổng mức giảm tối đa của chương trình. Khách nhập mã trong giỏ trước khi đặt. Lượt sử dụng được tính khi đơn xác nhận; đơn hết hạn trước đó sẽ trả lại lượt.'),
           if (records(data['items']).isEmpty)
             const EmptyPanel('Hộ chưa có mã ưu đãi.'),
           for (final entry in records(data['items']))

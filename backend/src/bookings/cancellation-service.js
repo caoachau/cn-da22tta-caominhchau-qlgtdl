@@ -7,6 +7,7 @@ import { notificationOf } from './models.js';
 import { lockCurrentActor } from '../auth/transaction.js';
 import { fulfillmentPolicyOf } from '../finance/fulfillment-policy.js';
 import { assertNoDispute, createCancellationObligation } from '../finance/fulfillment-money.js';
+import { finishVoucher } from '../finance/vouchers.js';
 
 export function cancellationMethods({repository,parse,query,bookingContext,detail,expire,audit,notify}) {
   return {
@@ -49,6 +50,7 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
             if(+request.created_at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
             if(await tx.hasServiceActivity(row.current_reservation_set_id))throw new AppError('SERVICE_ALREADY_STARTED');
             await createCancellationObligation(tx,row,{cause:'CUSTOMER',basis:request.created_at,actorId:state.actor.id,key:`cancel:${request.id}`});
+            await finishVoucher(tx,row,{actorId:state.actor.id});
             await tx.transition(row,'CANCELLED',input.reason,state.at);
             await tx.history(row.household_id,row.id,row.status,'CANCELLED',state.actor.id,'HOUSEHOLD',input.reason);
           }

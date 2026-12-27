@@ -1,6 +1,6 @@
 {
   "migration": "003_survey_schema.sql",
-  "throughMigration": "016_finance_vouchers.sql",
+  "throughMigration": "018_sepay_webhook.sql",
   "conceptualModel": "Community_Tourism_Sau_Khao_Sat.cdm",
   "mysql": "8.4",
   "timezone": "Asia/Ho_Chi_Minh",
@@ -37,6 +37,8 @@
   ],
   "technicalTables": ["auth_sessions","idempotency_keys","activity_events","notifications"],
   "extensions": [
+    {"migration":17,"tables":["sepay_poll_state","sepay_poll_exceptions","slot_booking_preferences","service_booking_preferences"]},
+    {"migration":18,"tables":["sepay_webhook_inbox"]},
     {"migration":6,"name":"Không gian hộ dân","tables":["chat_threads","chat_messages","household_expenses","user_notification_preferences"]},
     {"migration":7,"name":"Khám phá","tables":["customer_home_banners"]},
     {"migration":8,"name":"Thanh toán mô phỏng","tables":["booking_payment_intents","booking_demo_payment_transactions"]},

@@ -75,8 +75,7 @@ async function fixture(kind = 'households') {
   await householdService.review(await actor(admin), data.profile.revisionId, { version: 1, decision: 'APPROVED' }, requestId());
   const host = await actor(session);
   let place = await catalogService.createPlace(host, { title: 'Điểm phục vụ kiểm thử', body: profile.body, details: { address: profile.details.address, locality: 'Vĩnh Long' } }, requestId());
-  await catalogService.submitPlace(host, place.place.id, ref(place), requestId());
-  await catalogService.reviewPlace(await actor(admin), place.profile.revisionId, { version: 1, decision: 'APPROVED' }, requestId());
+  place = await catalogService.submitPlace(host, place.place.id, ref(place), requestId());
   if (kind === 'places') return { kind, session, auth: host, data: place, householdId, id: place.place.id, base: `/households/me/places/${place.place.id}` };
   let input;
   if (kind === 'rooms') {
@@ -99,9 +98,13 @@ async function upload(f, state) {
 }
 async function publish(f) {
   const api = f.kind === 'households' ? householdService : f.kind === 'rooms' ? roomService : serviceService;
-  if (f.kind === 'households') await api.submit(f.auth, ref(f.data), requestId());
-  else await api.submit(f.auth, f.id, { ...ref(f.data), ...(f.kind === 'rooms' ? { pricingToken: f.data.room.pricingToken } : { offersToken: f.data.offersToken }) }, requestId());
-  f.data = await api.review(await actor(admin), f.data.profile.revisionId, { version: f.data.profile.version, decision: 'APPROVED' }, requestId());
+  if (f.kind === 'households') {
+    f.data = await api.submit(f.auth, ref(f.data), requestId());
+    if (f.data.profile.status === 'PENDING') f.data = await api.review(await actor(admin), f.data.profile.revisionId, { version: f.data.profile.version, decision: 'APPROVED' }, requestId());
+  } else {
+    f.data = await api.submit(f.auth, f.id, { ...ref(f.data), ...(f.kind === 'rooms' ? { pricingToken: f.data.room.pricingToken } : { offersToken: f.data.offersToken }) }, requestId());
+  }
+  assert.equal(f.data.profile.status, 'APPROVED');
   f.auth = await actor(f.session);
   return f;
 }
@@ -261,7 +264,7 @@ test('one household review publishes the first place and an independent avatar',
   assert.equal((await call(submitted.data.avatar.url)).status,200);
 });
 
-test('local products support draft media, admin review, public listing and separate discard', async () => {
+test('local products support draft media, owner publication, public listing and separate discard', async () => {
   const f = await fixture('places');
   const collection = '/households/me/products';
   const body = {title:'Mật ong nhà vườn',body:'Mật ong đóng chai được gia đình chuẩn bị tại vườn.',details:{referencePriceVnd:125000,priceUnit:'chai'}};
@@ -278,12 +281,10 @@ test('local products support draft media, admin review, public listing and separ
   assert.equal(saved.status, 200);
   assert.equal((await call(`${f.base}/images`, {session:f.session})).data.images[0].url, image.url);
   const submitted = await call(`${f.base}/submissions`, {method:'POST',session:f.session,body:ref(saved.data)});
-  assert.equal(submitted.data.profile.status, 'PENDING');
+  assert.equal(submitted.data.profile.status, 'APPROVED');
   assert.equal((await call('/admin/product-submissions', {session:f.session})).status, 403);
-  const revisionId = submitted.data.profile.revisionId;
-  assert.equal((await call('/admin/product-submissions', {session:admin,query:publicQuery.query})).data.items[0].revisionId, revisionId);
-  const decision = await call(`/admin/product-submissions/${revisionId}/review`, {method:'POST',session:admin,body:{version:2,decision:'APPROVED'}});
-  assert.equal(decision.data.profile.status,'APPROVED');
+  assert.equal((await call('/admin/product-submissions', {session:admin,query:{...publicQuery.query,status:'PENDING'}})).data.total,0);
+  const decision = submitted;
   assert.equal((await call('/public/products', publicQuery)).data.items[0].referencePriceVnd,125000);
   assert.equal((await call('/public/products', {query:{...publicQuery.query,q:'mat ong'}})).data.total,1);
   assert.equal((await call(productPath)).data.product.title,body.title);
@@ -387,4 +388,62 @@ test('archiving a room or its household preserves confirmed reservations and boo
   const after = JSON.stringify([(await pool.execute('SELECT * FROM bookings WHERE id=?', [bookingId]))[0],
     (await pool.execute('SELECT * FROM reservation_sets WHERE id=?', [setId]))[0], (await pool.execute('SELECT * FROM booking_items WHERE id=?', [itemId]))[0]]);
   assert.equal(after, before);
+});
+
+test('approved households publish rooms and services independently, and admin moderation cannot be bypassed', async () => {
+  for (const kind of ['rooms','services']) {
+    const f = await fixture(kind);
+    await publish(f);
+    const root = kind === 'rooms' ? 'room' : 'service';
+    const publicPath = '/public/'+kind+'/'+f.id;
+    assert.equal((await call(publicPath)).status,200);
+    const adminPath = '/admin/content-moderation/'+kind;
+    const query = {householdId:f.householdId};
+    assert.equal((await call(adminPath,{session:f.session,query})).status,403);
+    const read = async () => {
+      const response = await call(adminPath,{session:admin,query});
+      assert.equal(response.status,200,JSON.stringify(response));
+      return response.data.items.find(item=>item.id===f.id);
+    };
+    const initial = await read();
+    assert.ok(initial);
+    const change = (row,hidden,session=admin) => call(adminPath+'/'+f.id,{method:'POST',session,body:{expectedToken:row.token,hidden,reason:'Moderation test'}});
+    assert.equal((await change(initial,true,f.session)).status,403);
+    const hidden = await change(initial,true);
+    assert.equal(hidden.status,200,JSON.stringify(hidden));
+    assert.equal(hidden.data.content.hiddenByAdmin,true);
+    assert.equal((await call(publicPath)).status,404);
+    const current = (await call(f.base,{session:f.session})).data[root];
+    const visible = await call(f.base+'/status',{method:'PATCH',session:f.session,body:{
+      supplyStatus:current.supplyStatus,visibility:'VISIBLE',expectedState:{supplyStatus:current.supplyStatus,visibility:'HIDDEN'},reason:'Try to make public'}});
+    assert.equal(visible.code,'CONTENT_MODERATED',JSON.stringify(visible));
+    await newDraft(f);
+    await publish(f);
+    assert.equal((await call(publicPath)).status,404);
+    assert.equal((await change(initial,false)).code,'STALE_VERSION');
+    const lifted = await change(await read(),false);
+    assert.equal(lifted.status,200,JSON.stringify(lifted));
+    assert.equal((await call(publicPath)).status,200);
+    assert.equal((await read()).title,f.data.profile.title);
+  }
+});
+
+test('new and edited sale methods become public immediately without another review',async()=>{
+  const f=await fixture('services');
+  await publish(f);
+  const configuration={name:'Owner offer',participationMode:'SHARED',pricingType:'PER_PERSON',unitPriceVnd:1000,minParticipants:1,maxParticipants:5,terms:{scopeDescription:'A complete community experience.'}};
+  const added=await call(f.base+'/offers',{method:'POST',session:f.session,body:configuration});
+  assert.equal(added.status,201,JSON.stringify(added));
+  const publicPath='/public/services/'+f.id;
+  const find=async()=> {
+    const result=await call(publicPath);
+    assert.equal(result.status,200);
+    return result.data.service.offers.find(offer=>offer.id===added.data.offer.id);
+  };
+  assert.equal((await find()).unitPriceVnd,1000);
+  const changed=await call(f.base+'/offers/'+added.data.offer.id,{method:'PUT',session:f.session,body:{expectedToken:added.data.offer.token,reason:'Update offer',configuration:{...configuration,name:'Updated owner offer',unitPriceVnd:2000,addons:[{key:'extra',name:'Extra item',unitPriceVnd:1000,maxQuantity:10,isActive:true,resourceFree:true}]}}});
+  assert.equal(changed.status,200,JSON.stringify(changed));
+  assert.equal((await find()).name,'Updated owner offer');
+  assert.equal((await find()).unitPriceVnd,2000);
+  assert.equal((await find()).addons[0].name,'Extra item');
 });

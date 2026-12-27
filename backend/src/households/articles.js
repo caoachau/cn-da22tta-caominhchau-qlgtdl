@@ -8,7 +8,8 @@ import { AppError } from '../shared/errors.js';
 import { sendSuccess } from '../shared/http.js';
 import { validate, databaseIdSchema as id, paginationSchema } from '../shared/validation.js';
 import { markChange, userAudience } from '../shared/realtime.js';
-import { digest, timestamp } from '../services/models.js';
+import { digest, timestamp,json } from '../services/models.js';
+import { moderationQueries } from '../content/moderation.js';
 
 const root='/households/me/articles';
 const adminRoot='/admin/article-submissions';
@@ -21,17 +22,17 @@ const writable=z.strictObject({expectedToken:token});
 const review=z.strictObject({decision:z.enum(['APPROVED','REJECTED']),note:text(2000).optional()})
   .refine(input=>input.decision!=='REJECTED'||input.note);
 const latest="JOIN content_revisions r ON r.id=(SELECT cr.id FROM content_revisions cr WHERE cr.article_id=a.id ORDER BY cr.version DESC LIMIT 1)";
-const columns="a.id article_id,a.household_id,a.content_kind,a.published_revision_id,a.archived_at,a.visibility,r.id revision_id,r.version,r.title,r.body,r.status,r.submitted_at,r.review_note";
+const columns="a.id article_id,a.household_id,a.content_kind,a.published_revision_id,a.archived_at,a.visibility,r.id revision_id,r.version,r.title,r.body,r.details,r.status,r.submitted_at,r.review_note";
 
 function queries(connection) {
   const execute=(sql,values=[])=>connection.execute({sql,timeout:10000},values);
   const rows=async(sql,values)=>(await execute(sql,values))[0];
-  return {...createAuthQueries(connection),execute,rows,first:async(sql,values)=>(await rows(sql,values))[0]??null,
+  return {...createAuthQueries(connection),...moderationQueries(connection),execute,rows,first:async(sql,values)=>(await rows(sql,values))[0]??null,
     changed:(id,...topics)=>markChange(connection,userAudience(id),...topics),
-    publishedChanged:()=>markChange(connection,'public','catalog')};
+    publishedChanged:()=>markChange(connection,'public','catalog'),adminChanged:()=>markChange(connection,'admin','profiles')};
 }
 function articleOf(row) {
-  const article={id:String(row.article_id),kind:row.content_kind,title:row.title,body:row.body,status:row.status,
+  const article={id:String(row.article_id),kind:json(row.details)?.kind??row.content_kind,title:row.title,body:row.body,status:row.status,visibility:row.visibility,
     revisionId:String(row.revision_id),version:row.version,reviewNote:row.review_note,submittedAt:timestamp(row.submitted_at),
     publishedRevisionId:row.published_revision_id==null?null:String(row.published_revision_id),
     archivedAt:timestamp(row.archived_at)};
@@ -43,8 +44,8 @@ async function load(tx,household,id,lock=false) {
   return articleOf(article);
 }
 async function addRevision(tx,actor,id,version,body) {
-  await tx.execute("INSERT INTO content_revisions (content_type,article_id,version,title,body,details,schema_version,submitted_by) VALUES ('ARTICLE',?,?,?,?,JSON_OBJECT(),1,?)",
-    [id,version,body.title,body.body,actor.id]);
+  await tx.execute("INSERT INTO content_revisions (content_type,article_id,version,title,body,details,schema_version,submitted_by) VALUES ('ARTICLE',?,?,?,?,JSON_OBJECT('kind',?),1,?)",
+    [id,version,body.title,body.body,body.kind,actor.id]);
 }
 
 export function createArticleRouter(database,authService) {
@@ -55,9 +56,10 @@ export function createArticleRouter(database,authService) {
     const result=await database.transaction(async connection=>{
       const tx=queries(connection),roles=[admin?'ADMIN':'HOUSEHOLD'];
       const actor=write?(await lockCurrentActor(tx,res.locals.auth,roles)).actor:await readCurrentActor(tx,res.locals.auth,roles);
-      const household=admin?null:await tx.first('SELECT id FROM households WHERE owner_user_id=?'+(write?' FOR UPDATE':''),[actor.id]);
+      const household=admin?null:await tx.first('SELECT id,approval_status,archived_at FROM households WHERE owner_user_id=?'+(write?' FOR UPDATE':''),[actor.id]);
       if (!admin&&!household) throw new AppError('FORBIDDEN');
-      return work(tx,actor,household?.id,res.locals.validated??{});
+      if(!admin&&write&&(household.approval_status!=='APPROVED'||household.archived_at))throw new AppError('HOUSEHOLD_NOT_APPROVED');
+      return work(tx,actor,household?.id,res.locals.validated??{},res.locals.requestId);
     });
     sendSuccess(res,result,{status});
   };
@@ -79,21 +81,33 @@ export function createArticleRouter(database,authService) {
     const article=await load(tx,household,params.articleId,true);
     if (article.token!==body.expectedToken) throw new AppError('STALE_VERSION');
     if (article.archivedAt||article.status==='PENDING') throw new AppError('INVALID_STATE');
-    if (article.publishedRevisionId!==null&&article.kind!==body.kind) throw new AppError('INVALID_STATE');
-    await tx.execute('UPDATE cultural_articles SET content_kind=? WHERE id=? AND household_id=?',[body.kind,article.id,household]);
+    if (article.publishedRevisionId===null)await tx.execute('UPDATE cultural_articles SET content_kind=? WHERE id=? AND household_id=?',[body.kind,article.id,household]);
     if (article.status==='DRAFT') {
-      await tx.execute('UPDATE content_revisions SET title=?,body=? WHERE id=?',[body.title,body.body,article.revisionId]);
+      await tx.execute("UPDATE content_revisions SET title=?,body=?,details=JSON_SET(details,'$.kind',?) WHERE id=?",[body.title,body.body,body.kind,article.revisionId]);
     } else {
       await addRevision(tx,actor,article.id,article.version+1,body);
     }
     return {article:await load(tx,household,article.id)};
   },{write:true}));
-  router.post(root+'/:articleId/submit',validate({params,body:writable}),handler(async(tx,_actor,household,{params,body})=>{
+  router.post(root+'/:articleId/submit',validate({params,body:writable}),handler(async(tx,actor,household,{params,body},requestId)=>{
     const article=await load(tx,household,params.articleId,true);
     if (article.token!==body.expectedToken) throw new AppError('STALE_VERSION');
-    if (article.archivedAt||article.status!=='DRAFT') throw new AppError('INVALID_STATE');
+    if (article.archivedAt||!['DRAFT','PENDING'].includes(article.status)) throw new AppError('INVALID_STATE');
     if (article.body.trim().length<20) throw new AppError('INVALID_REQUEST');
-    await tx.execute("UPDATE content_revisions SET status='PENDING',submitted_at=UTC_TIMESTAMP(6) WHERE id=?",[article.revisionId]);
+    await tx.execute("UPDATE content_revisions SET status='APPROVED',submitted_at=COALESCE(submitted_at,UTC_TIMESTAMP(6)),reviewed_at=UTC_TIMESTAMP(6),reviewed_by=?,review_note=? WHERE id=?",[actor.id,'Chủ hộ tự công khai bài viết',article.revisionId]);
+    await tx.execute('UPDATE cultural_articles SET published_revision_id=?,content_kind=? WHERE id=?',[article.revisionId,article.kind,article.id]);
+    await tx.execute("INSERT INTO activity_events (household_id,actor_user_id,actor_type,event_type,entity_type,entity_id,from_status,to_status,after_data,correlation_id) VALUES (?,?,'HOUSEHOLD','OTHER','ARTICLE',?,?,'APPROVED',?,?)",
+      [household,actor.id,article.id,article.status,JSON.stringify({action:'ARTICLE_OWNER_PUBLISHED',revisionId:article.revisionId}),requestId]);
+    tx.publishedChanged();tx.changed(actor.id,'articles');tx.adminChanged();
+    return {article:await load(tx,household,article.id)};
+  },{write:true}));
+  router.patch(root+'/:articleId/visibility',validate({params,body:writable.extend({visibility:z.enum(['VISIBLE','HIDDEN'])})}),handler(async(tx,actor,household,{params,body})=>{
+    const article=await load(tx,household,params.articleId,true);
+    if(article.token!==body.expectedToken)throw new AppError('STALE_VERSION');
+    if(article.archivedAt)throw new AppError('INVALID_STATE');
+    if(body.visibility==='VISIBLE')await tx.assertContentCanShow('ARTICLE',article.id);
+    await tx.execute('UPDATE cultural_articles SET visibility=? WHERE id=?',[body.visibility,article.id]);
+    tx.publishedChanged();tx.changed(actor.id,'articles');
     return {article:await load(tx,household,article.id)};
   },{write:true}));
   router.get(adminRoot,validate({query:paginationSchema}),handler(async(tx,_actor,_household,{query})=>{
@@ -111,7 +125,7 @@ export function createArticleRouter(database,authService) {
     await tx.execute('UPDATE content_revisions SET status=?,review_note=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6) WHERE id=?',
       [body.decision,body.note??null,actor.id,article.revisionId]);
     if (body.decision==='APPROVED') {
-      await tx.execute('UPDATE cultural_articles SET published_revision_id=? WHERE id=?',[article.revisionId,article.id]);
+      await tx.execute('UPDATE cultural_articles SET published_revision_id=?,content_kind=? WHERE id=?',[article.revisionId,article.kind,article.id]);
       tx.publishedChanged();
     }
     await tx.execute("INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)",

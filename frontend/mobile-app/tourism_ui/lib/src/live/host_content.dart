@@ -283,7 +283,7 @@ class _HostArticlePageState extends State<HostArticlePage>
   void initState() {
     super.initState();
     load();
-    watchChanges(widget.api, {'articles'}, () async {
+    watchChanges(widget.api, {'articles', 'profiles'}, () async {
       setState(load);
       await future;
     });
@@ -291,13 +291,31 @@ class _HostArticlePageState extends State<HostArticlePage>
 
   void load() => future = widget.api.request('GET', path);
 
+  Future<void> changeVisibility(Json article) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await widget.api.request('PATCH', '$path/visibility', body: {
+        'expectedToken': article['token'],
+        'visibility': article['visibility'] == 'VISIBLE' ? 'HIDDEN' : 'VISIBLE',
+      });
+      if (mounted) setState(load);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(displayError(error))),
+      );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> submit(Json article) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Gửi bài viết để xét duyệt?'),
+        title: const Text('Công khai bài viết?'),
         content: Text(
-          '${article['title']}\nBản này sẽ được gửi cho quản trị viên.',
+          '${article['title']}\nKhách có thể xem bài viết sau khi công khai.',
         ),
         actions: [
           TextButton(
@@ -306,7 +324,7 @@ class _HostArticlePageState extends State<HostArticlePage>
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Gửi xét duyệt'),
+            child: const Text('Công khai'),
           ),
         ],
       ),
@@ -384,10 +402,15 @@ class _HostArticlePageState extends State<HostArticlePage>
                       },
                 child: const Text('Chỉnh nội dung'),
               ),
-            if (article['archivedAt'] == null && article['status'] == 'DRAFT')
+            if (article['archivedAt'] == null && ['DRAFT', 'PENDING'].contains(article['status']))
               FilledButton(
                 onPressed: busy ? null : () => submit(article),
-                child: const Text('Gửi xét duyệt'),
+                child: const Text('Công khai bài viết'),
+              ),
+            if (article['archivedAt'] == null && article['publishedRevisionId'] != null)
+              OutlinedButton(
+                onPressed: busy ? null : () => changeVisibility(article),
+                child: Text(article['visibility'] == 'VISIBLE' ? 'Ẩn bài viết' : 'Hiện bài viết'),
               ),
           ],
         );

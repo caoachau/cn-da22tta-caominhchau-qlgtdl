@@ -522,18 +522,41 @@ class _Listing {
       location['locality']?.toString() ?? 'Địa phương chưa cập nhật';
   List<Json> get offers => records(data['offers']);
   bool get hasMeals => offers.any((offer) => offer['mealMode'] != null);
+  List<Json> get pricedOffers =>
+      offers.where((o) => o['unitPriceVnd'] is num).toList();
+  bool get comparable =>
+      pricedOffers.isNotEmpty &&
+      pricedOffers.every(
+        (o) =>
+            o['pricingType'] == pricedOffers.first['pricingType'] &&
+            _unit(o) == _unit(pricedOffers.first),
+      );
+  bool get menuPricing => offers.any((o) => o['mealMode'] == 'MENU');
   int? get price => kind == PublicKind.room
       ? (data['nightlyPriceVnd'] as num?)?.toInt()
-      : offers.isEmpty
+      : !comparable || menuPricing
       ? null
-      : offers.map((o) => (o['unitPriceVnd'] as num).toInt()).reduce(math.min);
-  Json get firstOffer => offers.isEmpty
+      : pricedOffers
+            .map((o) => (o['unitPriceVnd'] as num).toInt())
+            .reduce(math.min);
+  Json get firstOffer => pricedOffers.isEmpty
       ? {}
-      : offers.reduce(
+      : pricedOffers.reduce(
           (a, b) =>
               (a['unitPriceVnd'] as num) <= (b['unitPriceVnd'] as num) ? a : b,
         );
   String get unit => kind == PublicKind.room ? 'đêm' : _unit(firstOffer);
+  String get priceLabel {
+    if (menuPricing) return 'Tính theo món';
+    if (price == null) {
+      return offers.isEmpty ? 'Liên hệ hộ' : 'Xem phương án và giá';
+    }
+    final varies =
+        kind == PublicKind.service &&
+        pricedOffers.any((o) => o['unitPriceVnd'] != price);
+    return '${varies ? 'Từ ' : ''}${money(price!)}${unit.isEmpty ? '' : ' /$unit'}';
+  }
+
   String get image => kind == PublicKind.room
       ? 'pao_landscape'
       : kind == PublicKind.place
@@ -579,18 +602,10 @@ String _offerPrice(Json offer) {
 }
 
 class _ListingPhoto extends StatelessWidget {
-  const _ListingPhoto(
-    this.item, {
-    required this.api,
-    this.height = 150,
-    this.favorite = true,
-    this.image,
-  });
+  const _ListingPhoto(this.item, {required this.api, this.height = 150});
   final _Listing item;
   final TourismApi api;
-  final String? image;
   final double height;
-  final bool favorite;
   @override
   Widget build(BuildContext context) => Stack(
     children: [
@@ -601,18 +616,17 @@ class _ListingPhoto extends StatelessWidget {
         height: height,
         fallback: _NoPublicPhoto(height: height),
       ),
-      if (favorite)
-        Positioned(
-          right: 4,
-          top: 2,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: _SavedButton(api: api, type: item.kind.path, id: item.id),
+      Positioned(
+        right: 4,
+        top: 2,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
           ),
+          child: _SavedButton(api: api, type: item.kind.path, id: item.id),
         ),
+      ),
     ],
   );
 }
@@ -622,27 +636,13 @@ class _Price extends StatelessWidget {
   final _Listing item;
   final bool large;
   @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(
-          text: item.firstOffer['mealMode'] == 'MENU'
-              ? _offerPrice(item.firstOffer)
-              : item.price == null
-              ? 'Liên hệ hộ'
-              : '${item.kind == PublicKind.service ? 'Từ ' : ''}${money(item.price!)}',
-          style: TextStyle(
-            fontSize: large ? 21 : 13,
-            fontWeight: FontWeight.w700,
-            color: _customerGreen,
-          ),
-        ),
-        if (item.price != null && item.firstOffer['mealMode'] != 'MENU')
-          TextSpan(
-            text: ' /${item.unit}',
-            style: const TextStyle(fontSize: 10, color: uiMuted),
-          ),
-      ],
+  Widget build(BuildContext context) => Text(
+    item.priceLabel,
+    style: TextStyle(
+      fontSize: large ? 20 : 14,
+      fontWeight: FontWeight.w700,
+      color: _customerGreen,
+      height: 1.4,
     ),
   );
 }
@@ -670,12 +670,7 @@ class _ListingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _ListingPhoto(
-            item,
-            api: api,
-            height: compact ? 115 : 178,
-            image: compact && item.kind == PublicKind.room ? 'pao' : null,
-          ),
+          _ListingPhoto(item, api: api, height: compact ? 142 : 190),
           Padding(
             padding: EdgeInsets.all(compact ? 10 : 14),
             child: Column(
@@ -686,7 +681,7 @@ class _ListingCard extends StatelessWidget {
                   maxLines: compact ? 2 : 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: compact ? 14 : 16,
+                    fontSize: compact ? 14 : 17,
                     height: 1.4,
                     fontWeight: FontWeight.w700,
                   ),
@@ -707,8 +702,8 @@ class _ListingCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 10,
-                          color: uiMuted,
+                          fontSize: 12,
+                          color: _customerMuted,
                           height: 1.5,
                         ),
                       ),

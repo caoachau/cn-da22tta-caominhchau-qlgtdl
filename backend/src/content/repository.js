@@ -2,6 +2,8 @@ import { ownedListingControls } from '../shared/owned-listing.js';
 import { createCatalogQueries } from '../catalog/repository.js';
 import { markChange, userAudience } from '../shared/realtime.js';
 import { createIdempotencyQueries } from '../shared/idempotency.js';
+import { publishedOfferMatchSql } from '../services/repository.js';
+import { moderationAction } from './moderation.js';
 
 export const contentKinds = Object.freeze({
   households: { table: 'households', column: 'household_profile_id', type: 'HOUSEHOLD' },
@@ -11,12 +13,49 @@ export const contentKinds = Object.freeze({
   products: { table: 'local_products', column: 'product_id', type: 'PRODUCT' },
 });
 const definition = kind => { const item = contentKinds[kind]; if (!item) throw new TypeError('Unknown content kind'); return item; };
+const moderationDefinition=kind=>kind==='articles'?{table:'cultural_articles',column:'article_id',type:'ARTICLE'}:definition(kind);
 function queries(connection) {
   const execute = (sql, values = []) => connection.execute({ sql, timeout: 10000 }, values);
   const first = async (sql, values) => (await execute(sql, values))[0][0] ?? null;
   return {
     ...createCatalogQueries(connection),
     ...createIdempotencyQueries(connection),
+    async moderationTarget(kind,id,lock=false){
+      const {table}=moderationDefinition(kind);
+      const household=kind==='households'?'t.id':'t.household_id';
+      return first(`SELECT t.id,t.visibility,t.published_revision_id,t.archived_at,h.id household_id,h.owner_user_id
+        FROM ${table} t JOIN households h ON h.id=${household} WHERE t.id=?${lock?' FOR UPDATE':''}`,[id]);
+    },
+    async moderationPage(kind,input){
+      const {table,column,type}=moderationDefinition(kind),household=kind==='households'?'t.id':'t.household_id';
+      const joins=`FROM ${table} t JOIN households h ON h.id=${household}
+        JOIN users u ON u.id=h.owner_user_id
+        LEFT JOIN content_revisions hp ON hp.id=h.published_revision_id
+        JOIN content_revisions r ON r.id=COALESCE(t.published_revision_id,(SELECT cr.id FROM content_revisions cr WHERE cr.${column}=t.id ORDER BY cr.version DESC LIMIT 1))
+        LEFT JOIN activity_events m ON m.id=(SELECT ev.id FROM activity_events ev WHERE ev.entity_type=? AND ev.entity_id=t.id AND ev.actor_type='ADMIN'
+          AND JSON_UNQUOTE(JSON_EXTRACT(ev.after_data,'$.action'))=? ORDER BY ev.id DESC LIMIT 1)`;
+      const conditions=['1=1'],values=[type,moderationAction];
+      if(input.householdId){conditions.push('h.id=?');values.push(input.householdId);}
+      if(input.q){conditions.push("(r.title LIKE ? ESCAPE '!' OR COALESCE(hp.title,u.display_name) LIKE ? ESCAPE '!')");const pattern='%'+input.q.replace(/[!%_]/g,c=>'!'+c)+'%';values.push(pattern,pattern);}
+      const where=`WHERE ${conditions.join(' AND ')}`;
+      const [[count]]=await execute(`SELECT COUNT(*) total ${joins} ${where}`,values);
+      const [rows]=await execute(`SELECT t.id,t.visibility,t.published_revision_id,t.archived_at,h.id household_id,
+        r.id revision_id,r.title,r.body,r.status,COALESCE(hp.title,u.display_name) household_title,
+        m.id moderation_id,m.after_data,m.reason ${joins} ${where} ORDER BY t.id DESC LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`,values);
+      return {rows,total:Number(count.total)};
+    },
+    async setModeratedVisibility(kind,id,visibility){
+      const {table}=moderationDefinition(kind);
+      await execute(`UPDATE ${table} SET visibility=? WHERE id=?`,[visibility,id]);
+      markChange(connection,'public','catalog','availability');
+      markChange(connection,'admin','profiles');
+    },
+    async notifyModeration(ownerId,kind,id,hidden,reason,requestId){
+      const navigation={screen:'household',resourceKind:kind,resourceId:String(id)};
+      await execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
+        [ownerId,`moderation:${requestId}`,'CONTENT_REVIEW',hidden?'Admin đã tạm ẩn nội dung':'Admin đã gỡ hạn chế nội dung',reason,JSON.stringify(navigation)]);
+      markChange(connection,userAudience(ownerId),'profiles','notifications');
+    },
     productReviewed: ownerId => markChange(connection, userAudience(ownerId), 'profiles'),
     adminRevision: revisionId => first("SELECT * FROM content_revisions WHERE id=? AND content_type IN ('HOUSEHOLD','PLACE','ROOM','SERVICE','PRODUCT') AND submitted_at IS NOT NULL AND status<>'DRAFT'", [revisionId]),
     contentRoot(kind, resourceId, householdId) {
@@ -70,7 +109,7 @@ function queries(connection) {
       if (kind === 'services') {
         joins += " JOIN categories c ON c.id=t.category_id AND c.kind='SERVICE' AND c.is_active=1";
         extra += ` AND (t.supply_status<>'AVAILABLE' OR EXISTS (SELECT 1 FROM service_offers o WHERE o.service_id=t.id AND o.household_id=h.id AND o.is_active=1
-          AND JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1))`;
+          AND ${publishedOfferMatchSql}))`;
       }
       if (kind === 'products') {
         joins += ' LEFT JOIN categories pc ON pc.id=t.category_id';
@@ -109,6 +148,7 @@ function queries(connection) {
     async publishProduct(id, revisionId, details) {
       await execute('UPDATE local_products SET published_revision_id=?,category_id=?,reference_price_vnd=?,price_unit=? WHERE id=?',
         [revisionId, details.categoryId ?? null, details.referencePriceVnd ?? null, details.priceUnit ?? null, id]);
+      markChange(connection,'public','catalog');markChange(connection,'admin','profiles');
       return first('SELECT * FROM local_products WHERE id=?', [id]);
     },
     productReviewTarget: revisionId => first(`SELECT p.id,p.household_id,h.owner_user_id FROM local_products p

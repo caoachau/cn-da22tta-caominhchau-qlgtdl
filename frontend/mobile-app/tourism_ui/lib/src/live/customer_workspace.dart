@@ -1,10 +1,10 @@
 part of 'app.dart';
 
-const _customerGreen = Color(0xFF164D3D);
-const _customerMint = Color(0xFFE6F0E9);
-const _customerCanvas = Color(0xFFFAF9F6);
-const _customerInk = Color(0xFF202B26);
-const _customerMuted = Color(0xFF64716A);
+const _customerGreen = Color(0xFF0C503E);
+const _customerMint = Color(0xFFE5EDE6);
+const _customerCanvas = Color(0xFFFFFCF7);
+const _customerInk = Color(0xFF1C2E27);
+const _customerMuted = Color(0xFF616B63);
 const _customerBorder = Color(0xFFE1E6E0);
 const _customerWarm = Color(0xFFC8A46B);
 
@@ -14,7 +14,7 @@ ThemeData _customerTheme(ThemeData base) {
   );
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
-    borderSide: const BorderSide(color: _customerMuted),
+    borderSide: const BorderSide(color: _customerBorder),
   );
   return base.copyWith(
     scaffoldBackgroundColor: _customerCanvas,
@@ -26,9 +26,20 @@ ThemeData _customerTheme(ThemeData base) {
       onSurface: _customerInk,
       onSurfaceVariant: _customerMuted,
       outlineVariant: _customerBorder,
-      error: const Color(0xFFC53C3C),
+      error: const Color(0xFFA12D27),
     ),
-    appBarTheme: base.appBarTheme.copyWith(backgroundColor: _customerCanvas),
+    appBarTheme: base.appBarTheme.copyWith(
+      backgroundColor: _customerCanvas,
+      foregroundColor: _customerInk,
+      scrolledUnderElevation: 0,
+    ),
+    cardTheme: base.cardTheme.copyWith(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: _customerBorder),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: _customerGreen,
@@ -173,27 +184,45 @@ class _CustomerActivity {
   final _TripGroup group;
   final bool request;
   String get state => (data['displayStatus'] ?? data['status']).toString();
-  String get reference =>
-      request ? requestTitle(data) : bookingReference(data);
+  String get reference => request ? requestTitle(data) : bookingReference(data);
   String get title =>
       request ? reference : data['firstItemTitle']?.toString() ?? reference;
-  String get label => request
-      ? requestStatusLabel(data)
-      : bookingStatusLabel(data);
+  String get label =>
+      request ? requestStatusLabel(data) : bookingStatusLabel(data);
   String? get date =>
       (request ? data['proposalExpiresAt'] : data['firstStartsAt'])?.toString();
   String? get household => data['householdTitle']?.toString();
   String get action => switch ((request, state)) {
     (true, 'PROPOSED') => 'Xem phương án',
-    (false, _) when object(data['financeStatus'])['refund'] == 'NEEDS_RECIPIENT' => 'Xác minh tài khoản nhận hoàn',
-    (false, _) when ['READY', 'PROCESSING', 'PAID'].contains(object(data['financeStatus'])['refund']) => 'Theo dõi khoản hoàn',
-    (false, _) when (object(data['summary'])['refundDueVnd'] as num? ?? 0) > 0 => 'Theo dõi khoản hoàn',
+    (false, _)
+        when object(data['financeStatus'])['refund'] == 'NEEDS_RECIPIENT' =>
+      'Xác minh tài khoản nhận hoàn',
+    (false, _)
+        when [
+          'READY',
+          'PROCESSING',
+          'PAID',
+        ].contains(object(data['financeStatus'])['refund']) =>
+      'Theo dõi khoản hoàn',
+    (false, _)
+        when (object(data['summary'])['refundDueVnd'] as num? ?? 0) > 0 =>
+      'Theo dõi khoản hoàn',
     (false, 'CANCEL_REQUESTED') => 'Theo dõi yêu cầu hủy',
-    (false, _) when (object(data['paymentOverview'])['dueVnd'] as num? ?? 0) > 0 => 'Thanh toán ngay',
-    (false, _) when data['fulfillmentStage'] == 'WAITING_CONFIRMATION' => 'Xem kết quả phục vụ',
-    (false, _) when data['fulfillmentStage'] == 'NO_SHOW_REVIEW' => 'Phản hồi việc chưa đến',
-    (false, _) when data['fulfillmentStage'] == 'DISPUTED' => 'Theo dõi phản ánh',
-    (false, _) when ['AWAITING_ADVANCE','AWAITING_BALANCE'].contains(data['paymentStage']) => 'Xem thanh toán',
+    (false, _)
+        when (object(data['paymentOverview'])['dueVnd'] as num? ?? 0) > 0 =>
+      'Thanh toán ngay',
+    (false, _) when data['fulfillmentStage'] == 'WAITING_CONFIRMATION' =>
+      'Xem kết quả phục vụ',
+    (false, _) when data['fulfillmentStage'] == 'NO_SHOW_REVIEW' =>
+      'Phản hồi việc chưa đến',
+    (false, _) when data['fulfillmentStage'] == 'DISPUTED' =>
+      'Theo dõi phản ánh',
+    (false, _)
+        when [
+          'AWAITING_ADVANCE',
+          'AWAITING_BALANCE',
+        ].contains(data['paymentStage']) =>
+      'Xem thanh toán',
     (false, 'COMPLETED') when data['hasReview'] == false => 'Viết đánh giá',
     _ => request ? 'Xem yêu cầu' : 'Xem chi tiết đơn',
   };
@@ -219,8 +248,8 @@ _CustomerActivity _bookingActivity(Json row, DateTime now) {
       _CustomerActivity.booking(row, _TripGroup.attention, 0),
     'CONFIRMED' when row['customerActionRequired'] == true =>
       _CustomerActivity.booking(row, _TripGroup.attention, 1),
-    'CANCEL_REQUESTED' || 'PENDING' =>
-      _CustomerActivity.booking(row, _TripGroup.upcoming, 10),
+    'CANCEL_REQUESTED' ||
+    'PENDING' => _CustomerActivity.booking(row, _TripGroup.upcoming, 10),
     'CONFIRMED' when active => _CustomerActivity.booking(
       row,
       _TripGroup.underway,
@@ -260,8 +289,14 @@ Future<List<_CustomerActivity>> _loadCustomerActivities(TourismApi api) async {
   ]..sort((a, b) {
     final precedence = a.priority.compareTo(b.priority);
     if (precedence != 0) return precedence;
-    final aDate = object(a.data['paymentOverview'])['expiresAt']?.toString() ?? a.data['holdExpiresAt']?.toString() ?? a.date;
-    final bDate = object(b.data['paymentOverview'])['expiresAt']?.toString() ?? b.data['holdExpiresAt']?.toString() ?? b.date;
+    final aDate =
+        object(a.data['paymentOverview'])['expiresAt']?.toString() ??
+        a.data['holdExpiresAt']?.toString() ??
+        a.date;
+    final bDate =
+        object(b.data['paymentOverview'])['expiresAt']?.toString() ??
+        b.data['holdExpiresAt']?.toString() ??
+        b.date;
     return aDate != null && bDate != null ? aDate.compareTo(bDate) : 0;
   });
 }
@@ -363,7 +398,9 @@ class _CustomerActivityCard extends StatelessWidget {
                     entry.state == 'PENDING' &&
                     deadline != null &&
                     object(entry.data['paymentOverview']).isEmpty)
-                  Text('${entry.data['paymentStage'] == 'AWAITING_ADVANCE' ? 'Hạn thanh toán' : 'Giữ chỗ đến'} ${calendarTime(deadline)}'),
+                  Text(
+                    '${entry.data['paymentStage'] == 'AWAITING_ADVANCE' ? 'Hạn thanh toán' : 'Giữ chỗ đến'} ${calendarTime(deadline)}',
+                  ),
                 if (!entry.request) BookingPaymentProgress(booking: entry.data),
                 if (refundAmount > 0)
                   Text('Đã hoàn ${money(refundPaid)} / ${money(refundAmount)}')

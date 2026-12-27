@@ -1,6 +1,6 @@
 import { databaseOptions } from '../../src/config/database.js';
 
-export const LOCAL_TEST_URL = 'mysql://ctp_test:ctp_local_test_only@127.0.0.1:3307/ctp_test_control';
+export const LOCAL_TEST_URL = 'mysql://ctp_test:ctp_local_test_only@127.0.0.1:33307/ctp_test_control';
 export const isTestSchema = (name) => /^ctp_test_[a-z0-9_]{1,40}$/.test(name);
 
 export class HarnessError extends Error {
@@ -40,6 +40,7 @@ export function testDatabaseOptions(env = process.env) {
     }
   }
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+  if (local && Number(url.port || 3306) === 3307) throw new HarnessError('APPLICATION_DATABASE_SERVER_FORBIDDEN');
   if (!local) {
     if (env.TEST_ALLOW_REMOTE_DATABASE !== '1') throw new HarnessError('REMOTE_TEST_DATABASE_REQUIRES_OPT_IN');
     return databaseOptions({

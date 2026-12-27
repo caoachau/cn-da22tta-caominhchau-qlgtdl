@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto';
 import { AppError } from '../shared/errors.js';
 import { assertRoles } from '../auth/policies.js';
-import { lockCurrentActor } from '../auth/transaction.js';
+import { lockCurrentActor, readCurrentActor } from '../auth/transaction.js';
 import { databaseIdSchema } from '../shared/validation.js';
 import { archiveSchema, imageReferenceSchema, imageOrderSchema } from './schemas.js';
 import { contentKinds } from './repository.js';
 import { MAX_IMAGES, AVATAR_POSITION, galleryRows, imageOf, mediaToken } from './images.js';
 import { normalizeImage, validObjectKey } from './storage.js';
 import { createProductService } from './products.js';
+import { moderationAction,moderationTypes } from './moderation.js';
+import { digest,json } from '../services/models.js';
 
 const parse = (schema, input) => { const result = schema.safeParse(input); if (!result.success) throw new AppError('INVALID_REQUEST'); return result.data; };
 const match = (revision, input) => {
@@ -18,6 +20,13 @@ const presentation = rows => {
   const avatar = rows.find(row => row.sort_order === AVATAR_POSITION);
   return {images:galleryRows(rows).map(imageOf), ...(avatar ? {avatar:imageOf(avatar)} : {})};
 };
+function moderationView(kind,row,event){
+  const hidden=json(event?.after_data)?.hidden===true;
+  const state={kind,id:String(row.id),householdId:String(row.household_id),visibility:row.visibility,
+    publishedRevisionId:row.published_revision_id?String(row.published_revision_id):null,
+    archivedAt:row.archived_at?.toISOString()??null,hiddenByAdmin:hidden,reason:event?.reason??null};
+  return {...state,token:digest({...state,eventId:event?.id?String(event.id):null})};
+}
 
 export function createContentService({ repository, storage }) {
   async function context(tx, auth, kind, resourceId) {
@@ -53,6 +62,36 @@ export function createContentService({ repository, storage }) {
   }
   return {
     products: createProductService(repository, context),
+    async moderationList(auth,kind,input){
+      assertRoles(auth,['ADMIN']);
+      return repository.transaction(async tx=>{
+        await readCurrentActor(tx,auth,['ADMIN']);
+        const {rows,total}=await tx.moderationPage(kind,input);
+        return {items:rows.map(row=>({...moderationView(kind,row,{id:row.moderation_id,after_data:row.after_data,reason:row.reason}),
+          revisionId:String(row.revision_id),title:row.title,body:row.body,householdTitle:row.household_title,profileStatus:row.status})),total,page:input.page,pageSize:input.pageSize};
+      });
+    },
+    async moderate(auth,kind,id,input,correlation){
+      assertRoles(auth,['ADMIN']);requestId(correlation);
+      const target=await repository.read(tx=>tx.moderationTarget(kind,id));
+      if(!target)throw new AppError('NOT_FOUND');
+      return repository.transaction(async tx=>{
+        const {actor}=await lockCurrentActor(tx,auth,['ADMIN'],[String(target.owner_user_id)]);
+        await tx.household(target.household_id,true);
+        const root=await tx.moderationTarget(kind,id,true);
+        if(!root||String(root.owner_user_id)!==String(target.owner_user_id))throw new AppError('STALE_VERSION');
+        const entityType=moderationTypes[kind],previous=await tx.contentModeration(entityType,id),current=moderationView(kind,root,previous);
+        if(current.token!==input.expectedToken)throw new AppError('STALE_VERSION');
+        if(current.hiddenByAdmin===input.hidden)return {content:current,changed:false};
+        const previousVisibility=input.hidden?root.visibility:json(previous?.after_data)?.previousVisibility;
+        const visibility=input.hidden?'HIDDEN':previousVisibility==='VISIBLE'?'VISIBLE':'HIDDEN';
+        await tx.setModeratedVisibility(kind,id,visibility);
+        await tx.event({householdId:root.household_id,actor,entityType,entityId:id,action:moderationAction,requestId:correlation,reason:input.reason,
+          before:{visibility:root.visibility,hidden:current.hiddenByAdmin},after:{visibility,hidden:input.hidden,previousVisibility}});
+        await tx.notifyModeration(root.owner_user_id,kind,id,input.hidden,input.reason,correlation);
+        return {content:moderationView(kind,await tx.moderationTarget(kind,id),await tx.contentModeration(entityType,id)),changed:true};
+      });
+    },
     async adminImages(auth, revisionId) {
       parse(databaseIdSchema, revisionId);
       return repository.transaction(async tx => {

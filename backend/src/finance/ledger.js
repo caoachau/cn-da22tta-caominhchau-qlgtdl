@@ -75,6 +75,21 @@ export async function postProviderReceipt(tx,book,receipt,appliedVnd,account){
   }
 }
 
+export async function rematchProviderReceipt(tx,book,receipt,appliedVnd,account){
+  const previous=await tx.financeBook(receipt.book_id,true);
+  if(!previous||previous.source!==book.source||previous.subject_ref!=='UNMATCHED')throw new AppError('FINANCIAL_CONFLICT');
+  const reference=`PROVIDER_RECEIPT:${receipt.id}:REMATCH`;
+  const reason=`Ghép lại giao dịch đã xác thực; dấu vết gốc ${receipt.event_hash}`;
+  await transfer(tx,previous,{from:'UNALLOCATED',to:'TREASURY_OUT',amountVnd:receipt.received_vnd,
+    reference,eventKey:`${reference}:OUT`,reason});
+  await transfer(tx,book,{from:'TREASURY_INPUT',to:'PLATFORM_FUNDS',amountVnd:receipt.received_vnd,
+    reference,eventKey:`${reference}:IN`,reason});
+  await transfer(tx,book,{from:'PLATFORM_FUNDS',to:'UNALLOCATED',amountVnd:receipt.received_vnd,
+    reference,eventKey:`${reference}:ALLOCATE`,reason});
+  if(appliedVnd>0)await transfer(tx,book,{from:'UNALLOCATED',to:account,amountVnd:appliedVnd,
+    reference,eventKey:`${reference}:APPLIED`,reason});
+}
+
 // Internal command for later adjudication/settlement services. There is no API
 // for granting a new entitlement based on an administrator-entered amount.
 export async function recordObligation(tx,bookId,input){
@@ -103,7 +118,7 @@ export async function recordDemoDebt(tx,bookId,input){
 export async function reserveObligation(tx,bookId,input,actorId) {
   const book=await tx.financeBook(bookId,true);
   if(!book)throw new AppError('NOT_FOUND');
-  if(!Object.hasOwn(reservationAccounts,input.kind)||book.source!=='DEMO'||!book.booking_id)throw new AppError('INVALID_REQUEST');
+  if(!Object.hasOwn(reservationAccounts,input.kind)||!['DEMO','PLATFORM_VERIFIED'].includes(book.source)||!book.booking_id)throw new AppError('INVALID_REQUEST');
   const accounts=reservationAccounts[input.kind];
   const requestHash=digest({kind:input.kind,amountVnd:input.amountVnd});
   const saved=await tx.financeReservationByKey(book.id,input.idempotencyKey);
@@ -114,7 +129,7 @@ export async function reserveObligation(tx,bookId,input,actorId) {
   const reference=`FDR-${randomBytes(12).toString('hex').toUpperCase()}`;
   const [from,to]=accounts;
   await transfer(tx,book,{from,to,amountVnd:input.amountVnd,eventKey:`${reference}:RESERVE`,reference,
-    reason:'Dành tiền cho lệnh thử nghiệm',actorId});
+    reason:'Dành tiền cho lệnh chi',actorId});
   await tx.createFinanceReservation({book_id:book.id,kind:input.kind,reservation_code:reference,
     amount_vnd:input.amountVnd,request_key:input.idempotencyKey,request_hash:requestHash,created_by:actorId});
   return {reservation:reservationOf(await tx.financeReservationByKey(book.id,input.idempotencyKey)),replayed:false};
@@ -124,12 +139,12 @@ export async function releaseObligation(tx,bookId,reservationId,actorId) {
   const book=await tx.financeBook(bookId,true);
   if(!book)throw new AppError('NOT_FOUND');
   const row=await tx.financeReservation(book.id,reservationId,true);
-  if(!row||book.source!=='DEMO')throw new AppError('NOT_FOUND');
+  if(!row||!['DEMO','PLATFORM_VERIFIED'].includes(book.source))throw new AppError('NOT_FOUND');
   if(row.spent_at)throw new AppError('INVALID_STATE');
   if(row.released_at)return {reservation:reservationOf(row),replayed:true};
   const [to,from]=reservationAccounts[row.kind];
   await transfer(tx,book,{from,to,amountVnd:row.amount_vnd,eventKey:`${row.reservation_code}:RELEASE`,
-    reference:row.reservation_code,reason:'Bỏ dành tiền của lệnh thử nghiệm',actorId});
+    reference:row.reservation_code,reason:'Giải phóng khoản dành cho lệnh chi',actorId});
   await tx.releaseFinanceReservation(row.id,actorId);
   return {reservation:reservationOf(await tx.financeReservation(book.id,row.id,true)),replayed:false};
 }
@@ -137,10 +152,10 @@ export async function releaseObligation(tx,bookId,reservationId,actorId) {
 export async function spendObligation(tx,bookId,reservationId,actorId){
   const book=await tx.financeBook(bookId,true);
   const row=await tx.financeReservation(bookId,reservationId,true);
-  if(book?.source!=='DEMO'||!row||row.released_at)throw new AppError('FINANCIAL_CONFLICT');
+  if(!['DEMO','PLATFORM_VERIFIED'].includes(book?.source)||!row||row.released_at)throw new AppError('FINANCIAL_CONFLICT');
   if(row.spent_at)return;
   await transfer(tx,book,{from:reservationAccounts[row.kind][1],to:`${row.kind}_SENT`,amountVnd:row.amount_vnd,
-    eventKey:`${row.reservation_code}:SPENT`,reference:row.reservation_code,reason:'Đã đối chiếu chuyển tiền mô phỏng',actorId});
+    eventKey:`${row.reservation_code}:SPENT`,reference:row.reservation_code,reason:book.source==='DEMO'?'Đã đối chiếu chuyển tiền mô phỏng':'Đã đối soát giao dịch tiền ra qua SePay',actorId});
   await tx.spendFinanceReservation(row.id);
 }
 

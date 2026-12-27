@@ -6,7 +6,7 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
   const rule=object({offerId:id,usageBasis:choice(['SHARED_ONCE','PER_PERSON','PER_GROUP','PER_UNIT','FIXED']),unitsRequired:count,maxPeoplePerUnit:{...count,nullable:true}},['offerId','usageBasis','unitsRequired']);
   const assignment=object({resourceId:id,quantity:count,allocationMode:choice(['SESSION_SHARED','PER_BOOKING_QUOTA']),preparationMinutes:{type:'integer',minimum:0,maximum:10080},cleanupMinutes:{type:'integer',minimum:0,maximum:10080},note:{...text(1000),nullable:true},rules:{type:'array',maxItems:32,items:rule}},['resourceId','quantity','allocationMode']);
   const offer=object({offerId:id,isEnabled:{type:'boolean'},priceOverrideVnd:{type:'integer',minimum:0,maximum:999999999999999,nullable:true}},['offerId']);
-  const slotFields={serviceId:id,placeId:nullableId,startsAt:date,endsAt:date,personCapacity:count,visibility:choice(['PUBLIC','PRIVATE']),salesStatus:choice(['DRAFT','OPEN','CLOSED','CANCELLED']),readinessStatus:choice(['AWAITING_CONFIRMATION','CONFIRMED','UNAVAILABLE']),readinessNote:{...text(1000),nullable:true},offers:{type:'array',maxItems:32,items:offer},assignments:{type:'array',maxItems:32,items:assignment}};
+  const slotFields={serviceId:id,placeId:nullableId,startsAt:date,endsAt:date,personCapacity:count,visibility:choice(['PUBLIC','PRIVATE']),salesStatus:choice(['DRAFT','OPEN','CLOSED','CANCELLED']),readinessStatus:choice(['AWAITING_CONFIRMATION','CONFIRMED','UNAVAILABLE']),readinessNote:{...text(1000),nullable:true},instantBooking:{type:'boolean'},offers:{type:'array',maxItems:32,items:offer},assignments:{type:'array',maxItems:32,items:assignment}};
   const resourceFields={code:{type:'string',pattern:'^[A-Z][A-Z0-9_-]{0,39}$'},name:{type:'string',minLength:1,maxLength:150},resourceType:choice(['SINGLE','POOL']),totalQuantity:count,maxPeoplePerUnit:{type:'integer',minimum:1,maximum:1000,nullable:true},supplyContact:{...text(1000),nullable:true}};
   const blockFields={roomId:nullableId,resourceId:nullableId,startsAt:date,endsAt:{...date,nullable:true},quantity:count,reason};
   const title={type:'string',nullable:true};
@@ -40,10 +40,17 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
     CalendarSlotList:successSchema(page(slot)),CalendarResourceList:successSchema(page(resource)),CalendarBlockList:successSchema(page(block)),
     PublicRoomAvailability:successSchema(object({roomId:id,startsAt:date,endsAt:date,timeZone:choice(['Asia/Ho_Chi_Minh']),available:{type:'boolean'},reason:choice(['AVAILABLE','PAST','CAPACITY','BLOCKED','OCCUPIED'])})),
   };
-  const publicSlot=object({id,serviceId:id,placeId:id,startsAt:date,endsAt:date,personCapacity:count,remainingCapacity:{type:'integer',minimum:0},available:{type:'boolean'},
+  const publicSlot=object({id,serviceId:id,placeId:id,startsAt:date,endsAt:date,personCapacity:count,remainingCapacity:{type:'integer',minimum:0},available:{type:'boolean'},instantBooking:{type:'boolean'},
     offers:{type:'array',items:object({offerId:id,pricingType:choice(['PER_PERSON','PER_GROUP','PER_TRIP','FIXED_PACKAGE','PER_HOUR','PER_UNIT']),participationMode:choice(['SHARED','EXCLUSIVE']),unitPriceVnd:reference('VndAmount'),available:{type:'boolean'},remainingCapacity:{type:'integer',minimum:0}})}});
   schemas.PublicServiceSlots=successSchema(object({...page(publicSlot).properties,timeZone:choice(['Asia/Ho_Chi_Minh'])}));
   const paths={},base='/api/v1/households/me/calendar';
+  schemas.ServiceBookingPreference=object({instantBooking:{type:'boolean'}});
+  schemas.ServiceBookingPreferenceResponse=successSchema(reference('ServiceBookingPreference'));
+  paths[`${base}/services/{serviceId}/booking-preference`]={
+    get:operation('get-service-booking-preference','Chế độ đặt mặc định cho lịch mới','ServiceBookingPreferenceResponse',{parameters:[param('serviceId')]}),
+    put:operation('set-service-booking-preference','Đặt chế độ mặc định cho lịch mới','ServiceBookingPreferenceResponse',
+      {parameters:[param('serviceId')],body:'ServiceBookingPreference'}),
+  };
   for(const [plural,singular,title] of [['slots','Slot','khung giờ'],['resources','Resource','tài nguyên'],['blocks','Block','lịch chặn']]) {
     const key=`${singular[0].toLowerCase()+singular.slice(1)}Id`;
     const queries=[...paging,...(plural==='resources'?[{name:'q',in:'query',schema:{type:'string',maxLength:100}}]:window),{name:plural==='blocks'?'includeReleased':'includeArchived',in:'query',schema:{type:'boolean',default:false}},

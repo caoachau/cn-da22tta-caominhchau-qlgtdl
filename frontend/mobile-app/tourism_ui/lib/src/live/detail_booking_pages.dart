@@ -18,6 +18,7 @@ class _PublicDetailState extends State<PublicDetail>
     with RefreshOnChanges<PublicDetail> {
   late Future<Json> future;
   int tab = 0;
+  String? selectedOfferId;
   @override
   void initState() {
     super.initState();
@@ -38,7 +39,7 @@ class _PublicDetailState extends State<PublicDetail>
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: _customerCanvas,
     body: FutureBuilder<Json>(
       future: future,
       builder: (context, snapshot) {
@@ -64,343 +65,435 @@ class _PublicDetailState extends State<PublicDetail>
         final supplyLabel = supply == 'RETIRED'
             ? 'Đã ngừng phục vụ'
             : 'Tạm ngưng nhận đặt';
+        final wide = MediaQuery.sizeOf(context).width >= 960;
+        final options = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Chọn cách trải nghiệm',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            for (final offer in item.offers)
+              Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: paused
+                      ? null
+                      : () => setState(
+                          () => selectedOfferId = offer['id'].toString(),
+                        ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          selectedOfferId == offer['id'].toString()
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                          color: _customerGreen,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: _CustomerOffer(offer: offer)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
         return Column(
           children: [
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (paused)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                      child: Notice(
-                        '$supplyLabel. Nếu đã đặt, bạn có thể xem thông tin trong Chuyến đi của tôi.',
-                      ),
-                    ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      12,
-                      MediaQuery.paddingOf(context).top + 8,
-                      12,
-                      0,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: Stack(
-                        children: [
-                          _ListingPhoto(
-                            item,
-                            api: widget.api,
-                            height: 254,
-                            favorite: false,
-                          ),
+                  Expanded(
+                    flex: 6,
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      children: [
+                        if (paused)
                           Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Row(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                            child: Notice(
+                              '$supplyLabel. Nếu đã đặt, bạn có thể xem thông tin trong Chuyến đi của tôi.',
+                            ),
+                          ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            12,
+                            MediaQuery.paddingOf(context).top + 8,
+                            12,
+                            0,
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(22),
+                            child: Stack(
                               children: [
-                                _RoundButton(
-                                  Icons.arrow_back_rounded,
-                                  'Quay lại',
-                                  () => Navigator.pop(context),
-                                ),
-                                const Spacer(),
-                                Material(
-                                  color: Colors.white,
-                                  shape: const CircleBorder(),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: _SavedButton(
-                                    api: widget.api,
-                                    type: widget.kind.path,
-                                    id: widget.id,
+                                PublicGallery(
+                                  api: widget.api,
+                                  key: ValueKey(item.data['revisionId']),
+                                  endpoint:
+                                      '/public/${widget.kind.path}/${widget.id}/images',
+                                  height:
+                                      MediaQuery.sizeOf(context).width >= 960
+                                      ? 350
+                                      : 254,
+                                  fallback: _NoPublicPhoto(
+                                    height: wide ? 240 : 152,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                _RoundButton(
-                                  Icons.ios_share,
-                                  'Chia sẻ liên kết',
-                                  () => _sharePublic(
-                                    context,
-                                    widget.kind.path,
-                                    widget.id,
-                                    item.title,
+                                Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Row(
+                                    children: [
+                                      _RoundButton(
+                                        Icons.arrow_back_rounded,
+                                        'Quay lại',
+                                        () => Navigator.pop(context),
+                                      ),
+                                      const Spacer(),
+                                      Material(
+                                        color: Colors.white,
+                                        shape: const CircleBorder(),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: _SavedButton(
+                                          api: widget.api,
+                                          type: widget.kind.path,
+                                          id: widget.id,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _RoundButton(
+                                        Icons.ios_share,
+                                        'Chia sẻ liên kết',
+                                        () => _sharePublic(
+                                          context,
+                                          widget.kind.path,
+                                          widget.id,
+                                          item.title,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  PublicGallery(
-                    key: ValueKey(item.data['revisionId']),
-                    api: widget.api,
-                    endpoint: '/public/${widget.kind.path}/${widget.id}/images',
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _DetailIntro(
-                          item: item,
-                          onHousehold: () => _push(
-                            context,
-                            PublicHouseholdPage(
-                              api: widget.api,
-                              id: '${item.data['householdId']}',
-                            ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _DetailIntro(
+                                item: item,
+                                onHousehold: () => _push(
+                                  context,
+                                  PublicHouseholdPage(
+                                    api: widget.api,
+                                    id: '${item.data['householdId']}',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              if (!wide && item.offers.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                options,
+                                const SizedBox(height: 12),
+                              ],
+                              if (widget.kind != PublicKind.place) ...[
+                                _PublicInformation(
+                                  api: widget.api,
+                                  type: widget.kind == PublicKind.room
+                                      ? 'ROOM'
+                                      : 'SERVICE',
+                                  id: widget.id,
+                                ),
+                              ],
+                              if (widget.kind == PublicKind.service) ...[
+                                for (final condition in _strings(
+                                  object(
+                                    item.data['details'],
+                                  )['participationConditions'],
+                                ))
+                                  Text('Điều kiện: $condition'),
+                                for (final note in _strings(
+                                  object(
+                                    item.data['details'],
+                                  )['preparationNotes'],
+                                ))
+                                  Text('Chuẩn bị: $note'),
+                                if (_strings(
+                                  object(
+                                    item.data['details'],
+                                  )['participationConditions'],
+                                ).isEmpty)
+                                  const Text(
+                                    'Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi.',
+                                  ),
+                              ],
+                              if (widget.kind == PublicKind.room) ...[
+                                for (final rule in _strings(
+                                  object(item.data['details'])['houseRules'],
+                                ))
+                                  Text('Quy định: $rule'),
+                                for (final term in _strings(
+                                  object(item.data['terms'])['excludedItems'],
+                                ))
+                                  Text('Chưa gồm: $term'),
+                              ],
+                              const SizedBox(height: 18),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: item.tags
+                                    .map(
+                                      (s) => Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF0F5F1),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          s,
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: uiGreen,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 12),
-                        if (widget.kind != PublicKind.place) ...[
-                          _PublicInformation(
-                            api: widget.api,
-                            type: widget.kind == PublicKind.room
-                                ? 'ROOM'
-                                : 'SERVICE',
-                            id: widget.id,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _DetailTabs(
+                            labels: [
+                              'Giới thiệu',
+                              item.kind == PublicKind.service
+                                  ? 'Phương thức'
+                                  : 'Tiện nghi',
+                              'Đánh giá',
+                              'Vị trí',
+                            ],
+                            active: tab,
+                            onSelected: (index) => setState(() => tab = index),
                           ),
-                        ],
-                        if (widget.kind == PublicKind.service) ...[
-                          for (final condition in _strings(
-                            object(
-                              item.data['details'],
-                            )['participationConditions'],
-                          ))
-                            Text('Điều kiện: $condition'),
-                          for (final note in _strings(
-                            object(item.data['details'])['preparationNotes'],
-                          ))
-                            Text('Chuẩn bị: $note'),
-                          if (_strings(
-                            object(
-                              item.data['details'],
-                            )['participationConditions'],
-                          ).isEmpty)
-                            const Text(
-                              'Chưa có thông tin xác nhận về điều kiện tham gia. Liên hệ hộ nếu cần hỗ trợ trẻ em/người lớn tuổi.',
-                            ),
-                          for (final offer in item.offers)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: OfferSummary(offer: offer),
-                            ),
-                        ],
-                        if (widget.kind == PublicKind.room) ...[
-                          for (final rule in _strings(
-                            object(item.data['details'])['houseRules'],
-                          ))
-                            Text('Quy định: $rule'),
-                          for (final term in _strings(
-                            object(item.data['terms'])['excludedItems'],
-                          ))
-                            Text('Chưa gồm: $term'),
-                        ],
-                        const SizedBox(height: 18),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: item.tags
-                              .map(
-                                (s) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 7,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (tab == 0) ...[
+                                Text(
+                                  item.data['body']?.toString() ??
+                                      'Chủ hộ chưa bổ sung mô tả.',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.65,
+                                    color: uiInk,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF0F5F1),
-                                    borderRadius: BorderRadius.circular(8),
+                                ),
+                              ],
+                              if (tab == 1) ...[
+                                if (item.kind == PublicKind.service)
+                                  const Text(
+                                    'Giá và điều kiện của từng phương thức được trình bày trong phần Chọn cách trải nghiệm.',
+                                  )
+                                else ...[
+                                  for (final s in _strings(
+                                    object(item.data['details'])['amenities'],
+                                  ))
+                                    ListTile(
+                                      dense: true,
+                                      leading: const Icon(
+                                        Icons.check_circle_outline,
+                                        color: uiGreen,
+                                      ),
+                                      title: Text(s),
+                                    ),
+                                  if (_strings(
+                                    object(item.data['details'])['amenities'],
+                                  ).isEmpty)
+                                    const Text(
+                                      'Chưa công khai danh sách tiện nghi.',
+                                      style: TextStyle(color: uiMuted),
+                                    ),
+                                  const SizedBox(height: 12),
+                                  if (item.kind == PublicKind.room)
+                                    Text(
+                                      'Nhận phòng ${item.data['checkInTime']} · Trả phòng ${item.data['checkOutTime']}',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  for (final s in _strings(
+                                    object(item.data['details'])['houseRules'],
+                                  ))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(
+                                        '• $s',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                ],
+                              ],
+                              if (tab == 3) ...[
+                                Text(
+                                  item.place['title']?.toString() ?? item.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                  child: Text(
-                                    s,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: uiGreen,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  [
+                                    item.location['address'],
+                                    item.location['locality'],
+                                  ].whereType<String>().join(', '),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    height: 1.7,
+                                  ),
+                                ),
+                                if (item.location['directions'] != null)
+                                  Text(item.location['directions'].toString()),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _directions(context, item.location),
+                                  icon: const Icon(Icons.map_outlined),
+                                  label: const Text('Xem bản đồ'),
+                                ),
+                              ],
+                              if (tab == 2)
+                                PublicReviewsPanel(
+                                  api: widget.api,
+                                  householdId: item.data['householdId']
+                                      .toString(),
+                                ),
+                              Wrap(
+                                spacing: 8,
+                                children: [
+                                  if (widget.kind != PublicKind.place)
+                                    TextButton.icon(
+                                      onPressed: () => openChat(
+                                        context,
+                                        widget.api,
+                                        widget.kind == PublicKind.room
+                                            ? 'ROOM'
+                                            : 'SERVICE',
+                                        widget.id,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.chat_bubble_outline_rounded,
+                                      ),
+                                      label: const Text('Nhắn tin với hộ'),
+                                    ),
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      if (!widget.api.signedIn) {
+                                        await openAuthentication(
+                                          context,
+                                          widget.api,
+                                        );
+                                      }
+                                      if (context.mounted &&
+                                          widget.api.signedIn) {
+                                        await sendCustomerQuestion(
+                                          context,
+                                          widget.api,
+                                          householdId:
+                                              '${item.data['householdId']}',
+                                          serviceId:
+                                              widget.kind == PublicKind.service
+                                              ? widget.id
+                                              : null,
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.question_answer_outlined,
+                                    ),
+                                    label: Text(
+                                      widget.kind == PublicKind.service
+                                          ? 'Hỏi dịch vụ'
+                                          : 'Hỏi lịch riêng',
                                     ),
                                   ),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _DetailTabs(
-                      labels: [
-                        'Giới thiệu',
-                        item.kind == PublicKind.service
-                            ? 'Phương thức'
-                            : 'Tiện nghi',
-                        'Đánh giá',
-                        'Vị trí',
-                      ],
-                      active: tab,
-                      onSelected: (index) => setState(() => tab = index),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (tab == 0) ...[
-                          Text(
-                            item.data['body']?.toString() ??
-                                'Chủ hộ chưa bổ sung mô tả.',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.65,
-                              color: uiInk,
-                            ),
-                          ),
-                        ],
-                        if (tab == 1) ...[
-                          if (item.kind == PublicKind.service)
-                            for (final offer in item.offers)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _Surface(
-                                  child: OfferSummary(offer: offer),
-                                ),
-                              )
-                          else ...[
-                            for (final s in _strings(
-                              object(item.data['details'])['amenities'],
-                            ))
-                              ListTile(
-                                dense: true,
-                                leading: const Icon(
-                                  Icons.check_circle_outline,
-                                  color: uiGreen,
-                                ),
-                                title: Text(s),
+                                  TextButton(
+                                    onPressed: () async {
+                                      if (!widget.api.signedIn) {
+                                        await openAuthentication(
+                                          context,
+                                          widget.api,
+                                        );
+                                      }
+                                      if (context.mounted &&
+                                          widget.api.signedIn) {
+                                        await sendCustomerComplaint(
+                                          context,
+                                          widget.api,
+                                          householdId:
+                                              '${item.data['householdId']}',
+                                          subject: 'Thông tin: ${item.title}',
+                                          lockSubject: true,
+                                        );
+                                      }
+                                    },
+                                    child: const Text('Báo sai thông tin'),
+                                  ),
+                                ],
                               ),
-                            if (_strings(
-                              object(item.data['details'])['amenities'],
-                            ).isEmpty)
-                              const Text(
-                                'Chưa công khai danh sách tiện nghi.',
-                                style: TextStyle(color: uiMuted),
-                              ),
-                            const SizedBox(height: 12),
-                            if (item.kind == PublicKind.room)
-                              Text(
-                                'Nhận phòng ${item.data['checkInTime']} · Trả phòng ${item.data['checkOutTime']}',
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            for (final s in _strings(
-                              object(item.data['details'])['houseRules'],
-                            ))
-                              Padding(
-                                padding: const EdgeInsets.only(top: 10),
-                                child: Text(
-                                  '• $s',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              ),
-                          ],
-                        ],
-                        if (tab == 3) ...[
-                          Text(
-                            item.place['title']?.toString() ?? item.title,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            [
-                              item.location['address'],
-                              item.location['locality'],
-                            ].whereType<String>().join(', '),
-                            style: const TextStyle(fontSize: 12, height: 1.7),
-                          ),
-                          if (item.location['directions'] != null)
-                            Text(item.location['directions'].toString()),
-                          const SizedBox(height: 14),
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                _directions(context, item.location),
-                            icon: const Icon(Icons.map_outlined),
-                            label: const Text('Xem bản đồ'),
-                          ),
-                        ],
-                        if (tab == 2)
-                          PublicReviewsPanel(
-                            api: widget.api,
-                            householdId: item.data['householdId'].toString(),
-                          ),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            if (widget.kind != PublicKind.place)
                               TextButton.icon(
-                                onPressed: () => openChat(
-                                  context,
-                                  widget.api,
-                                  widget.kind == PublicKind.room
-                                      ? 'ROOM'
-                                      : 'SERVICE',
-                                  widget.id,
-                                ),
+                                onPressed: () =>
+                                    _contact(context, widget.api, item),
                                 icon: const Icon(
-                                  Icons.chat_bubble_outline_rounded,
+                                  Icons.phone_outlined,
+                                  size: 17,
                                 ),
-                                label: const Text('Nhắn tin với hộ'),
+                                label: const Text('Thông tin liên hệ hộ dân'),
                               ),
-                            TextButton.icon(
-                              onPressed: () async {
-                                if (!widget.api.signedIn) {
-                                  await openAuthentication(context, widget.api);
-                                }
-                                if (context.mounted && widget.api.signedIn) {
-                                  await sendCustomerQuestion(
-                                    context,
-                                    widget.api,
-                                    householdId: '${item.data['householdId']}',
-                                    serviceId: widget.kind == PublicKind.service
-                                        ? widget.id
-                                        : null,
-                                  );
-                                }
-                              },
-                              icon: const Icon(Icons.question_answer_outlined),
-                              label: Text(
-                                widget.kind == PublicKind.service
-                                    ? 'Hỏi dịch vụ'
-                                    : 'Hỏi lịch riêng',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () async {
-                                if (!widget.api.signedIn) {
-                                  await openAuthentication(context, widget.api);
-                                }
-                                if (context.mounted && widget.api.signedIn) {
-                                  await sendCustomerComplaint(
-                                    context,
-                                    widget.api,
-                                    householdId: '${item.data['householdId']}',
-                                    subject: 'Thông tin: ${item.title}',
-                                    lockSubject: true,
-                                  );
-                                }
-                              },
-                              child: const Text('Báo sai thông tin'),
-                            ),
-                          ],
-                        ),
-                        TextButton.icon(
-                          onPressed: () => _contact(context, widget.api, item),
-                          icon: const Icon(Icons.phone_outlined, size: 17),
-                          label: const Text('Thông tin liên hệ hộ dân'),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  if (wide)
+                    Expanded(
+                      flex: 4,
+                      child: ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [
+                          Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 12),
+                          _Price(item, large: true),
+                          const SizedBox(height: 18),
+                          if (item.offers.isNotEmpty) options,
+                          const SizedBox(height: 12),
+                          const Notice(
+                            'Chọn lịch phù hợp và kiểm tra lại giá trước khi gửi yêu cầu.',
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -436,7 +529,7 @@ class _PublicDetailState extends State<PublicDetail>
                           ? 'Liên hệ'
                           : item.hasMeals
                           ? 'Chọn giờ'
-                          : 'Đặt ngay',
+                          : 'Chọn lịch',
                       onTap: paused
                           ? null
                           : () async {
@@ -449,6 +542,7 @@ class _PublicDetailState extends State<PublicDetail>
                                 widget.api,
                                 item.kind.path,
                                 item.data,
+                                preferredOfferId: selectedOfferId,
                               );
                             },
                     ),
@@ -461,6 +555,85 @@ class _PublicDetailState extends State<PublicDetail>
       },
     ),
   );
+}
+
+class _CustomerOffer extends StatelessWidget {
+  const _CustomerOffer({required this.offer});
+  final Json offer;
+  @override
+  Widget build(BuildContext context) {
+    final terms = object(offer['terms']);
+    final menu = offer['mealMode'] == 'MENU';
+    final fixed = offer['mealMode'] == 'HOST_CHOICE';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          offer['name']?.toString() ?? 'Phương thức phục vụ',
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _offerPrice(offer),
+          style: const TextStyle(
+            color: _customerGreen,
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${offer['minParticipants']}–${offer['maxParticipants']} khách · ${offer['participationMode'] == 'EXCLUSIVE' ? 'Nhóm riêng' : 'Có thể ghép khách'}',
+          style: const TextStyle(color: _customerMuted),
+        ),
+        if (fixed)
+          const Text('Hộ chuẩn bị thực đơn theo số khách và ghi chú ăn uống.'),
+        if (offer['pricingType'] == 'PER_UNIT')
+          Text(
+            '${offer['participantsPerUnit']} khách / ${offer['unitLabel']} · Tối đa ${offer['maxUnits']}',
+          ),
+        if (records(offer['addons']).isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: EdgeInsets.zero,
+            title: Text(menu ? 'Xem thực đơn' : 'Dịch vụ bổ sung'),
+            children: [
+              for (final addon in records(offer['addons']))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(addon['name'].toString()),
+                  subtitle: Text('Tối đa ${addon['maxQuantity']} phần'),
+                  trailing: Text(money((addon['unitPriceVnd'] as num).toInt())),
+                ),
+            ],
+          ),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Thông tin phục vụ'),
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (terms['scopeDescription'] case final String scope
+                when scope.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(scope),
+              ),
+            for (final (heading, list) in [
+              ('Bao gồm', terms['includedItems']),
+              ('Chưa gồm', terms['excludedItems']),
+            ])
+              if (list is List && list.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text('$heading – ${list.join(', ')}'),
+                ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _DetailLoading extends StatelessWidget {
@@ -507,7 +680,10 @@ class _DetailIntro extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Pill(item.kind.title, color: uiMint),
+        _Pill(
+          item.hasMeals ? 'Ẩm thực' : item.kind.title,
+          color: _customerMint,
+        ),
         const SizedBox(height: 8),
         Semantics(
           header: true,
@@ -533,39 +709,33 @@ class _DetailIntro extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _Surface(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 19,
-                    backgroundColor: uiMint,
-                    child: Icon(
-                      Icons.cottage_outlined,
-                      size: 20,
-                      color: uiGreen,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      item.data['householdName']?.toString() ?? 'Hộ cung cấp',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
+              const CircleAvatar(
+                radius: 19,
+                backgroundColor: _customerMint,
+                child: Icon(
+                  Icons.cottage_outlined,
+                  color: _customerGreen,
+                  size: 20,
+                ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: TextButton.icon(
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  item.data['householdName']?.toString() ?? 'Hộ cung cấp',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: TextButton(
                   onPressed: onHousehold,
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: const Text(
+                    'Xem trang hộ cung cấp',
+                    textAlign: TextAlign.right,
                   ),
-                  icon: const Icon(Icons.arrow_outward_rounded, size: 17),
-                  label: const Text('Xem trang hộ cung cấp'),
                 ),
               ),
             ],

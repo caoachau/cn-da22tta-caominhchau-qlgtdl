@@ -33,7 +33,7 @@ try {
   // Connect without a default schema so a read-only plan can inspect a missing
   // target; creation is permitted only in explicit --apply --create-database.
   connection = await mysql.createConnection({ ...options, database: undefined });
-  const tls = await inspectConnection(connection, null);
+  const tls = await inspectConnection(connection, null, { local: !options.ssl });
   const status = await migrationStatus(connection, options.database, plan);
   const report = { action: args.mode.slice(2), host: options.host, port: options.port, tls,
     ...status, migrations: plan.migrations.map(({ version, file, mode, checksum, statements }) => ({ version, file, mode: mode ?? 'ADDITIVE', checksum, statements: statements.length })) };

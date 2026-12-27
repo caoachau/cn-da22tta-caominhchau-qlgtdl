@@ -55,6 +55,7 @@ function queries(connection) {
     },
     async setApproval(householdId, status, publishedRevisionId) {
       await execute(connection, 'UPDATE households SET approval_status=?,published_revision_id=?,updated_at=UTC_TIMESTAMP(6) WHERE id=?', [status, publishedRevisionId, householdId]);
+      markChange(connection,'public','catalog','availability');markChange(connection,'admin','profiles');
     },
     async promoteOwner(userId) {
       await execute(connection, "UPDATE users SET role='HOUSEHOLD',updated_at=UTC_TIMESTAMP(6) WHERE id=? AND role='CUSTOMER'", [userId]);

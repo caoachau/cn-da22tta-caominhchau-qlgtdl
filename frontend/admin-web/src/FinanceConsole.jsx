@@ -36,7 +36,7 @@ export function FinanceConsole({api,source,cooperationEnabled,outboundEnabled,on
     return ()=>media.revert();
   },{scope,dependencies:[tab],revertOnUpdate:true});
   const content=<div className={embedded?'finance-page':'dialog-body finance-dialog-body'} ref={scope}>
-      <p className="notice">{source==='SEPAY_SANDBOX'?'SePay Sandbox':'Dữ liệu mô phỏng'}</p>
+      <p className="notice">{source==='PLATFORM_VERIFIED'?'SePay Production · Giao dịch thật':source==='SEPAY_SANDBOX'?'SePay Sandbox':'Dữ liệu mô phỏng'}</p>
       {!embedded&&<div className="segmented" role="group" aria-label="Nghiệp vụ tài chính">
         {[['dashboard','Tổng quan'],['receipts','Tiền vào'],...(outboundEnabled?[['outbound','Quyết toán và tiền ra'],['vouchers','Voucher']]:[]),
           ['expenses','Chi phí nền tảng'],['policies','Chính sách'],...(cooperationEnabled?[['cooperation','Hợp tác và phí định kỳ']]:[])]
@@ -50,9 +50,9 @@ export function FinanceConsole({api,source,cooperationEnabled,outboundEnabled,on
           }:undefined}/>}
         {tab==='receipts'&&<Receipts api={api} source={source} initialReview={queue.filters?.needsReview==='true'}/>}
         {tab==='outbound'&&<OutboundFinance api={api} onBooking={onBooking} initialFilters={queue.filters} initialTab={queue.section} independent={embedded}/>}
-        {tab==='expenses'&&<PlatformExpenses api={api} source={source}/>}
-        {tab==='vouchers'&&<FinanceVouchers api={api}/>}
-        {tab==='policies'&&<><Policies api={api}/>{outboundEnabled&&<FulfillmentPolicies api={api}/>}</>}
+        {tab==='expenses'&&(source==='PLATFORM_VERIFIED'?<p className="notice">Chưa mở ghi nhận chi phí trên nguồn thanh toán Production.</p>:<PlatformExpenses api={api} source={source}/>)}
+        {tab==='vouchers'&&<FinanceVouchers api={api} production={source==='PLATFORM_VERIFIED'}/>}
+        {tab==='policies'&&<><Policies api={api}/>{(outboundEnabled||source==='PLATFORM_VERIFIED')&&<FulfillmentPolicies api={api}/>}</>}
         {tab==='cooperation'&&<Cooperation api={api} source={source}/>}
       </div>
     </div>;
@@ -73,7 +73,19 @@ function Receipts({api,source,initialReview=false}){
   }
   const code=row=>row.bookingId?`DC-${row.bookingId.padStart(6,'0')}`:row.paymentCode??'Chưa khớp mã';
   return <section>
-    {source==='SEPAY_SANDBOX'&&<form className="inline-filter" onSubmit={submit}>
+    {state.data?.sync?.mode==='POLLING'&&<p role="status">
+      {({STARTING:'Đang kiểm tra kết nối SePay',HEALTHY:'Đồng bộ SePay đang hoạt động',
+        RETRYING:'Tạm gián đoạn đồng bộ, hệ thống sẽ thử lại',
+        CONFIGURATION_REQUIRED:'Kiểm tra token và UUID tài khoản trong môi trường SePay đã chọn'})[state.data.sync.status]}
+      {state.data.sync.lastSuccessAt&&` · Lần thành công gần nhất ${date(state.data.sync.lastSuccessAt)}`}
+    </p>}
+    {state.data?.sync?.exceptions?.length>0&&<p role="status">
+      {state.data.sync.exceptions.reduce((sum,row)=>sum+row.count,0)} giao dịch bị cách ly vì dữ liệu không khớp
+    </p>}
+    {source==='PLATFORM_VERIFIED'&&<p role="status">Webhook {state.data?.sync?.webhookEnabled?'đã cấu hình khóa xác thực':'chưa cấu hình khóa xác thực'} · {state.data?.sync?.webhooks?.find(row=>row.status==='VERIFIED')?.count??0} đã xác minh · {state.data?.sync?.webhooks?.find(row=>row.status==='PENDING')?.count??0} chờ đối chiếu · {state.data?.sync?.webhooks?.find(row=>row.status==='REVIEW')?.count??0} cần kiểm tra.</p>}
+    {source==='PLATFORM_VERIFIED'&&state.data?.sync&&(!state.data.sync.policyReady||!state.data.sync.fulfillmentReady)&&<p className="notice">Cần có phiên bản chính sách tài chính và chính sách phục vụ đang hiệu lực để mở thanh toán VietQR.</p>}
+    {source==='PLATFORM_VERIFIED'&&Boolean(state.data?.sync?.webhookReview?.length)&&<details className="offer"><summary>Webhook đang chờ hoặc cần đối soát (20 mục gần nhất)</summary>{state.data.sync.webhookReview.map(row=><p key={row.webhookId}>#{row.webhookId} · {money(row.amountVnd)} · {date(row.receivedAt)} · {row.status==='REVIEW'?'Cần kiểm tra':'Chờ xác minh'}{row.reason&&` · ${row.reason}`} · {row.bankReference??'Chưa có tham chiếu'}</p>)}</details>}
+    {source==='SEPAY_SANDBOX'&&state.data&&state.data.sync?.mode!=='POLLING'&&<form className="inline-filter" onSubmit={submit}>
       <Field label="ID giao dịch SePay Sandbox" name="transactionId" required/>
       <button type="submit" className="secondary" disabled={reconcile.busy}>Đối soát giao dịch</button>
     </form>}

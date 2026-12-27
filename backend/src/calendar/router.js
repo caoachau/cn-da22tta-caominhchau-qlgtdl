@@ -7,6 +7,13 @@ import * as schemas from './schemas.js';
 
 export function createCalendarRouter(service,authService) {
   const router=Router();router.use(authenticate(authService),requireRoles('HOUSEHOLD'));
+  const serviceParams=z.strictObject({serviceId:databaseIdSchema});
+  const preference=z.strictObject({instantBooking:z.boolean()});
+  router.get('/services/:serviceId/booking-preference',validate({params:serviceParams}),async(_req,res)=>
+    sendSuccess(res,await service.serviceBookingPreference(res.locals.auth,res.locals.validated.params.serviceId)));
+  router.put('/services/:serviceId/booking-preference',validate({params:serviceParams,body:preference}),async(_req,res)=>
+    sendSuccess(res,await service.serviceBookingPreference(res.locals.auth,res.locals.validated.params.serviceId,
+      res.locals.validated.body.instantBooking,res.locals.requestId)));
   for(const [path,name,singular,createSchema,updateSchema,querySchema,remove] of [
     ['slots','Slot','slot',schemas.slotCreateSchema,schemas.slotUpdateSchema,schemas.slotQuerySchema,'archiveSlot'],
     ['resources','Resource','resource',schemas.resourceCreateSchema,schemas.resourceUpdateSchema,schemas.resourceQuerySchema,'archiveResource'],

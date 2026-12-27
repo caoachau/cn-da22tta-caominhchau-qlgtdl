@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start:sepay-sandbox": "node --env-file-if-exists=../.cache/sepay-sandbox/test.env test/support/ui-server.js --sepay-polling",
+    "start:sepay-production": "node --env-file-if-exists=.env --env-file=../.cache/sepay-production/production.env src/server.js --sepay-production",
     "auth:create-admin": "node --env-file-if-exists=.env scripts/create-admin.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "start": "node --env-file-if-exists=.env src/server.js",
@@ -26,8 +28,10 @@
     "cors": "^2.8.5",
     "express": "^5.2.1",
     "jose": "6.2.12",
+    "jsqr": "^1.4.0",
     "mysql2": "3.24.5",
     "pino": "10.4.0",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.5",
     "swagger-ui-express": "5.0.1",
     "zod": "4.6.5"

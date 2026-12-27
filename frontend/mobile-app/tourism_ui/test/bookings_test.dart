@@ -111,6 +111,119 @@ void largeScreen(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('host payment shows customer countdown and received amount without transfer instructions', (tester) async {
+    tester.view.physicalSize = const Size(360, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var received = 0;
+    var checks = 0;
+    Widget screen() => MaterialApp(home: Scaffold(body: SingleChildScrollView(
+      child: CustomerTransferPayment(
+        host: true,
+        serverNow: DateTime.utc(2035, 1, 1),
+        onRefresh: () async { checks++; },
+        payment: {
+          'mode': 'PLATFORM_VERIFIED', 'appliedVnd': received, 'outstandingVnd': 2000 - received,
+          'sync': {'status': 'HEALTHY'},
+          'instructions': {'mode': 'PRODUCTION', 'bank': 'VietinBank', 'holder': 'TEST FIXTURE'},
+          'intents': received == 0 ? [{
+            'canApply': true, 'purpose': 'BOOKING_ADVANCE', 'mode': 'FULL',
+            'requiredVnd': 2000, 'paidVnd': 0, 'expiresAt': '2035-01-01T00:02:00Z',
+            'referenceCode': 'NEP0123456789ABCDEF01234567',
+          }] : [],
+        },
+      ),
+    )));
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(find.text('Khách cần thanh toán'), findsOneWidget);
+    expect(find.text('02:00'), findsOneWidget);
+    expect(find.text('2.000đ'), findsOneWidget);
+    expect(find.byType(PaymentInstructions), findsNothing);
+    await tapText(tester, 'Cập nhật thanh toán');
+    expect(checks, 1);
+    received = 2000;
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(find.text('Đã nhận qua Nếp'), findsOneWidget);
+    expect(find.text('Hệ thống đã ghi nhận đủ tiền thanh toán của đơn.'), findsOneWidget);
+    expect(find.text('Khách cần thanh toán'), findsNothing);
+    expect(find.text('02:00'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('customer payment countdown expires and preserves manual transfer details', (tester) async {
+    tester.view.physicalSize = const Size(360, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var checks = 0;
+    var serverTime = DateTime.utc(2035, 1, 1);
+    Widget screen() => MaterialApp(home: Scaffold(
+      body: SingleChildScrollView(child: CustomerTransferPayment(
+        serverNow: serverTime,
+        onRefresh: () async { checks++; },
+        payment: {
+          'mode': 'PLATFORM_VERIFIED', 'appliedVnd': 0,
+          'sync': {'status': 'HEALTHY', 'lastSuccessAt': '2035-01-01T00:00:00Z'},
+          'instructions': {'mode': 'PRODUCTION', 'bank': 'VietinBank', 'holder': 'TEST FIXTURE',
+            'accountNumber': '00000000001', 'contentPrefix': 'SEVQR '},
+          'intents': [{
+            'canApply': true, 'purpose': 'BOOKING_ADVANCE', 'mode': 'FULL',
+            'requiredVnd': 2000, 'paidVnd': 0,
+            'expiresAt': '2035-01-01T00:02:00Z',
+            'referenceCode': 'NEP0123456789ABCDEF01234567',
+          }],
+        },
+      )),
+    ));
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(find.text('02:00'), findsOneWidget);
+    expect(find.text('2.000đ'), findsOneWidget);
+    expect(find.textContaining('Đồng bộ gần nhất'), findsNothing);
+    expect(find.text('SEVQR NEP0123456789ABCDEF01234567'), findsNothing);
+    await tapText(tester, 'Chuyển khoản thủ công');
+    expect(find.text('SEVQR NEP0123456789ABCDEF01234567'), findsOneWidget);
+    serverTime = DateTime.utc(2035, 1, 1, 0, 2, 1);
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+    expect(find.text('Đã hết thời gian thanh toán'), findsOneWidget);
+    expect(find.text('SEVQR NEP0123456789ABCDEF01234567'), findsNothing);
+    await tapText(tester, 'Kiểm tra thanh toán');
+    expect(checks, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'VietinBank production payment displays prefixed transfer content',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: PaymentInstructions(
+              data: {
+                'mode': 'PRODUCTION',
+                'bank': 'VietinBank',
+                'holder': 'TEST FIXTURE',
+                'accountLast4': '0001',
+                'contentPrefix': 'SEVQR ',
+              },
+              reference: 'NEP0123456789ABCDEF01234567',
+              amount: 150000,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('SEVQR NEP0123456789ABCDEF01234567'), findsOneWidget);
+      expect(find.text('Ngân hàng: VietinBank'), findsOneWidget);
+      expect(find.text('Người nhận: TEST FIXTURE'), findsOneWidget);
+      expect(find.textContaining('Ngân hàng thử'), findsNothing);
+    },
+  );
   testWidgets(
     'household navigation reads incoming orders and requests instead of its customer history',
     (tester) async {
@@ -176,6 +289,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('Trả lời trước'), findsOneWidget);
+      final sessionEpoch = api.epoch;
+      final readsBefore = paths.length;
+      await tester.tap(find.byTooltip('Tải lại dữ liệu'));
+      await tester.pumpAndSettle();
+      expect(api.signedIn, isTrue);
+      expect(api.epoch, sessionEpoch);
+      expect(paths.length, greaterThan(readsBefore));
       expect(find.text('Khách xin hủy'), findsNothing);
       expect(find.text('Trao đổi cần trả lời'), findsNothing);
       await tapText(tester, 'Đơn mới · Lan');
@@ -430,13 +550,9 @@ void main() {
       api.addBookingItem('2', 'Phòng', line);
       await tester.pumpWidget(MaterialApp(home: BookingCheckoutPage(api: api)));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Kiểm tra và lấy báo giá');
-      await tapText(
-        tester,
-        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
-      );
+      await tapText(tester, 'Cập nhật giá');
       final button = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Gửi yêu cầu giữ chỗ'),
+        find.widgetWithText(FilledButton, 'Xem lại và xác nhận'),
       );
       expect(button.onPressed, isNull);
       expect(holds, 0);
@@ -522,7 +638,9 @@ void main() {
       api.addBookingItem('2', 'Phòng kiểm thử', line);
       await tester.pumpWidget(MaterialApp(home: BookingCheckoutPage(api: api)));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Kiểm tra và lấy báo giá');
+      await tapText(tester, 'Cập nhật giá');
+      await tapText(tester, 'Xem lại và xác nhận');
+      await tapText(tester, 'Điểm hẹn và điều kiện');
       expect(find.textContaining('Bữa sáng'), findsOneWidget);
       await tapText(
         tester,
@@ -592,7 +710,8 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: BookingCheckoutPage(api: api)));
       await tester.pumpAndSettle();
       expect(holds, isEmpty);
-      await tapText(tester, 'Kiểm tra và lấy báo giá');
+      await tapText(tester, 'Cập nhật giá');
+      await tapText(tester, 'Xem lại và xác nhận');
       await tapText(
         tester,
         'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
@@ -615,6 +734,7 @@ void main() {
       expect(find.text('Khung giờ đã hết chỗ.'), findsOneWidget);
       expect(holds, isEmpty);
       await tapText(tester, 'Tiếp tục đặt với Hộ B');
+      await tapText(tester, 'Xem lại và xác nhận');
       await tapText(
         tester,
         'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
@@ -627,6 +747,84 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'price change remains visible until the customer confirms the new quote',
+    (tester) async {
+      largeScreen(tester);
+      var total = 400000;
+      var holds = 0;
+      final api = await apiWith((r) async {
+        if (r.url.path.endsWith('/bookings/quote')) {
+          return ok({
+            'quote': {...quote, 'totalVnd': total, 'token': 'quote-$total'},
+          });
+        }
+        if (r.method == 'POST' && r.url.path.endsWith('/bookings')) holds++;
+        return ok(detail());
+      });
+      addTearDown(api.dispose);
+      api.addBookingItem('2', 'Phòng kiểm thử', line);
+      await tester.pumpWidget(MaterialApp(home: BookingCheckoutPage(api: api)));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Xem lại và xác nhận');
+      await tapText(
+        tester,
+        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
+      );
+      total = 470000;
+      final signedInEpoch = api.epoch;
+      final signedInUser = api.user!['id'];
+      await tester.pump(const Duration(seconds: 25));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Giá cũ 400.000đ · Giá mới 470.000đ'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Cập nhật giá');
+      await tapText(tester, 'Cập nhật giá');
+      expect(api.signedIn, isTrue);
+      expect(api.epoch, signedInEpoch);
+      expect(api.user!['id'], signedInUser);
+      final contactFields = tester.widgetList<TextFormField>(
+        find.byType(TextFormField),
+      );
+      expect(
+        contactFields.map((field) => field.controller?.text),
+        containsAll(['Khách kiểm thử', '0901234567']),
+      );
+      expect(
+        find.textContaining('Giá cũ 400.000đ · Giá mới 470.000đ'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Gửi yêu cầu giữ chỗ'),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tapText(
+        tester,
+        'Tôi đã kiểm tra hạng mục, thời gian, giá và điều kiện phục vụ.',
+      );
+      expect(
+        find.textContaining('Giá cũ 400.000đ · Giá mới 470.000đ'),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Gửi yêu cầu giữ chỗ'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(holds, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets(
     'booking detail hides private data immediately after account changes',
     (tester) async {
@@ -837,4 +1035,30 @@ void main() {
     await tapText(tester, 'Lưu');
     expect(posted?['amountVnd'], -40000);
   });
+  test(
+    'customer terminal booking label takes priority over stale fulfillment',
+    () {
+      expect(
+        bookingStatusLabel({
+          'status': 'EXPIRED',
+          'fulfillmentStage': 'CANCELLED',
+        }),
+        'Hết hạn giữ chỗ',
+      );
+      expect(
+        bookingStatusLabel({
+          'status': 'REJECTED',
+          'fulfillmentStage': 'READY_FOR_ARRIVAL',
+        }),
+        'Hộ từ chối',
+      );
+      expect(
+        bookingStatusLabel({
+          'status': 'CANCELLED',
+          'fulfillmentStage': 'IN_SERVICE',
+        }),
+        'Đã hủy',
+      );
+    },
+  );
 }

@@ -16,6 +16,30 @@ export function createBookingRouter(service,authService){
   router.use(['/bookings','/households/me/bookings','/households/me/financial-entries','/households/me/reviews','/admin/bookings','/admin/finance','/admin/financial-entries','/admin/reviews','/notifications'],authenticate(authService));
   const params=z.strictObject({bookingId:id});
   const customers=requireRoles('CUSTOMER','HOUSEHOLD'),hosts=requireRoles('HOUSEHOLD'),admins=requireRoles('ADMIN');
+  const details = new Map();
+  function limitPaymentStatus(req,res,next){
+    if(!service.paymentPollingEnabled)return next();
+    const now = Date.now(), user = res.locals.auth.user.id;
+    const keys = [[`user:${user}`,40],[`ip:${req.ip}`,360]];
+    for(const [key,limit] of keys){
+      let bucket=details.get(key);
+      if(!bucket||bucket.until<=now){
+        if(details.size>=10000)for(const [entry,value] of details)if(value.until<=now)details.delete(entry);
+        if(!bucket&&details.size>=10000){
+          res.set('Retry-After','60');
+          throw new AppError('RATE_LIMITED');
+        }
+        bucket={count:0,until:now+60000};
+        details.set(key,bucket);
+      }
+      if(bucket.count>=limit){
+        res.set('Retry-After',String(Math.ceil((bucket.until-now)/1000)));
+        throw new AppError('RATE_LIMITED');
+      }
+      bucket.count++;
+    }
+    next();
+  }
   router.post('/bookings/quote',customers,validate({body:s.cart}),async(_req,res)=>sendSuccess(res,await service.quote(res.locals.auth,res.locals.validated.body)));
   router.post('/bookings',customers,validate({body:s.hold}),async(_req,res)=>sendSuccess(res,await service.hold(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/bookings',customers,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
@@ -26,7 +50,7 @@ export function createBookingRouter(service,authService){
   router.get('/households/me/bookings',hosts,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{audience:'host'})));
   router.get('/admin/bookings',admins,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query,{adminOnly:true})));
   for(const [base,guard]of [['/bookings',customers],['/households/me/bookings',hosts],['/admin/bookings',admins]]){
-    router.get(`${base}/:bookingId`,guard,validate({params}),async(_req,res)=>sendSuccess(res,await service.get(res.locals.auth,res.locals.validated.params.bookingId)));
+    router.get(`${base}/:bookingId`,guard,validate({params}),limitPaymentStatus,async(_req,res)=>sendSuccess(res,await service.get(res.locals.auth,res.locals.validated.params.bookingId)));
   }
   const fulfillmentRoutes=[
     ['/bookings',customers,'customer',['issue-code','late','confirm','evidence','dispute','dispute-reply']],

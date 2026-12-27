@@ -93,13 +93,16 @@ export function createRoomService({repository}) {
       return repository.transaction(async tx=>{
         const {actor,household,room}=await context(tx,auth,roomId);editable(household,room);
         const latest=await tx.latestRoom(roomId,true);match(latest,input);
-        if(latest.status==='PENDING')return {...await view(tx,room,latest),changed:false};
-        if(latest.status!=='DRAFT')throw new AppError('INVALID_STATE');
+        if(latest.status==='APPROVED'&&String(room.published_revision_id)===String(latest.id))return {...await view(tx,room,latest),changed:false};
+        if(!['DRAFT','PENDING'].includes(latest.status))throw new AppError('INVALID_STATE');
         if(pricingToken(room)!==input.pricingToken)throw new AppError('STALE_VERSION');
-        await publication(tx,room,household,profileInput(latest,room));
-        await tx.submitRoom(latest,Number(room.nightly_price_vnd));
-        await tx.event({householdId:household.id,actor,entityType:'ROOM',entityId:roomId,action:'ROOM_SUBMITTED',from:'DRAFT',to:'PENDING',requestId,after:{revisionId:String(latest.id),version:latest.version}});
-        return {...await view(tx,room),changed:true};
+        const profile=profileInput(latest,room);
+        await publication(tx,room,household,profile);
+        if(latest.status==='DRAFT')await tx.submitRoom(latest,Number(room.nightly_price_vnd));
+        await tx.reviewRoom(latest.id,actor.id,'APPROVED','Chủ hộ tự công khai phòng lưu trú');
+        await tx.publishRoom(room.id,latest.id,profile);
+        await tx.event({householdId:household.id,actor,entityType:'ROOM',entityId:roomId,action:'ROOM_OWNER_PUBLISHED',from:latest.status,to:'APPROVED',requestId,after:{revisionId:String(latest.id),version:latest.version}});
+        return {...await view(tx,await tx.room(room.id)),changed:true};
       });
     },
     async history(auth,roomId,input) {
@@ -114,6 +117,7 @@ export function createRoomService({repository}) {
         if(room.supply_status!==input.expectedState.supplyStatus||room.visibility!==input.expectedState.visibility)throw new AppError('STALE_VERSION');
         if(room.supply_status==='RETIRED'&&input.supplyStatus!=='RETIRED')throw new AppError('INVALID_STATE');
         if(household.approval_status!=='APPROVED'&&(input.supplyStatus==='AVAILABLE'||input.visibility==='VISIBLE'))throw new AppError('HOUSEHOLD_NOT_APPROVED');
+        if(input.visibility==='VISIBLE')await tx.assertContentCanShow('ROOM',roomId);
         const changed=room.supply_status!==input.supplyStatus||room.visibility!==input.visibility;
         if(changed) {
           await tx.setRoomStatus(roomId,input);
@@ -157,6 +161,7 @@ export function createRoomService({repository}) {
         const {actor,owner,household,room}=await adminContext(tx,auth,object);writable(household,room);
         const latest=await tx.latestRoom(room.id,true);match(latest,{revisionId,version:input.version});
         if(latest.status!=='PENDING') {
+          if(latest.status==='APPROVED'&&input.decision==='APPROVED'&&String(latest.reviewed_by)===String(owner.id)&&String(room.published_revision_id)===String(latest.id))return {...await view(tx,room,latest),changed:false};
           if(latest.status===input.decision&&String(latest.reviewed_by)===auth.user.id&&latest.review_note===reason)return {...await view(tx,room,latest),changed:false};
           throw new AppError('INVALID_STATE');
         }

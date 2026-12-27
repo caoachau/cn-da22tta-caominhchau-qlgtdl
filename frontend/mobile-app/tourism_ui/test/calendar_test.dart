@@ -538,7 +538,12 @@ void main() {
                 'offers': [
                   {
                     'offerId': '41',
-                    'available': participants <= 2,
+                    'available':
+                        participants <=
+                        2 *
+                            int.parse(
+                              request.url.queryParameters['units'] ?? '1',
+                            ),
                     'remainingCapacity': 6,
                     'unitPriceVnd': 100000,
                   },
@@ -608,4 +613,68 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('service calendar continues past the first 100 records', (
+    tester,
+  ) async {
+    final pages = <int>[];
+    final api = await apiWith((request) async {
+      if (request.url.path.endsWith('/slots')) {
+        final page = int.parse(request.url.queryParameters['page']!);
+        pages.add(page);
+        final date = request.url.queryParameters['from']!.substring(0, 10);
+        return ok({
+          // A page may include filtered records on the server. Total still controls pagination.
+          'total': 101,
+          'items': [
+            {
+              'id': '$page',
+              'startsAt': '${date}T09:00:00+07:00',
+              'endsAt': '${date}T11:00:00+07:00',
+              'offers': [
+                {
+                  'offerId': '41',
+                  'available': page == 2,
+                  'remainingCapacity': page == 2 ? 8 : 0,
+                  'unitPriceVnd': 100000,
+                },
+              ],
+            },
+          ],
+        });
+      }
+      throw StateError('Unexpected booking request');
+    });
+    addTearDown(api.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: FilledButton(
+              onPressed: () => selectBookingItem(context, api, 'services', {
+                'id': '1',
+                'householdId': '3',
+                'title': 'Lịch nhiều trang',
+                'offers': [
+                  {
+                    'id': '41',
+                    'name': 'Khách ghép',
+                    'pricingType': 'PER_PERSON',
+                    'unitLabel': 'người',
+                    'minParticipants': 1,
+                  },
+                ],
+              }),
+              child: const Text('Mở lịch'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở lịch'));
+    await tester.pumpAndSettle();
+    expect(pages, [1, 2]);
+    expect(find.text('Còn 8 chỗ'), findsOneWidget);
+    expect(find.text('Không đủ chỗ cho nhóm'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -133,7 +133,7 @@ export const openApiDocument = {
   },
   components: {
     securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      SePayWebhookKey:{type:'apiKey',in:'header',name:'Authorization',description:'Apikey followed by the configured Sandbox webhook key'} },
+      SePayWebhookKey:{type:'apiKey',in:'header',name:'Authorization',description:'Apikey followed by the configured webhook key for the selected environment'} },
     schemas: {
       ...auth.schemas,
       ...households.schemas,

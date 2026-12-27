@@ -81,7 +81,7 @@ test('empty installation verifies the full manifest without seed; replay is a no
   const stageNine=await applyMigrations(worker,name,throughNine);
   assert.deepEqual(stageNine.verification,{tableCount:46,primaryKeys:46,foreignKeys:135,enforcedChecks:195});
   const result = await applyMigrations(worker, name, plan, options);
-  assert.deepEqual(result.verification,{tableCount:73,primaryKeys:73,foreignKeys:208,enforcedChecks:232});
+  assert.deepEqual(result.verification,{tableCount:78,primaryKeys:78,foreignKeys:210,enforcedChecks:233});
   assert.deepEqual(result.history.slice(0,8),stageEight.history);
   assert.deepEqual(result.history.map(r => [r.version,r.status,r.checksum]),
     plan.migrations.map(m => [m.version,'APPLIED',m.checksum]));

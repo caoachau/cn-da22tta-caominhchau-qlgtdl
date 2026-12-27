@@ -26,28 +26,31 @@ export function createOutboundQueries(execute,rows,insert){
     expiredOutboundClaims:at=>rows(`SELECT id FROM finance_outbound_orders WHERE status='EXECUTING' AND claimed_at<=?
       ORDER BY id LIMIT 50 FOR UPDATE`,[at]),
     mockOutboundByReference:reference=>one('SELECT order_id FROM finance_mock_outbound_transfers WHERE reference_code=? FOR UPDATE',[reference]),
+    verifiedOutbound:id=>one('SELECT * FROM finance_verified_outbound_transfers WHERE order_id=? FOR UPDATE',[id]),
+    verifiedOutboundTransaction:(account,id)=>one('SELECT * FROM finance_verified_outbound_transfers WHERE account_id=? AND provider_tx_id=? FOR UPDATE',[account,id]),
+    addVerifiedOutbound:data=>insert('finance_verified_outbound_transfers',data),
     addMockOutbound:data=>insert('finance_mock_outbound_transfers',data),
     spendFinanceReservation:id=>execute('UPDATE finance_reservations SET spent_at=UTC_TIMESTAMP(6) WHERE id=?',[id]),
     outboundForBooking:id=>rows(`SELECT o.*,l.amount_vnd line_vnd,${completedAt},m.created_at transferred_at FROM finance_outbound_lines l
       JOIN finance_outbound_orders o ON o.id=l.order_id
       LEFT JOIN finance_mock_outbound_transfers m ON m.order_id=o.id AND o.status='COMPLETED'
       WHERE l.booking_id=? ORDER BY o.id DESC`,[id]),
-    outboundQueue:({before,status,kind,householdId,code,exceptions,overdue})=>rows(`SELECT o.*,${completedAt},
+    outboundQueue:({before,status,kind,householdId,code,exceptions,overdue,source='DEMO'})=>rows(`SELECT o.*,${completedAt},
       (SELECT e.reason FROM finance_outbound_events e WHERE e.order_id=o.id AND e.reason IS NOT NULL
         ORDER BY e.id DESC LIMIT 1) basis FROM finance_outbound_orders o
-      WHERE id<? ${status?'AND status=?':''} ${kind?'AND kind=?':''} ${householdId?'AND household_id=?':''} ${code?'AND code=?':''}
+      WHERE source=? AND id<? ${status?'AND status=?':''} ${kind?'AND kind=?':''} ${householdId?'AND household_id=?':''} ${code?'AND code=?':''}
       ${exceptions?"AND status IN ('UNKNOWN','MISMATCH','BLOCKED')":''}
       ${overdue?"AND due_at<UTC_TIMESTAMP(6) AND status NOT IN ('COMPLETED','CANCELLED','FAILED')":''}
-      ORDER BY id DESC LIMIT 51`,[before,...[status,kind,householdId,code].filter(Boolean)]),
-    settlementQueue:before=>rows(`SELECT b.id,b.household_id,b.status,b.total_vnd FROM bookings b
-      JOIN booking_fulfillment f ON f.booking_id=b.id JOIN finance_books k ON k.booking_id=b.id AND k.source='DEMO'
+      ORDER BY id DESC LIMIT 51`,[source,before,...[status,kind,householdId,code].filter(Boolean)]),
+    settlementQueue:(before,source='DEMO')=>rows(`SELECT b.id,b.household_id,b.status,b.total_vnd FROM bookings b
+      JOIN booking_fulfillment f ON f.booking_id=b.id JOIN finance_books k ON k.booking_id=b.id AND k.source=?
       WHERE b.id<? AND b.status IN ('COMPLETED','CANCELLED','NO_SHOW','EXPIRED','REJECTED')
         AND NOT EXISTS (SELECT 1 FROM finance_settlements s WHERE s.booking_id=b.id)
-      ORDER BY b.id DESC LIMIT 51`,[before]),
-    outboundBalances:({before,householdId,account})=>rows(`SELECT b.id,b.household_id,b.status,
+      ORDER BY b.id DESC LIMIT 51`,[source,before]),
+    outboundBalances:({before,householdId,account,source='DEMO'})=>rows(`SELECT b.id,b.household_id,b.status,
       MAX(s.reason) basis,MAX(s.created_by) reviewed_by,MAX(c.expires_at) due_at,
       SUM(CASE WHEN j.to_account=? THEN j.amount_vnd WHEN j.from_account=? THEN -j.amount_vnd ELSE 0 END) amount_vnd
-      FROM bookings b JOIN finance_books k ON k.booking_id=b.id AND k.source='DEMO'
+      FROM bookings b JOIN finance_books k ON k.booking_id=b.id AND k.source=?
       JOIN finance_journal j ON j.book_id=k.id AND (j.to_account=? OR j.from_account=?)
       LEFT JOIN LATERAL (SELECT reason,created_by FROM finance_settlements WHERE booking_id=b.id ORDER BY version DESC LIMIT 1) s ON TRUE
       LEFT JOIN LATERAL (SELECT p.expires_at FROM finance_debt_claims d JOIN payment_claims p ON p.id=d.claim_id
@@ -57,15 +60,15 @@ export function createOutboundQueries(execute,rows,insert){
         AND NOT EXISTS (SELECT 1 FROM booking_disputes d JOIN complaints c ON c.id=d.complaint_id
           WHERE d.booking_id=b.id AND c.status IN ('OPEN','IN_REVIEW'))`:''}
       GROUP BY b.id,b.household_id,b.status HAVING amount_vnd>0 ORDER BY b.id DESC LIMIT 51`,
-      [account,account,account,account,before,...(householdId?[householdId]:[])]),
-    outboundHouseholdMoney:id=>rows(`SELECT b.status,j.from_account,j.to_account,SUM(j.amount_vnd) amount_vnd
-      FROM bookings b JOIN finance_books k ON k.booking_id=b.id AND k.source='DEMO'
+      [account,account,source,account,account,before,...(householdId?[householdId]:[])]),
+    outboundHouseholdMoney:(id,source='DEMO')=>rows(`SELECT b.status,j.from_account,j.to_account,SUM(j.amount_vnd) amount_vnd
+      FROM bookings b JOIN finance_books k ON k.booking_id=b.id AND k.source=?
       JOIN booking_fulfillment f ON f.booking_id=b.id JOIN finance_journal j ON j.book_id=k.id
-      WHERE b.household_id=? GROUP BY b.status,j.from_account,j.to_account`,[id]),
-    outboundHouseholdOrders:(id,{before,from,to,status,limit})=>rows(`SELECT o.*,${completedAt}
-      FROM finance_outbound_orders o WHERE household_id=? AND kind='PAYOUT' AND o.id<?
+      WHERE b.household_id=? GROUP BY b.status,j.from_account,j.to_account`,[source,id]),
+    outboundHouseholdOrders:(id,{before,from,to,status,limit,source='DEMO'})=>rows(`SELECT o.*,${completedAt}
+      FROM finance_outbound_orders o WHERE source=? AND household_id=? AND kind='PAYOUT' AND o.id<?
       ${from?'AND o.created_at>=? AND o.created_at<?':''} ${status?'AND o.status=?':''}
-      ORDER BY o.id DESC LIMIT ?`,[id,before,...(from?[from,to]:[]),...(status?[status]:[]),limit]),
+      ORDER BY o.id DESC LIMIT ?`,[source,id,before,...(from?[from,to]:[]),...(status?[status]:[]),limit]),
     outboundHouseholdLines:id=>rows(`SELECT l.booking_id,l.amount_vnd,s.service_vnd,s.fee_vnd,s.compensation_vnd,
       s.service_vnd-s.fee_vnd+s.compensation_vnd-(base.service_vnd-base.fee_vnd+base.compensation_vnd) adjustment_vnd,
       (SELECT SUM(j.amount_vnd) FROM finance_journal j WHERE j.book_id=l.book_id
@@ -81,14 +84,14 @@ export function createOutboundQueries(execute,rows,insert){
         ORDER BY prior.id DESC LIMIT 1
       ) previous_payout ON TRUE
       WHERE l.order_id=? ORDER BY l.booking_id`,[id]),
-    automaticPayoutCandidates:()=>rows(`SELECT b.id,b.household_id FROM finance_books k JOIN bookings b ON b.id=k.booking_id
+    automaticPayoutCandidates:(source='DEMO')=>rows(`SELECT b.id,b.household_id FROM finance_books k JOIN bookings b ON b.id=k.booking_id
       JOIN cooperation_profiles p ON p.household_id=b.household_id AND p.payout_verified_at IS NOT NULL
       JOIN finance_journal j ON j.book_id=k.id AND ('HOUSEHOLD_DUE' IN (j.from_account,j.to_account))
-      WHERE k.source='DEMO' AND EXISTS (SELECT 1 FROM finance_settlements s WHERE s.booking_id=b.id)
+      WHERE k.source=? AND EXISTS (SELECT 1 FROM finance_settlements s WHERE s.booking_id=b.id)
         AND NOT EXISTS (SELECT 1 FROM booking_disputes d JOIN complaints c ON c.id=d.complaint_id
           WHERE d.booking_id=b.id AND c.status IN ('OPEN','IN_REVIEW'))
       GROUP BY b.id,b.household_id HAVING SUM(IF(j.to_account='HOUSEHOLD_DUE',j.amount_vnd,-j.amount_vnd))>0
-      ORDER BY b.household_id,b.id LIMIT 100`,[]),
+      ORDER BY b.household_id,b.id LIMIT 100`,[source]),
     outboundActiveForDispute:id=>rows(`SELECT o.* FROM finance_outbound_lines l
       JOIN finance_outbound_orders o ON o.id=l.order_id WHERE l.booking_id=?
         AND o.status IN ('READY','EXECUTING','RECONCILING','BLOCKED','UNKNOWN','MISMATCH') ORDER BY o.id FOR UPDATE`,[id]),

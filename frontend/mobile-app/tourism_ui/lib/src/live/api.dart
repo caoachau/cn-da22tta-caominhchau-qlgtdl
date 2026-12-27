@@ -44,7 +44,8 @@ const errorMessages = {
   'SERVICE_OFFER_INVALID':
       'Cần ít nhất một phương thức bán đang bật, có phạm vi phục vụ rõ ràng.',
   'SERVICE_OFFER_LIMIT': 'Một dịch vụ có tối đa 32 phương thức bán đang bật.',
-  'OFFER_CONFIGURATION_LOCKED': 'Phương thức bán đã được gửi duyệt hoặc sử dụng. Hãy tạo phương thức thay thế.',
+  'OFFER_CONFIGURATION_LOCKED': 'Cách tính tiền hoặc cách tham gia đang gắn lịch, hoặc phương thức đang xét duyệt lần đầu. Bạn có thể tạo phương thức thay thế, hoặc cập nhật giá và nội dung phục vụ.',
+  'CONTENT_MODERATED': 'Nội dung đang bị Admin tạm ẩn. Bạn có thể chỉnh sửa và liên hệ quản trị viên để gỡ hạn chế.',
   'ROOM_CONFIGURATION_LOCKED': 'Phòng còn cam kết phục vụ. Chưa thể đổi điểm, sức chứa hoặc giờ nhận/trả.',
   'STALE_VERSION': 'Dữ liệu đã thay đổi trên thiết bị khác. Hãy tải lại, đối chiếu rồi thao tác lại.',
   'INVALID_STATE':
@@ -63,7 +64,7 @@ const errorMessages = {
   'CALENDAR_COMMITMENT_CONFLICT': 'Thay đổi này ảnh hưởng đến cam kết đặt chỗ hoặc tài nguyên đang được sử dụng.',
   'RESOURCE_CODE_EXISTS': 'Hộ đã có tài nguyên với mã này.',
   'HOLD_EXPIRED': 'Yêu cầu đã hết hạn giữ chỗ. Vui lòng kiểm tra và đặt lại.',
-  'HOLD_WINDOW_TOO_SHORT': 'Không còn đủ 30 phút để hộ phản hồi trước hạn giữ chỗ. Vui lòng chọn lịch khác.',
+  'HOLD_WINDOW_TOO_SHORT': 'Lịch này đã qua hạn nhận đặt. Chọn lịch khác hoặc dùng chuyển khoản để đặt ngay nếu còn trước giờ bắt đầu.',
   'CANCELLATION_REQUEST_REQUIRED':
       'Vui lòng dùng chức năng yêu cầu hủy và chờ hộ xác nhận.',
   'CANCELLATION_PENDING':
@@ -71,7 +72,7 @@ const errorMessages = {
   'SERVICE_ALREADY_STARTED': 'Đơn đã có phục vụ hoặc giao tài sản. Cần đối chiếu kết quả thực tế trước khi đóng đơn.',
   'HOLD_LIMIT': 'Bạn có tối đa 5 yêu cầu đang giữ chỗ. Hủy yêu cầu không cần thiết hoặc chờ hết hạn.',
   'QUOTE_CHANGED':
-      'Giá hoặc điều kiện đã thay đổi. Hãy lấy báo giá mới và kiểm tra lại.',
+      'Giá hoặc điều kiện đã thay đổi. Bấm Cập nhật giá rồi kiểm tra và xác nhận lại.',
   'COOPERATION_INACTIVE': 'Hộ dân đang tạm dừng nhận đơn trực tuyến mới.',
   'BOOKING_DISPUTED': 'Đơn đang có phản ánh cần Admin xác minh.',
   'CHECK_IN_CODE_INVALID': 'Mã khách cung cấp chưa đúng. Kiểm tra và thử lại.',
@@ -171,6 +172,9 @@ class TourismApi extends ChangeNotifier {
   int _epoch = 0;
   final _changes = StreamController<Set<String>>.broadcast();
   Stream<Set<String>> get changes => _changes.stream;
+  void reloadData() {
+    if (!_disposed) _changes.add({'*'});
+  }
   Completer<void>? _stopChanges;
   String? sessionNotice;
   bool get signedIn => user != null;

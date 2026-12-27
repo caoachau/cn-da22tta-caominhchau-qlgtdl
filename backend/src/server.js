@@ -24,11 +24,16 @@ import { createCustomerRepository } from './customers/repository.js';
 import { createCustomerService } from './customers/service.js';
 import { createCustomerRequestService } from './customers/requests.js';
 import { createChangeFeed } from './shared/realtime.js';
+import { createSePayPollingProvider,sePayPollingConfig,startSePayPollingWorker } from './finance/sepay-polling.js';
+import { createFinanceRouter } from './finance/router.js';
+import { createCooperation } from './finance/cooperation.js';
+import { hkdfSync } from 'node:crypto';
 
 const port = Number(process.env.PORT ?? '5000');
 let database;
 let server;
 let stopBookingExpiry;
+let stopPaymentPolling;
 const changeFeed = createChangeFeed();
 const startupDeadline = setTimeout(() => {
   logger.error({ event: 'startup_failed', code: 'STARTUP_TIMEOUT' }, 'Startup failed');
@@ -36,11 +41,22 @@ const startupDeadline = setTimeout(() => {
 }, 40_000);
 
 try {
+  if (process.env.NEP_PAYMENT_MODE === 'SEPAY_SANDBOX') {
+    throw new DatabaseConfigError('SEPAY_SANDBOX_USE_ISOLATED_SERVER');
+  }
+  let polling,fulfillmentSecret;
+  if(process.argv.includes('--sepay-production')&&process.env.NEP_PAYMENT_MODE!=='SEPAY_PRODUCTION')throw new DatabaseConfigError('INVALID_SEPAY_MODE');
+  if(process.env.NEP_PAYMENT_MODE){
+    try{polling=sePayPollingConfig(process.env);}catch(error){throw new DatabaseConfigError(error.message);}
+    if(!polling.production||process.env.NODE_ENV==='test')throw new DatabaseConfigError('INVALID_SEPAY_PRODUCTION_ENV');
+    if(!/^[a-f0-9]{64}$/i.test(process.env.SEPAY_FULFILLMENT_SECRET??''))throw new DatabaseConfigError('INVALID_SEPAY_FULFILLMENT_SECRET');
+    fulfillmentSecret=Buffer.from(process.env.SEPAY_FULFILLMENT_SECRET,'hex');
+  }
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new DatabaseConfigError('INVALID_PORT');
   const options = authOptions();
   database = createDatabase(process.env, changeFeed.publish);
   const tls = await database.check();
-  logger.info({ event: 'database_verified', driver: 'mysql2/promise', ...tls }, 'Database TLS verified');
+  logger.info({ event: 'database_verified', driver: 'mysql2/promise', ...tls }, 'Database connection verified');
   const authService = createAuthService({ repository: createAuthRepository(database), options });
   const householdService = createHouseholdService({ repository: createHouseholdRepository(database) });
   const catalogService = createCatalogService({ repository: createCatalogRepository(database) });
@@ -49,20 +65,36 @@ try {
   const storage = createImageStorage();
   const contentService = createContentService({ repository: createContentRepository(database), storage });
   const calendarService = createCalendarService({repository:createCalendarRepository(database),serviceService,roomService});
-  const bookingService=createBookingService({repository:createBookingRepository(database)});
+  const paymentProvider=polling?createSePayPollingProvider(polling):null;
+  if(polling)await database.withConnection(async connection=>{
+    for(const table of ['sepay_poll_state','sepay_poll_exceptions','slot_booking_preferences','service_booking_preferences','sepay_webhook_inbox','finance_verified_outbound_transfers']){
+      await connection.query(`SELECT 1 FROM ${table} LIMIT 0`);
+    }
+  });
+  const bookingRepository=createBookingRepository(database);
+  const payoutKey=polling?Buffer.from(hkdfSync('sha256',fulfillmentSecret,Buffer.alloc(0),'nep-production-payout-v1',32)):null;
+  const cooperation=polling?createCooperation({repository:bookingRepository,provider:paymentProvider,key:payoutKey}):null;
+  const bookingService=createBookingService({repository:bookingRepository,paymentProvider,cooperation,
+    outboundOptions:polling?{key:payoutKey,permit:()=>true}:null,
+    financeLedgerEnabled:Boolean(paymentProvider),fulfillmentSecret,fulfillmentStorage:storage});
   const customerService = createCustomerService({repository:createCustomerRepository(database),serviceService,roomService,catalogService});
-  const customerRequestService = createCustomerRequestService({database,serviceService});
-  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, changeFeed, workspace: { database, storage }, trustProxy: options.trustProxy });
+  const customerRequestService = createCustomerRequestService({database,serviceService,fulfillmentEnabled:Boolean(fulfillmentSecret)});
+  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, changeFeed, workspace: { database, storage }, trustProxy: options.trustProxy,
+    apiRouter:paymentProvider?createFinanceRouter(bookingService,authService,cooperation):undefined });
   server = await new Promise((resolve, reject) => {
-    const listener = app.listen(port, '0.0.0.0', () => resolve(listener));
+    const listener = app.listen(port, process.env.API_BIND_HOST??'0.0.0.0', () => resolve(listener));
     listener.once('error', reject);
   });
   logger.info({ event: 'server_started', port }, 'API listening');
-  stopBookingExpiry=startBookingExpiry({expireHolds:async()=>{await bookingService.expireHolds();await customerRequestService.expireHolds();}},logger);
+  if(polling)stopPaymentPolling=startSePayPollingWorker({database,config:polling,provider:paymentProvider,
+    ingest:event=>bookingService.ingestPolledPayment(event),report:code=>logger[code==='SEPAY_WEBHOOK_VERIFIED'?'info':'warn']({event:'sepay_poll',code},'SePay polling')});
+  stopBookingExpiry=startBookingExpiry({expireHolds:async()=>{await bookingService.expireHolds();await customerRequestService.expireHolds();},
+    sweepFulfillment:polling?()=>bookingService.sweepFulfillment():undefined},logger);
 } catch (error) {
   logger.error({ event: 'startup_failed', code: error instanceof AuthConfigError ? error.code : databaseErrorCode(error) }, 'Startup failed');
   try {
     changeFeed.close();
+    await stopPaymentPolling?.();
     await database?.close();
   } catch {
     logger.error({ event: 'startup_cleanup_failed', code: 'DATABASE_CLOSE_FAILED' }, 'Database cleanup failed');
@@ -83,6 +115,7 @@ async function shutdown() {
   }, 10_000);
   try {
     changeFeed.close();
+    await stopPaymentPolling?.();
     if (server) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     await stopBookingExpiry?.();
     await database?.close();

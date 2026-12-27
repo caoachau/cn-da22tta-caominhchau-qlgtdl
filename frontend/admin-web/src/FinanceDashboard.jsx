@@ -8,7 +8,7 @@ import {collectFinancePages,profitBar} from './finance-pagination.js';
 gsap.registerPlugin(useGSAP);
 const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'});
 export const reportMoney=value=>`${BigInt(value??0).toLocaleString('vi-VN')} ₫`;
-const sourceLabels={DEMO:'Mock',SEPAY_SANDBOX:'SePay Test Mode'};
+const sourceLabels={DEMO:'Mock',SEPAY_SANDBOX:'SePay Test Mode',PLATFORM_VERIFIED:'SePay Production'};
 const categories={INFRASTRUCTURE:'Hạ tầng',SERVERS:'Máy chủ',STORAGE:'Lưu trữ',MARKETING:'Marketing',PROMOTION:'Khuyến mãi nền tảng',
   SUPPORT:'Hỗ trợ vận hành',PAYMENT:'Ngân hàng và thanh toán',OTHER:'Khác'};
 const bookingLabels={PENDING:'Giữ chỗ',CONFIRMED:'Đã xác nhận',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy',REJECTED:'Từ chối',EXPIRED:'Hết hạn',NO_SHOW:'Vắng mặt',INTERRUPTED:'Gián đoạn'};
@@ -278,7 +278,7 @@ export function PlatformExpenses({api,source}){
   </section>;
 }
 
-export function FinanceVouchers({api}){
+export function FinanceVouchers({api,production=false}){
   const path='/admin/finance/vouchers',state=useRemote(api,path);
   const [error,setError]=useState(null),[busy,setBusy]=useState(false);
   async function create(event){
@@ -293,9 +293,9 @@ export function FinanceVouchers({api}){
       state.reload();
     }catch(failure){setError(failure);}finally{setBusy(false);}
   }
-  return <section><h3>Voucher theo hộ dân</h3><p>Mã do Nếp. tài trợ chỉ được giữ khi sổ vốn Mock còn đủ nguồn riêng.</p>
+  return <section><h3>Voucher theo hộ dân</h3><p>{production?'Mã ưu đãi do hộ dân chịu phần giảm giá, áp dụng trực tiếp vào tổng tiền khách thanh toán.':'Mã do Nếp. tài trợ chỉ được giữ khi sổ vốn Mock còn đủ nguồn riêng.'}</p>
     <ErrorNotice error={state.error??error}/>
-    <details className="offer"><summary>Tạo voucher do Nếp. tài trợ</summary><form className="finance-filter-grid" onSubmit={create}>
+    <details className="offer"><summary>{production?'Tạo mã ưu đãi do hộ tài trợ':'Tạo voucher do Nếp. tài trợ'}</summary><form className="finance-filter-grid" onSubmit={create}>
       <Field label="Mã ưu đãi" name="code" pattern="[A-Za-z0-9_\-]{3,32}" required/>
       <Field label="Mã hộ áp dụng" name="householdId" pattern="[1-9][0-9]{0,19}" required/>
       <Field label="Cách giảm" name="kind" as="select"><option value="FIXED">Số tiền cố định</option><option value="PERCENT">Phần trăm</option></Field>

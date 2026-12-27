@@ -140,26 +140,35 @@ function OutboundOrder({api,id,onBooking,onChanged}){
   function send(event,command){
     event.preventDefault();
     const form=new FormData(event.currentTarget);
-    action.run('POST',`${path}/${command}`,Object.fromEntries(form.entries()));
+    const body=Object.fromEntries(form.entries());
+    if(body.confirmedRecipient==='true')body.confirmedRecipient=true;
+    action.run('POST',`${path}/${command}`,body);
   }
-  return <article className="offer" aria-label="Chi tiết lệnh chi thử">
+  return <article className="offer" aria-label="Chi tiết lệnh chi">
     <ErrorNotice error={state.error??action.error}/>
     {!order?<Loading/>:<>
       <h4>{kindLabels[order.kind]} {order.code}</h4>
       <p>{money(order.amountVnd)} · {statusLabels[order.status]} · Hạn {date(order.dueAt)}</p>
       <p>Tài khoản kết thúc bằng {order.recipientLast4}</p>
       {order.recipient&&<div className="notice"><strong>{order.recipient.holder}</strong> · {order.recipient.bank} · {order.recipient.accountNumber}</div>}
+      {order.source==='PLATFORM_VERIFIED'&&order.transferContent&&<p className="notice">Chuyển đúng số tiền và tài khoản đã xác minh bằng ứng dụng ngân hàng. Nội dung chuyển khoản <strong>{order.transferContent}</strong>. Sau khi chuyển, nhập UUID giao dịch SePay để đối soát.</p>}
       {order.claimedBy&&<p>Admin nhận xử lý #{order.claimedBy} · {date(order.claimedAt)}</p>}
       {order.lines.map(line=><div key={line.bookingId}><p><button className="text-button" onClick={()=>onBooking(line.bookingId)}>{bookingCode(line.bookingId)}</button> · {money(line.amountVnd)} · {{RESERVED:'Đang dành',SPENT:'Đã đối soát',RELEASED:'Đã bỏ dành'}[line.reservationStatus]}</p>
         <p className="muted">{line.reservationCode}{line.settlementId&&` · Quyết toán #${line.settlementId}`}{line.obligationIds?.length>0&&` · Nghĩa vụ ${line.obligationIds.join(', ')}`}</p></div>)}
       {can('start')&&<button className="primary" disabled={action.busy} onClick={()=>action.run('POST',`${path}/start`,{})}>Nhận xử lý lệnh</button>}
       {can('record')&&<form className="form-stack" onSubmit={event=>send(event,'record')}>
+        {order.source==='PLATFORM_VERIFIED'?<>
+          <Field label="UUID giao dịch tiền ra trên SePay" name="transactionId" required/>
+          <label><input type="checkbox" required/>Tôi đã đối chiếu đúng ngân hàng, số tài khoản và tên người nhận với lệnh này.</label>
+          <input type="hidden" name="confirmedRecipient" value="true"/>
+        </>:<>
         <Field label="Tham chiếu giao dịch mô phỏng" name="reference" defaultValue={ref.current} required/>
         <Field label="Kết quả chạy thử" name="outcome" as="select">
           <option value="MATCH">Khớp đúng</option><option value="FAIL">Xác nhận chưa chuyển</option>
           <option value="SHORT">Thiếu tiền</option><option value="EXCESS">Thừa tiền</option><option value="WRONG_RECIPIENT">Sai tài khoản</option>
         </Field>
-        <button className="primary" disabled={action.busy}>Ghi giao dịch mô phỏng</button>
+        </>}
+        <button className="primary" disabled={action.busy}>{order.source==='PLATFORM_VERIFIED'?'Xác minh giao dịch SePay':'Ghi giao dịch mô phỏng'}</button>
       </form>}
       {(can('cancel')||can('unknown'))&&<details>
         <summary>{can('cancel')?'Hủy lệnh chưa chi':'Báo chưa rõ kết quả'}</summary>
@@ -169,9 +178,10 @@ function OutboundOrder({api,id,onBooking,onChanged}){
         </form>
       </details>}
       {can('reconcile')&&<button className="secondary" disabled={action.busy}
-        onClick={()=>action.run('POST',`${path}/reconcile`,{})}>Đối soát giao dịch mô phỏng</button>}
+        onClick={()=>action.run('POST',`${path}/reconcile`,{})}>{order.source==='PLATFORM_VERIFIED'?'Chốt đối soát thanh toán':'Đối soát giao dịch mô phỏng'}</button>}
       {order.mockTransfer&&<p>Kết quả Mock {order.mockTransfer.reference} · {money(order.mockTransfer.amountVnd)}
         {!order.mockTransfer.matchesRecipient&&' · Lệch tài khoản nhận'} · {date(order.mockTransfer.at)}</p>}
+      {order.verifiedTransfer&&<p>Giao dịch SePay đã xác minh {order.verifiedTransfer.provider_tx_id} · {money(Number(order.verifiedTransfer.amount_vnd))}. Admin đã xác nhận thông tin người nhận.</p>}
       {can('verify')&&<details><summary>Ghi căn cứ xác minh</summary><form className="form-stack" onSubmit={event=>send(event,'verify')}>
         <Field label="Kết quả xác minh" as="select" name="finding"><option value="NOTE">Lưu ghi chú, giữ khoản đã dành</option>
           {order.noTransferAllowed&&<option value="NO_TRANSFER">Sổ Mock xác nhận chưa chuyển</option>}</Field>
@@ -224,7 +234,7 @@ export function BookingOutbound({api,data,onSaved}){
     <p>Chờ hoàn có nguồn {money(view.refundDueVnd)} · Đã hoàn mô phỏng {money(view.refundPaidVnd)}</p>
     <p>Chờ giải ngân {money(view.payoutDueVnd)} · Đã dành {money(view.payoutReservedVnd)} · Đã chi mô phỏng {money(view.payoutSentVnd)}</p>
     {(view.debtVnd>0||view.refundUnfundedVnd>0)&&<p className="notice">Công nợ {money(view.debtVnd)} · Thiếu nguồn hoàn {money(view.refundUnfundedVnd)}</p>}
-    {(view.debtVnd>0||view.platformRefundUnfundedVnd>0)&&view.refundUnfundedVnd>0&&<details>
+    {data.payment?.mode!=='PLATFORM_VERIFIED'&&(view.debtVnd>0||view.platformRefundUnfundedVnd>0)&&view.refundUnfundedVnd>0&&<details>
       <summary>Ứng từ nguồn dự phòng</summary>
       <form className="form-stack" onSubmit={event=>{event.preventDefault();const form=new FormData(event.currentTarget);
         withKey(`${bookingPath}/debt/fund-refund`,{amountVnd:Number(form.get('amountVnd')),reason:form.get('reason'),responsibility:form.get('responsibility')});}}>

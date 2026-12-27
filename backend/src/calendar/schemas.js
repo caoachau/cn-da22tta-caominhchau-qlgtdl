@@ -30,6 +30,7 @@ const assignment = z.strictObject({resourceId:id,quantity:integer(100000),alloca
     v.allocationMode==='SESSION_SHARED' ? r.usageBasis==='SHARED_ONCE' : r.usageBasis!=='SHARED_ONCE'));
 const offer = z.strictObject({offerId:id,isEnabled:z.boolean().default(true),priceOverrideVnd:vndAmountSchema.nullable().default(null)});
 const slotFields = {serviceId:id,placeId:id.nullable().default(null),startsAt:instant,endsAt:instant,personCapacity:integer(100000),
+  instantBooking:z.boolean().optional(),
   visibility:z.enum(['PUBLIC','PRIVATE']).default('PUBLIC'),salesStatus:z.enum(['DRAFT','OPEN','CLOSED','CANCELLED']).default('DRAFT'),
   readinessStatus:z.enum(['AWAITING_CONFIRMATION','CONFIRMED','UNAVAILABLE']).default('AWAITING_CONFIRMATION'),
   readinessNote:z.string().trim().max(1000).nullable().default(null),offers:z.array(offer).max(32).default([]),assignments:z.array(assignment).max(32).default([])};

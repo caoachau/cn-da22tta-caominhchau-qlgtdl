@@ -13,7 +13,7 @@ const sqls = source.replace(/^\s*--[^\n]*(?:\n|$)/gm, '').split(';').map(s => s.
 assert(sqls.every(s => /^(SET NAMES |SET SESSION time_zone|CREATE TABLE [a-z_]+ \(|ALTER TABLE [a-z_]+ ADD CONSTRAINT )/.test(s)));
 const options = testDatabaseOptions({ NODE_ENV: 'test' }); // fixed local test defaults only
 assert.equal(options.host, '127.0.0.1');
-assert.equal(options.port, 3307);
+assert.equal(options.port, 33307);
 const name = `ctp_test_v3_${randomBytes(7).toString('hex')}`;
 assert(/^ctp_test_v3_[a-f0-9]{14}$/.test(name));
 const token = randomBytes(16).toString('hex');

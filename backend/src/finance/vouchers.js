@@ -30,10 +30,11 @@ export function distributeVoucher(quote,voucher){
   return {...result,token:digest({quoteToken:token,voucher:snap})};
 }
 
-export async function quoteVoucher(tx,state,quote,code,enabled){
+export async function quoteVoucher(tx,state,quote,code,enabled,{householdOnly=false}={}){
   if(!code)return quote;
   if(!enabled)throw new AppError('VOUCHER_UNAVAILABLE');
   const program=await tx.voucherProgram(state.household.id,code);
+  if(householdOnly&&program?.sponsor!=='HOUSEHOLD')throw new AppError('VOUCHER_UNAVAILABLE');
   if(!program||+program.starts_at>+state.at||+program.ends_at<=+state.at||quote.totalVnd<Number(program.minimum_vnd))throw new AppError('VOUCHER_UNAVAILABLE');
   const desired=program.kind==='PERCENT'?Number(BigInt(quote.totalVnd)*BigInt(program.value_vnd)/100n):Number(program.value_vnd);
   const discount=Math.min(desired,Number(program.max_discount_vnd),quote.totalVnd-1);
@@ -68,11 +69,11 @@ export async function finishVoucher(tx,row,{book=null,discountVnd=0,actorId=null
   await tx.closeVoucherUse(row.id,discountVnd?'USED':'RELEASED',discountVnd);
 }
 
-export function voucherMethods({repository,enabled,outboundOptions}){
+export function voucherMethods({repository,enabled,outboundOptions,householdOnly=false}){
   const requireEnabled=()=>{if(!enabled)throw new AppError('NOT_FOUND');};
   async function scope(tx,auth,platform,requestedHousehold){
     const {actor}=await lockCurrentActor(tx,auth,platform?['ADMIN']:['HOUSEHOLD']);
-    if(platform&&!outboundOptions.permit(actor.id,requestedHousehold?'adjust':'read'))throw new AppError('FORBIDDEN');
+    if(platform&&!householdOnly&&!outboundOptions.permit(actor.id,requestedHousehold?'adjust':'read'))throw new AppError('FORBIDDEN');
     if(platform&&!requestedHousehold)return {actor};
     const owned=platform?null:await tx.ownedHousehold(actor.id);
     const household=await tx.household(requestedHousehold??owned?.id??'0',true);
@@ -85,13 +86,13 @@ export function voucherMethods({repository,enabled,outboundOptions}){
   return {
     vouchers(auth,platform){requireEnabled();return repository.transaction(async tx=>{
       const state=await scope(tx,auth,platform);
-      return {items:(await tx.voucherPrograms(state.household?.id)).map(of)};
+      return {items:(await tx.voucherPrograms(state.household?.id)).filter(row=>!householdOnly||row.sponsor==='HOUSEHOLD').map(of),householdOnly};
     });},
     createVoucher(auth,input,platform){requireEnabled();return repository.transaction(async tx=>{
       const {actor,household}=await scope(tx,auth,platform,input.householdId),{now_at:at}=await tx.databaseNow();
       if(Date.parse(input.endsAt)<=+at)throw new AppError('INVALID_REQUEST');
       if(await tx.voucherProgram(household.id,input.code))throw new AppError('FINANCIAL_CONFLICT');
-      const id=await tx.addVoucherProgram({code:input.code,household_id:household.id,sponsor:platform?'PLATFORM':'HOUSEHOLD',
+      const id=await tx.addVoucherProgram({code:input.code,household_id:household.id,sponsor:platform&&!householdOnly?'PLATFORM':'HOUSEHOLD',
         kind:input.kind,value_vnd:input.value,max_discount_vnd:input.maxDiscountVnd,minimum_vnd:input.minimumVnd,budget_vnd:input.budgetVnd,
         use_limit:input.useLimit,starts_at:new Date(input.startsAt),ends_at:new Date(input.endsAt),created_by:actor.id});
       tx.changeAdmin('bookings');tx.changeUser(household.owner_user_id,'bookings');

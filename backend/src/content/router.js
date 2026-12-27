@@ -9,6 +9,7 @@ import { archiveSchema, imageReferenceSchema, imageOrderSchema, uploadQuerySchem
 import { MAX_UPLOAD_BYTES, MAX_BATCH_BYTES } from './images.js';
 import { revisionReferenceSchema, reviewSchema } from '../households/schemas.js';
 import { productProfile, productReviewQuery, productSave, productStatus, publicProductQuery } from './products.js';
+import { moderationTypes } from './moderation.js';
 
 export const contentPaths = [
   ['households', '/households/me'], ['places', '/households/me/places/:resourceId'],
@@ -19,6 +20,13 @@ export function createContentRouter(service, authService) {
   const router = Router(), auth = authenticate(authService);
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   const products = service.products;
+  const moderationKind=z.enum(Object.keys(moderationTypes));
+  router.get('/admin/content-moderation/:kind',auth,validate({params:z.strictObject({kind:moderationKind}),query:paginationSchema.extend({householdId:databaseIdSchema.optional(),q:z.string().trim().min(1).max(100).optional()})}),async(_req,res)=>{
+    const {params,query}=res.locals.validated;sendSuccess(res,await service.moderationList(res.locals.auth,params.kind,query));
+  });
+  router.post('/admin/content-moderation/:kind/:resourceId',auth,validate({params:z.strictObject({kind:moderationKind,resourceId:databaseIdSchema}),body:z.strictObject({expectedToken:z.string().regex(/^[a-f0-9]{64}$/),hidden:z.boolean(),reason:z.string().trim().min(1).max(2000)})}),async(_req,res)=>{
+    const {params,body}=res.locals.validated;sendSuccess(res,await service.moderate(res.locals.auth,params.kind,params.resourceId,body,res.locals.requestId));
+  });
   const id = z.strictObject({resourceId: databaseIdSchema});
   const revision = z.strictObject({revisionId: databaseIdSchema});
   const productRoutes = [

@@ -41,7 +41,7 @@ export function workspaceOpenApi({reference,jsonResponse,successSchema}) {
   const expenseFields={description:text(200),amountVnd:{...integer,minimum:1,maximum:999999999999999},occurredOn:day};
   const expense=obj({id,...expenseFields,voidedAt:nullable(date)});
   const articleFields={kind:{type:'string',enum:['CULTURE','PLACE_STORY','PRODUCT_ORIGIN','EXPERIENCE_GUIDE']},title:text(200),body:text(20000)};
-  const article=obj({id,...articleFields,status:text(32),revisionId:id,version:integer,reviewNote:nullable(text(2000)),
+  const article=obj({id,...articleFields,status:text(32),visibility:{type:'string',enum:['VISIBLE','HIDDEN']},revisionId:id,version:integer,reviewNote:nullable(text(2000)),
     submittedAt:nullable(date),publishedRevisionId:nullable(id),archivedAt:nullable(date),token});
   const publicArticle=obj({id,...articleFields,householdId:id,householdTitle:text(200),publishedAt:date});
   const success=(schema,description='Success')=>jsonResponse(description,successSchema(schema));
@@ -90,7 +90,8 @@ export function workspaceOpenApi({reference,jsonResponse,successSchema}) {
         get:op('hostArticle','Xem phiên bản bài viết mới nhất',shown,{params:articleParams}),
         patch:op('editHostArticle','Chỉnh nháp hoặc tạo phiên bản mới',shown,{params:articleParams,body:obj({...articleFields,expectedToken:token})}),
       },
-      [articlePath+'/submit']:{post:op('submitHostArticle','Gửi phiên bản bài viết cho quản trị viên',shown,{params:articleParams,body:obj({expectedToken:token})})},
+      [articlePath+'/submit']:{post:op('submitHostArticle','Hộ đã duyệt tự công khai bài viết',shown,{params:articleParams,body:obj({expectedToken:token})})},
+      [articlePath+'/visibility']:{patch:op('setHostArticleVisibility','Hộ quản lý hiển thị bài viết theo quyền kiểm soát của Admin',shown,{params:articleParams,body:obj({expectedToken:token,visibility:{type:'string',enum:['VISIBLE','HIDDEN']}})})},
       '/api/v1/admin/article-submissions':{get:op('pendingHostArticles','Quản trị xem bài viết chờ duyệt',list(article),{params:paging})},
       '/api/v1/admin/article-submissions/{revisionId}/review':{post:op('reviewHostArticle','Quản trị duyệt hoặc yêu cầu chỉnh phiên bản bài viết',shown,{
         params:[path('revisionId')],body:obj({decision:{type:'string',enum:['APPROVED','REJECTED']},note:text(2000)},['decision']),

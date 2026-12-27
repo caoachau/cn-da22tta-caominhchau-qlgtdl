@@ -11,7 +11,7 @@ import { writeQuotedItems } from './reservation-writer.js';
 import { demoPaymentPolicyOf, bookingDemoPayment, demoPaymentStage, openDemoAdvance, applyDemoTransfer } from './demo-payment.js';
 import { bookingFinanceMethods, syncDemoReceipts } from '../finance/booking-finance.js';
 import { financePolicyOf } from '../finance/policy.js';
-import { bookingProviderAttempt, openProviderAdvance, paymentPolicyOf, projectProviderPayment, receiveProviderTransfer } from '../finance/payments.js';
+import { bookingProviderAttempt, createCharge, openProviderAdvance, paymentPolicyOf, projectProviderPayment, receiveProviderTransfer } from '../finance/payments.js';
 import { fulfillmentMethods, fulfillmentStage, fulfillmentView } from '../finance/fulfillment.js';
 import { outboundMethods } from '../finance/outbound-orders.js';
 import { financeReportingMethods } from '../finance/reporting.js';
@@ -36,10 +36,12 @@ const projectedReview=(row,privileged=false)=>{
 
 export function createBookingService({repository,availabilityService=createAvailabilityService(),demoPaymentPolicy=null,financeLedgerEnabled=false,
   paymentProvider=null,cooperation=null,fulfillmentSecret=null,fulfillmentStorage=null,outboundOptions=null}){
+  const productionPayment=paymentProvider?.source==='PLATFORM_VERIFIED'&&paymentProvider.syncMode==='POLLING';
   if((financeLedgerEnabled&&!(demoPaymentPolicy||paymentProvider))||
       (fulfillmentSecret&&!paymentProvider)||
-      (outboundOptions&&(!fulfillmentSecret||paymentProvider?.source!=='DEMO'))||
-      ((demoPaymentPolicy||financeLedgerEnabled||paymentProvider||cooperation||fulfillmentSecret||outboundOptions)&&process.env.NODE_ENV!=='test')){
+      (outboundOptions&&(!fulfillmentSecret||!['DEMO','PLATFORM_VERIFIED'].includes(paymentProvider?.source)))||
+      ((demoPaymentPolicy||financeLedgerEnabled||paymentProvider||cooperation||fulfillmentSecret||outboundOptions)&&process.env.NODE_ENV!=='test'&&
+        !(productionPayment&&!demoPaymentPolicy&&fulfillmentSecret))){
     throw new Error('The demo finance ledger requires an isolated test server');
   }
   async function context(tx,auth,target,{acquire=false}={}){
@@ -82,6 +84,7 @@ export function createBookingService({repository,availabilityService=createAvail
     if(fulfillmentPolicyOf(row)){
       await createCancellationObligation(tx,row,{cause:'HOLD_EXPIRED',basis:at,key:'hold-expired'});
     }
+    await finishVoucher(tx,row);
     await tx.transition(row,'EXPIRED','Hết thời hạn giữ chỗ',at);
     await tx.history(row.household_id,row.id,'PENDING','EXPIRED',null,'SYSTEM','Hết thời hạn giữ chỗ');
     for(const request of await tx.cancellations(row.id))if(request.status==='OPEN')await tx.closeCancellation(request.id,'CLOSED','Hết thời hạn giữ chỗ','HOLD_EXPIRED',null,at);
@@ -89,12 +92,25 @@ export function createBookingService({repository,availabilityService=createAvail
     await notify(tx,row,`booking:${row.id}:EXPIRED`,'BOOKING_EXPIRED','Booking đã hết hạn giữ chỗ','Thời hạn xác nhận hoặc thanh toán đã hết. Chỗ đã được giải phóng.');
     row.status='EXPIRED';row.closed_at=at;row.closed_reason='Hết thời hạn giữ chỗ';return true;
   }
+  async function heldBookingPaymentDeadline(tx,row,household,at){
+    const policy=paymentPolicyOf(row);
+    if(!productionPayment||row.status!=='PENDING'||policy?.source!==paymentProvider.source||
+      policy.bankAccountId!==paymentProvider.accountId||!paymentProvider.instructions||paymentProvider.sync.status!=='HEALTHY'||
+      household.archived_at||household.approval_status!=='APPROVED')return null;
+    const set=await tx.bookingSet(row.current_reservation_set_id);
+    if(!set||set.status!=='HELD'||set.released_at||+set.expires_at<=+at)return null;
+    const items=await tx.bookingItems(row.current_reservation_set_id);
+    if(!items.length||items.some(item=>!['ROOM','SERVICE'].includes(item.kind)))return null;
+    const deadline=Math.min(+row.hold_expires_at,+set.expires_at,+at+Math.min(15,Number(policy.paymentMinutes))*60000,+row.first_starts_at);
+    return deadline>+at?new Date(deadline):null;
+  }
   async function detail(tx,row,state){
     const entries=await tx.entries(row.id),review=await tx.bookingReview(row.id),cancellations=await tx.cancellations(row.id);
     const booking=bookingOf(row,entries,review,cancellations),at=(await tx.databaseNow()).now_at;
     const payment=paymentPolicyOf(row)?await projectProviderPayment(tx,row,at,paymentProvider,Boolean(booking.pendingCancellation)):
       await bookingDemoPayment(tx,row,at,{cancellation:Boolean(booking.pendingCancellation)});
     if(payment)booking.paymentStage=demoPaymentStage(row,payment.intents,payment.appliedVnd);
+    if(paymentPolicyOf(row)?.source==='PLATFORM_VERIFIED'&&Number(paymentPolicyOf(row).advancePercent)===100)booking.paymentFullOnly=true;
     const owner=state?.actor.role==='HOUSEHOLD'&&String(state.household.owner_user_id)===state.actor.id;
     const customer=String(row.customer_user_id)===state?.actor.id,live=['PENDING','CONFIRMED'].includes(row.status),future=+at<+row.first_starts_at;
     const allowedActions=[];
@@ -105,10 +121,14 @@ export function createBookingService({repository,availabilityService=createAvail
       }else{
         if(future&&!await tx.hasServiceActivity(row.current_reservation_set_id)){
           if(customer)allowedActions.push('requestCancellation');
+          if(customer&&payment&&!payment.intents.length&&row.status==='PENDING'&&await heldBookingPaymentDeadline(tx,row,state.household,at))allowedActions.push('payHeldRoom');
           const financialChange=Boolean(payment&&fulfillmentPolicyOf(row)&&payment.outstandingVnd===0);
           if(row.status==='CONFIRMED'&&((customer&&(!payment||financialChange))||(owner&&financialChange&&row.customer_user_id))&&
               !await tx.openChange(row.id)) allowedActions.push(owner?'proposeChange':'requestChange');
           if(owner)allowedActions.push('cancel');
+          if(productionPayment&&customer&&row.status==='CONFIRMED'&&row.source!=='OFFLINE'&&!payment&&entries.length===0&&
+            Number(row.total_vnd)>0&&paymentProvider.instructions&&paymentProvider.sync.status==='HEALTHY'&&
+            state.household.approval_status==='APPROVED'&&!state.household.archived_at&&!await tx.openChange(row.id))allowedActions.push('enableBankTransfer');
         }
         if(owner&&row.status==='PENDING'&&+at<+row.hold_expires_at){
           if(!payment?.intents.length)allowedActions.push('reject');
@@ -120,6 +140,10 @@ export function createBookingService({repository,availabilityService=createAvail
     const reviewDto=projectedReview(review,owner||state?.actor.role==='ADMIN');
     const showFinance=financeLedgerEnabled&&payment&&state?.actor.role==='ADMIN';
     const {financePolicy,...terms}=json(row.terms_snapshot)?.contract??{};
+    if(terms.providerPaymentPolicy?.bankAccountId){
+      const {bankAccountId,...publicPolicy}=terms.providerPaymentPolicy;
+      terms.providerPaymentPolicy=publicPolicy;
+    }
     if(financePolicy&&(owner||showFinance))terms.financePolicy=financePolicy;
     const canSimulate=state?.actor.role==='ADMIN'&&(paymentPolicyOf(row)?paymentProvider?.source==='DEMO':Boolean(demoPaymentPolicy));
     const [facts]=fulfillmentSecret&&fulfillmentPolicyOf(row)?await tx.bookingFinancialFacts([row.id]):[];
@@ -156,8 +180,12 @@ export function createBookingService({repository,availabilityService=createAvail
     const household=await tx.household(found.id,true);return {actor,household,filter:{householdId:String(household.id)}};
   }
   async function ingest(tx,event,intent,state){
-    const {row,household,at}=state;
-    if(row)await expire(tx,row,at);
+    const {household,at}=state;
+    let {row}=state;
+    if(row&&event.source==='PLATFORM_VERIFIED'&&paymentPolicyOf(row)?.bankAccountId!==event.accountId){
+      throw new AppError('INVALID_REQUEST');
+    }
+    if(row&&await expire(tx,row,at))row=await tx.booking(row.id,row.household_id);
     const result=await receiveProviderTransfer(tx,event,{intent,row,household,at,fee:cooperation?.fee});
     if(!result.replayed){
       tx.changeAdmin('bookings');
@@ -168,7 +196,7 @@ export function createBookingService({repository,availabilityService=createAvail
       const payment=await projectProviderPayment(tx,fresh,at,paymentProvider,false);
       const stage=demoPaymentStage(fresh,payment.intents,payment.appliedVnd);
       const message=result.applied===0?'Khoản thanh toán cần đối soát':{
-        AWAITING_ADVANCE:'Chờ thanh toán trước',AWAITING_BALANCE:'Chờ thanh toán còn lại',PAID:'Đã thanh toán đủ',
+        AWAITING_ADVANCE:Number(paymentPolicyOf(fresh)?.advancePercent)===100?'Chờ thanh toán đủ':'Chờ thanh toán trước',AWAITING_BALANCE:'Chờ thanh toán còn lại',PAID:'Đã thanh toán đủ',
       }[stage]??'Đã ghi nhận thanh toán';
       await notify(tx,row,`provider-receipt:${result.receiptId}`,'BOOKING_MONEY_UPDATED',message,'Mở đơn để xem khoản thanh toán và trạng thái mới nhất.');
     }
@@ -189,6 +217,48 @@ export function createBookingService({repository,availabilityService=createAvail
       return ingest(tx,event,intent,{row,household,at});
     });
   }
+  async function onlineQuote(tx,state,input){
+    let quote=await quoteVoucher(tx,state,await availabilityService.quote(tx,state.household,input,state.at),input.voucherCode,vouchersEnabled,{householdOnly:productionPayment});
+    const standard={quote,window:holdWindow(state.at,quote.firstStartsAt),active:null,instant:null,provider:paymentProvider};
+    if(productionPayment){
+      const active=quote.totalVnd>0?await tx.activeFinancePolicy(paymentProvider.source,state.at):null;
+      const fulfillment=active?await tx.fulfillmentPolicy(state.at):null;
+      const bankTransferAvailable=Boolean(active&&fulfillment&&paymentProvider.instructions&&paymentProvider.sync.status==='HEALTHY');
+      const paymentMethod=input.paymentMethod??(bankTransferAvailable?'BANK_TRANSFER':'AT_HOUSEHOLD');
+      const bankTransfer=paymentMethod==='BANK_TRANSFER';
+      quote={...quote,paymentMethod,paymentMethodOptions:['BANK_TRANSFER','AT_HOUSEHOLD'],bankTransferAvailable,
+        paymentFullOnly:bankTransfer&&Number(active?.advance_percent)===100,
+        token:digest({quote:quote.token,paymentMethod,policy:bankTransfer&&active?String(active.id):null,fulfillment:bankTransfer&&fulfillment?String(fulfillment.id):null})};
+      standard.quote=quote;
+      standard.active=bankTransfer?active:null;
+      standard.provider=bankTransfer?paymentProvider:null;
+      if(!bankTransfer)return standard;
+      if(!bankTransferAvailable){standard.window={...standard.window,canHold:false,paymentUnavailable:true};return standard;}
+    }else if(input.paymentMethod){
+      throw new AppError('INVALID_REQUEST');
+    }
+    if(!paymentProvider||quote.totalVnd<=0||(!productionPayment&&input.items.some(item=>item.kind!=='SERVICE')))return standard;
+    if(!productionPayment){
+      for(const item of input.items){
+        if(item.kind==='SERVICE'&&!(await tx.slotBookingPreference(item.slotId))?.instant_booking)return standard;
+      }
+    }
+    if(!paymentProvider.instructions||paymentProvider.sync?.status==='CONFIGURATION_REQUIRED'||
+        (productionPayment&&paymentProvider.sync.status!=='HEALTHY')){
+      throw new AppError('DATABASE_UNAVAILABLE');
+    }
+    const active=standard.active??await tx.activeFinancePolicy(paymentProvider.source,state.at);
+    if(!active){if(productionPayment)throw new AppError('FINANCIAL_CONFLICT');return standard;}
+    const duration=Math.min(15,active.payment_minutes)*60000;
+    const deadline=productionPayment?Math.min(+state.at+duration,Date.parse(quote.firstStartsAt)):+state.at+duration;
+    const canHold=productionPayment?deadline>+state.at:deadline<=Date.parse(quote.firstStartsAt)-2*3600000;
+    const token=digest({quote:quote.token,mode:'INSTANT',policy:String(active.id)});
+    return {quote:{...quote,token},active,provider:paymentProvider,
+      instant:{advanceVnd:Number((BigInt(quote.totalVnd)*BigInt(active.advance_percent)+99n)/100n),
+        fullVnd:quote.totalVnd,paymentMinutes:(deadline-+state.at)/60000},
+      window:{canHold,holdExpiresAt:new Date(deadline).toISOString(),holdPolicyVersion:productionPayment?'PRODUCTION_INSTANT_PAYMENT_V2':'INSTANT_PAYMENT_V1',
+        holdUnavailableReason:canHold?null:'HOLD_WINDOW_TOO_SHORT',serverNow:state.at.toISOString()}};
+  }
   const moneyRequest=(kind,input)=>digest({kind,input});
   function existingEntry(entries,input,requestDigest){
     const found=entries.find(e=>json(e.evidence)?.idempotencyKey===input.idempotencyKey);
@@ -206,11 +276,12 @@ export function createBookingService({repository,availabilityService=createAvail
     }
   }
   const outgoing=outboundMethods({repository,bookingContext,cooperation,provider:paymentProvider,options:outboundOptions,audit,notify});
-  const vouchersEnabled=Boolean(outboundOptions&&paymentProvider?.source==='DEMO');
+  const vouchersEnabled=productionPayment||Boolean(outboundOptions&&paymentProvider?.source==='DEMO');
   return {
+    paymentPollingEnabled:paymentProvider?.syncMode==='POLLING',
     ...outgoing,
     ...financeReportingMethods({repository,provider:paymentProvider,outboundOptions}),
-    ...voucherMethods({repository,enabled:vouchersEnabled,outboundOptions}),
+    ...voucherMethods({repository,enabled:vouchersEnabled,outboundOptions,householdOnly:productionPayment}),
     financeBookingDocument(auth,bookingId,audience){return repository.transaction(async tx=>{
       const state=await bookingContext(tx,auth,bookingId);
       if(audience==='customer'?!state.customer:audience==='household'?!state.owner:state.actor.role!=='ADMIN')throw new AppError('FORBIDDEN');
@@ -224,8 +295,8 @@ export function createBookingService({repository,availabilityService=createAvail
     async quote(auth,input){input=parse(schemas.cart,input);return repository.transaction(async tx=>{
       const state=await context(tx,auth,await tx.householdTarget(input.householdId),{acquire:true});
       await cooperation?.assertCanReceive(tx,state.household,state.at);
-      const quote=await quoteVoucher(tx,state,await availabilityService.quote(tx,state.household,input,state.at),input.voucherCode,vouchersEnabled);
-      return {quote:{...quote,...holdWindow(state.at,quote.firstStartsAt),...(vouchersEnabled?{voucherEligible:true}:{})}};
+      const {quote,window,instant}=await onlineQuote(tx,state,input);
+      return {quote:{...quote,...window,...(instant?{instant}:{}),...(vouchersEnabled?{voucherEligible:true}:{})}};
     });},
     ...bookingFinanceMethods({enabled:financeLedgerEnabled,repository,bookingContext,audit,policySource:paymentProvider?.source}),
     async hold(auth,input,requestId){input=parse(schemas.hold,input);return repository.transaction(async tx=>{
@@ -237,19 +308,21 @@ export function createBookingService({repository,availabilityService=createAvail
       }
       await cooperation?.assertCanReceive(tx,state.household,state.at);
       if(await tx.pendingCount(state.actor.id)+await tx.proposalHoldCount(state.actor.id)>=5)throw new AppError('HOLD_LIMIT');
-      const quote=await quoteVoucher(tx,state,await availabilityService.quote(tx,state.household,input,state.at),input.voucherCode,vouchersEnabled);
+      const {quote,window,instant,active:instantPolicy,provider:orderProvider}=await onlineQuote(tx,state,input);
       if(quote.token!==input.expectedQuoteToken)throw new AppError('QUOTE_CHANGED');
-      const window=holdWindow(state.at,quote.firstStartsAt);
-      if(!window.canHold)throw new AppError('HOLD_WINDOW_TOO_SHORT');
+      if(Boolean(instant)!==Boolean(input.paymentMode))throw new AppError('INVALID_REQUEST');
+      if(!window.canHold)throw new AppError(window.paymentUnavailable?'DATABASE_UNAVAILABLE':'HOLD_WINDOW_TOO_SHORT');
       const expiresAt=new Date(window.holdExpiresAt);
       const contract={householdTitle:quote.householdTitle,timeZone:quote.timeZone,confirmation:'Chờ hộ xác nhận trước khi hết hạn giữ chỗ',holdPolicyVersion:window.holdPolicyVersion,hold:'Tối đa 24 giờ, hết hạn trước giờ sử dụng 2 giờ, cần ít nhất 30 phút phản hồi.',cancellation:'Khách gửi hủy trước giờ bắt đầu. Chỗ được giữ đến khi hộ xác nhận hủy; đơn chưa xác nhận vẫn hết hạn theo hạn cũ. Thu/hoàn tiền ghi riêng.'};
+      if(productionPayment)contract.paymentMethod=quote.paymentMethod;
       if(quote.voucher)contract.voucher=quote.voucher;
-      if(paymentProvider&&quote.totalVnd>0){
-        const active=await tx.activeFinancePolicy(paymentProvider.source,state.at);
+      if(orderProvider&&quote.totalVnd>0){
+        const active=instantPolicy??await tx.activeFinancePolicy(orderProvider.source,state.at);
         if(!active)throw new AppError('FINANCIAL_CONFLICT');
         contract.financePolicy=financePolicyOf(active);
         contract.providerPaymentPolicy={id:String(active.id),source:active.source,advancePercent:active.advance_percent,
           paymentMinutes:active.payment_minutes};
+        if(productionPayment)contract.providerPaymentPolicy.bankAccountId=orderProvider.accountId;
         contract.confirmation='Đơn được xác nhận khi hộ đồng ý phục vụ và hệ thống xác thực đủ khoản trả trước.';
         if(fulfillmentSecret)contract.fulfillmentPolicy=await snapshotFulfillmentPolicy(tx,quote.items,state.at);
       }else if(demoPaymentPolicy&&quote.totalVnd>0){
@@ -263,6 +336,11 @@ export function createBookingService({repository,availabilityService=createAvail
         }
         contract.confirmation='Sau khi hộ đồng ý phục vụ, đơn xác nhận khi đủ khoản thanh toán trước mô phỏng.';
       }
+      if(instant){
+        contract.instantPaymentMode=productionPayment&&Number(instantPolicy.advance_percent)===100?'FULL':input.paymentMode;
+        contract.hold=`Chỗ được giữ tối đa ${instant.paymentMinutes} phút để thanh toán.`;
+        contract.confirmation='Hệ thống xác nhận chỗ sau khi đối soát đủ số tiền kỳ này.';
+      }
       const bookingId=await tx.createBooking({household_id:state.household.id,booking_code:code,customer_user_id:state.actor.id,created_by:state.actor.id,source:'ONLINE',status:'PENDING',
         contact_name:input.contact.name,contact_phone:input.contact.phone,contact_email:input.contact.email,first_starts_at:new Date(quote.firstStartsAt),last_ends_at:new Date(quote.lastEndsAt),total_vnd:quote.totalVnd,
         terms_snapshot:JSON.stringify({contract,requestDigest}),hold_expires_at:expiresAt});
@@ -271,10 +349,22 @@ export function createBookingService({repository,availabilityService=createAvail
       await tx.setCurrent(bookingId,setId);
       await writeQuotedItems(tx,state.household.id,setId,quote.items);
       await reserveVoucher(tx,bookingId,quote.voucher,state.actor.id);
-      await tx.history(state.household.id,bookingId,null,'PENDING',state.actor.id,'CUSTOMER','Khách gửi yêu cầu giữ chỗ');
-      state.row=await tx.booking(bookingId,state.household.id);await audit(tx,state,'BOOKING_HELD',requestId,null,{status:'PENDING',totalVnd:quote.totalVnd});
+      await tx.history(state.household.id,bookingId,null,'PENDING',state.actor.id,'CUSTOMER',
+        instant?'Khách đặt ngay, chờ thanh toán':'Khách gửi yêu cầu giữ chỗ');
+      state.row=await tx.booking(bookingId,state.household.id);
+      if(instant){
+        await openProviderAdvance(tx,state.row,state.at,{full:contract.instantPaymentMode==='FULL'});
+        state.row=await tx.booking(bookingId,state.household.id);
+      }
+      await audit(tx,state,'BOOKING_HELD',requestId,null,{status:'PENDING',totalVnd:quote.totalVnd});
       if(contract.fulfillmentPolicy)await tx.ensureFulfillment(state.row);
-      await notify(tx,state.row,`booking:${bookingId}:PENDING`,'BOOKING_HELD','Có yêu cầu đặt chỗ mới','Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking.');
+      if(instant){
+        await notify(tx,state.row,`booking:${bookingId}:PENDING`,'BOOKING_HELD',
+          'Chờ thanh toán để xác nhận chỗ','Mở đơn để theo dõi thời hạn và trạng thái thanh toán.');
+      }else{
+        await notify(tx,state.row,`booking:${bookingId}:PENDING`,'BOOKING_HELD',
+          'Có yêu cầu đặt chỗ mới','Vui lòng xử lý trước thời hạn giữ chỗ ghi trên booking.');
+      }
       return {...await detail(tx,state.row,state),replayed:false};
     });},
     async quoteOffline(auth,input){
@@ -326,7 +416,27 @@ export function createBookingService({repository,availabilityService=createAvail
         return {...await detail(tx,row,state),replayed:false};
       });
     },
-    async get(auth,bookingId){return repository.transaction(async tx=>{const state=await bookingContext(tx,auth,bookingId);await expire(tx,state.row,state.at);return detail(tx,await tx.booking(bookingId,state.household.id),state);});},
+    async get(auth,bookingId){
+      const result=await repository.transaction(async tx=>{
+        const state=await bookingContext(tx,auth,bookingId);
+        await expire(tx,state.row,state.at);
+        return {customer:state.customer,detail:await detail(tx,await tx.booking(bookingId,state.household.id),state)};
+      });
+      if(result.customer&&paymentProvider?.sandboxQr&&result.detail.payment?.mode==='SEPAY_SANDBOX'){
+        // Generate the presentation after the financial transaction releases its locks.
+        for(const intent of result.detail.payment.intents.filter(intent=>intent.canApply)){
+          const qr=await paymentProvider.sandboxQr(intent.referenceCode,intent.requiredVnd-intent.paidVnd).catch(()=>null);
+          if(qr)intent.sandboxQrPng=qr;
+        }
+      }
+      if(result.customer&&productionPayment&&result.detail.payment?.mode==='PLATFORM_VERIFIED'&&result.detail.payment.instructions&&paymentProvider.sync.status==='HEALTHY'){
+        for(const intent of result.detail.payment.intents.filter(intent=>intent.canApply)){
+          const qr=await paymentProvider.paymentQr(intent.referenceCode,intent.requiredVnd-intent.paidVnd).catch(()=>null);
+          if(qr)intent.paymentQrPng=qr;
+        }
+      }
+      return result.detail;
+    },
     async list(auth,input,{adminOnly=false,audience='customer'}={}){input=query(schemas.list,input);return repository.transaction(async tx=>{
       const actor=await readCurrentActor(tx,auth,adminOnly?['ADMIN']:audience==='host'?['HOUSEHOLD']:['HOUSEHOLD','CUSTOMER']);
       const household=audience==='host'&&!adminOnly?await tx.ownedHousehold(actor.id):null;
@@ -354,6 +464,7 @@ export function createBookingService({repository,availabilityService=createAvail
           booking.paymentStage=demoPaymentStage(effective,progress,progress.reduce((sum,item)=>sum+Number(item.applied_vnd),0));
         }else if(paymentPolicyOf(row)){
           const {source}=paymentPolicyOf(row);
+          if(source==='PLATFORM_VERIFIED'&&Number(paymentPolicyOf(row).advancePercent)===100)booking.paymentFullOnly=true;
           const progress=providerProgress.filter(item=>String(item.booking_id)===booking.id&&item.source===source);
           const appliedVnd=Math.min(Number(row.total_vnd),progress.filter(item=>!item.adjustment_status||item.adjustment_status==='APPLIED')
             .reduce((sum,item)=>sum+Number(item.paid_vnd),0));
@@ -410,26 +521,28 @@ export function createBookingService({repository,availabilityService=createAvail
             if(current.payment.intents.length)return current;
             if(paymentPolicyOf(row)){
               if(paymentPolicyOf(row).source!==paymentProvider?.source)throw new AppError('INVALID_STATE');
-              await openProviderAdvance(tx,row,state.at);
+              if(productionPayment&&(!paymentProvider.instructions||paymentProvider.sync.status!=='HEALTHY'||paymentPolicyOf(row).bankAccountId!==paymentProvider.accountId))throw new AppError('DATABASE_UNAVAILABLE');
+              await openProviderAdvance(tx,row,state.at,{full:productionPayment&&Number(paymentPolicyOf(row).advancePercent)===100});
             }else{
               if(!demoPaymentPolicy)throw new AppError('INVALID_STATE');
               await openDemoAdvance(tx,row,state.at);
             }
             const after=await detail(tx,await tx.booking(row.id,row.household_id),state);
-            await audit(tx,state,'DEMO_PAYMENT_REQUESTED',requestId,before,after.payment,input.reason);
-            await notify(tx,row,`booking:${row.id}:DEMO_PAYMENT`,'BOOKING_MONEY_UPDATED','Chờ thanh toán trước','Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng.');
+            await audit(tx,state,productionPayment?'PROVIDER_PAYMENT_REQUESTED':'DEMO_PAYMENT_REQUESTED',requestId,before,after.payment,input.reason);
+            await notify(tx,row,`booking:${row.id}:PAYMENT_REQUESTED`,'BOOKING_MONEY_UPDATED',after.booking.paymentFullOnly?'Chờ thanh toán đủ':'Chờ thanh toán trước',productionPayment?'Hộ đã đồng ý phục vụ. Mở đơn để xem mã QR, số tiền và hạn thanh toán.':'Hộ đã đồng ý phục vụ. Mở đơn để xem số tiền và thời hạn thanh toán mô phỏng.');
             return after;
           }
         }else if(action==='reject'&&(row.status!=='PENDING'||current.payment?.intents.length))throw new AppError('INVALID_STATE');
         else if(action==='complete'&&(fulfillmentPolicyOf(row)||row.status!=='CONFIRMED'||+state.at<+row.last_ends_at))throw new AppError('INVALID_STATE');
         if(action==='cancel'&&await tx.hasServiceActivity(row.current_reservation_set_id))throw new AppError('SERVICE_ALREADY_STARTED');
         if(action==='cancel')await createCancellationObligation(tx,row,{cause:'HOUSEHOLD',basis:state.at,actorId:state.actor.id,key:'household-cancel'});
-        if(action==='reject')await finishVoucher(tx,row,{actorId:state.actor.id});
+        if(action==='reject'||action==='cancel')await finishVoucher(tx,row,{actorId:state.actor.id});
         if(action==='complete'){
           if(current.payment?.outstandingVnd>0)throw new AppError('FINANCIAL_CONFLICT');
           await tx.markServed(row.current_reservation_set_id,state.actor.id,state.at);
         }
         await tx.transition(row,next,input.reason,state.at);
+        if(productionPayment&&action==='confirm')await finishVoucher(tx,row,{discountVnd:json(row.terms_snapshot)?.contract?.voucher?.discountVnd??0,actorId:state.actor.id});
         await tx.history(row.household_id,row.id,row.status,next,state.actor.id,state.owner?'HOUSEHOLD':'CUSTOMER',input.reason);
         const after=await detail(tx,await tx.booking(row.id,row.household_id),state);await audit(tx,state,`BOOKING_${next}`,requestId,before,after.booking,input.reason);
         if(['cancel','reject'].includes(action))await tx.closeBookingChanges(row.id,state.at,input.reason,`BOOKING_${next}`);
@@ -469,12 +582,52 @@ export function createBookingService({repository,availabilityService=createAvail
         return {...after,replayed:result.replayed};
       });
     },
-    async paymentAttempt(auth,bookingId,input){
+    async paymentAttempt(auth,bookingId,input,requestId){
       if(!paymentProvider)throw new AppError('NOT_FOUND');
       return repository.transaction(async tx=>{
         const state=await bookingContext(tx,auth,bookingId);
-        if(!state.customer||paymentPolicyOf(state.row)?.source!==paymentProvider.source)throw new AppError('FORBIDDEN');
+        if(!state.customer)throw new AppError('FORBIDDEN');
+        const row=state.row;
+        if(productionPayment&&!paymentPolicyOf(row)&&!demoPaymentPolicyOf(row)){
+          const current=await detail(tx,row,state);
+          if(input.mode!=='FULL'||!current.allowedActions.includes('enableBankTransfer'))throw new AppError('INVALID_STATE');
+          await assertNoDispute(tx,row);
+          const active=await tx.activeFinancePolicy(paymentProvider.source,state.at);
+          if(!active)throw new AppError('FINANCIAL_CONFLICT');
+          const items=(await tx.bookingItems(row.current_reservation_set_id)).map(itemOf);
+          const previous=json(row.terms_snapshot)??{},contract={...previous.contract,paymentMethod:'BANK_TRANSFER',financePolicy:financePolicyOf(active),
+            providerPaymentPolicy:{id:String(active.id),source:active.source,advancePercent:active.advance_percent,paymentMinutes:active.payment_minutes,bankAccountId:paymentProvider.accountId},
+            fulfillmentPolicy:await snapshotFulfillmentPolicy(tx,items,state.at)};
+          await tx.selectBookingPayment(row,{...previous,contract});
+          const fresh=await tx.booking(row.id,row.household_id);
+          await tx.ensureFulfillment(fresh);
+          const claim=await createCharge(tx,{source:active.source,booking_id:row.id,household_id:row.household_id,
+            business_key:`BALANCE:${row.id}`,purpose:'BOOKING_BALANCE',amount_vnd:Number(row.total_vnd),policy_id:active.id,expires_at:row.first_starts_at},
+            {mode:'FULL',attemptKey:input.idempotencyKey.toLowerCase()});
+          const intent=(await tx.providerIntents(claim.id))[0];
+          await audit(tx,state,'PROVIDER_PAYMENT_SELECTED',requestId,null,{amountVnd:Number(claim.amount_vnd)});
+          await notify(tx,fresh,`booking:${row.id}:BANK_TRANSFER`,'BOOKING_MONEY_UPDATED','Đã chọn chuyển khoản','Mở đơn để theo dõi thanh toán.');
+          return {intentId:String(intent.id),referenceCode:intent.reference_code,amountVnd:Number(intent.requested_vnd),expiresAt:iso(intent.expires_at),instructions:paymentProvider.instructions};
+        }
+        if(paymentPolicyOf(row)?.source!==paymentProvider.source)throw new AppError('FORBIDDEN');
+        if(productionPayment&&(paymentProvider.sync.status!=='HEALTHY'||paymentPolicyOf(row).bankAccountId!==paymentProvider.accountId))throw new AppError('DATABASE_UNAVAILABLE');
         const cancellation=(await tx.cancellations(bookingId)).some(request=>request.status==='OPEN');
+        if(productionPayment&&row.status==='PENDING'&&input.mode==='FULL'&&!cancellation&&!(await tx.bookingClaims(row.id,paymentProvider.source)).length){
+          const deadline=await heldBookingPaymentDeadline(tx,row,state.household,state.at);
+          if(deadline){
+            await assertNoDispute(tx,row);
+            const snapshot=json(row.terms_snapshot),contract={...snapshot.contract,instantPaymentMode:'FULL',holdPolicyVersion:'INSTANT_PAYMENT_V1',
+              hold:'Chỗ được giữ tối đa 15 phút để thanh toán.',confirmation:'Hệ thống xác nhận chỗ sau khi đối soát đủ số tiền.'};
+            await tx.selectBookingPayment(row,{...snapshot,contract});
+            await tx.shortenPaymentHold(row,deadline);
+            const fresh=await tx.booking(row.id,row.household_id);
+            const claim=await openProviderAdvance(tx,fresh,state.at,{full:true,attemptKey:input.idempotencyKey.toLowerCase()});
+            const intent=(await tx.providerIntents(claim.id))[0];
+            await audit(tx,state,'PROVIDER_PAYMENT_SELECTED',requestId,null,{amountVnd:Number(claim.amount_vnd)});
+            await notify(tx,fresh,`booking:${row.id}:BANK_TRANSFER`,'BOOKING_MONEY_UPDATED','Chờ thanh toán đủ','Mở đơn để xem mã VietQR và hạn thanh toán.');
+            return {intentId:String(intent.id),referenceCode:intent.reference_code,amountVnd:Number(intent.requested_vnd),expiresAt:iso(intent.expires_at),instructions:paymentProvider.instructions};
+          }
+        }
         const intent=await bookingProviderAttempt(tx,state.row,input,state.at,cancellation);
         return {intentId:String(intent.id),referenceCode:intent.reference_code,amountVnd:Number(intent.requested_vnd),expiresAt:iso(intent.expires_at),
           instructions:paymentProvider.instructions};
@@ -483,6 +636,22 @@ export function createBookingService({repository,availabilityService=createAvail
     async sePayWebhook(authorization,body){
       if(!paymentProvider?.webhook)throw new AppError('NOT_FOUND');
       await ingestByCode(await paymentProvider.webhook(authorization,body));
+    },
+    async sePayProductionWebhook(authorization,body){
+      if(!productionPayment||!paymentProvider.webhookEnabled)throw new AppError('NOT_FOUND');
+      const hint=paymentProvider.webhookHint(authorization,body);
+      if(!hint)return;
+      await repository.transaction(async tx=>{
+        const saved=await tx.enqueueSePayWebhook(hint);
+        if(saved.event_hash!==hint.event_hash)throw new AppError('IDEMPOTENCY_CONFLICT');
+        tx.changeAdmin('bookings');
+      });
+    },
+    async ingestPolledPayment(event){
+      if(paymentProvider?.syncMode!=='POLLING'||event.source!==paymentProvider.source||event.provider!=='SEPAY'){
+        throw new AppError('NOT_FOUND');
+      }
+      return ingestByCode(event);
     },
     async reconcilePayment(auth,transactionId){
       if(!paymentProvider?.reconcile)throw new AppError('NOT_FOUND');
@@ -494,7 +663,17 @@ export function createBookingService({repository,availabilityService=createAvail
       return repository.transaction(async tx=>{
         await readCurrentActor(tx,auth,['ADMIN']);
         const receipts=await tx.recentPaymentReceipts(paymentProvider.source,before??'18446744073709551615',needsReview==='true');
-        return {source:paymentProvider.source,cooperationEnabled:Boolean(cooperation),...(outboundOptions?{outboundEnabled:true}:{}),
+        const {now_at:at}=productionPayment?await tx.databaseNow():{now_at:null};
+        const policyReady=productionPayment?Boolean(await tx.activeFinancePolicy(paymentProvider.source,at)):false;
+        const fulfillmentReady=productionPayment?Boolean(await tx.fulfillmentPolicy(at)):false;
+        const sync=paymentProvider.sync?{...paymentProvider.sync,mode:paymentProvider.syncMode,
+          exceptions:(await tx.sePayPollingExceptions(paymentProvider.accountId)).map(row=>({reason:row.reason,count:Number(row.total)})),
+          ...(productionPayment?{policyReady,fulfillmentReady,webhookEnabled:paymentProvider.webhookEnabled,
+            webhooks:(await tx.sePayWebhookStats(paymentProvider.accountId)).map(row=>({status:row.status,count:Number(row.total)})),
+            webhookReview:(await tx.sePayWebhookReview(paymentProvider.accountId)).map(row=>({webhookId:row.webhook_id,bankReference:row.bank_reference,
+              amountVnd:Number(row.amount_vnd),receivedAt:iso(row.provider_at),status:row.status,reason:row.last_error,transactionId:row.verified_transaction_id}))}:{})}:null;
+        return {source:paymentProvider.source,cooperationEnabled:Boolean(cooperation),voucherEnabled:vouchersEnabled,...(outboundOptions?{outboundEnabled:true}:{}),
+          ...(sync?{sync}:{}),
           nextBefore:receipts.length>50?String(receipts[49].id):null,items:receipts.slice(0,50).map(row=>({id:String(row.id),provider:row.provider,transactionId:row.provider_tx_id,
           bankReference:row.bank_reference,paymentCode:row.payment_code,receivedVnd:Number(row.received_vnd),appliedVnd:Number(row.applied_vnd),
           disposition:row.disposition,receivedAt:iso(row.provider_at),subjectName:row.subject_name,purpose:row.purpose,

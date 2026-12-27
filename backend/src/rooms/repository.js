@@ -50,6 +50,7 @@ function queries(connection) {
     async publishRoom(roomId,revisionId,profile) {
       await execute(connection,'UPDATE rooms SET published_revision_id=?,place_id=?,max_guests=?,check_in_time=?,check_out_time=?,terms=? WHERE id=?',
         [revisionId,profile.placeId,profile.maxGuests,profile.checkInTime,profile.checkOutTime,JSON.stringify(encodeTerms(profile.terms)),roomId]);
+      markChange(connection,'public','catalog','availability');markChange(connection,'admin','profiles');
     },
     async setRoomPrice(roomId,price) { await execute(connection,'UPDATE rooms SET nightly_price_vnd=? WHERE id=?',[price,roomId]); },
     async setRoomStatus(roomId,input) { await execute(connection,'UPDATE rooms SET supply_status=?,visibility=? WHERE id=?',[input.supplyStatus,input.visibility,roomId]); },

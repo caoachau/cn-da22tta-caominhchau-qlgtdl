@@ -178,13 +178,15 @@ export function createCatalogService({ repository }) {
         const { actor,household,place } = await ownerContext(tx,auth,placeId); approved(household); notArchived(household,place);
         if (place.supply_status === 'RETIRED') throw new AppError('INVALID_STATE');
         const latest = await tx.latest(placeId,true); match(latest,input);
-        if (latest.status === 'PENDING') return { ...await view(tx,place,latest),changed:false };
-        if (latest.status !== 'DRAFT') throw new AppError('INVALID_STATE');
+        if (latest.status === 'APPROVED' && String(place.published_revision_id)===String(latest.id)) return { ...await view(tx,place,latest),changed:false };
+        if (!['DRAFT','PENDING'].includes(latest.status)) throw new AppError('INVALID_STATE');
         if (!placeSubmissionSchema.safeParse({ title:latest.title,body:latest.body,details:detailsOf(latest) }).success) throw new AppError('PLACE_PROFILE_INCOMPLETE');
-        await tx.submit(latest.id);
-        await tx.event({ householdId:household.id,actor,entityType:'PLACE',entityId:placeId,action:'PLACE_SUBMITTED',from:'DRAFT',to:'PENDING',requestId:correlationId,
+        if(latest.status==='DRAFT')await tx.submit(latest.id);
+        await tx.review(latest.id,actor.id,'APPROVED','Chủ hộ tự công khai điểm phục vụ');
+        await tx.publish(place.id,latest.id);
+        await tx.event({ householdId:household.id,actor,entityType:'PLACE',entityId:placeId,action:'PLACE_OWNER_PUBLISHED',from:latest.status,to:'APPROVED',requestId:correlationId,
           after:{ revisionId:String(latest.id),version:latest.version } });
-        return { ...await view(tx,place),changed:true };
+        return { ...await view(tx,await tx.place(place.id)),changed:true };
       });
     },
     async placeHistory(auth, placeId, input) {
@@ -201,6 +203,7 @@ export function createCatalogService({ repository }) {
         if (place.supply_status !== input.expectedState.supplyStatus || place.visibility !== input.expectedState.visibility) throw new AppError('STALE_VERSION');
         if (place.supply_status === 'RETIRED' && input.supplyStatus !== 'RETIRED') throw new AppError('INVALID_STATE');
         if (household.approval_status !== 'APPROVED' && (input.supplyStatus === 'AVAILABLE' || input.visibility === 'VISIBLE')) throw new AppError('HOUSEHOLD_NOT_APPROVED');
+        if(input.visibility==='VISIBLE')await tx.assertContentCanShow('PLACE',placeId);
         const changed = place.supply_status !== input.supplyStatus || place.visibility !== input.visibility;
         if (changed) {
           await tx.setPlaceStatus(placeId,input);
@@ -234,6 +237,7 @@ export function createCatalogService({ repository }) {
         const { actor,owner,household,place } = await adminContext(tx,auth,target); notArchived(household,place);
         const latest = await tx.latest(place.id,true); match(latest,{ revisionId,version:input.version });
         if (latest.status !== 'PENDING') {
+          if(latest.status==='APPROVED'&&input.decision==='APPROVED'&&String(latest.reviewed_by)===String(owner.id)&&String(place.published_revision_id)===String(latest.id))return {...await view(tx,place,latest),changed:false};
           if (latest.status === input.decision && String(latest.reviewed_by) === auth.user.id && latest.review_note === reason) return { ...await view(tx,place,latest),changed:false };
           throw new AppError('INVALID_STATE');
         }

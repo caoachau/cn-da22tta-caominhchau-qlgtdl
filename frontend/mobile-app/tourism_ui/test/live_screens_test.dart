@@ -116,17 +116,17 @@ void main() {
       await tester.pumpWidget(ConnectedTourismApp(api: api));
       await tester.pumpAndSettle();
       expect(find.text('Nhà vườn liên kết'), findsWidgets);
-      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
       await tester.tap(find.text('Đã lưu'));
       await tester.pumpAndSettle();
       expect(find.text('Đã lưu'), findsWidgets);
-      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
+      expect(find.byTooltip('Mở giỏ đặt chỗ'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Đi gần hơn.\nHiểu nhiều hơn.'), findsOneWidget);
+      expect(find.text('Một chuyến đi,\nngàn thương mến.'), findsOneWidget);
       await tester.tap(find.byTooltip('Mở thông báo, 1 chưa đọc'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Thông tin cho chuyến đi'));
@@ -480,14 +480,24 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
-      await tester.scrollUntilVisible(
-        find.text('Dịch vụ được công khai từ API'),
-        220,
-        scrollable: scroll,
-      );
+      final position = tester.state<ScrollableState>(scroll).position;
+      for (
+        var step = 0;
+        step < 8 &&
+            find.text('Dịch vụ được công khai từ API').evaluate().isEmpty;
+        step++
+      ) {
+        position.jumpTo(
+          (position.pixels + 180).clamp(0, position.maxScrollExtent),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Dịch vụ được công khai từ API'), findsOneWidget);
       expect(find.text('Homestay Nhà của Pao'), findsNothing);
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
       final rooms = find.widgetWithText(TextButton, 'Lưu trú');
-      await tester.scrollUntilVisible(rooms, -120, scrollable: scroll);
+      await tester.ensureVisible(rooms);
       await tester.tap(rooms);
       await tester.pumpAndSettle();
       expect(queries.any((uri) => uri.path.endsWith('/public/rooms')), true);

@@ -32,6 +32,9 @@ import {createBookingService} from '../../src/bookings/service.js';
 import {financeLedgerOf, postProviderReceipt, recordDemoCapital, recordDemoDebt, recordObligation, reserveObligation} from '../../src/finance/ledger.js';
 import {appendDemoPolicy,appendFinancePolicy} from '../../src/finance/policy.js';
 import {createMockProvider,createSePaySandboxProvider} from '../../src/finance/payment-providers.js';
+import {createSePayPollingProvider,createSePayPollStore} from '../../src/finance/sepay-polling.js';
+import {vietQrFixture} from '../support/vietqr-fixture.js';
+import {verifyVietQrImage} from '../../src/finance/vietqr.js';
 import {createCooperation,demoCooperationTerms} from '../../src/finance/cooperation.js';
 import {createFinanceRouter} from '../../src/finance/router.js';
 import {createCustomerRequestService} from '../../src/customers/requests.js';
@@ -149,6 +152,374 @@ async function providerFixture(t,provider,clock,{cooperate=false,cutoff=null,ful
   };
   return {post,call,place,service,origin};
 }
+
+test('instant slot issues exactly one advance or full intent and posts through the existing ledger',async t=>{
+  const {service,post}=await providerFixture(t,createMockProvider(),{now:new Date()});
+  const auth=await actor(customer);
+  await assert.rejects(calendar.serviceBookingPreference(b.auth,a.serviceId,true,audit()),{code:'FORBIDDEN'});
+  const existing=await slot();
+  await calendar.serviceBookingPreference(a.auth,a.serviceId,true,audit());
+  t.after(()=>calendar.serviceBookingPreference(a.auth,a.serviceId,false,audit()));
+  assert.equal((await calendar.getSlot(a.auth,existing.id)).slot.instantBooking,false);
+  for(const mode of ['ADVANCE','FULL']){
+    const scheduled=await slot({personCapacity:2,
+      offers:[{offerId:a.offers[0].id,priceOverrideVnd:250000}]});
+    assert.equal(scheduled.instantBooking,true);
+    const cart=serviceCart(scheduled);
+    const {quote}=await service.quote(auth,cart);
+    assert.equal(quote.instant.advanceVnd,150000);
+    assert.equal(quote.instant.fullVnd,500000);
+    assert.equal(quote.instant.paymentMinutes,15);
+    const body={...cart,contact:{name:'Khach test',phone:'0900000001'},expectedQuoteToken:quote.token,
+      idempotencyKey:randomUUID(),paymentMode:mode};
+    const booking=await service.hold(auth,body,audit());
+    assert.equal(booking.booking.status,'PENDING');
+    assert.equal(booking.payment.intents.length,1);
+    assert.equal(booking.allowedActions.includes('confirm'),false);
+    const intent=booking.payment.intents[0];
+    const amountVnd=mode==='FULL'?500000:150000;
+    assert.equal(intent.requiredVnd,amountVnd);
+    assert.equal(intent.mode,mode==='FULL'?'FULL':'STANDARD');
+    const replay=await service.hold(auth,body,audit());
+    assert.equal(replay.booking.id,booking.booking.id);
+    assert.equal(replay.payment.intents[0].referenceCode,intent.referenceCode);
+    const result=await post(`/admin/bookings/${booking.booking.id}/demo-payments/${intent.id}`,
+      {amountVnd,idempotencyKey:randomUUID()});
+    assert.equal(result.status,200,JSON.stringify(result.payload));
+    const {booking:confirmed,payment}=result.payload.data;
+    assert.equal(confirmed.status,'CONFIRMED');
+    assert.equal(payment.outstandingVnd,500000-amountVnd);
+    assert.equal(payment.intents.filter(i=>i.canApply).length,mode==='FULL'?0:1);
+  }
+  const overridden=await slot({instantBooking:false});
+  assert.equal(overridden.instantBooking,false);
+});
+
+test('SePay account lock excludes a second MySQL worker and preserves checkpoint on handover',async()=>{
+  const one=await database.connect(), two=await database.connect();
+  const accountId=randomUUID();
+  const first=createSePayPollStore(one,accountId),second=createSePayPollStore(two,accountId);
+  try{
+    assert.equal(await first.acquire(),true);
+    assert.equal(await second.acquire(),false);
+    await assert.rejects(second.checkpoint(randomUUID()),/SEPAY_LOCK_LOST/);
+    const cursor=randomUUID();
+    await first.checkpoint(cursor);
+    await first.release();
+    assert.equal(await second.acquire(),true);
+    assert.equal((await second.state()).cursor_id,cursor);
+    assert.equal(await second.pending(),false);
+  }finally{
+    await database.closeConnection(one);
+    await database.closeConnection(two);
+  }
+});
+
+test('Sandbox v2 UUID is reconciled once and excess or late money cannot reopen a booking',async t=>{
+  const clock={now:new Date()};
+  const accountId=randomUUID(), accountNumber='00000000001';
+  const provider=createSePayPollingProvider({accountId,token:'x'.repeat(64)});
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'TEST',active:1}});
+  const {service}=await providerFixture(t,provider,clock);
+  const auth=await actor(other);
+  const schedule=await slot({instantBooking:true,personCapacity:2,offers:[{offerId:a.offers[0].id,priceOverrideVnd:250000}]});
+  const cart=serviceCart(schedule);
+  const {quote}=await service.quote(auth,cart);
+  const booking=await service.hold(auth,{...cart,contact:{name:'Khach',phone:'0900000001'},
+    expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMode:'ADVANCE'},audit());
+  const screen=await service.get(auth,booking.booking.id);
+  const png=Buffer.from(screen.payment.intents[0].sandboxQrPng,'base64');
+  assert.equal(png.subarray(1,4).toString(),'PNG');
+  assert.equal(screen.payment.instructions.accountNumber,null);
+  // MySQL timestamps the intent at insertion. Simulate a transfer after that
+  // point, allowing for the provider timestamp's whole-second precision.
+  const [[intentRow]]=await pool.execute('SELECT created_at FROM payment_intents WHERE id=?',
+    [booking.payment.intents[0].id]);
+  clock.now=new Date(+intentRow.created_at+2000);
+  function event(id,code,amount){
+    return provider.normalize({id,bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',
+      amount_in:amount,amount_out:0,transaction_date:new Date(+clock.now+7*3600_000).toISOString().slice(0,19).replace('T',' '),
+      reference_number:'TEST',code});
+  }
+  const initial=event(randomUUID(),booking.payment.intents[0].referenceCode,100000);
+  assert.equal((await service.ingestPolledPayment(initial)).applied,100000);
+  assert.equal((await service.ingestPolledPayment(initial)).replayed,true);
+  await assert.rejects(service.ingestPolledPayment({...initial,amountVnd:1}),{code:'IDEMPOTENCY_CONFLICT'});
+  const extra=await service.ingestPolledPayment(event(randomUUID(),initial.code,80000));
+  assert.equal(extra.applied,50000);
+  assert.equal(extra.disposition,'EXCESS');
+  const confirmed=await service.get(auth,booking.booking.id);
+  assert.equal(confirmed.booking.status,'CONFIRMED');
+  assert.equal(confirmed.payment.outstandingVnd,350000);
+  clock.now=new Date(+clock.now+20*60000);
+  const late=await service.ingestPolledPayment(event(randomUUID(),initial.code,50000));
+  assert.equal(late.disposition,'LATE');
+  assert.equal(late.applied,0);
+});
+
+test('production transfer and household payment options use the current booking ledger',async t=>{
+  const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001';
+  const auth=await actor(other),regular=await actor(customer);
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},
+    {fetchQr:async url=>new Response(await vietQrFixture({bankBin:url.searchParams.get('bank'),accountNumber:url.searchParams.get('acc'),amount:Number(url.searchParams.get('amount')),content:url.searchParams.get('des')}))});
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  const schedule=await slot({instantBooking:true,personCapacity:2,offers:[{offerId:a.offers[0].id,priceOverrideVnd:250000}]});
+  const cart=serviceCart(schedule);
+  assert.equal((await service.quote(regular,{...cart,paymentMethod:'AT_HOUSEHOLD'})).quote.instant,undefined);
+  assert.equal((await service.quote(regular,cart)).quote.instant.fullVnd,500000);
+  const {quote}=await service.quote(auth,cart);
+  assert.equal(quote.instant.fullVnd,500000);
+  const held=await service.hold(auth,{...cart,contact:{name:'Test',phone:'0900000001'},expectedQuoteToken:quote.token,
+    idempotencyKey:randomUUID(),paymentMode:'ADVANCE'},audit());
+  const screen=await service.get(auth,held.booking.id);
+  assert.equal(screen.payment.mode,'PLATFORM_VERIFIED');
+  assert.equal(screen.payment.instructions.contentPrefix,'SEVQR ');
+  assert.ok(screen.payment.intents[0].paymentQrPng);
+  const [[intent]]=await pool.execute('SELECT created_at FROM payment_intents WHERE id=?',[held.payment.intents[0].id]);
+  clock.now=new Date(+intent.created_at+2000);
+  const event=provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',
+    amount_in:150000,amount_out:0,transaction_date:new Date(+clock.now+7*3600_000).toISOString().slice(0,19).replace('T',' '),
+    transaction_content:`SEVQR ${held.payment.intents[0].referenceCode}`});
+  assert.equal((await service.ingestPolledPayment(event)).applied,150000);
+  assert.equal((await service.ingestPolledPayment(event)).replayed,true);
+  const confirmed=await service.get(auth,held.booking.id);
+  assert.equal(confirmed.booking.status,'CONFIRMED');
+  assert.equal(confirmed.payment.outstandingVnd,350000);
+  const ledger=await service.financeLedger(await actor(admin),held.booking.id);
+  assert.equal(ledger.source,'PLATFORM_VERIFIED');
+  assert.equal(ledger.ledger.accounts.PENDING_SERVICE,150000);
+});
+
+test('production bank transfer starts immediately for rooms, meals, experiences and mixed carts without host confirmation',async t=>{
+  const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001';
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},{
+    fetchQr:async()=>{throw new Error('Use local QR generation in the isolated test');},
+  });
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  await repository.transaction(tx=>appendFinancePolicy(tx,provider.source,{...demoFinanceTerms,advancePercent:100},new Date(+clock.now-1000)));
+  const auth=await actor(customer);
+  const scheduled=await slot({instantBooking:false,personCapacity:20,startsAt:'2038-03-03T07:00:00Z',endsAt:'2038-03-03T08:30:00Z'});
+  const profile=(await services.mine(a.auth,a.serviceId)).profile;
+  let meal=await services.create(a.auth,{title:'Bữa ăn kiểm thử thanh toán',body:'Bữa ăn gia đình theo thực đơn tại điểm phục vụ.',categoryId:profile.categoryId,defaultPlaceId:a.placeId,defaultDurationMinutes:90},audit());
+  const offer=(await services.createOffer(a.auth,meal.service.id,{name:'Thực đơn gia đình',mealMode:'MENU',participationMode:'SHARED',pricingType:'PER_PERSON',unitPriceVnd:0,minParticipants:1,maxParticipants:20,
+    terms:{scopeDescription:'Bữa ăn theo thực đơn tại nhà vườn.'},addons:[{key:'meal',name:'Phần cơm',unitPriceVnd:100000,maxQuantity:20,isActive:true,resourceFree:true}]},audit())).offer;
+  meal=await services.mine(a.auth,meal.service.id);
+  await services.submit(a.auth,meal.service.id,{...ref(meal),offersToken:meal.offersToken},audit());
+  const mealSlot=await slot({instantBooking:false,personCapacity:20,startsAt:'2038-03-03T10:00:00Z',endsAt:'2038-03-03T11:30:00Z'},{...a,serviceId:meal.service.id,offers:[offer]});
+  const meals={kind:'SERVICE',slotId:mealSlot.id,offerId:offer.id,participants:2,addons:[{key:'meal',quantity:2}]};
+  const carts=[
+    roomCart('2038-03-01'),
+    serviceCart(scheduled),
+    {householdId:a.householdId,items:[meals]},
+    {householdId:a.householdId,items:[...roomCart('2038-03-04').items,...serviceCart(scheduled).items,meals]},
+  ];
+  for(const items of carts){
+    const cart={...items,paymentMethod:'BANK_TRANSFER'};
+    const {quote}=await service.quote(auth,cart);
+    assert.equal(quote.paymentFullOnly,true);
+    assert.equal(quote.instant.fullVnd,quote.totalVnd);
+    assert.equal(quote.instant.paymentMinutes,15);
+    const input={...cart,contact:{name:'Khách kiểm thử',phone:'0900000001'},expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'};
+    const held=await service.hold(auth,input,audit());
+    assert.equal(held.booking.status,'PENDING');
+    assert.equal(held.payment.intents.length,1);
+    const paymentScreen=await service.get(auth,held.booking.id);
+    const intent=paymentScreen.payment.intents[0];
+    assert.equal(intent.requiredVnd,quote.totalVnd);
+    await verifyVietQrImage(Buffer.from(intent.paymentQrPng,'base64'),{bankBin:'970415',accountNumber,amount:quote.totalVnd,content:'SEVQR '+intent.referenceCode});
+    const owner=await service.get(a.auth,held.booking.id);
+    assert.equal(owner.allowedActions.includes('confirm'),false);
+    const replay=await service.hold(auth,input,audit());
+    assert.equal(replay.payment.intents[0].id,intent.id);
+    const [[stored]]=await pool.execute('SELECT created_at FROM payment_intents WHERE id=?',[intent.id]);
+    clock.now=new Date(+stored.created_at+2000);
+    const event=provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',amount_in:quote.totalVnd,amount_out:0,
+      transaction_date:new Date(+clock.now+7*3600000).toISOString().slice(0,19).replace('T',' '),transaction_content:'CT DEN:980T26.736555.SEVQR '+intent.referenceCode+'.CT tu sender toi receiver'});
+    assert.equal(event.code,intent.referenceCode);
+    const unmatched=await service.ingestPolledPayment({...event,code:null});
+    assert.equal(unmatched.disposition,'UNMATCHED');
+    assert.equal(unmatched.applied,0);
+    assert.equal((await service.ingestPolledPayment(event)).applied,quote.totalVnd);
+    assert.equal((await service.ingestPolledPayment(event)).replayed,true);
+    const [[receipts]]=await pool.execute('SELECT COUNT(*) total,SUM(received_vnd) received FROM payment_receipts WHERE provider_tx_id=?',[event.providerId]);
+    assert.equal(Number(receipts.total),1);
+    assert.equal(Number(receipts.received),quote.totalVnd);
+    for(const viewer of [auth,a.auth,await actor(admin)]){
+      const confirmed=await service.get(viewer,held.booking.id);
+      assert.equal(confirmed.booking.status,'CONFIRMED');
+      assert.equal(confirmed.payment.outstandingVnd,0);
+    }
+  }
+  const householdQuote=await service.quote(auth,{...roomCart('2038-03-06'),paymentMethod:'AT_HOUSEHOLD'});
+  assert.equal(householdQuote.quote.instant,undefined);
+});
+
+test('production household vouchers discount real QR totals, consume once and release expired holds',async t=>{
+  const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001';
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},{
+    fetchBank:async()=>{throw Error('External calls forbidden');},fetchQr:async()=>{throw Error('Use local QR');},
+  });
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  await repository.transaction(tx=>appendFinancePolicy(tx,provider.source,{...demoFinanceTerms,advancePercent:100},new Date(+clock.now-1000)));
+  const auth=await actor(customer),owner=await actor(a.owner);
+  const terms={kind:'PERCENT',value:20,maxDiscountVnd:50000,minimumVnd:100000,budgetVnd:50000,useLimit:1,
+    startsAt:new Date(+clock.now-1000).toISOString(),endsAt:new Date(+clock.now+86400000).toISOString()};
+  const code='REAL-HOST-20';
+  const voucher=await service.createVoucher(owner,{...terms,code},false);
+  assert.equal(voucher.sponsor,'HOUSEHOLD');
+  assert.ok((await service.vouchers(owner,false)).items.some(item=>item.code===code));
+  assert.ok((await service.vouchers(await actor(admin),true)).items.some(item=>item.code===code));
+  await assert.rejects(service.createVoucher(auth,{...terms,code:'FORBIDDEN'},false),{code:'FORBIDDEN'});
+  const cart={...roomCart('2039-02-01'),paymentMethod:'BANK_TRANSFER',voucherCode:code};
+  const {quote}=await service.quote(auth,cart);
+  assert.equal(quote.voucher.discountVnd,50000);
+  assert.equal(quote.totalVnd,quote.voucher.grossVnd-50000);
+  assert.equal(quote.instant.fullVnd,quote.totalVnd);
+  const body={...cart,contact:{name:'Voucher test',phone:'0900000001'},expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'};
+  const held=await service.hold(auth,body,audit());
+  const intent=(await service.get(auth,held.booking.id)).payment.intents[0];
+  await verifyVietQrImage(Buffer.from(intent.paymentQrPng,'base64'),{bankBin:'970415',accountNumber,amount:quote.totalVnd,content:'SEVQR '+intent.referenceCode});
+  await assert.rejects(service.quote(auth,{...roomCart('2039-02-02'),voucherCode:code}),{code:'VOUCHER_UNAVAILABLE'});
+  await assert.rejects(service.quote(auth,{...roomCart('2039-02-02',b),voucherCode:code}),{code:'VOUCHER_UNAVAILABLE'});
+  assert.equal((await service.hold(auth,body,audit())).booking.id,held.booking.id);
+  const [[stored]]=await pool.execute('SELECT created_at FROM payment_intents WHERE id=?',[intent.id]);
+  clock.now=new Date(+stored.created_at+2000);
+  const event=provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',amount_in:quote.totalVnd,amount_out:0,
+    transaction_date:new Date(+clock.now+7*3600000).toISOString().slice(0,19).replace('T',' '),transaction_content:'SEVQR '+intent.referenceCode});
+  assert.equal((await service.ingestPolledPayment(event)).applied,quote.totalVnd);
+  assert.equal((await service.ingestPolledPayment(event)).replayed,true);
+  const confirmed=await service.get(auth,held.booking.id);
+  assert.equal(confirmed.booking.status,'CONFIRMED');
+  assert.equal(confirmed.payment.outstandingVnd,0);
+  const [[used]]=await pool.execute('SELECT state,spent_vnd FROM finance_voucher_uses WHERE booking_id=?',[held.booking.id]);
+  assert.equal(used.state,'USED');assert.equal(Number(used.spent_vnd),50000);
+  const releasing='RELEASE-PRODUCTION';
+  await service.createVoucher(owner,{...terms,code:releasing},false);
+  const nextCart={...roomCart('2039-02-03'),paymentMethod:'BANK_TRANSFER',voucherCode:releasing};
+  const nextQuote=(await service.quote(auth,nextCart)).quote;
+  const next=await service.hold(auth,{...nextCart,contact:body.contact,expectedQuoteToken:nextQuote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
+  clock.now=new Date(Date.parse(next.booking.holdExpiresAt)+1000);
+  assert.equal((await service.get(auth,next.booking.id)).booking.status,'EXPIRED');
+  const [[released]]=await pool.execute('SELECT state FROM finance_voucher_uses WHERE booking_id=?',[next.booking.id]);
+  assert.equal(released.state,'RELEASED');
+  assert.equal((await service.quote(auth,{...nextCart,items:roomCart('2039-02-04').items})).quote.voucher.discountVnd,50000);
+});
+
+test('production instant booking accepts 09:33 for 10:15 and caps payment expiry at service start',async t=>{
+  const clock={now:new Date('2039-03-01T02:33:00Z')},accountId=randomUUID(),accountNumber='00000000001';
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'});
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  const schedule=await slot({instantBooking:false,personCapacity:10,startsAt:'2039-03-01T03:15:00Z',endsAt:'2039-03-01T04:35:00Z'});
+  const auth=await actor(customer),cart={...serviceCart(schedule),paymentMethod:'BANK_TRANSFER'};
+  const quote=(await service.quote(auth,cart)).quote;
+  assert.equal(quote.canHold,true);
+  assert.equal(quote.holdExpiresAt,'2039-03-01T02:48:00.000Z');
+  assert.equal(quote.holdPolicyVersion,'PRODUCTION_INSTANT_PAYMENT_V2');
+  assert.equal((await service.quote(auth,{...cart,paymentMethod:'AT_HOUSEHOLD'})).quote.canHold,false);
+  clock.now=new Date('2039-03-01T03:10:00Z');
+  const near=(await service.quote(auth,cart)).quote;
+  assert.equal(near.canHold,true);
+  assert.equal(near.instant.paymentMinutes,5);
+  assert.equal(near.holdExpiresAt,schedule.startsAt);
+  const input={...cart,contact:{name:'Khách gần giờ',phone:'0900000001'},expectedQuoteToken:near.token,idempotencyKey:randomUUID(),paymentMode:'FULL'};
+  const held=await service.hold(auth,input,audit());
+  assert.equal(held.booking.holdExpiresAt,schedule.startsAt);
+  clock.now=new Date(schedule.startsAt);
+  assert.equal((await service.get(auth,held.booking.id)).booking.status,'EXPIRED');
+});
+
+test('production settlement and payout require verified debit evidence and preserve source, recipient and idempotency',async t=>{
+  const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001',bankRows=new Map();
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},{
+    fetchBank:async url=>new Response(JSON.stringify({status:'success',data:bankRows.get(url.pathname.split('/').at(-1))}),{headers:{'Content-Type':'application/json'}}),
+    fetchQr:async()=>{throw Error('Local QR');},
+  });
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service,post,call}=await providerFixture(t,provider,clock,{fulfillment:true,cooperate:true,
+    outboundOptions:{key:randomBytes(32),permit:id=>String(id)===String(admin.user.id)}});
+  await repository.transaction(tx=>appendFinancePolicy(tx,provider.source,{...demoFinanceTerms,advancePercent:100},new Date(+clock.now-500)));
+  const auth=await actor(customer),adminActor=await actor(admin);
+  const cart={...roomCart('2039-04-01'),paymentMethod:'BANK_TRANSFER'};
+  const quote=(await service.quote(auth,cart)).quote;
+  const held=await service.hold(auth,{...cart,contact:{name:'Payout test',phone:'0900000001'},expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
+  const id=held.booking.id,intent=held.payment.intents[0];
+  const [[stored]]=await pool.execute('SELECT created_at FROM payment_intents WHERE id=?',[intent.id]);
+  clock.now=new Date(+stored.created_at+2000);
+  const bankDate=()=>new Date(+clock.now+7*3600000).toISOString().slice(0,19).replace('T',' ');
+  await service.ingestPolledPayment(provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',amount_in:quote.totalVnd,amount_out:0,
+    transaction_date:bankDate(),transaction_content:'SEVQR '+intent.referenceCode}));
+  const settlement={idempotencyKey:randomUUID(),reason:'Đối chiếu phục vụ và thanh toán',itemAwards:[]};
+  await assert.rejects(service.outboundSettle(adminActor,id,settlement,audit()),{code:'INVALID_STATE'});
+  const ok=async promise=>{const r=await promise;assert.ok([200,201].includes(r.status),JSON.stringify(r.payload));return r.payload.data;};
+  clock.now=new Date(held.booking.firstStartsAt);
+  const code=(await ok(post('/bookings/'+id+'/fulfillment/issue-code',{},customer))).code;
+  await ok(post('/households/me/bookings/'+id+'/fulfillment/check-in',{code},a.owner));
+  clock.now=new Date(held.booking.lastEndsAt);
+  await ok(post('/households/me/bookings/'+id+'/fulfillment/outcomes',{items:[{id:held.items[0].id,outcome:'SERVED'}]},a.owner));
+  await ok(post('/households/me/bookings/'+id+'/fulfillment/confirm',{},a.owner));
+  await ok(post('/bookings/'+id+'/fulfillment/confirm',{},customer));
+  const settled=await service.outboundSettle(adminActor,id,settlement,audit());
+  assert.equal(settled.settlement.serviceVnd,400000);
+  assert.equal(settled.settlement.feeVnd,12000);
+  assert.equal(settled.settlement.householdVnd,388000);
+  assert.equal((await service.outboundSettle(adminActor,id,settlement,audit())).replayed,true);
+  const account={bank:'VietinBank',accountNumber:'00000000002',holder:'HOUSEHOLD FIXTURE'};
+  const home=await ok(post('/households/me/cooperation/payout-account',account,a.owner,'PUT'));
+  await assert.rejects(service.outboundCreate(adminActor,{kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()}),{code:'INVALID_STATE'});
+  await ok(post('/admin/cooperation/'+a.householdId+'/verify-payout',{version:home.payout.version,last4:'0002'}));
+  const request={kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()};
+  const order=(await service.outboundCreate(adminActor,request)).order;
+  assert.equal(order.source,'PLATFORM_VERIFIED');assert.equal(order.amountVnd,388000);
+  assert.equal((await service.outboundCreate(adminActor,request)).order.id,order.id);
+  await assert.rejects(service.outboundCreate(adminActor,{...request,idempotencyKey:randomUUID()}),{code:'FINANCIAL_CONFLICT'});
+  const started=(await service.outboundAdmin(adminActor,{orderId:order.id,action:'start'})).order;
+  assert.equal(started.recipient.accountNumber,account.accountNumber);
+  await assert.rejects(service.outboundAdmin(adminActor,{orderId:order.id,action:'record',body:{reference:randomUUID(),outcome:'MATCH'}}),{code:'INVALID_REQUEST'});
+  const txId=randomUUID(),row={id:txId,bank_account_id:accountId,account_number:accountNumber,transfer_type:'out',amount_in:0,amount_out:388000,
+    transaction_date:bankDate(),transaction_content:'SEVQR '+order.code,reference_number:'BANK-OUT-123'};
+  bankRows.set(txId,{...row,amount_out:387999});
+  const body={transactionId:txId,confirmedRecipient:true};
+  await assert.rejects(service.outboundAdmin(adminActor,{orderId:order.id,action:'record',body}),{code:'FINANCIAL_CONFLICT'});
+  bankRows.set(txId,row);
+  assert.equal((await service.outboundAdmin(adminActor,{orderId:order.id,action:'record',body})).order.status,'RECONCILING');
+  assert.equal((await service.outboundAdmin(adminActor,{orderId:order.id,action:'reconcile'})).order.status,'COMPLETED');
+  assert.equal((await service.outboundAdmin(adminActor,{orderId:order.id,action:'record',body})).order.status,'COMPLETED');
+  const ledger=(await service.financeLedger(adminActor,id)).ledger;
+  assert.equal(ledger.accounts.PAYOUT_SENT,388000);assert.equal(ledger.accounts.PLATFORM_FEE,12000);
+  const host=await service.outboundHousehold(await actor(a.owner),{pageSize:25});
+  assert.equal(host.source,'PLATFORM_VERIFIED');assert.equal(host.payoutSentVnd,'388000');
+  assert.ok(host.orders.some(item=>item.id===order.id&&item.status==='COMPLETED'));
+  const queue=await service.outboundBalances(adminActor,{},'payout');
+  assert.ok(!queue.items.some(item=>item.id===id));
+  await assert.rejects(service.outboundCreate(auth,{kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()}),{code:'FORBIDDEN'});
+  const refundCart={...roomCart('2039-05-01'),paymentMethod:'BANK_TRANSFER'};
+  const refundQuote=(await service.quote(auth,refundCart)).quote;
+  const refundHeld=await service.hold(auth,{...refundCart,contact:{name:'Refund test',phone:'0900000001'},expectedQuoteToken:refundQuote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
+  const refundId=refundHeld.booking.id,refundIntent=refundHeld.payment.intents[0];
+  await service.ingestPolledPayment(provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',amount_in:400000,amount_out:0,
+    transaction_date:bankDate(),transaction_content:'SEVQR '+refundIntent.referenceCode}));
+  const refundPaid=await service.get(a.auth,refundId);
+  await service.transition(a.auth,refundId,'cancel',{...command(refundPaid),reason:'Hộ chủ động hủy và hoàn đủ tiền'},audit());
+  const submitted=await service.outboundRecipient(auth,refundId,account,false,audit());
+  await service.outboundRecipient(adminActor,refundId,{version:submitted.version,last4:'0002',reason:'Đối chiếu thông tin người nhận hoàn'},true,audit());
+  const refundOrder=(await service.outboundCreate(adminActor,{kind:'REFUND',bookingIds:[refundId],idempotencyKey:randomUUID()})).order;
+  assert.equal(refundOrder.amountVnd,400000);
+  await service.outboundAdmin(adminActor,{orderId:refundOrder.id,action:'start'});
+  const refundTx=randomUUID();
+  bankRows.set(refundTx,{...row,id:refundTx,amount_out:400000,transaction_date:bankDate(),transaction_content:'SEVQR '+refundOrder.code});
+  await service.outboundAdmin(adminActor,{orderId:refundOrder.id,action:'record',body:{transactionId:refundTx,confirmedRecipient:true}});
+  assert.equal((await service.outboundAdmin(adminActor,{orderId:refundOrder.id,action:'reconcile'})).order.status,'COMPLETED');
+  assert.equal((await service.financeLedger(adminActor,refundId)).ledger.accounts.REFUND_SENT,400000);
+});
 
 test('adjustment preserves old rooms until full supplement and archives unpaid proposals without losing deposits',async t=>{
   const clock={now:new Date()};
@@ -869,6 +1240,22 @@ test('approved dining offers price dishes and keep dietary notes on the booked i
   const hostQuote=await request('/bookings/quote',{method:'POST',session:customer,body:{...cart,items:[{...item,offerId:host.id}]}});
   assert.equal(hostQuote.data.quote.totalVnd,300000);
   assert.equal(hostQuote.data.quote.items[0].snapshot.meal.mode,'HOST_CHOICE');
+  // The household can add a dish to a published menu on an already open slot.
+  const {id:menuId,token:menuToken,structureToken:menuStructure,quantityRule,createdAt,...configuration}=menu;
+  const newDish={key:'test-dish',name:'Món mới',unitPriceVnd:1000,maxQuantity:100,isActive:true,resourceFree:true};
+  const updated=await services.updateOffer(a.auth,id,menuId,{expectedToken:menuToken,reason:'Cập nhật thực đơn',configuration:{...configuration,addons:[...configuration.addons,newDish]}},audit());
+  assert.ok(updated.offer.addons.some(dish=>dish.key===newDish.key));
+  const publicMenu=(await services.publicDetail(id)).service.offers.find(offer=>offer.id===menuId);
+  assert.deepEqual(publicMenu.addons.find(dish=>dish.key===newDish.key),newDish);
+  assert.ok((await services.publicList({page:1,pageSize:20,meals:'true'})).items.some(service=>service.id===id));
+  const publicSlots=await calendar.publicSlots(id,{from:'2036-04-09T00:00:00Z',to:'2036-04-10T00:00:00Z',page:1,pageSize:20});
+  assert.ok(publicSlots.items.some(entry=>(entry.slot??entry).id===scheduled.id));
+  const newQuote=await request('/bookings/quote',{method:'POST',session:customer,body:{...cart,items:[{...item,addons:[{key:newDish.key,quantity:3}]}]}});
+  assert.equal(newQuote.data.quote.totalVnd,3000);
+  const original=await booking.get(await actor(customer),placed.booking.id);
+  assert.equal(original.booking.totalVnd,180000);
+  assert.equal(original.items[0].snapshot.offer.addons.some(dish=>dish.key===newDish.key),false);
+  await assert.rejects(services.updateOffer(a.auth,id,menuId,{expectedToken:updated.offer.token,reason:'Thay cách tham gia',configuration:{...configuration,addons:[...configuration.addons,newDish],participationMode:'EXCLUSIVE'}},audit()),{code:'OFFER_CONFIGURATION_LOCKED'});
   await request(`/households/me/bookings/${placed.booking.id}/reject`,{method:'POST',session:a.owner,body:command(placed)});
 });
 test('owner records an agreed direct booking without a guest account or money movement', async () => {
@@ -1925,4 +2312,61 @@ test('Phase 07 voucher sponsors, concurrent limit, partial delivery and refunds 
   t.diagnostic(`PHASE07_VOUCHER_EVIDENCE ${JSON.stringify({customerPaidVnd:900000,host:{feeVnd:27000,householdVnd:873000},
     platform:{fundedVnd:100000,feeVnd:30000,householdVnd:970000,cashRefundVnd:900000},concurrentWinners:winners.length,
     platformResponsibility:{retainsHouseholdVnd:goodwill.settlement.householdVnd,debtVnd:goodwill.debtVnd,unfundedVnd:goodwill.refundUnfundedVnd}})}`);
+});
+
+test('local MySQL production-contract room checkout verifies full VietQR and applies receipts once', async t => {
+  const clock = {now: new Date()}, accountId = randomUUID(), accountNumber = '00000000001';
+  const provider = createSePayPollingProvider({production: true, accountId, token: 'x'.repeat(64), expectedAccountNumber: accountNumber, expectedHolder: 'TEST FIXTURE'}, {
+    fetchBank: async () => { throw new Error('External bank calls are forbidden in this test'); },
+    fetchQr: async () => { throw new Error('Image service unavailable'); },
+  });
+  provider.verify({data: {id: accountId, account_number: accountNumber, bank_short_name: 'VietinBank', bank_bin: '970415', account_holder_name: 'TEST FIXTURE', active: 1}});
+  provider.sync.status = 'HEALTHY';
+  const {service, call} = await providerFixture(t, provider, clock, {fulfillment: true});
+  await repository.transaction(tx => appendFinancePolicy(tx, provider.source, {...demoFinanceTerms, advancePercent: 100, paymentMinutes: 30}, new Date(+clock.now - 1000)));
+  const cart = {...roomCart('2036-12-29'), paymentMethod: 'BANK_TRANSFER'};
+  const auth = await actor(customer);
+  const {quote} = await service.quote(auth, cart);
+  assert.equal(quote.paymentFullOnly, true);
+  assert.equal(quote.instant.paymentMinutes, 15);
+  const held = await service.hold(auth, {...cart, contact: {name: 'Khách kiểm thử', phone: '0900000001'}, expectedQuoteToken: quote.token, idempotencyKey: randomUUID(), paymentMode: 'FULL'}, audit());
+  const id = held.booking.id;
+  const pending = await service.get(auth, id);
+  assert.equal(pending.booking.status, 'PENDING');
+  const [intent] = pending.payment.intents;
+  assert.equal(intent.requiredVnd, pending.booking.totalVnd);
+  assert.equal(intent.mode, 'FULL');
+  await verifyVietQrImage(Buffer.from(intent.paymentQrPng, 'base64'), {bankBin: '970415', accountNumber, amount: intent.requiredVnd, content: `SEVQR ${intent.referenceCode}`});
+
+  // Read-only timing samples in this isolated fixture, including the cached QR.
+  for (const path of ['/notifications?pageSize=1', '/bookings', `/bookings/${id}`]) {
+    const samples = [];
+    for (let index = 0; index < 10; index++) {
+      const started = performance.now();
+      const response = await call(path, {session: customer});
+      assert.equal(response.status, 200);
+      samples.push(performance.now() - started);
+    }
+    samples.sort((left, right) => left - right);
+    const round = value => Math.round(value * 10) / 10;
+    t.diagnostic(`LOCAL_API_SAMPLE ${JSON.stringify({path, n: samples.length, successes: samples.length, meanMs: round(samples.reduce((sum, value) => sum + value, 0) / samples.length), p50Ms: round((samples[4] + samples[5]) / 2), p95Ms: round(samples[9]), maxMs: round(samples.at(-1))})}`);
+  }
+
+  const [[stored]] = await pool.execute('SELECT created_at FROM payment_intents WHERE id=?', [intent.id]);
+  clock.now = new Date(+stored.created_at + 2000);
+  const event = amount => provider.normalize({id: randomUUID(), bank_account_id: accountId, account_number: accountNumber, transfer_type: 'in', amount_in: amount, amount_out: 0, transaction_date: new Date(+clock.now + 7 * 3600_000).toISOString().slice(0, 19).replace('T', ' '), transaction_content: `SEVQR ${intent.referenceCode}`});
+  const partial = event(100000);
+  assert.equal((await service.ingestPolledPayment(partial)).applied, 100000);
+  assert.equal((await service.ingestPolledPayment(partial)).replayed, true);
+  assert.equal((await service.get(auth, id)).booking.status, 'PENDING');
+  assert.equal((await service.ingestPolledPayment(event(intent.requiredVnd - 100000))).applied, intent.requiredVnd - 100000);
+  for (const viewer of [auth, a.auth, await actor(admin)]) {
+    const confirmed = await service.get(viewer, id);
+    assert.equal(confirmed.booking.status, 'CONFIRMED');
+    assert.equal(confirmed.payment.appliedVnd, intent.requiredVnd);
+    assert.equal(confirmed.payment.outstandingVnd, 0);
+  }
+  assert.equal((await call(`/bookings/${id}`, {session: other})).status, 403);
+  const ledger = await service.financeLedger(await actor(admin), id);
+  assert.equal(ledger.ledger.accounts.PENDING_SERVICE, intent.requiredVnd);
 });

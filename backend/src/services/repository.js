@@ -25,6 +25,12 @@ const publicWhere=`s.visibility='VISIBLE' AND s.archived_at IS NULL
   AND p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' AND p.archived_at IS NULL`;
 const publicColumns=`s.*,cr.id revision_id,cr.version revision_version,cr.title,cr.body,cr.details,cr.reviewed_at published_at,
   hr.title household_name,c.code category_code,c.name category_name,p.code place_code,pr.title place_name,pr.details place_details`;
+// Both public catalog and slot queries use aliases cr (approved revision)
+// and o (live offer). MENU identity remains approved when dishes change;
+// approvedOffers additionally checks the complete protected configuration.
+export const publishedOfferMatchSql=`(JSON_EXTRACT(o.terms,'$._owner_published')=CAST('true' AS JSON) OR JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1 OR
+  (JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$.meal_mode'))='MENU' AND JSON_CONTAINS(cr.details,
+    JSON_OBJECT('id',CAST(o.id AS CHAR),'mealMode','MENU'),'$.offers_snapshot')=1))`;
 const offerEligible=(input,values)=>{
   let extra='';
   if(input.pricingType){extra+=' AND o.pricing_type=?';values.push(input.pricingType);}
@@ -33,7 +39,7 @@ const offerEligible=(input,values)=>{
   if(input.meals) extra+=` AND ${mealMode} IN ('MENU','HOST_CHOICE')`;
   extra+=` AND (${mealMode} IS NULL OR ${mealMode}<>'MENU' OR JSON_CONTAINS(o.addons,JSON_OBJECT('is_active',TRUE),'$.items')=1)`;
   return `EXISTS (SELECT 1 FROM service_offers o WHERE o.service_id=s.id AND o.household_id=s.household_id AND o.is_active=1
-    AND JSON_CONTAINS(cr.details,JSON_OBJECT('id',CAST(o.id AS CHAR),'structureToken',JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$._structure_token'))),'$.offers_snapshot')=1${extra})`;
+    AND ${publishedOfferMatchSql}${extra})`;
 };
 function queries(connection){
   return {
@@ -59,7 +65,7 @@ function queries(connection){
       await execute(connection,"UPDATE content_revisions SET details=?,status='PENDING',submitted_at=UTC_TIMESTAMP(6) WHERE id=?",[JSON.stringify(details),revision.id]);
     },
     async reviewService(revisionId,actorId,decision,reason){await execute(connection,'UPDATE content_revisions SET status=?,reviewed_by=?,reviewed_at=UTC_TIMESTAMP(6),review_note=? WHERE id=?',[decision,actorId,reason,revisionId]);},
-    async publishService(serviceId,revisionId,profile){await execute(connection,'UPDATE services SET published_revision_id=?,category_id=?,default_place_id=?,default_duration_minutes=? WHERE id=?',[revisionId,profile.categoryId,profile.defaultPlaceId,profile.defaultDurationMinutes,serviceId]);},
+    async publishService(serviceId,revisionId,profile){await execute(connection,'UPDATE services SET published_revision_id=?,category_id=?,default_place_id=?,default_duration_minutes=? WHERE id=?',[revisionId,profile.categoryId,profile.defaultPlaceId,profile.defaultDurationMinutes,serviceId]);markChange(connection,'public','catalog','availability');markChange(connection,'admin','profiles');},
     async setServiceStatus(serviceId,input){await execute(connection,'UPDATE services SET supply_status=?,visibility=? WHERE id=?',[input.supplyStatus,input.visibility,serviceId]);},
     serviceReviewTarget:revisionId=>first(connection,`SELECT s.id service_id,s.household_id,h.owner_user_id FROM content_revisions cr JOIN services s ON s.id=cr.service_id JOIN households h ON h.id=s.household_id
       WHERE cr.id=? AND cr.content_type='SERVICE' AND cr.submitted_at IS NOT NULL AND cr.status<>'DRAFT'`,[revisionId]),
@@ -70,27 +76,36 @@ function queries(connection){
       if(!serviceIds.length)return [];
       const [rows]=await execute(connection,`SELECT * FROM service_offers WHERE service_id IN (${serviceIds.map(()=>'?').join(',')}) ORDER BY id${lock?' FOR UPDATE':''}`,serviceIds);return rows;
     },
-    async createOffer(serviceId,householdId,config){
-      const encoded=encodeOffer(config);
+    async createOffer(serviceId,householdId,config,options){
+      const encoded=encodeOffer(config,options);
       await execute(connection,`INSERT INTO service_offers (service_id,household_id,name,participation_mode,pricing_type,unit_price_vnd,unit_label,min_participants,max_participants,max_units,participants_per_unit,terms,addons,is_active)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,[serviceId,householdId,config.name,config.participationMode,config.pricingType,config.unitPriceVnd,config.unitLabel,config.minParticipants,config.maxParticipants,config.maxUnits,config.participantsPerUnit,encoded.terms,encoded.addons,Number(config.isActive)]);
-      const row=await first(connection,'SELECT CAST(LAST_INSERT_ID() AS CHAR) id');return this.offer(row.id,serviceId,householdId);
+      const row=await first(connection,'SELECT CAST(LAST_INSERT_ID() AS CHAR) id');if(options?.ownerPublished){markChange(connection,'public','catalog','availability');markChange(connection,'admin','profiles');}return this.offer(row.id,serviceId,householdId);
     },
-    async updateOffer(offerId,config){
-      const encoded=encodeOffer(config);
+    async updateOffer(offerId,config,options){
+      const encoded=encodeOffer(config,options);
       await execute(connection,`UPDATE service_offers SET name=?,participation_mode=?,pricing_type=?,unit_price_vnd=?,unit_label=?,min_participants=?,max_participants=?,max_units=?,participants_per_unit=?,terms=?,addons=?,is_active=? WHERE id=?`,
         [config.name,config.participationMode,config.pricingType,config.unitPriceVnd,config.unitLabel,config.minParticipants,config.maxParticipants,config.maxUnits,config.participantsPerUnit,encoded.terms,encoded.addons,Number(config.isActive),offerId]);
+      markChange(connection, 'public', 'catalog', 'availability');
     },
-    async updateOfferPrices(offerId,config){
+    async updateOfferPrices(offerId,config,{ownerPublished=false}={}){
       const encoded=encodeOffer(config);
       // Structural fields and technical approval token stay untouched.
-      await execute(connection,'UPDATE service_offers SET unit_price_vnd=?,is_active=?,addons=? WHERE id=?',[config.unitPriceVnd,Number(config.isActive),encoded.addons,offerId]);
+      await execute(connection,`UPDATE service_offers SET unit_price_vnd=?,is_active=?,addons=?${ownerPublished?",terms=JSON_SET(terms,'$._owner_published',CAST('true' AS JSON))":''} WHERE id=?`,[config.unitPriceVnd,Number(config.isActive),encoded.addons,offerId]);
+      markChange(connection,'public','catalog','availability');
     },
     async protectedOffer(offerId,serviceId){
       const row=await first(connection,`SELECT (
         EXISTS (SELECT 1 FROM slot_offers WHERE offer_id=?) OR EXISTS (SELECT 1 FROM booking_items WHERE offer_id=?)
         OR EXISTS (SELECT 1 FROM content_revisions WHERE service_id=? AND submitted_at IS NOT NULL AND JSON_CONTAINS(details,JSON_OBJECT('id',CAST(? AS CHAR)),'$.offers_snapshot')=1)
       ) protected`,[offerId,offerId,serviceId,offerId]);return Number(row.protected)===1;
+    },
+    async offerHasActiveSchedule(offerId){
+      const row=await first(connection,`SELECT (EXISTS (SELECT 1 FROM slot_offers so JOIN service_slots s ON s.id=so.slot_id
+        WHERE so.offer_id=? AND s.archived_at IS NULL AND s.sales_status<>'CANCELLED' AND s.ends_at>UTC_TIMESTAMP(6))
+        OR EXISTS (SELECT 1 FROM booking_items i JOIN bookings b ON b.current_reservation_set_id=i.reservation_set_id
+        WHERE i.offer_id=? AND i.released_at IS NULL AND (b.status='CONFIRMED' OR (b.status='PENDING' AND b.hold_expires_at>UTC_TIMESTAMP(6))))) protected`,[offerId,offerId]);
+      return Number(row.protected)===1;
     },
     async ownedServices(householdId,paging){
       const {clauses,values,cover}=ownedListingControls('services','services',paging);

@@ -5,7 +5,7 @@ import { assertRoles,isActiveAccount } from '../auth/policies.js';
 import { lockCurrentActor } from '../auth/transaction.js';
 import { reviewSchema } from '../households/schemas.js';
 import { serviceCreateSchema,serviceSaveSchema,serviceSubmitSchema,serviceStatusSchema,offerConfigSchema,offerUpdateSchema,offerPriceSchema,pricingTypes,participationModes } from './schemas.js';
-import { json,timestamp,digest,offerOf,offerConfiguration,structureToken,offersToken,snapshotOf,snapshotsOf,approvedOffers,profileInput,profileOf,rootOf } from './models.js';
+import { json,timestamp,digest,offerOf,offerConfiguration,approvalStructureToken,matchesApprovedStructure,offersToken,snapshotOf,snapshotsOf,approvedOffers,profileInput,profileOf,rootOf } from './models.js';
 
 const parse=(schema,input)=>{const result=schema.safeParse(input);if(!result.success)throw new AppError('INVALID_REQUEST');return result.data;};
 const id=value=>parse(databaseIdSchema,value);
@@ -17,6 +17,9 @@ const availableHousehold=household=>{if(household.approval_status!=='APPROVED'||
 const writable=(household,root)=>{if(household.archived_at||root?.archived_at)throw new AppError('INVALID_STATE');};
 const editable=(household,root)=>{availableHousehold(household);writable(household,root);if(root?.supply_status==='RETIRED')throw new AppError('INVALID_STATE');};
 const activeLimit=(rows,config,offerId)=>{if(rows.filter(row=>String(row.id)!==offerId&&row.is_active).length+Number(config.isActive)>32)throw new AppError('SERVICE_OFFER_LIMIT');};
+const completeOffer=config=>offerConfigSchema.safeParse(config).success&&config.terms.scopeDescription.length>=10;
+const scheduleModeChanged=(before,after)=>['pricingType','participationMode','unitLabel','maxUnits','participantsPerUnit'].some(key=>before[key]!==after[key]);
+const ownerPublicationReason='Chủ hộ tự công khai dịch vụ';
 const publicLocation=row=>{
   const data=json(row.place_details)??{};const details=Object.fromEntries([['address',data.address],['locality',data.locality],['directions',data.directions],['contactPhone',data.contact_phone],['mapUrl',data.mapUrl]].filter(([,v])=>typeof v==='string'));
   if(data.coordinates&&Number.isFinite(data.coordinates.latitude)&&Number.isFinite(data.coordinates.longitude)&&Math.abs(data.coordinates.latitude)<=90&&Math.abs(data.coordinates.longitude)<=180)details.coordinates={latitude:data.coordinates.latitude,longitude:data.coordinates.longitude};
@@ -115,13 +118,18 @@ export function createServiceService({repository}){
     async submit(auth,serviceId,input,requestId){
       id(serviceId);input=parse(serviceSubmitSchema,input);correlation(requestId);
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const latest=await tx.latestService(serviceId,true);match(latest,input);
-        if(latest.status==='PENDING')return {...await view(tx,root,latest),changed:false};if(latest.status!=='DRAFT')throw new AppError('INVALID_STATE');
+        const ownerPublished=Boolean(root.published_revision_id);
+        if(latest.status==='APPROVED'&&String(root.published_revision_id)===String(latest.id))return {...await view(tx,root,latest),changed:false};
+        if(latest.status!=='DRAFT'&&latest.status!=='PENDING')throw new AppError('INVALID_STATE');
         const offers=await tx.offers([serviceId],true);if(offersToken(offers)!==input.offersToken)throw new AppError('STALE_VERSION');
         const profile=profileInput(latest,root);if(profile.title.length<3||profile.body.trim().length<20)throw new AppError('SERVICE_PROFILE_INCOMPLETE');
         await validateReferences(tx,household.id,profile,true);const active=offers.filter(o=>o.is_active);
-        if(!active.length||active.length>32||active.some(o=>{const result=offerConfigSchema.safeParse(offerConfiguration(o));return !result.success||result.data.terms.scopeDescription.length<10;}))throw new AppError('SERVICE_OFFER_INVALID');
-        await tx.submitService(latest,active.map(snapshotOf));await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:serviceId,action:'SERVICE_SUBMITTED',from:'DRAFT',to:'PENDING',requestId,after:{revisionId:String(latest.id),version:latest.version}});
-        return {...await view(tx,root),changed:true};});
+        if((!ownerPublished&&!active.length)||active.length>32||active.some(o=>!completeOffer(offerConfiguration(o))))throw new AppError('SERVICE_OFFER_INVALID');
+        if(latest.status==='DRAFT')await tx.submitService(latest,(ownerPublished?offers.filter(o=>completeOffer(offerConfiguration(o))):active).map(snapshotOf));
+        await tx.reviewService(latest.id,actor.id,'APPROVED',ownerPublicationReason);
+        await tx.publishService(root.id,latest.id,profile);
+        await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:serviceId,action:'SERVICE_OWNER_PUBLISHED',from:latest.status,to:'APPROVED',requestId,after:{revisionId:String(latest.id),version:latest.version}});
+        return {...await view(tx,await tx.root(root.id)),changed:true};});
     },
     async history(auth,serviceId,input){id(serviceId);paging(input);return repository.transaction(async tx=>{const {root}=await context(tx,auth,serviceId);const {rows,total}=await tx.serviceHistory(serviceId,input);return page(rows.map(r=>profileOf(r,root)),total,input);});},
     async status(auth,serviceId,input,requestId){
@@ -130,23 +138,28 @@ export function createServiceService({repository}){
         if(root.supply_status!==input.expectedState.supplyStatus||root.visibility!==input.expectedState.visibility)throw new AppError('STALE_VERSION');
         if(root.supply_status==='RETIRED'&&input.supplyStatus!=='RETIRED')throw new AppError('INVALID_STATE');
         if(household.approval_status!=='APPROVED'&&(input.supplyStatus==='AVAILABLE'||input.visibility==='VISIBLE'))throw new AppError('HOUSEHOLD_NOT_APPROVED');
+        if(input.visibility==='VISIBLE')await tx.assertContentCanShow('SERVICE',serviceId);
         const changed=root.supply_status!==input.supplyStatus||root.visibility!==input.visibility;if(changed){await tx.setServiceStatus(serviceId,input);await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:serviceId,action:'SERVICE_STATUS_CHANGED',requestId,reason:input.reason,before:{supplyStatus:root.supply_status,visibility:root.visibility},after:{supplyStatus:input.supplyStatus,visibility:input.visibility}});}
         return {...await view(tx,await tx.root(serviceId)),changed};});
     },
     async createOffer(auth,serviceId,input,requestId){
       id(serviceId);input=parse(offerConfigSchema,input);correlation(requestId);
-      return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const latest=await tx.latestService(serviceId,true);if(latest?.status==='PENDING')throw new AppError('INVALID_STATE');
-        const offers=await tx.offers([serviceId],true);activeLimit(offers,input);const offer=await tx.createOffer(serviceId,household.id,input);
+      return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const latest=await tx.latestService(serviceId,true),ownerPublished=Boolean(root.published_revision_id);if(latest?.status==='PENDING'&&!ownerPublished)throw new AppError('INVALID_STATE');
+        if(ownerPublished&&input.isActive&&!completeOffer(input))throw new AppError('SERVICE_OFFER_INVALID');
+        const offers=await tx.offers([serviceId],true);activeLimit(offers,input);const offer=await tx.createOffer(serviceId,household.id,input,{ownerPublished});
         await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offer.id,action:'SERVICE_OFFER_CREATED',requestId,after:offerOf(offer)});return offerResponse(tx,root,offer);});
     },
     async getOffer(auth,serviceId,offerId){id(serviceId);id(offerId);return repository.transaction(async tx=>{const {root}=await context(tx,auth,serviceId);return offerResponse(tx,root,await fetchOffer(tx,root,offerId));});},
     async updateOffer(auth,serviceId,offerId,input,requestId){
       id(serviceId);id(offerId);input=parse(offerUpdateSchema,input);correlation(requestId);
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const row=await fetchOffer(tx,root,offerId,input.expectedToken);const current=offerConfiguration(row),next=input.configuration;
-        const structural=structureToken(current)!==structureToken(next);
-        if(structural){const latest=await tx.latestService(serviceId,true);if(latest?.status==='PENDING')throw new AppError('INVALID_STATE');if(await tx.protectedOffer(offerId,serviceId))throw new AppError('OFFER_CONFIGURATION_LOCKED');}
+        const ownerPublished=Boolean(root.published_revision_id),structural=approvalStructureToken(current)!==approvalStructureToken(next);
+        if(ownerPublished){
+          if(next.isActive&&!completeOffer(next))throw new AppError('SERVICE_OFFER_INVALID');
+          if(scheduleModeChanged(current,next)&&await tx.offerHasActiveSchedule(offerId))throw new AppError('OFFER_CONFIGURATION_LOCKED');
+        }else if(structural){const latest=await tx.latestService(serviceId,true);if(latest?.status==='PENDING')throw new AppError('INVALID_STATE');if(await tx.protectedOffer(offerId,serviceId))throw new AppError('OFFER_CONFIGURATION_LOCKED');}
         activeLimit(await tx.offers([serviceId],true),next,offerId);const changed=digest(current)!==digest(next);
-        if(changed){await tx.updateOffer(offerId,next);await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offerId,action:'SERVICE_OFFER_UPDATED',requestId,reason:input.reason,before:current,after:next});}
+        if(changed){await tx.updateOffer(offerId,next,{ownerPublished});await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offerId,action:'SERVICE_OFFER_UPDATED',requestId,reason:input.reason,before:current,after:next});}
         return offerResponse(tx,root,await tx.offer(offerId,serviceId,household.id),changed);});
     },
     async updatePrices(auth,serviceId,offerId,input,requestId){
@@ -155,8 +168,12 @@ export function createServiceService({repository}){
         if((household.approval_status!=='APPROVED'||root.supply_status==='RETIRED')&&(input.isActive!==false||input.addonPrices!==undefined||(input.unitPriceVnd!==undefined&&input.unitPriceVnd!==current.unitPriceVnd)))throw new AppError('HOUSEHOLD_NOT_APPROVED');
         const next={...current,unitPriceVnd:input.unitPriceVnd??current.unitPriceVnd,isActive:input.isActive??current.isActive,addons:current.addons.map(item=>({...item}))};
         for(const update of input.addonPrices??[]){const addon=next.addons.find(item=>item.key===update.key);if(!addon)throw new AppError('INVALID_REQUEST');if(update.unitPriceVnd!==undefined)addon.unitPriceVnd=update.unitPriceVnd;if(update.isActive!==undefined)addon.isActive=update.isActive;}
-        activeLimit(await tx.offers([serviceId],true),next,offerId);const changed=digest(current)!==digest(next);
-        if(changed){await tx.updateOfferPrices(offerId,next);await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offerId,action:'SERVICE_OFFER_PRICE_CHANGED',requestId,reason:input.reason,before:current,after:next});}
+        const ownerPublished=Boolean(root.published_revision_id)&&household.approval_status==='APPROVED'&&root.supply_status!=='RETIRED'&&next.isActive;
+        if(ownerPublished&&!completeOffer(next))throw new AppError('SERVICE_OFFER_INVALID');
+        const publishExisting=ownerPublished&&input.isActive===true&&json(row.terms)?._owner_published!==true&&
+          !snapshotsOf(await tx.serviceRevision(root.published_revision_id,root.id)).some(snapshot=>snapshot.id===offerId);
+        activeLimit(await tx.offers([serviceId],true),next,offerId);const changed=digest(current)!==digest(next)||publishExisting;
+        if(changed){await tx.updateOfferPrices(offerId,next,{ownerPublished});await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offerId,action:'SERVICE_OFFER_PRICE_CHANGED',requestId,reason:input.reason,before:current,after:next});}
         return offerResponse(tx,root,await tx.offer(offerId,serviceId,household.id),changed);});
     },
     async submissions(auth,input){
@@ -167,12 +184,12 @@ export function createServiceService({repository}){
     async review(auth,revisionId,input,requestId){
       input=parse(reviewSchema,input);correlation(requestId);const object=await target(auth,revisionId),reason=input.reason??'Nội dung dịch vụ đáp ứng yêu cầu công khai';
       return repository.transaction(async tx=>{const {actor,owner,household,root}=await adminContext(tx,auth,object);writable(household,root);const latest=await tx.latestService(root.id,true);match(latest,{revisionId,version:input.version});
-        if(latest.status!=='PENDING'){if(latest.status===input.decision&&String(latest.reviewed_by)===auth.user.id&&latest.review_note===reason)return {...await view(tx,root,latest),changed:false};throw new AppError('INVALID_STATE');}
+        if(latest.status!=='PENDING'){if(latest.status==='APPROVED'&&input.decision==='APPROVED'&&String(latest.reviewed_by)===String(owner.id)&&String(root.published_revision_id)===String(latest.id))return {...await view(tx,root,latest),changed:false};if(latest.status===input.decision&&String(latest.reviewed_by)===auth.user.id&&latest.review_note===reason)return {...await view(tx,root,latest),changed:false};throw new AppError('INVALID_STATE');}
         const profile=profileInput(latest,root);
         if(input.decision==='APPROVED'){
           editable(household,root);if(!isActiveAccount(owner)||owner.role!=='HOUSEHOLD')throw new AppError('INVALID_STATE');await validateReferences(tx,household.id,profile,true);
           const snapshots=snapshotsOf(latest),offers=await tx.offers([root.id],true),byId=new Map(offers.map(o=>[String(o.id),o]));
-          if(!snapshots.length||snapshots.some(s=>!byId.has(s.id)||structureToken(offerConfiguration(byId.get(s.id)))!==s.structureToken))throw new AppError('SERVICE_OFFER_INVALID');
+          if(!snapshots.length||snapshots.some(s=>!byId.has(s.id)||!matchesApprovedStructure(s,offerConfiguration(byId.get(s.id)))))throw new AppError('SERVICE_OFFER_INVALID');
         }
         await tx.reviewService(latest.id,actor.id,input.decision,reason);if(input.decision==='APPROVED')await tx.publishService(root.id,latest.id,profile);
         await tx.event({householdId:household.id,actor,entityType:'CONTENT_REVISION',entityId:latest.id,action:'SERVICE_REVIEWED',from:'PENDING',to:input.decision,requestId,reason,review:true});

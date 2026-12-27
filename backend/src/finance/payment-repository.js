@@ -80,9 +80,23 @@ export function createPaymentQueries(execute,rows,insert){
     },
     completeProviderReceipt:(id,bookId,applied,disposition)=>execute(
       'UPDATE payment_receipts SET book_id=?,applied_vnd=?,disposition=? WHERE id=?',[bookId,applied,disposition,id]),
+    matchProviderReceipt:(id,intentId,code,eventHash,stamp)=>execute(
+      "UPDATE payment_receipts SET intent_id=?,payment_code=?,event_hash=?,ingest_key=? WHERE id=? AND intent_id IS NULL AND disposition='UNMATCHED' AND applied_vnd=0",
+      [intentId,code,eventHash,stamp,id]),
     matchedBookingReceipt:(id,bookingId,source)=>first(`SELECT r.* FROM payment_receipts r
       JOIN payment_intents i ON i.id=r.intent_id JOIN payment_claims c ON c.id=i.claim_id
       WHERE r.id=? AND c.booking_id=? AND r.source=? FOR UPDATE`,[id,bookingId,source]),
+    sePayPollingExceptions:accountId=>rows(`SELECT reason, COUNT(*) AS total FROM sepay_poll_exceptions
+      WHERE account_id=? GROUP BY reason ORDER BY reason`,[accountId]),
+    async enqueueSePayWebhook(data){
+      const fields=Object.keys(data);
+      await execute(`INSERT INTO sepay_webhook_inbox (${fields.join(',')}) VALUES (${fields.map(()=>'?').join(',')})
+        ON DUPLICATE KEY UPDATE webhook_id=webhook_id`,Object.values(data));
+      return first('SELECT event_hash,status FROM sepay_webhook_inbox WHERE account_id=? AND webhook_id=? FOR UPDATE',[data.account_id,data.webhook_id]);
+    },
+    sePayWebhookStats:accountId=>rows('SELECT status,COUNT(*) total FROM sepay_webhook_inbox WHERE account_id=? GROUP BY status',[accountId]),
+    sePayWebhookReview:accountId=>rows(`SELECT webhook_id,bank_reference,amount_vnd,provider_at,status,last_error,verified_transaction_id
+      FROM sepay_webhook_inbox WHERE account_id=? AND status<>'VERIFIED' ORDER BY created_at DESC LIMIT 20`,[accountId]),
     recentPaymentReceipts:(source,before,needsReview)=>rows(`SELECT r.id,r.provider,r.provider_tx_id,r.bank_reference,
       r.payment_code,r.received_vnd,r.applied_vnd,r.disposition,r.provider_at,c.purpose,b.id booking_id,
       COALESCE(b.contact_name,hp.title,u.display_name) subject_name

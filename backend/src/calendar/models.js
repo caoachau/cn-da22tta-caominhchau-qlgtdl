@@ -33,6 +33,7 @@ export function slotOf(row, offers, assignments, rules) {
   const data = { id:String(row.id), serviceId:String(row.service_id), placeId:row.place_id ? String(row.place_id) : null,
     startsAt:iso(row.starts_at), endsAt:iso(row.ends_at), personCapacity:row.person_capacity, visibility:row.visibility,
     salesStatus:row.sales_status, readinessStatus:row.readiness_status, readinessNote:row.readiness_note,
+    instantBooking:Boolean(row.instant_booking),
     readinessConfirmedAt:iso(row.readiness_confirmed_at), archivedAt:iso(row.archived_at),
     offers:offers.map(o=>({offerId:String(o.offer_id),isEnabled:Boolean(o.is_enabled),priceOverrideVnd:o.price_override_vnd == null ? null : Number(o.price_override_vnd)})),
     assignments:assignments.filter(a=>!a.released_at).map(a=>({resourceId:String(a.resource_id),quantity:a.quantity,allocationMode:a.allocation_mode,

@@ -379,249 +379,262 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage>
                     ),
                 ],
               ),
-        body: Column(
-          children: [
-            if (widget.embedded)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: const Text('Chỉ hiện yêu cầu đang chờ'),
-                            value: needsReply,
-                            onChanged: (value) {
-                              needsReply = value;
-                              applyFilters();
-                            },
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Tải lại yêu cầu',
-                          onPressed: () => setState(load),
-                          icon: const Icon(Icons.refresh),
-                        ),
-                      ],
-                    ),
-                    TextField(
-                      controller: search,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => applyFilters(),
-                      maxLength: 100,
-                      decoration: InputDecoration(
-                        labelText: 'Tên khách hoặc nội dung',
-                        counterText: '',
-                        suffixIcon: IconButton(
-                          onPressed: applyFilters,
-                          tooltip: 'Tìm yêu cầu',
-                          icon: const Icon(Icons.search),
-                        ),
-                      ),
-                    ),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('Ngày gửi và trạng thái'),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: widget.host ? double.infinity : 760,
+            ),
+            child: Column(
+              children: [
+                if (widget.embedded)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
                       children: [
                         Row(
                           children: [
                             Expanded(
-                              child: TextButton.icon(
-                                onPressed: chooseDates,
-                                icon: const Icon(Icons.date_range_outlined),
-                                label: Text(
-                                  dates == null
-                                      ? 'Chọn ngày gửi'
-                                      : '${calendarDay(dates!.start)} đến ${calendarDay(dates!.end)}',
-                                ),
-                              ),
-                            ),
-                            if (dates != null)
-                              IconButton(
-                                tooltip: 'Bỏ lọc ngày',
-                                onPressed: () {
-                                  dates = null;
+                              child: SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('Chỉ hiện yêu cầu đang chờ'),
+                                value: needsReply,
+                                onChanged: (value) {
+                                  needsReply = value;
                                   applyFilters();
                                 },
-                                icon: const Icon(Icons.close),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Tải lại yêu cầu',
+                              onPressed: () => setState(load),
+                              icon: const Icon(Icons.refresh),
+                            ),
+                          ],
+                        ),
+                        TextField(
+                          controller: search,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => applyFilters(),
+                          maxLength: 100,
+                          decoration: InputDecoration(
+                            labelText: 'Tên khách hoặc nội dung',
+                            counterText: '',
+                            suffixIcon: IconButton(
+                              onPressed: applyFilters,
+                              tooltip: 'Tìm yêu cầu',
+                              icon: const Icon(Icons.search),
+                            ),
+                          ),
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Ngày gửi và trạng thái'),
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextButton.icon(
+                                    onPressed: chooseDates,
+                                    icon: const Icon(Icons.date_range_outlined),
+                                    label: Text(
+                                      dates == null
+                                          ? 'Chọn ngày gửi'
+                                          : '${calendarDay(dates!.start)} đến ${calendarDay(dates!.end)}',
+                                    ),
+                                  ),
+                                ),
+                                if (dates != null)
+                                  IconButton(
+                                    tooltip: 'Bỏ lọc ngày',
+                                    onPressed: () {
+                                      dates = null;
+                                      applyFilters();
+                                    },
+                                    icon: const Icon(Icons.close),
+                                  ),
+                              ],
+                            ),
+                            if (!needsReply)
+                              DropdownButtonFormField<String>(
+                                initialValue: status,
+                                isExpanded: true,
+                                items: const [
+                                  DropdownMenuItem(
+                                    value: '',
+                                    child: Text('Tất cả trạng thái'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'OPEN',
+                                    child: Text('Đang chờ xử lý'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'PROPOSED',
+                                    child: Text('Đã báo giá'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'ANSWERED',
+                                    child: Text('Đã trả lời'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'ACCEPTED',
+                                    child: Text('Đã chấp nhận'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'DECLINED',
+                                    child: Text('Đã từ chối'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'EXPIRED',
+                                    child: Text('Đã hết hạn'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'WITHDRAWN',
+                                    child: Text('Khách đã rút'),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 'CLOSED',
+                                    child: Text('Đã đóng'),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  status = value ?? '';
+                                  applyFilters();
+                                },
                               ),
                           ],
                         ),
-                        if (!needsReply)
-                          DropdownButtonFormField<String>(
-                            initialValue: status,
-                            isExpanded: true,
-                            items: const [
-                              DropdownMenuItem(
-                                value: '',
-                                child: Text('Tất cả trạng thái'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'OPEN',
-                                child: Text('Đang chờ xử lý'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'PROPOSED',
-                                child: Text('Đã báo giá'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'ANSWERED',
-                                child: Text('Đã trả lời'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'ACCEPTED',
-                                child: Text('Đã chấp nhận'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'DECLINED',
-                                child: Text('Đã từ chối'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'EXPIRED',
-                                child: Text('Đã hết hạn'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'WITHDRAWN',
-                                child: Text('Khách đã rút'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'CLOSED',
-                                child: Text('Đã đóng'),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              status = value ?? '';
-                              applyFilters();
-                            },
-                          ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            if (widget.host &&
-                !widget.embedded &&
-                widget.toolbarBottom == null &&
-                !widget.initialNeedsReply)
-              TextButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BookingListPage(
-                      api: widget.api,
-                      host: true,
-                      initialStatus: 'PENDING',
+                  ),
+                if (widget.host &&
+                    !widget.embedded &&
+                    widget.toolbarBottom == null &&
+                    !widget.initialNeedsReply)
+                  TextButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BookingListPage(
+                          api: widget.api,
+                          host: true,
+                          initialStatus: 'PENDING',
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.event_available),
+                    label: const Text('Xem đơn đặt chờ xác nhận'),
+                  ),
+                if (!widget.host)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Trao đổi với hộ'),
+                        ),
+                        ButtonSegment(value: true, label: Text('Phản ánh')),
+                      ],
+                      selected: {complaints},
+                      onSelectionChanged: (v) => setState(() {
+                        complaints = v.first;
+                        page = 1;
+                        load();
+                      }),
                     ),
                   ),
-                ),
-                icon: const Icon(Icons.event_available),
-                label: const Text('Xem đơn đặt chờ xác nhận'),
-              ),
-            if (!widget.host)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Trao đổi với hộ')),
-                    ButtonSegment(value: true, label: Text('Phản ánh')),
-                  ],
-                  selected: {complaints},
-                  onSelectionChanged: (v) => setState(() {
-                    complaints = v.first;
-                    page = 1;
-                    load();
-                  }),
-                ),
-              ),
-            Expanded(
-              child: FutureBuilder<Json>(
-                future: future,
-                builder: (context, s) {
-                  if (s.hasError) {
-                    return ErrorPanel(s.error!, retry: () => setState(load));
-                  }
-                  if (!s.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final rows = records(s.data!['items']);
-                  return ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      if (rows.isEmpty)
-                        EmptyPanel(
-                          widget.host
-                              ? 'Chưa có câu hỏi hoặc đề nghị đổi/hủy. Đơn đặt mới nằm trong mục Đơn đặt.'
-                              : 'Chưa có yêu cầu. Bạn có thể hỏi dịch vụ từ trang giới thiệu hoặc gửi phản ánh trong booking.',
-                        ),
-                      for (final r in rows)
-                        ListTile(
-                          title: Text(
-                            complaints
-                                ? '${r['subject']}'
-                                : requestTitle(r),
-                          ),
-                          subtitle: Text(
-                            '${requestStatusLabel(r, host: widget.host)}\n${r[complaints ? 'description' : 'message']}',
-                          ),
-                          isThreeLine: true,
-                          trailing: r['unread'] == true
-                              ? const Tooltip(
-                                  message: 'Chưa đọc',
-                                  child: Badge(
-                                    backgroundColor: Color(0xFFB42431),
-                                    smallSize: 10,
-                                  ),
-                                )
-                              : const Icon(Icons.chevron_right),
-                          onTap: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CustomerRequestDetail(
-                                  api: widget.api,
-                                  id: '${r['id']}',
-                                  host: widget.host,
-                                  complaint: complaints,
-                                ),
-                              ),
-                            );
-                            if (mounted && widget.api.epoch == epoch) {
-                              setState(load);
-                            }
-                          },
-                        ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Expanded(
+                  child: FutureBuilder<Json>(
+                    future: future,
+                    builder: (context, s) {
+                      if (s.hasError) {
+                        return ErrorPanel(
+                          s.error!,
+                          retry: () => setState(load),
+                        );
+                      }
+                      if (!s.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final rows = records(s.data!['items']);
+                      return ListView(
+                        padding: const EdgeInsets.all(16),
                         children: [
-                          TextButton(
-                            onPressed: page > 1
-                                ? () => setState(() {
-                                    page--;
-                                    load();
-                                  })
-                                : null,
-                            child: const Text('Trước'),
-                          ),
-                          Text('Trang $page'),
-                          TextButton(
-                            onPressed: page * 20 < (s.data!['total'] as num)
-                                ? () => setState(() {
-                                    page++;
-                                    load();
-                                  })
-                                : null,
-                            child: const Text('Sau'),
+                          if (rows.isEmpty)
+                            EmptyPanel(
+                              widget.host
+                                  ? 'Chưa có câu hỏi hoặc đề nghị đổi/hủy. Đơn đặt mới nằm trong mục Đơn đặt.'
+                                  : 'Chưa có yêu cầu. Bạn có thể hỏi dịch vụ từ trang giới thiệu hoặc gửi phản ánh trong booking.',
+                            ),
+                          for (final r in rows)
+                            ListTile(
+                              title: Text(
+                                complaints
+                                    ? '${r['subject']}'
+                                    : requestTitle(r),
+                              ),
+                              subtitle: Text(
+                                '${requestStatusLabel(r, host: widget.host)}\n${r[complaints ? 'description' : 'message']}',
+                              ),
+                              isThreeLine: true,
+                              trailing: r['unread'] == true
+                                  ? const Tooltip(
+                                      message: 'Chưa đọc',
+                                      child: Badge(
+                                        backgroundColor: Color(0xFFB42431),
+                                        smallSize: 10,
+                                      ),
+                                    )
+                                  : const Icon(Icons.chevron_right),
+                              onTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CustomerRequestDetail(
+                                      api: widget.api,
+                                      id: '${r['id']}',
+                                      host: widget.host,
+                                      complaint: complaints,
+                                    ),
+                                  ),
+                                );
+                                if (mounted && widget.api.epoch == epoch) {
+                                  setState(load);
+                                }
+                              },
+                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              TextButton(
+                                onPressed: page > 1
+                                    ? () => setState(() {
+                                        page--;
+                                        load();
+                                      })
+                                    : null,
+                                child: const Text('Trước'),
+                              ),
+                              Text('Trang $page'),
+                              TextButton(
+                                onPressed: page * 20 < (s.data!['total'] as num)
+                                    ? () => setState(() {
+                                        page++;
+                                        load();
+                                      })
+                                    : null,
+                                child: const Text('Sau'),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  );
-                },
-              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
     },
@@ -841,121 +854,135 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
                   s.data![widget.complaint ? 'complaint' : 'request'],
                 ),
                 preferences = object(r['preferences']);
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (widget.host &&
-                    !widget.complaint &&
-                    r['kind'] != 'BOOKING_CANCEL')
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: busy ? null : markUnread,
-                      icon: const Icon(Icons.mark_email_unread_outlined),
-                      label: const Text('Đánh dấu chưa đọc'),
-                    ),
-                  ),
-                Text(
-                  requestStatusLabel(r, host: widget.host),
-                  style: Theme.of(context).textTheme.titleLarge,
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: widget.host ? double.infinity : 760,
                 ),
-                if (!widget.complaint) Text(requestTitle(r)),
-                if (widget.complaint)
-                  Text(
-                    '${r['subject']}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                const SizedBox(height: 16),
-                SelectableText(
-                  '${r[widget.complaint ? 'description' : 'message']}',
-                ),
-                if (preferences['preferredFrom'] != null)
-                  Text('Từ ngày: ${preferences['preferredFrom']}'),
-                if (preferences['preferredTo'] != null)
-                  Text('Đến ngày: ${preferences['preferredTo']}'),
-                if (preferences['participants'] != null)
-                  Text('Số người dự kiến: ${preferences['participants']}'),
-                if (preferences['notes'] != null)
-                  Text('${preferences['notes']}'),
-                if (widget.host && r['contact'] != null)
-                  Text(
-                    'Liên hệ: ${object(r['contact'])['name']} · ${object(r['contact'])['phone']}',
-                  ),
-                if (r['reply'] != null) ...[
-                  const Divider(height: 32),
-                  const Text(
-                    'Phản hồi của hộ',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  SelectableText('${r['reply']}'),
-                ],
-                if (r['resolutionNote'] != null) ...[
-                  const Divider(height: 32),
-                  const Text(
-                    'Kết quả từ quản trị viên',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  SelectableText('${r['resolutionNote']}'),
-                ],
-                if (r['closedReason'] != null) Text('${r['closedReason']}'),
-                if (r['bookingId'] != null)
-                  TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BookingDetailPage(
-                          api: widget.api,
-                          id: '${r['bookingId']}',
-                          host: widget.host,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (widget.host &&
+                        !widget.complaint &&
+                        r['kind'] != 'BOOKING_CANCEL')
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: busy ? null : markUnread,
+                          icon: const Icon(Icons.mark_email_unread_outlined),
+                          label: const Text('Đánh dấu chưa đọc'),
                         ),
                       ),
+                    Text(
+                      requestStatusLabel(r, host: widget.host),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    child: const Text('Xem booking liên quan'),
-                  ),
-                if (!widget.complaint &&
-                    ['SERVICE_INQUIRY', 'PRIVATE_SCHEDULE'].contains(r['kind']))
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text(
-                      'Gửi câu hỏi chưa giữ chỗ. Nếu hộ gửi phương án, hãy xem lịch, giá, điều kiện và hạn trả lời trước khi chấp nhận.',
+                    if (!widget.complaint) Text(requestTitle(r)),
+                    if (widget.complaint)
+                      Text(
+                        '${r['subject']}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    const SizedBox(height: 16),
+                    SelectableText(
+                      '${r[widget.complaint ? 'description' : 'message']}',
                     ),
-                  ),
-                if (!widget.complaint &&
-                    ['PRIVATE_SCHEDULE', 'BOOKING_CHANGE'].contains(r['kind']))
-                  OutlinedButton(
-                    onPressed: busy
-                        ? null
-                        : () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => CustomerProposalsPage(
-                                  api: widget.api,
-                                  requestId: widget.id,
-                                  host: widget.host,
-                                ),
-                              ),
-                            );
-                            if (mounted && widget.api.epoch == epoch) {
-                              setState(load);
-                            }
-                          },
-                    child: const Text('Xem phương án và lịch giữ chỗ'),
-                  ),
-                if (error != null) ErrorPanel(error!),
-                for (final action in (s.data!['allowedActions'] as List? ?? []))
-                  FilledButton(
-                    onPressed: busy ? null : () => act(r, '$action'),
-                    child: Text(
-                      {
-                            'reply': 'Trả lời khách',
-                            'propose': 'Lập phương án',
-                            'withdraw': 'Rút yêu cầu',
-                          }[action] ??
-                          '$action',
-                    ),
-                  ),
-              ],
+                    if (preferences['preferredFrom'] != null)
+                      Text('Từ ngày: ${preferences['preferredFrom']}'),
+                    if (preferences['preferredTo'] != null)
+                      Text('Đến ngày: ${preferences['preferredTo']}'),
+                    if (preferences['participants'] != null)
+                      Text('Số người dự kiến: ${preferences['participants']}'),
+                    if (preferences['notes'] != null)
+                      Text('${preferences['notes']}'),
+                    if (widget.host && r['contact'] != null)
+                      Text(
+                        'Liên hệ: ${object(r['contact'])['name']} · ${object(r['contact'])['phone']}',
+                      ),
+                    if (r['reply'] != null) ...[
+                      const Divider(height: 32),
+                      const Text(
+                        'Phản hồi của hộ',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      SelectableText('${r['reply']}'),
+                    ],
+                    if (r['resolutionNote'] != null) ...[
+                      const Divider(height: 32),
+                      const Text(
+                        'Kết quả từ quản trị viên',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      SelectableText('${r['resolutionNote']}'),
+                    ],
+                    if (r['closedReason'] != null) Text('${r['closedReason']}'),
+                    if (r['bookingId'] != null)
+                      TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BookingDetailPage(
+                              api: widget.api,
+                              id: '${r['bookingId']}',
+                              host: widget.host,
+                            ),
+                          ),
+                        ),
+                        child: const Text('Xem booking liên quan'),
+                      ),
+                    if (!widget.complaint &&
+                        [
+                          'SERVICE_INQUIRY',
+                          'PRIVATE_SCHEDULE',
+                        ].contains(r['kind']))
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Gửi câu hỏi chưa giữ chỗ. Nếu hộ gửi phương án, hãy xem lịch, giá, điều kiện và hạn trả lời trước khi chấp nhận.',
+                        ),
+                      ),
+                    if (!widget.complaint &&
+                        [
+                          'PRIVATE_SCHEDULE',
+                          'BOOKING_CHANGE',
+                        ].contains(r['kind']))
+                      OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CustomerProposalsPage(
+                                      api: widget.api,
+                                      requestId: widget.id,
+                                      host: widget.host,
+                                    ),
+                                  ),
+                                );
+                                if (mounted && widget.api.epoch == epoch) {
+                                  setState(load);
+                                }
+                              },
+                        child: const Text('Xem phương án và lịch giữ chỗ'),
+                      ),
+                    if (error != null) ErrorPanel(error!),
+                    for (final action
+                        in (s.data!['allowedActions'] as List? ?? []))
+                      FilledButton(
+                        onPressed: busy ? null : () => act(r, '$action'),
+                        child: Text(
+                          {
+                                'reply': 'Trả lời khách',
+                                'propose': 'Lập phương án',
+                                'withdraw': 'Rút yêu cầu',
+                              }[action] ??
+                              '$action',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             );
           },
         ),

@@ -35,6 +35,40 @@ test('CA can be provided by a file without embedding it into configuration files
   assert.equal(options.ssl.ca, rootCertificates[0]);
 });
 
+const localConfig = (overrides = {}) => config({
+  NODE_ENV: 'development', DB_LOCAL_MODE: 'true',
+  DATABASE_URL: 'mysql://test:local-only@127.0.0.1:3307/defaultdb', DB_SSL_CA: '',
+  ...overrides,
+});
+
+test('explicit development loopback permits MySQL without TLS', () => {
+  const options = databaseOptions(localConfig());
+  assert.equal(options.host, '127.0.0.1');
+  assert.equal(options.port, 3307);
+  assert.equal(options.ssl, undefined);
+  assert.equal(options.multipleStatements, false);
+});
+
+for (const [name, overrides] of [
+  ['production', { NODE_ENV: 'production' }],
+  ['test', { NODE_ENV: 'test' }],
+  ['Render', { RENDER: 'true' }],
+  ['cloud hostname', { DATABASE_URL: 'mysql://test:local-only@cloud.example/defaultdb' }],
+  ['remote IP', { DATABASE_URL: 'mysql://test:local-only@192.0.2.1/defaultdb' }],
+  ['localhost alias', { DATABASE_URL: 'mysql://test:local-only@localhost/defaultdb' }],
+]) {
+  test(`local mode rejects ${name}`, () => {
+    assert.throws(() => databaseOptions(localConfig(overrides)), { code: 'LOCAL_DATABASE_REQUIRES_DEVELOPMENT_LOOPBACK' });
+  });
+}
+
+test('local mode cannot accept arbitrary connection options or a database mismatch', () => {
+  assert.throws(() => databaseOptions(localConfig({ DATABASE_URL: 'mysql://test:local-only@127.0.0.1/defaultdb?ssl-mode=DISABLED' })),
+    { code: 'UNSUPPORTED_DATABASE_URL_OPTIONS' });
+  assert.throws(() => databaseOptions(localConfig({ DB_EXPECTED_DATABASE: 'other' })), { code: 'UNEXPECTED_DATABASE' });
+  assert.throws(() => databaseOptions(localConfig({ NODE_TLS_REJECT_UNAUTHORIZED: '0' })), { code: 'TLS_VERIFICATION_DISABLED' });
+});
+
 for (const [name, overrides, code] of [
   ['missing credentials', { DATABASE_URL: '' }, 'MISSING_DATABASE_CONFIGURATION'],
   ['wrong database', { DB_EXPECTED_DATABASE: 'other' }, 'UNEXPECTED_DATABASE'],
@@ -83,6 +117,17 @@ test('probe checks session TLS and database identity on one connection', async (
   assert.equal(result.databaseMatchesExpected, true);
   assert.equal(connection.calls.length, 4);
   assert.equal(connection.calls.some((sql) => /INSERT|UPDATE|DELETE|CREATE|ALTER|DROP/.test(sql)), false);
+});
+
+test('probe permits an unencrypted connection only with an explicit loopback option', async () => {
+  const connection = fakeConnection({ cipher: '', protocol: '' });
+  connection.config = { host: '127.0.0.1' };
+  const result = await inspectConnection(connection, 'defaultdb', { local: true });
+  assert.equal(result.connectionMode, 'LOCAL_LOOPBACK');
+  assert.equal(result.tlsProtocol, null);
+  await assert.rejects(inspectConnection(connection, 'other', { local: true }), { code: 'DATABASE_IDENTITY_CHECK_FAILED' });
+  connection.config.host = 'cloud.invalid';
+  await assert.rejects(inspectConnection(connection, 'defaultdb', { local: true }), { code: 'LOCAL_DATABASE_REQUIRES_DEVELOPMENT_LOOPBACK' });
 });
 
 for (const [name, options, code] of [

@@ -24,7 +24,13 @@ The API listens on `http://localhost:5000`. Verify it with:
 Invoke-RestMethod http://localhost:5000/api/health
 ```
 
-Fill `DATABASE_URL` with the current Aiven URI and configure `DB_SSL_CA_PATH` before starting. Set `JWT_SECRET` to a unique random secret of at least 32 bytes (for example, 48 random bytes encoded as base64url); an empty/placeholder key prevents startup. Credentials stay in the ignored `.env`. The backend uses `mysql2/promise` with CA and hostname verification; startup requires a successful TLS/database check.
+For MySQL Local on the development PC, set `NODE_ENV=development` and `DB_LOCAL_MODE=true`. Use the existing credentials in `DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3307/community-tourism-db` and set `DB_EXPECTED_DATABASE=community-tourism-db`. Local mode accepts only the literal IPv4 loopback address and is rejected in production, test and Render environments. The Windows service for this project is `MySQL84_Nep`. Configure `bind-address=127.0.0.1` and `mysqlx-bind-address=127.0.0.1` in its MySQL option file. A service restart from an administrator PowerShell takes effect on both ports.
+
+For Cloud, set `DB_LOCAL_MODE=false` (the default), fill `DATABASE_URL` with the current cloud URI and configure exactly one CA source (`DB_SSL_CA_PATH` or `DB_SSL_CA`). The backend uses `mysql2/promise` with CA and hostname verification. Set `JWT_SECRET` to a unique random secret of at least 32 bytes for a new installation. Preserve the existing signing secret when switching database environments. Credentials stay in the ignored `.env`. Startup requires database identity verification and, in Cloud mode, TLS verification.
+
+Run `npm.cmd run db:check --workspace backend` and `npm.cmd run db:migrate:plan --workspace backend` when switching environments. `npm.cmd run db:migrate:verify --workspace backend` verifies all applied migrations. Use `npm.cmd run start:sepay-production --workspace backend` to retain the configured production SePay polling when developing with the current database. Stop the running API before switching. Restore the saved Cloud database settings only after reconciling any subsequent Local writes and payment events. Run only one production SePay worker for the account. Cloud TLS negative tests use `npm.cmd run db:check:tls --workspace backend` with the Cloud configuration.
+
+Flutter uses `--dart-define=API_BASE_URL=<backend-origin>/api/v1`. For a debug build on a physical phone, use the PC's private LAN address and port `5000`, and allow that port on the private network. Cloud builds use the deployed HTTPS API. The Android release manifest and API client require HTTPS for non-loopback destinations. Both apps connect to the API; MySQL stays on the backend.
 
 `/api/health` reports process liveness. `/api/ready` verifies the database connection and returns 200 or a generic 503 without exposing connection details. Shutdown closes HTTP and the database pool.
 

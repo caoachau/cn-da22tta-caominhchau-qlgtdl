@@ -8,7 +8,7 @@ import { migrationStatements } from './support/mysql.js';
 test('test config uses a dedicated local server even if application credentials exist', () => {
   const options = testDatabaseOptions({ NODE_ENV: 'test', DATABASE_URL: 'mysql://prod:secret@prod.invalid/defaultdb' });
   assert.equal(options.host, '127.0.0.1');
-  assert.equal(options.port, 3307);
+  assert.equal(options.port, 33307);
   assert.equal(options.database, 'ctp_test_control');
   assert.equal(options.user, 'ctp_test');
   assert.equal(options.multipleStatements, false);
@@ -21,7 +21,8 @@ for (const [name, env, code] of [
   ['identifier injection', { TEST_DATABASE_URL: 'mysql://user:pass@localhost/ctp_test_x%60%3B' }, 'UNSAFE_TEST_DATABASE_TARGET'],
   ['URL options', { TEST_DATABASE_URL: `${LOCAL_TEST_URL}?multipleStatements=true` }, 'UNSAFE_TEST_DATABASE_TARGET'],
   ['remote server', { TEST_DATABASE_URL: 'mysql://user:pass@aiven.invalid/ctp_test_control' }, 'REMOTE_TEST_DATABASE_REQUIRES_OPT_IN'],
-  ['same application server', { TEST_DATABASE_URL: LOCAL_TEST_URL, DATABASE_URL: 'mysql://prod:pass@127.0.0.1:3307/defaultdb' }, 'APPLICATION_DATABASE_SERVER_FORBIDDEN'],
+  ['same application server', { TEST_DATABASE_URL: LOCAL_TEST_URL, DATABASE_URL: 'mysql://prod:pass@127.0.0.1:33307/defaultdb' }, 'APPLICATION_DATABASE_SERVER_FORBIDDEN'],
+  ['Nếp local server', { TEST_DATABASE_URL: 'mysql://test:pass@127.0.0.1:3307/ctp_test_control' }, 'APPLICATION_DATABASE_SERVER_FORBIDDEN'],
 ]) {
   test(`harness blocks ${name} before any database I/O`, () => {
     assert.throws(() => testDatabaseOptions(name === 'non-test environment' ? env : { NODE_ENV: 'test', ...env }), { code });
