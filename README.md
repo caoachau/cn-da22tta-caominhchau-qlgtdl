@@ -1,8 +1,16 @@
+<a id="dau-trang"></a>
+
 <div align="center">
+
+<img src="docs/images/nep-banner.svg" width="100%" alt="Nếp · Vị di sản đậm tinh hoa. Nhà vườn, hàng dừa và con thuyền trên sông lúc bình minh.">
 
 # Nếp · Du lịch cộng đồng
 
 **Xây dựng ứng dụng hỗ trợ hộ dân quản lý và giới thiệu dịch vụ du lịch cộng đồng**
+
+🎓 Đồ án chuyên ngành · Đại học Trà Vinh
+
+[**📖&nbsp;Báo&nbsp;cáo**](thesis/pdf/BaoCao_DoAn.pdf) · [**🎞️&nbsp;Slide**](thesis/abs/BaoCao_BaoVe.pptx) · [**🖼️&nbsp;Poster**](thesis/abs/Poster.pdf) · [**🚀&nbsp;Cài&nbsp;đặt**](#cai-dat)
 
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![React](https://img.shields.io/badge/React-173D46?style=flat-square&logo=react)
@@ -10,40 +18,44 @@
 ![Express](https://img.shields.io/badge/Express-303B39?style=flat-square&logo=express&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-166085?style=flat-square&logo=mysql&logoColor=white)
 
-[Hồ sơ đồ án](#ho-so) · [Người dùng](#nguoi-dung) · [Đặt chỗ](#dat-cho) · [Kiến trúc](#kien-truc) · [Dữ liệu](#du-lieu) · [Cài đặt](#cai-dat) · [API](#api) · [Kiểm thử](#kiem-thu)
-
 </div>
+
+## 🌿 Khám phá Nếp
 
 Nếp giúp hộ dân giới thiệu nơi lưu trú, bữa ăn, trải nghiệm và đặc sản địa phương. Khách xem giá, chọn lịch còn chỗ và theo dõi đơn trong **Chuyến đi**. Hộ quản lý cả khách đặt qua ứng dụng lẫn khách liên hệ trực tiếp trên cùng **Lịch đón khách**.
 
-Ví dụ, một buổi ăn ghép có 8 chỗ. Khi hộ ghi đơn trực tiếp cho 3 khách, ứng dụng khách chỉ còn hiển thị 5 chỗ nếu chưa có lượt đặt hoặc giữ chỗ nào khác. Hộ vẫn giữ nguyên sức chứa tối đa của buổi.
+<div align="center">
+
+[Hồ sơ đồ án](#ho-so) · [Người dùng](#nguoi-dung) · [Đặt chỗ](#dat-cho) · [Kiến trúc](#kien-truc) · [Dữ liệu](#du-lieu) · [Cài đặt](#cai-dat) · [API](#api) · [Kiểm thử](#kiem-thu)
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="docs/images/kham-pha.png" alt="Khách khám phá dịch vụ và các hộ được đánh giá cao" width="225"></td>
-    <td width="34%" align="center"><img src="docs/images/chon-lich.png" alt="Khách chọn ngày, số người và khung giờ cho bữa ăn" width="225"></td>
-    <td width="33%" align="center"><img src="docs/images/thiet-lap-gia.png" alt="Hộ chọn hình thức phục vụ, giá mỗi khách và sức chứa" width="225"></td>
+    <th width="33%">🧭 Khám phá dịch vụ</th>
+    <th width="34%">📅 Chọn lịch phục vụ</th>
+    <th width="33%">🏡 Giá và sức chứa</th>
   </tr>
   <tr>
-    <td align="center">Khám phá dịch vụ</td>
-    <td align="center">Chọn lịch phục vụ</td>
-    <td align="center">Thiết lập giá và sức chứa</td>
+    <td align="center" valign="top"><a href="docs/images/kham-pha.png"><img src="docs/images/kham-pha.png" alt="Khách khám phá dịch vụ và các hộ được đánh giá cao" width="240"></a></td>
+    <td align="center" valign="top"><a href="docs/images/chon-lich.png"><img src="docs/images/chon-lich.png" alt="Khách chọn ngày, số người và khung giờ cho bữa ăn" width="240"></a></td>
+    <td align="center" valign="top"><a href="docs/images/thiet-lap-gia.png"><img src="docs/images/thiet-lap-gia.png" alt="Hộ chọn hình thức phục vụ, giá mỗi khách và sức chứa" width="240"></a></td>
   </tr>
 </table>
 
+</div>
+
 <a id="ho-so"></a>
 
-## Hồ sơ đồ án
+## 🎓 Hồ sơ đồ án
 
 | Tài liệu | Liên kết |
 | --- | --- |
-| Báo cáo đồ án | [Đọc bản PDF](thesis/pdf/BaoCao_DoAn.pdf) · [Tải bản Word](thesis/doc/BaoCao_DoAn.docx) |
-| Bảo vệ đồ án | [Slide PowerPoint](thesis/abs/BaoCao_BaoVe.pptx) · [Poster PDF](thesis/abs/Poster.pdf) |
-| Báo cáo tiến độ | [Tuần 1](progress-report/BCTD_Tuan_1_Cao_A_Chau.doc) · [Bổ sung tuần 1](progress-report/BCTD_Tuan1_Bo_sung_Cao_A_Chau.docx) · [Tuần 2](progress-report/BCTD_Tuan2_Cao_A_Chau.doc) · [Tuần 3](progress-report/BCTD_Tuan3_Cao_A_Chau.doc) |
-| Chạy hệ thống | [Cài đặt và dữ liệu thử](setup/) · [Tra cứu mã nguồn](scr/) · [MySQL kiểm thử bằng Docker](docker/) |
+| 📑 Báo cáo đồ án | [Đọc bản PDF](thesis/pdf/BaoCao_DoAn.pdf) · [Tải bản Word](thesis/doc/BaoCao_DoAn.docx) |
+| 🎤 Bảo vệ đồ án | [Slide PowerPoint](thesis/abs/BaoCao_BaoVe.pptx) · [Poster PDF](thesis/abs/Poster.pdf) |
+| 📆 Báo cáo tiến độ | [Tuần 1](progress-report/BCTD_Tuan_1_Cao_A_Chau.doc) · [Bổ sung tuần 1](progress-report/BCTD_Tuan1_Bo_sung_Cao_A_Chau.docx) · [Tuần 2](progress-report/BCTD_Tuan2_Cao_A_Chau.doc) · [Tuần 3](progress-report/BCTD_Tuan3_Cao_A_Chau.doc) |
+| 💻 Chạy hệ thống | [Cài đặt và dữ liệu thử](setup/) · [Tra cứu mã nguồn](scr/) · [MySQL kiểm thử bằng Docker](docker/) |
 
 <details>
-<summary><strong>Thông tin đồ án và khảo sát tại Cồn Chim</strong></summary>
+<summary><strong>📍 Thông tin đồ án và khảo sát tại Cồn Chim</strong></summary>
 
 | Nội dung | Thông tin |
 | --- | --- |
@@ -61,7 +73,7 @@ Ví dụ, một buổi ăn ghép có 8 chỗ. Khi hộ ghi đơn trực tiếp c
 
 <a id="nguoi-dung"></a>
 
-## Người dùng và chức năng
+## 👥 Người dùng và chức năng
 
 Hệ thống có ba giao diện và bốn nhóm người dùng. Khách vãng lai và khách thành viên dùng chung ứng dụng Khách. Chọn tên nhóm để mở sơ đồ Use Case tương ứng.
 
@@ -74,7 +86,7 @@ Hệ thống có ba giao diện và bốn nhóm người dùng. Khách vãng lai
 
 <a id="dat-cho"></a>
 
-## Từ mở bán đến hoàn thành đơn
+## 🎫 Từ mở bán đến hoàn thành đơn
 
 1. **Mở bán.** Sau khi hồ sơ được duyệt, hộ đủ điều kiện tự công bố nội dung, thiết lập giá và mở lịch. Quản trị viên có thể can thiệp khi nội dung cần xử lý.
 2. **Chọn dịch vụ.** Khách chọn phòng theo ngày lưu trú hoặc chọn buổi phục vụ theo giờ. Giỏ nhóm các hạng mục theo hộ. Thêm vào giỏ chưa giữ chỗ.
@@ -82,7 +94,9 @@ Hệ thống có ba giao diện và bốn nhóm người dùng. Khách vãng lai
 4. **Phục vụ.** Hộ theo dõi ngày khách đến, ghi nhận kết quả phục vụ và đề xuất thay đổi khi cần. Khách xem nội dung điều chỉnh và chấp thuận hoặc từ chối theo từng trường hợp.
 5. **Kết thúc.** Các bên theo dõi trạng thái đơn, số tiền còn phải trả, khoản hoàn và kết quả xử lý phản ánh. Khách có thể đánh giá đơn đủ điều kiện.
 
-### Lịch và nguồn đơn
+### 📅 Lịch và nguồn đơn
+
+> **Một buổi ăn ghép có 8 chỗ.** Khi hộ ghi đơn trực tiếp cho 3 khách, ứng dụng khách hiển thị **còn 5 chỗ** nếu chưa có lượt đặt hoặc giữ chỗ nào khác. Sức chứa tối đa của buổi vẫn là 8 khách.
 
 | Thuộc tính | Cách hệ thống xử lý |
 | --- | --- |
@@ -91,7 +105,7 @@ Hệ thống có ba giao diện và bốn nhóm người dùng. Khách vãng lai
 | Hình thức phục vụ | Phương thức bán quyết định ghép khách hay phục vụ riêng. Lịch phát sinh không tự động khóa cả buổi. |
 | Nhận đơn từ hộ | Hộ cấp mã dùng một lần, có hiệu lực 24 giờ. Khách đăng nhập và xác thực lại để liên kết đơn hiện có với Chuyến đi. Cấp lại mã sẽ vô hiệu hóa mã cũ. |
 
-### Thanh toán
+### 💳 Thanh toán
 
 **Trạng thái đặt chỗ và trạng thái thu tiền được theo dõi riêng.** Với dịch vụ công khai đủ điều kiện, hai lựa chọn có cách xác nhận khác nhau.
 
@@ -104,7 +118,7 @@ Khoản chuyển thẳng cho hộ được ghi vào sổ thu của hộ. Chỉ k
 
 <a id="kien-truc"></a>
 
-## Kiến trúc và mã nguồn
+## 🧩 Kiến trúc và mã nguồn
 
 Hai ứng dụng Flutter dùng chung thư viện `tourism_ui`. Website quản trị dùng React và Vite. Cả ba gọi cùng một REST API viết bằng Node.js và Express. Backend kiểm tra quyền, giá và sức chứa trước khi ghi dữ liệu vào MySQL.
 
@@ -135,7 +149,7 @@ Kho mã dùng npm workspaces tại thư mục gốc. [Mục lục mã nguồn](s
 
 <a id="du-lieu"></a>
 
-## Mô hình dữ liệu
+## 🗄️ Mô hình dữ liệu
 
 Sơ đồ mức quan niệm trình bày **24 thực thể cốt lõi và 42 mối kết hợp**. Theo [bộ migration](backend/migrations/) từ `001` đến `023`, lược đồ vật lý đầy đủ dự kiến có **81 bảng nghiệp vụ và 1 bảng lịch sử migration** (`schema_migrations`). Các bảng chi tiết như tồn kho sản phẩm và mã liên kết đơn được quản lý trong lược đồ vật lý.
 
@@ -144,7 +158,7 @@ Sơ đồ mức quan niệm trình bày **24 thực thể cốt lõi và 42 mố
 [Xem PDF khổ A3](docs/cdm.pdf) · [Mở ảnh độ phân giải cao](docs/images/cdm.png)
 
 <details>
-<summary><strong>Tra cứu 24 thực thể theo sáu nhóm</strong></summary>
+<summary><strong>🔎 Tra cứu 24 thực thể theo sáu nhóm</strong></summary>
 
 | Nhóm | Thực thể |
 | --- | --- |
@@ -159,7 +173,7 @@ Sơ đồ mức quan niệm trình bày **24 thực thể cốt lõi và 42 mố
 
 <a id="cai-dat"></a>
 
-## Cài đặt và chạy trên Windows
+## 🚀 Cài đặt và chạy trên Windows
 
 Cần Git, Node.js **22.12 trở lên**, npm **10 trở lên**, MySQL **8.4**, Flutter SDK đi kèm Dart **`^3.13.5`** và Chrome. Các lệnh dưới đây dùng PowerShell tại thư mục gốc của kho mã. Đảm bảo có thể gọi `flutter.bat` từ terminal.
 
@@ -273,7 +287,7 @@ npm.cmd run build:mobile
 
 Mỗi khối lệnh dưới đây chạy trong một terminal riêng tại thư mục gốc. Mở đúng địa chỉ ghi bên cạnh tên ứng dụng để khớp `CORS_ORIGIN`.
 
-**Backend** · [Kiểm tra kết nối MySQL](http://127.0.0.1:5000/api/ready)
+**⚙️ Backend** · [Kiểm tra kết nối MySQL](http://127.0.0.1:5000/api/ready)
 
 ```powershell
 npm.cmd run dev:backend
@@ -281,26 +295,26 @@ npm.cmd run dev:backend
 
 Chờ `GET /api/ready` trả về `data.status = "ready"` trước khi đăng nhập.
 
-**Khách du lịch** · [http://127.0.0.1:5005/mobile/](http://127.0.0.1:5005/mobile/)
+**🧭 Khách du lịch** · [http://127.0.0.1:5005/mobile/](http://127.0.0.1:5005/mobile/)
 
 ```powershell
 .\node_modules\.bin\vite.cmd preview --host 127.0.0.1 --port 5005 --strictPort --base /mobile/ --outDir frontend/mobile-app/flutter_khach/build/web
 ```
 
-**Hộ dân** · [http://127.0.0.1:5177/](http://127.0.0.1:5177/)
+**🏡 Hộ dân** · [http://127.0.0.1:5177/](http://127.0.0.1:5177/)
 
 ```powershell
 .\node_modules\.bin\vite.cmd preview --host 127.0.0.1 --port 5177 --strictPort --outDir frontend/mobile-app/flutter_ho/build/web
 ```
 
-**Quản trị** · [http://127.0.0.1:5173/](http://127.0.0.1:5173/)
+**🖥️ Quản trị** · [http://127.0.0.1:5173/](http://127.0.0.1:5173/)
 
 ```powershell
 npm.cmd run dev --workspace frontend/admin-web -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 <details>
-<summary><strong>Chẩn đoán lỗi khởi động</strong></summary>
+<summary><strong>🛠️ Chẩn đoán lỗi khởi động</strong></summary>
 
 | Hiện tượng | Việc cần kiểm tra |
 | --- | --- |
@@ -312,7 +326,7 @@ npm.cmd run dev --workspace frontend/admin-web -- --host 127.0.0.1 --port 5173 -
 </details>
 
 <details>
-<summary><strong>VietQR và SePay khi vận hành</strong></summary>
+<summary><strong>💳 VietQR và SePay khi vận hành</strong></summary>
 
 Máy chủ chính chỉ bật luồng thanh toán qua nền tảng khi có cấu hình SePay Production hợp lệ. Script `start:sepay-production` của backend đọc thêm `.cache/sepay-production/production.env` tại thư mục gốc. Tệp này nằm ngoài Git.
 
@@ -329,7 +343,7 @@ Xem [khởi tạo máy chủ](backend/src/server.js), [cấu hình đồng bộ]
 
 <a id="api"></a>
 
-## Tra cứu REST API
+## 🔌 Tra cứu REST API
 
 Sau khi bật backend, mở [Swagger UI](http://127.0.0.1:5000/api/docs/) hoặc [OpenAPI JSON](http://127.0.0.1:5000/api/openapi.json). Các đường dẫn nghiệp vụ dưới đây dùng tiền tố `/api/v1`.
 
@@ -350,7 +364,7 @@ Sau khi bật backend, mở [Swagger UI](http://127.0.0.1:5000/api/docs/) hoặc
 
 <a id="kiem-thu"></a>
 
-## Kiểm thử
+## 🧪 Kiểm thử
 
 Kết quả chạy cục bộ ngày **30/12/2026** với Node.js 22.14.0, npm 10.9.2, Flutter 3.47.7 và Dart 3.13.5.
 
@@ -361,12 +375,12 @@ Kết quả chạy cục bộ ngày **30/12/2026** với Node.js 22.14.0, npm 10
 | Thư viện Flutter dùng chung | `flutter.bat test` trong `frontend/mobile-app/tourism_ui` | 175/175 |
 | Ứng dụng Khách | `flutter.bat test` trong `frontend/mobile-app/flutter_khach` | 2/2 |
 | Ứng dụng Hộ dân | `flutter.bat test` trong `frontend/mobile-app/flutter_ho` | 2/2 |
-| **Tổng** | | **358/358** |
+| **Tổng** | | ✅ **358/358** |
 
 Các kết quả này chỉ bao gồm năm bộ kiểm thử trên. Kiểm thử MySQL, hành trình trình duyệt, webhook công khai và giao dịch ngân hàng thực tế cần được xác minh riêng.
 
 <details>
-<summary><strong>Chạy kiểm thử tích hợp và Playwright</strong></summary>
+<summary><strong>🧰 Chạy kiểm thử tích hợp và Playwright</strong></summary>
 
 Cần Docker Compose và Chrome. Bộ kiểm thử dùng MySQL riêng trên `127.0.0.1:33307` theo [cấu hình Docker](backend/test/docker-compose.yml). Không trỏ `TEST_DATABASE_URL` đến database nghiệp vụ.
 
@@ -387,6 +401,12 @@ Sau khi kiểm thử xong, chạy `npm.cmd run test:db:down` để dừng và x�
 
 ---
 
+<div align="center">
+
+[↑ Về đầu trang](#dau-trang) &nbsp; · &nbsp; [📚 Hồ sơ đồ án](#ho-so) &nbsp; · &nbsp; [💻 Mã nguồn](scr/)
+
 © Cao Á Châu · Đồ án chuyên ngành · Đại học Trà Vinh
 
 Kho mã hiện chưa công bố giấy phép phân phối mã nguồn.
+
+</div>
