@@ -13,7 +13,7 @@ Mở PowerShell tại thư mục gốc sau khi tải kho mã. Làm theo [hướn
 ## Chọn dữ liệu phù hợp
 
 - **Kiểm tra cấu trúc và quan hệ dữ liệu.** [Bộ dữ liệu thử cơ bản](../backend/test/support/fixtures.js) được nạp bằng [công cụ chuẩn bị MySQL](../backend/scripts/prepare-test-database.js). Dữ liệu này dùng để kiểm tra bằng SQL, không cấp tài khoản đăng nhập ứng dụng.
-- **Xem kịch bản trình diễn.** [Tài liệu trình diễn](../showcase/README.md) mô tả bộ dữ liệu minh họa và môi trường riêng. Xem thêm [kịch bản theo vai trò](../task2-data-design/13_CROSS_ROLE_DEMO_SCRIPTS.md).
+- **Xem kịch bản trình diễn.** [Tài liệu trình diễn](../showcase/README.md) mô tả bộ dữ liệu minh họa và môi trường riêng. Xem thêm [kịch bản theo vai trò](demo/) và [dữ liệu mẫu](demo/data-prepared.json).
 - **Chạy hệ thống với dữ liệu hiện có.** Giữ nguyên cấu hình cục bộ. Kiểm tra kết nối và lịch sử migration theo hướng dẫn chính trước khi chạy. Không nạp dữ liệu thử vào cơ sở dữ liệu đang sử dụng.
 
 [Kiểm tra kết nối API](http://127.0.0.1:5000/api/ready) · [Tra cứu API](../README.md#api) · [Kết quả kiểm thử](../README.md#kiem-thu)

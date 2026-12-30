@@ -1,4 +1,0 @@
-﻿code,kind,label,household,room,reason,quantity,fromDay,toDay,fromLocal,toLocal,expected,resource,negativeProbe
-BL01,BLOCK,MÔ PHỎNG NẾP.,H06,H06-R01,Bảo trì phòng sau đợt phục vụ demo,1,2,4,13:00,13:00,Phòng báo không khả dụng qua khoảng giao cắt,,
-BL02,BLOCK,MÔ PHỎNG NẾP.,H05,,Rửa và bảo dưỡng xe sau suất demo,8,4,4,13:00,15:30,"Tạo được ở D+4, khi pool không được phân bổ. Runtime check dùng phép thử phụ giao khoảng dọn nếu cần minh chứng từ chối xung đột.",H05-Q01,"{""code"":""BL02-PROBE"",""expectedError"":""AVAILABILITY_CONFLICT"",""offsetDay"":3,""fromLocal"":""09:00"",""toLocal"":""09:10"",""quantity"":8,""overlapsAssignmentSlot"":""H05-S05-T03"",""action"":""Chạy bước thử riêng, giữ 3 dòng lịch chặn chuẩn khi ghi thành công. Không ghi kết quả bằng cách sửa DB.""}"
-BL03,BLOCK,MÔ PHỎNG NẾP.,H08,H08-R02,Phòng nghỉ giữa hai đợt phục vụ mô phỏng,1,4,5,13:00,15:00,Phòng hiển thị còn trống ở ngày khác,,

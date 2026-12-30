@@ -1,6 +1,0 @@
-﻿code,kind,label,booking,household,customer,expectedModeration,textSample,rating,replySample
-RV01,REVIEW_SCENARIO,MÔ PHỎNG NẾP.,BKD022,H01,G07,APPROVED_WITH_APPROVED_REPLY,Giờ nhận và điểm hẹn rõ trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.,5,Hộ ghi nhận góp ý trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.
-RV02,REVIEW_SCENARIO,MÔ PHỎNG NẾP.,BKD023,H02,G08,PENDING,Thao tác chọn món dễ theo dõi trong kịch bản. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.,4,
-RV03,REVIEW_SCENARIO,MÔ PHỎNG NẾP.,BKD024,H03,G09,APPROVED_WITH_PENDING_REPLY,Đã xem lại lịch trước khi tới. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.,5,Hộ ghi nhận góp ý trong buổi thử. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.
-RV04,REVIEW_SCENARIO,MÔ PHỎNG NẾP.,BKD025,H04,G10,REJECTED,Bình luận thử cần Admin xem lại. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.,4,
-RV05,REVIEW_SCENARIO,MÔ PHỎNG NẾP.,BKD027,H10,G12,APPROVED_HISTORICAL,Đã hoàn thành chuyến đi mô phỏng. MÔ PHỎNG NẾP. Nội dung chỉ dùng để trình diễn.,5,

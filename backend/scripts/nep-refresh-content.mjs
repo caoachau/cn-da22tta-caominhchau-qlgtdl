@@ -14,7 +14,7 @@ export const startDay = '2026-12-29';
 export const endDay = '2027-02-28';
 export const endExclusive = '2027-03-01';
 const demoNotice = 'Nội dung minh họa dùng để trình diễn Nếp. Địa điểm, liên hệ và hình ảnh chưa được xác minh là cơ sở kinh doanh.';
-const source = new URL('../../task2-data-implementation/data-prepared.json', import.meta.url);
+const source = new URL('../../setup/demo/data-prepared.json', import.meta.url);
 export const data = JSON.parse(await readFile(source, 'utf8'));
 const addPlace = (household,code,title,body) => {
   const original = data.places.find(place=>place.household===household);

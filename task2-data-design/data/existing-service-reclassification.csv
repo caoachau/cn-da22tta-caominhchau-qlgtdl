@@ -1,8 +1,0 @@
-﻿reviewAlias,knownExample,plannedCategoryCode,checkpointCheck
-SERVICE-02,Dạo vườn vùng nước lợ (demo),N2_EXPERIENCE_GARDEN,Mô tả cùng mã dịch vụ trong manifest gốc; giữ offer theo người
-SERVICE-05,Hái trái và làm trà (demo),N2_EXPERIENCE_GARDEN,Mô tả và ma trận manifest gốc; giữ các giờ vườn hiện có
-SERVICE-08,Làm đồ đan và nghe chuyện làng (demo),N2_EXPERIENCE_CRAFT,Đối chiếu hoạt động thủ công với bản nội dung đã duyệt; giữ giá/phương thức bán
-SERVICE-11,Dạo ven biển cùng hộ (demo),N2_EXPERIENCE_CULTURE,Đối chiếu hướng dẫn tại điểm và điều kiện; giữ slot và từ khóa tên cũ
-SERVICE-13,Probe một trong mẫu không có lịch mở gần,N2_EXPERIENCE_GARDEN,Đối chiếu ID/điểm owner trong log Task 1; giữ probe tách riêng
-SERVICE-14,Probe một trong mẫu không có lịch mở gần,N2_EXPERIENCE_GARDEN,Tách bằng ID/run marker; có cùng tên không gộp hai bản ghi
-SERVICE-15,Probe có slot sau cửa sổ 30 ngày,N2_EXPERIENCE_GARDEN,Đối chiếu future-slot-api.json của Task 1; giữ offset chạy thử ngoài +30 ngày

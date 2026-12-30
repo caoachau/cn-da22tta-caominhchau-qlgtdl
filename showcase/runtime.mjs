@@ -5,7 +5,7 @@ import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {parseEnv} from 'node:util';
-import {createRuntime} from '../task2-data-implementation/runtime-services.mjs';
+import {createRuntime} from '../setup/demo/runtime-services.mjs';
 import {createTestDatabase} from '../backend/test/support/mysql.js';
 import {quoteTestSchema, testDatabaseOptions} from '../backend/test/support/config.js';
 

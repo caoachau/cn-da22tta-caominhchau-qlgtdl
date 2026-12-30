@@ -1,10 +1,9 @@
 import { createHmac } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { stateDir } from './runtime.mjs';
 
 export async function createRuntime({ load, pool, instance, clockNow, origin, useProofCalendarClock = false,
-  media = new URL('media/', stateDir), operator = { email: 'task2-admin@example.invalid', name: 'Admin Nếp. Task 2' },
+  media, operator,
   allowedOrigins = [origin, 'http://127.0.0.1:5173', 'http://127.0.0.1:5177', 'http://127.0.0.1:5005'] }) {
   const modules = new Map();
   const src = async (path, name) => {

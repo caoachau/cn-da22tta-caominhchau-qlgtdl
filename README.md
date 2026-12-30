@@ -130,7 +130,7 @@ Kho mã dùng npm workspaces tại thư mục gốc. [Mục lục mã nguồn](s
 | [backend/test](backend/test/) | Kiểm thử backend, MySQL cô lập và máy chủ cho kiểm thử trình duyệt |
 | [docker](docker/) · [render.yaml](render.yaml) | Hướng dẫn Docker Compose cho MySQL kiểm thử và cấu hình triển khai API trên Render |
 | [docs](docs/) | Hình minh họa, sơ đồ dữ liệu và tài liệu kỹ thuật |
-| [showcase](showcase/) · [task2-data-design](task2-data-design/) · [task2-data-implementation](task2-data-implementation/) | Kịch bản trình diễn, thiết kế và chuẩn bị dữ liệu mẫu |
+| [showcase](showcase/) · [setup/demo](setup/demo/) | Môi trường trình diễn, dữ liệu mẫu và kịch bản theo vai trò |
 | [.github/workflows](.github/workflows/) | Quy trình kiểm thử tự động trên GitHub |
 
 <a id="du-lieu"></a>
