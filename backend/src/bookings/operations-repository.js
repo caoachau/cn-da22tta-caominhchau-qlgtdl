@@ -8,6 +8,11 @@ export function createBookingOperations(c) {
   const first=async(sql,values=[]) => (await rows(sql,values))[0]??null;
   return {
     ...createIdempotencyQueries(c),
+    customerProposal:(bookingId,customerId,setId,at)=>first(`SELECT p.id,p.request_id
+      FROM booking_proposals p JOIN schedule_requests r ON r.id=p.request_id AND r.booking_id=p.booking_id
+      WHERE p.booking_id=? AND r.customer_user_id=? AND r.request_kind='BOOKING_CHANGE'
+        AND r.base_reservation_set_id=? AND r.status='PROPOSED' AND p.status='SENT'
+        AND p.expires_at>? ORDER BY p.id DESC LIMIT 1`,[bookingId,customerId,setId,at]),
     openChange:bookingId=>first(`SELECT id FROM schedule_requests WHERE booking_id=? AND request_kind='BOOKING_CHANGE'
       AND ((status='OPEN' AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(preferences,'$.scope')),'')<>'IN_SERVICE_SUPPLEMENT')
         OR (status='PROPOSED' AND initial_hold_deadline>UTC_TIMESTAMP(6))) LIMIT 1`,[bookingId]),
@@ -38,9 +43,9 @@ export function createBookingOperations(c) {
     changeUser: (id, ...topics) => markChange(c, userAudience(id), ...topics),
     changeAdmin: (...topics) => markChange(c, 'admin', ...topics),
     changeAvailability: () => markChange(c, 'public', 'availability'),
-    async notifyBooking(userId,row,eventKey,type,title,body,audience) {
+    async notifyBooking(userId,row,eventKey,type,title,body,audience,navigation={screen:'booking',bookingId:String(row.id),audience}) {
       await execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
-        [userId,eventKey,type,title,body,JSON.stringify({screen:'booking',bookingId:String(row.id),audience})]);
+        [userId,eventKey,type,title,body,JSON.stringify(navigation)]);
       markChange(c, userAudience(userId), 'bookings', 'exchanges', 'notifications');
       if (type==='BOOKING_EXPIRED') {
         markChange(c, 'admin', 'bookings');

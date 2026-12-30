@@ -10,6 +10,7 @@ export const messages = {
   FORBIDDEN:'Tài khoản không có quyền thực hiện thao tác này.',ADMIN_REQUIRED:'Tài khoản này dùng giao diện khách/hộ dân. Trang quản trị yêu cầu quyền ADMIN.',
   STALE_VERSION:'Nội dung đã thay đổi. Hãy tải lại và đối chiếu trước khi thao tác lại.',INVALID_STATE:'Trạng thái hiện tại không cho phép thao tác này.',
   FINANCIAL_CONFLICT:'Chứng từ mâu thuẫn với số đã thu, khoản được hoàn hoặc lần đảo trước.',
+  REFUND_POLICY_REQUIRED:'Đơn đã quyết toán. Cần xác định nguồn tiền hoàn và trách nhiệm chi trả trước khi xử lý.',
   COOPERATION_INACTIVE:'Hộ dân đang tạm dừng nhận đơn trực tuyến mới.',
   VALIDATION_ERROR:'Thông tin chưa hợp lệ. Kiểm tra các trường bên dưới.',NOT_FOUND:'Không tìm thấy nội dung hoặc tài khoản.',
   CATEGORY_ALREADY_EXISTS:'Mã danh mục đã tồn tại trong nhóm này.',HOUSEHOLD_NOT_APPROVED:'Hộ không còn đủ điều kiện nhận cam kết mới.',

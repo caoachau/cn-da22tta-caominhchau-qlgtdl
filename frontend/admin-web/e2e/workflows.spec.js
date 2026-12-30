@@ -11,7 +11,7 @@ async function customer(request){return call(request,'/auth/register',{method:'P
 async function loginAdmin(page){await page.goto('/');await page.getByLabel('Email',{exact:false}).fill('ui-admin@example.invalid');await page.getByLabel('Mật khẩu',{exact:false}).first().fill('Isolated UI test administrator password');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Hộ dân',exact:true}).click();await expect(page.getByRole('heading',{name:'Hộ dân',exact:true})).toBeVisible();}
 async function approve(page,tab,title){await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:tab,exact:true}).click();await page.getByRole('button',{name:'Tải lại',exact:true}).click();const row=page.getByRole('row').filter({has:page.getByText(title,{exact:true})});await expect(row).toBeVisible();await row.getByRole('button',{name:/Xem hồ sơ/}).click();const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:title,exact:true})).toBeVisible();await expect(dialog.getByRole('heading',{name:'Đang công khai'})).toHaveCount(0);await dialog.getByRole('button',{name:'Duyệt phiên bản này'}).click();await expect(dialog).not.toBeVisible();await expect(row).not.toBeVisible();}
 
-test('Admin reviews household, place, room and all service pricing types; edits categories and blocks/unblocks an account',async({page,request})=>{
+test('Admin approves the household, moderates owner-published content, edits categories and blocks/unblocks an account',async({page,request})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));await loginAdmin(page);
   const account=await customer(request),token=account.accessToken;
   let h=await call(request,'/households',{token,method:'POST',body:{title:'Hộ Nhà Vườn UI',body:'Gia đình cung cấp nhiều trải nghiệm gắn với cộng đồng địa phương.',details:{address:'Ấp Bình Hòa, xã An Bình',locality:'Vĩnh Long',contactPhone:'0901234567'}}});
@@ -23,16 +23,43 @@ test('Admin reviews household, place, room and all service pricing types; edits 
   const categoryRow=page.getByRole('row').filter({hasText:'UI_EXPERIENCE'});await categoryRow.getByRole('button',{name:/Chỉnh sửa/}).click();dialog=page.getByRole('dialog');await dialog.getByLabel('Tên danh mục').fill('Trải nghiệm địa phương UI');await dialog.getByLabel('Lý do thay đổi').fill('Điều chỉnh tên rõ nghĩa');await dialog.getByRole('button',{name:'Lưu danh mục'}).click();await expect(dialog).not.toBeVisible();
   const category=(await call(request,'/public/categories?kind=SERVICE')).items.find(row=>row.code==='UI_EXPERIENCE');expect(category.name).toBe('Trải nghiệm địa phương UI');
 
+  const checkModeration=async(tab,title,publicPath)=>{
+    await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:tab,exact:true}).click();
+    const row=page.getByRole('row').filter({has:page.getByText(title,{exact:true})});
+    await expect(row).toContainText('Đã công khai');
+    for(const [button,label,status] of [['Tạm ẩn nội dung','Lý do tạm ẩn',404],['Gỡ hạn chế','Lý do gỡ hạn chế',200]]){
+      await row.getByRole('button',{name:'Xem nội dung',exact:true}).click();
+      const modal=page.getByRole('dialog');
+      await expect(modal.getByRole('heading',{name:title,exact:true})).toBeVisible();
+      await modal.getByLabel(label).fill('Kiểm tra quản lý hiển thị công khai');
+      await modal.getByRole('button',{name:button,exact:true}).click();
+      await expect(modal).not.toBeVisible();
+      expect((await request.get(`${base}${publicPath}`)).status()).toBe(status);
+    }
+  };
+
   let p=await call(request,'/households/me/places',{token,method:'POST',body:{title:'Nhà vườn UI',body:'Điểm đón khách, cung cấp hoạt động và lưu trú trong vườn.',details:{address:'Ấp Bình Hòa, xã An Bình',locality:'Vĩnh Long',contactPhone:'0901234567'}}});
-  await call(request,`/households/me/places/${p.place.id}/submissions`,{token,method:'POST',body:{revisionId:p.profile.revisionId,version:p.profile.version}});await approve(page,'Điểm phục vụ','Nhà vườn UI');
+  p=await call(request,`/households/me/places/${p.place.id}/submissions`,{token,method:'POST',body:{revisionId:p.profile.revisionId,version:p.profile.version}});
+  expect(p.profile.status).toBe('APPROVED');
+  await checkModeration('Điểm phục vụ','Nhà vườn UI',`/public/places/${p.place.id}`);
   let r=await call(request,'/households/me/rooms',{token,method:'POST',body:{title:'Phòng Hoa Sen UI',body:'Phòng nghỉ hướng vườn, phục vụ từng phòng theo đêm.',placeId:p.place.id,maxGuests:4,nightlyPriceVnd:400000,checkInTime:'14:00',checkOutTime:'12:00'}});
-  await call(request,`/households/me/rooms/${r.room.id}/submissions`,{token,method:'POST',body:{revisionId:r.profile.revisionId,version:r.profile.version,pricingToken:r.room.pricingToken}});await approve(page,'Phòng lưu trú','Phòng Hoa Sen UI');
+  r=await call(request,`/households/me/rooms/${r.room.id}/submissions`,{token,method:'POST',body:{revisionId:r.profile.revisionId,version:r.profile.version,pricingToken:r.room.pricingToken}});
+  expect(r.profile.status).toBe('APPROVED');
   expect((await call(request,`/public/rooms/${r.room.id}`)).room.nightlyPriceVnd).toBe(400000);
+  await checkModeration('Phòng lưu trú','Phòng Hoa Sen UI',`/public/rooms/${r.room.id}`);
 
   let s=await call(request,'/households/me/services',{token,method:'POST',body:{title:'Trải nghiệm bắt cá UI',body:'Khách cùng gia đình tìm hiểu giăng lưới và thu hoạch cá.',categoryId:category.id,defaultPlaceId:p.place.id,defaultDurationMinutes:120}});
-  for(const pricingType of ['PER_PERSON','PER_GROUP','PER_TRIP','FIXED_PACKAGE','PER_HOUR','PER_UNIT'])await call(request,`/households/me/services/${s.service.id}/offers`,{token,method:'POST',body:{name:`Phương thức ${pricingType}`,participationMode:pricingType==='PER_TRIP'?'EXCLUSIVE':'SHARED',pricingType,unitPriceVnd:150000,minParticipants:1,maxParticipants:5,terms:{scopeDescription:'Phục vụ đầy đủ hoạt động trong trọn lịch đã chọn.'},...(pricingType==='PER_UNIT'?{unitLabel:'xe',maxUnits:5,participantsPerUnit:1}:{})}});
-  s=await call(request,`/households/me/services/${s.service.id}`,{token});await call(request,`/households/me/services/${s.service.id}/submissions`,{token,method:'POST',body:{revisionId:s.profile.revisionId,version:s.profile.version,offersToken:s.offersToken}});await approve(page,'Dịch vụ / trải nghiệm','Trải nghiệm bắt cá UI');
-  expect((await call(request,`/public/services/${s.service.id}`)).service.offers).toHaveLength(6);
+  const offerBody={name:'Tham gia theo người',participationMode:'SHARED',pricingType:'PER_PERSON',unitPriceVnd:150000,minParticipants:1,maxParticipants:5,terms:{scopeDescription:'Phục vụ đầy đủ hoạt động trong trọn lịch đã chọn.'}};
+  await call(request,`/households/me/services/${s.service.id}/offers`,{token,method:'POST',body:offerBody});
+  const invalidPrice=await request.post(`${base}/households/me/services/${s.service.id}/offers`,{
+    headers:{Authorization:`Bearer ${token}`},data:{...offerBody,name:'Tính theo giờ',pricingType:'PER_HOUR'}});
+  expect(invalidPrice.status()).toBe(422);
+  expect((await invalidPrice.json()).error.code).toBe('SERVICE_OFFER_INVALID');
+  s=await call(request,`/households/me/services/${s.service.id}`,{token});
+  s=await call(request,`/households/me/services/${s.service.id}/submissions`,{token,method:'POST',body:{revisionId:s.profile.revisionId,version:s.profile.version,offersToken:s.offersToken}});
+  expect(s.profile.status).toBe('APPROVED');
+  expect((await call(request,`/public/services/${s.service.id}`)).service.offers.map(({pricingType,unitPriceVnd})=>({pricingType,unitPriceVnd}))).toEqual([{pricingType:'PER_PERSON',unitPriceVnd:150000}]);
+  await checkModeration('Dịch vụ / trải nghiệm','Trải nghiệm bắt cá UI',`/public/services/${s.service.id}`);
 
   await page.getByRole('navigation',{name:'Điều hướng quản trị'}).getByRole('button',{name:'Tài khoản',exact:true}).click();
   await page.getByRole('searchbox',{name:'Tìm tài khoản'}).fill(account.user.email);

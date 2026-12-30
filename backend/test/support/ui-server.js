@@ -84,7 +84,8 @@ try {
   const outboundOptions=process.env.NEP_TEST_OUTBOUND==='1'?{key:randomBytes(32),permit:id=>String(id)===String(uiAdmin.id),
     ...(process.env.NEP_TEST_DAILY_PAYOUT==='1'?{schedulerActorId:String(uiAdmin.id)}:{})}:null;
   const bookingService=createBookingService({repository:bookingRepository,demoPaymentPolicy,financeLedgerEnabled,paymentProvider,cooperation,
-    fulfillmentSecret,fulfillmentStorage:storage,outboundOptions});
+    fulfillmentSecret,fulfillmentStorage:storage,outboundOptions,
+    directPublicBooking:process.env.NEP_TEST_DIRECT_CHECKOUT==='1'});
   if(financeLedgerEnabled&&!database.reused){
     const {advancePercent,paymentMinutes}=demoPaymentPolicy??demoFinanceTerms;
     await bookingRepository.transaction(async tx=>{
@@ -102,7 +103,7 @@ try {
       }
     });
   }
-  const app=createApp({authService,changeFeed,workspace:{database:access,storage},logger:log,allowedOrigins:[adminOrigin,`http://localhost:${adminPort}`,apiOrigin,...((demoPaymentPolicy||paymentProvider)?[hostOrigin]:[]),...(polling?[customerOrigin]:[])],
+  const app=createApp({authService,changeFeed,workspace:{database:access,storage},logger:log,allowedOrigins:[adminOrigin,`http://localhost:${adminPort}`,apiOrigin,hostOrigin,...(polling?[customerOrigin]:[])],
     contentService:createContentService({repository:createContentRepository(access),storage}),
     householdService:createHouseholdService({repository:createHouseholdRepository(access)}),catalogService,
     customerService:createCustomerService({repository:createCustomerRepository(access),serviceService,roomService,catalogService}),

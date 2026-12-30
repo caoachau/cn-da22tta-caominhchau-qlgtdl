@@ -17,6 +17,7 @@ import {createHouseholdRepository} from '../../src/households/repository.js';
 import {createHouseholdService} from '../../src/households/service.js';
 import {createCatalogRepository} from '../../src/catalog/repository.js';
 import {createCatalogService} from '../../src/catalog/service.js';
+import {offerConfigSchema} from '../../src/services/schemas.js';
 import {createServiceRepository} from '../../src/services/repository.js';
 import {createServiceService} from '../../src/services/service.js';
 import {createRoomRepository} from '../../src/rooms/repository.js';
@@ -67,7 +68,9 @@ async function fixture(){
   await catalog.submitPlace(host,place.place.id,ref(place),audit());place=await catalog.reviewPlace(adminAuth,place.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const category=await catalog.createCategory(adminAuth,{kind:'SERVICE',code:`BK_${++sequence}`,name:'Trải nghiệm',isActive:true,reason:'Kiểm thử booking'},audit());
   let s=await services.create(host,{title:'Trải nghiệm booking',body:'Trải nghiệm theo khung giờ, kiểm soát sức chứa và tài nguyên.',categoryId:category.category.id,defaultPlaceId:place.place.id,defaultDurationMinutes:90},audit());
-  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED'],['Theo giờ','PER_HOUR','SHARED']])await services.createOffer(host,s.service.id,{name,pricingType:type,participationMode:mode,unitPriceVnd:100001,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},addons:[{key:'drink',name:'Nước uống',unitPriceVnd:10000,maxQuantity:10,isActive:true,resourceFree:true}],...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:2}:{})},audit());
+  // Historical multi-rate catalogue: seed persisted configurations directly.
+  // The creation API now rejects these combinations for new activities.
+  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED'],['Theo giờ','PER_HOUR','SHARED']])await createServiceRepository(databaseAccess(pool)).transaction(tx=>tx.createOffer(s.service.id,h.household.id,offerConfigSchema.parse({name,pricingType:type,participationMode:mode,unitPriceVnd:100001,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},addons:[{key:'drink',name:'Nước uống',unitPriceVnd:10000,maxQuantity:10,isActive:true,resourceFree:true}],...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:2}:{})})));
   s=await services.mine(host,s.service.id);await services.submit(host,s.service.id,{...ref(s),offersToken:s.offersToken},audit());s=await services.review(adminAuth,s.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const roomIds=[];
   for(let i=0;i<2;i++){
@@ -98,7 +101,7 @@ before(async()=>{
   contract=await SwaggerParser.dereference(structuredClone(openApiDocument),{resolve:{external:false}});
   customerExperience=createCustomerService({repository:createCustomerRepository(access),serviceService:services,roomService:rooms,catalogService:catalog});
   customerRequests=createCustomerRequestService({database:access,serviceService:services});
-  server=createApp({logger:createLogger({env:{LOG_LEVEL:'silent'}}),authService,bookingService:booking,customerService:customerExperience,customerRequestService:customerRequests}).listen(0);await new Promise(resolve=>server.once('listening',resolve));url=`http://127.0.0.1:${server.address().port}`;
+  server=createApp({workspace:{database:access},logger:createLogger({env:{LOG_LEVEL:'silent'}}),authService,bookingService:booking,calendarService:calendar,customerService:customerExperience,customerRequestService:customerRequests}).listen(0);await new Promise(resolve=>server.once('listening',resolve));url=`http://127.0.0.1:${server.address().port}`;
   admin=await account('ADMIN');customer=await account();other=await account();a=await fixture();b=await fixture();
 });
 after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));await pool?.end();await database?.dispose();});
@@ -232,6 +235,100 @@ test('private confirmed-ready slots are held by a proposal and accepted once int
   assert.equal((await request(`/schedule-requests/${r.id}`)).data.request.status,'ACCEPTED');
 });
 
+async function capacitySlots(day, privateStart, privateEnd) {
+  const capacity = {personCapacity:2,offers:[{offerId:a.offers[0].id}]};
+  const publicSlot = await slot({...capacity,startsAt:`${day}T04:00:00Z`,endsAt:`${day}T06:00:00Z`});
+  const privateSlot = await slot({...capacity,visibility:'PRIVATE',salesStatus:'CLOSED',
+    startsAt:`${day}T${privateStart}:00Z`,endsAt:`${day}T${privateEnd}:00Z`});
+  return {publicSlot,privateSlot};
+}
+
+const quotePublicCapacity = (slot,participants) => request('/bookings/quote',{
+  session:other,method:'POST',body:serviceCart(slot,{participants}),
+});
+
+test('shared capacity: overlapping PRIVATE proposal consumes PUBLIC capacity for the same service and venue',async()=>{
+  const {publicSlot,privateSlot}=await capacitySlots('2036-08-11','04:30','05:30');
+  const sent=await proposal(await privateRequest(),serviceCart(privateSlot,{participants:1}).items);
+  const listing=await request(`/public/services/${a.serviceId}/slots`,{
+    session:null,query:{from:'2036-08-11T00:00:00Z',to:'2036-08-12T00:00:00Z',participants:2},
+  });
+  assert.equal(listing.status,200,listing.code);
+  assert.deepEqual(listing.data.items.map(({id,remainingCapacity,available})=>({id,remainingCapacity,available})),
+    [{id:publicSlot.id,remainingCapacity:1,available:false}]);
+  assert.equal((await quotePublicCapacity(publicSlot,1)).status,200);
+  const quote=await quotePublicCapacity(publicSlot,2);
+  assert.equal(quote.code,'AVAILABILITY_CONFLICT','Two public places must not remain after a private hold consumes one place');
+  assert.equal((await decide(sent,'reject')).status,200);
+  assert.equal((await quotePublicCapacity(publicSlot,2)).status,200);
+});
+
+test('shared capacity: a nonoverlapping PRIVATE proposal leaves PUBLIC capacity intact',async()=>{
+  const {publicSlot,privateSlot}=await capacitySlots('2036-08-12','07:00','08:00');
+  const sent=await proposal(await privateRequest(),serviceCart(privateSlot,{participants:2}).items);
+  assert.equal((await quotePublicCapacity(publicSlot,2)).status,200);
+  assert.equal((await decide(sent,'reject')).status,200);
+});
+
+test('shared capacity: a full PUBLIC slot blocks an overlapping PRIVATE proposal',async()=>{
+  const {publicSlot,privateSlot}=await capacitySlots('2036-08-13','04:30','05:30');
+  await confirm(await held(serviceCart(publicSlot,{participants:2}),{session:other}));
+  const inquiry=await privateRequest();
+  const quote=await request(`/households/me/schedule-requests/${inquiry.id}/proposals/quote`,{
+    session:a.owner,method:'POST',body:{expectedRequestToken:inquiry.token,
+      items:serviceCart(privateSlot,{participants:1}).items,terms:'Phục vụ riêng theo giờ đã chọn.'},
+  });
+  assert.equal(quote.code,'AVAILABILITY_CONFLICT','A private proposal must not bypass a full shared capacity');
+  const create=await request('/households/me/calendar/slots',{
+    session:a.owner,method:'POST',body:{serviceId:a.serviceId,personCapacity:3,
+      startsAt:'2036-08-13T04:45:00Z',endsAt:'2036-08-13T05:15:00Z',
+      visibility:'PRIVATE',salesStatus:'CLOSED',readinessStatus:'CONFIRMED',
+      offers:[{offerId:a.offers[0].id}]},
+  });
+  assert.equal(create.code,'AVAILABILITY_CONFLICT');
+});
+
+test('shared capacity: disjoint private holds use their peak rather than their sum',async()=>{
+  const {publicSlot,privateSlot}=await capacitySlots('2036-08-16','04:00','05:00');
+  const later=await slot({
+    visibility:'PRIVATE',salesStatus:'CLOSED',personCapacity:5,
+    startsAt:'2036-08-16T05:00:00Z',endsAt:'2036-08-16T06:00:00Z',
+    offers:[{offerId:a.offers[0].id}],
+  });
+  await proposal(await privateRequest(),serviceCart(privateSlot,{participants:1}).items);
+  await proposal(await privateRequest(),serviceCart(later,{participants:1}).items);
+  assert.equal((await quotePublicCapacity(publicSlot,1)).status,200);
+  assert.equal((await quotePublicCapacity(publicSlot,2)).code,'AVAILABILITY_CONFLICT');
+});
+
+test('shared capacity: online, direct and private proposal race for the same two places',async()=>{
+  const {publicSlot,privateSlot}=await capacitySlots('2036-08-15','04:30','05:30');
+  const cart=serviceCart(publicSlot,{participants:1});
+  const inquiry=await privateRequest();
+  const proposalPath=`/households/me/schedule-requests/${inquiry.id}/proposals`;
+  const proposalBody={expectedRequestToken:inquiry.token,items:serviceCart(privateSlot,{participants:1}).items,
+    terms:'Phục vụ riêng theo giờ đã chọn.'};
+  const offlinePath='/households/me/bookings/offline';
+  const [online,direct,privateQuote]=await Promise.all([
+    quotePublicCapacity(publicSlot,1),
+    request(`${offlinePath}/quote`,{session:a.owner,method:'POST',body:{items:cart.items}}),
+    request(`${proposalPath}/quote`,{session:a.owner,method:'POST',body:proposalBody}),
+  ]);
+  for(const result of [online,direct,privateQuote])assert.equal(result.status,200,result.code);
+  const contact={name:'Khách kiểm thử',phone:'0901234567'};
+  const send=(path,session,body,quote)=>request(path,{session,method:'POST',body:{
+    ...body,expectedQuoteToken:quote.data.quote.token,idempotencyKey:randomUUID(),
+  }});
+  const results=await Promise.all([
+    send('/bookings',other,{...cart,contact},online),
+    send(offlinePath,a.owner,{items:cart.items,contact,channel:'PHONE',agreementNote:'Khách đã đồng ý.'},direct),
+    send(proposalPath,a.owner,proposalBody,privateQuote),
+  ]);
+  assert.deepEqual(results.map(result=>result.status).sort(),[201,201,409]);
+  assert.equal(results.find(result=>result.status===409).code,'AVAILABILITY_CONFLICT');
+  assert.equal((await quotePublicCapacity(publicSlot,1)).code,'AVAILABILITY_CONFLICT');
+});
+
 test('replacing a proposal preserves the first deadline; stale versions cannot accept and rejection releases holds',async()=>{
   const r=await privateRequest(),p=await proposal(r,roomCart('2035-12-23').items);
   const nextRequest=(await request(`/schedule-requests/${r.id}`)).data.request;
@@ -329,3 +426,23 @@ test('host can decline a date change and the confirmed booking retains its arriv
   }finally{await pool.execute("UPDATE places SET visibility='VISIBLE' WHERE id=?",[a.placeId]);}
 });
 
+
+test('inline private proposal holds one place and rejection restores it',async()=>{
+  const pub=await slot({startsAt:'2036-10-01T04:00:00Z',endsAt:'2036-10-01T06:00:00Z',personCapacity:2});
+  const draft={kind:'SERVICE',serviceId:a.serviceId,offerId:a.offers[0].id,participants:1,
+    startsAt:'2036-10-01T04:30:00Z',endsAt:'2036-10-01T05:30:00Z'};
+  const sent=await proposal(await privateRequest(),[draft]);
+  const id=sent.items[0].slotId;
+  const agenda=await request('/households/me/workspace/agenda',{session:a.owner,query:{from:'2036-10-01T00:00:00Z',to:'2036-10-02T00:00:00Z'}});
+  assert.equal(agenda.status,200,agenda.code);
+  const sessions=agenda.data.events.filter(e=>e.kind==='SLOT');
+  assert.equal(sessions.find(e=>e.id===id).visibility,'PRIVATE');
+  assert.equal(sessions.find(e=>e.id===pub.id).remaining,1);
+  assert.equal(sessions.find(e=>e.id===pub.id).capacity,2);
+  assert.ok(id);
+  assert.equal((await quotePublicCapacity({id},1)).code,'AVAILABILITY_CONFLICT');
+  assert.equal((await quotePublicCapacity(pub,2)).code,'AVAILABILITY_CONFLICT');
+  assert.equal((await quotePublicCapacity(pub,1)).status,200);
+  assert.equal((await decide(sent,'reject')).status,200);
+  assert.equal((await quotePublicCapacity(pub,2)).status,200);
+});

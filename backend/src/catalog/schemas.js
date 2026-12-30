@@ -12,7 +12,7 @@ export const categoryCreateSchema = categoryState.extend({
 export const categoryUpdateSchema = z.strictObject({
   expectedState: categoryState, name: text(150).optional(), isActive: z.boolean().optional(), reason,
 }).refine(value => value.name !== undefined || value.isActive !== undefined);
-export const categoryQuerySchema = paginationSchema.extend({ kind: z.enum(categoryKinds).optional() });
+export const categoryQuerySchema = paginationSchema.extend({ kind: z.enum(categoryKinds).optional(), serviceGroup:z.enum(["MEAL","ACTIVITY"]).optional() });
 export const adminCategoryQuerySchema = categoryQuerySchema.extend({ isActive: z.enum(['true','false']).transform(value => value === 'true').optional() });
 export const categoryParamsSchema = z.strictObject({ categoryId: databaseIdSchema });
 

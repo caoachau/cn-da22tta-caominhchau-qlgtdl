@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data.dart' show money;
@@ -18,9 +20,14 @@ Future<void> requestBookingChange(
   final result = await Navigator.push<Json>(
     context,
     MaterialPageRoute(
+      settings: host ? null : const CustomerFocusRoute(),
       builder: (_) => DataForm(
         api: api,
-        title: supplement ? 'Bổ sung dịch vụ đang phục vụ' : host ? 'Đề xuất điều chỉnh đơn' : 'Đề nghị đổi ngày / giờ',
+        title: supplement
+            ? 'Bổ sung dịch vụ đang phục vụ'
+            : host
+            ? 'Đề xuất điều chỉnh đơn'
+            : 'Đề nghị đổi ngày / giờ',
         action: host ? 'Chọn hạng mục điều chỉnh' : 'Gửi đề nghị',
         description: host
             ? 'Chọn lịch và hạng mục ở bước tiếp theo. Khách sẽ xem lại nội dung và giá trước khi đồng ý.'
@@ -75,9 +82,13 @@ class CustomerProposalsPage extends StatefulWidget {
     required this.api,
     required this.requestId,
     this.host = false,
+    this.activeId,
+    this.onDecision,
   });
   final TourismApi api;
   final String requestId;
+  final String? activeId;
+  final VoidCallback? onDecision;
   final bool host;
   @override
   State<CustomerProposalsPage> createState() => _CustomerProposalsPageState();
@@ -113,8 +124,8 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
           ),
           content: Text(
             action == 'accept'
-                ? 'Bạn đồng ý lịch, giá và điều kiện đã hiển thị. ${proposal['baseSetId'] == null ? 'Booking sẽ được xác nhận.' : 'Lịch cũ sẽ được thay bằng phương án này.'} Thu/hoàn tiền được ghi nhận riêng.'
-                : 'Phần giữ cho phương án sẽ được giải phóng. Booking đã xác nhận trước đó vẫn giữ nguyên.',
+                ? 'Bạn đồng ý lịch, giá và điều kiện đã hiển thị. ${proposal['baseSetId'] == null ? 'Đơn sẽ được xác nhận.' : (proposal['differenceVnd'] as num? ?? 0)>0 ? 'Lịch cũ vẫn được giữ cho đến khi bạn thanh toán đủ khoản chênh lệch.' : 'Phương án mới sẽ thay cho lịch đã đặt.'}'
+                : 'Chỗ giữ cho phương án này sẽ được trả lại. Đơn đã xác nhận trước đó vẫn giữ nguyên.',
           ),
           actions: [
             TextButton(
@@ -153,7 +164,9 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
         pending = null;
         load();
       });
-      if (result['bookingId'] != null) {
+      if (widget.onDecision != null) {
+        widget.onDecision!();
+      } else if (result['bookingId'] != null) {
         await Navigator.push(
           context,
           MaterialPageRoute(
@@ -191,18 +204,8 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
           ),
         );
       }
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Phương án của hộ'),
-          actions: [
-            IconButton(
-              tooltip: 'Tải lại',
-              onPressed: busy ? null : () => setState(load),
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-        body: FutureBuilder<Json>(
+      final inline = widget.activeId != null;
+      final content = FutureBuilder<Json>(
           future: future,
           builder: (context, s) {
             if (s.hasError) {
@@ -211,8 +214,14 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
             if (!s.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
+            final proposals = records(s.data!['items']).where((p) =>
+                !inline || (p['id'] == widget.activeId && p['status'] == 'SENT'));
+            if (inline && proposals.isEmpty) return const SizedBox.shrink();
             return ListView(
-              padding: const EdgeInsets.all(16),
+              shrinkWrap: inline,
+              physics: inline ? const NeverScrollableScrollPhysics() : null,
+              primary: !inline,
+              padding: EdgeInsets.all(inline ? 0 : 16),
               children: [
                 if (error != null) ErrorPanel(error!),
                 if (pending != null)
@@ -224,7 +233,7 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                   const EmptyPanel(
                     'Hộ chưa gửi phương án. Yêu cầu trao đổi chưa giữ chỗ.',
                   ),
-                for (final p in records(s.data!['items']))
+                for (final p in proposals)
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
@@ -232,7 +241,11 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Phiên bản ${p['version']} · ${p['awaitingPayment'] == true ? (widget.host ? 'Chờ khách thanh toán' : 'Cần thanh toán chênh lệch') : p['status'] == 'SENT' ? (widget.host ? 'Chờ khách phản hồi' : 'Chờ bạn trả lời') : const {'ACCEPTED': 'Đã chấp nhận', 'REJECTED': 'Đã từ chối', 'SUPERSEDED': 'Đã có bản thay thế', 'WITHDRAWN': 'Đã rút', 'EXPIRED': 'Hết hạn', 'INVALIDATED': 'Không còn hiệu lực'}[p['status']] ?? p['status']}',
+                            'Phiên bản ${p['version']} · ${p['awaitingPayment'] == true
+                                ? (widget.host ? 'Chờ khách thanh toán' : 'Cần thanh toán chênh lệch')
+                                : p['status'] == 'SENT'
+                                ? (widget.host ? 'Chờ khách phản hồi' : 'Chờ bạn trả lời')
+                                : const {'ACCEPTED': 'Đã chấp nhận', 'REJECTED': 'Đã từ chối', 'SUPERSEDED': 'Đã có bản thay thế', 'WITHDRAWN': 'Đã rút', 'EXPIRED': 'Hết hạn', 'INVALIDATED': 'Không còn hiệu lực'}[p['status']] ?? p['status']}',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           Text('Hạn phản hồi: ${calendarTime(p['expiresAt'])}'),
@@ -247,7 +260,9 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                           ],
                           const Divider(),
                           Text(
-                            object(p['terms'])['inServiceSupplement'] != null ? 'Dịch vụ thêm' : 'Phương án đề xuất',
+                            object(p['terms'])['inServiceSupplement'] != null
+                                ? 'Dịch vụ thêm'
+                                : 'Phương án đề xuất',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           for (final i in records(p['items']))
@@ -259,8 +274,13 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           if (p['differenceVnd'] case final num delta)
-                            Text(delta > 0 ? 'Cần thanh toán thêm ${money(delta.toInt())}' :
-                              delta < 0 ? 'Khoản giảm dự kiến ${money(-delta.toInt())}' : 'Giá giữ nguyên'),
+                            Text(
+                              delta > 0
+                                  ? 'Cần thanh toán thêm ${money(delta.toInt())}'
+                                  : delta < 0
+                                  ? 'Khoản giảm dự kiến ${money(-delta.toInt())}'
+                                  : 'Giá giữ nguyên',
+                            ),
                           SelectableText(
                             '${object(p['terms'])['proposalTerms'] ?? ''}',
                           ),
@@ -272,7 +292,10 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                               spacing: 8,
                               children: [
                                 FilledButton(
-                                  onPressed: busy || pending != null || p['awaitingPayment'] == true
+                                  onPressed:
+                                      busy ||
+                                          pending != null ||
+                                          p['awaitingPayment'] == true
                                       ? null
                                       : () => decide(p, 'accept'),
                                   child: const Text('Đồng ý phương án'),
@@ -285,7 +308,9 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                                 ),
                               ],
                             ),
-                          if ((p['status'] == 'ACCEPTED'||p['awaitingPayment']==true) && p['bookingId'] != null)
+                          if (!inline && (p['status'] == 'ACCEPTED' ||
+                                  p['awaitingPayment'] == true) &&
+                              p['bookingId'] != null)
                             TextButton(
                               onPressed: () => Navigator.push(
                                 context,
@@ -297,7 +322,11 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
                                   ),
                                 ),
                               ),
-                              child: Text(p['awaitingPayment']==true?'Mở đơn để xem khoản cần trả':'Xem đơn đã xác nhận'),
+                              child: Text(
+                                p['awaitingPayment'] == true
+                                    ? 'Mở đơn để xem khoản cần trả'
+                                    : 'Xem đơn đã xác nhận',
+                              ),
                             ),
                         ],
                       ),
@@ -306,7 +335,20 @@ class _CustomerProposalsPageState extends State<CustomerProposalsPage> {
               ],
             );
           },
+        );
+      if (inline) return content;
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Phương án của hộ'),
+          actions: [
+            IconButton(
+              tooltip: 'Tải lại',
+              onPressed: busy ? null : () => setState(load),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
         ),
+        body: content,
       );
     },
   );
@@ -361,8 +403,12 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
   Object? error;
   bool busy = false;
   bool flexible = false;
+  int? previousTotal;
+  Timer? quoteDelay;
+  int quoteVersion = 0;
   bool get change => widget.request['kind'] == 'BOOKING_CHANGE';
-  bool get supplement => object(widget.request['preferences'])['scope']=='IN_SERVICE_SUPPLEMENT';
+  bool get supplement =>
+      object(widget.request['preferences'])['scope'] == 'IN_SERVICE_SUPPLEMENT';
   bool get locked => busy || pending != null;
   String get base =>
       '/households/me/schedule-requests/${widget.request['id']}/proposals';
@@ -375,12 +421,22 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
 
   @override
   void dispose() {
+    quoteDelay?.cancel();
     terms.dispose();
     super.dispose();
   }
 
   void invalidate() {
-    if (mounted && quote != null) setState(() => quote = null);
+    if (!mounted || pending != null) return;
+    quoteDelay?.cancel();
+    quoteVersion++;
+    setState(() {
+      quote = null;
+      error = null;
+    });
+    if (change && selected.isNotEmpty && terms.text.trim().isNotEmpty) {
+      quoteDelay = Timer(const Duration(milliseconds: 450), preview);
+    }
   }
 
   Future<void> load() async {
@@ -397,6 +453,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
     flexible =
         detail['fulfillment'] != null &&
         object(detail['terms'])['providerPaymentPolicy'] != null;
+    previousTotal = (object(detail['booking'])['totalVnd'] as num?)?.toInt();
     selected.clear();
     for (final item in records(detail['items'])) {
       selected.add({
@@ -470,6 +527,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
           });
           quote = null;
         });
+        invalidate();
       }
     } catch (e) {
       if (mounted) setState(() => error = e);
@@ -550,6 +608,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
         builder: (_) => ProposalSlotPicker(
           api: widget.api,
           service: item,
+          allowPrivateTime: widget.request['kind'] == 'PRIVATE_SCHEDULE',
           original: flexible ? null : old,
           current: flexible ? null : current,
           initialDate: object(
@@ -587,6 +646,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
           row['payload'] = result;
           quote = null;
         });
+        invalidate();
       }
     } catch (e) {
       if (mounted) setState(() => error = e);
@@ -597,12 +657,14 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
     'expectedRequestToken': widget.request['token'],
     'items': selected.map((r) => r['payload']).toList(),
     'terms': terms.text.trim(),
-    if (change&&!supplement)
+    if (change && !supplement)
       'sourceItemIds': selected.map((r) => object(r['source'])['id']).toList(),
   };
   Future<void> preview() async {
+    if (!mounted || locked || selected.isEmpty || terms.text.trim().isEmpty) return;
+    quoteDelay?.cancel();
+    final version = ++quoteVersion;
     setState(() {
-      busy = true;
       error = null;
       quote = null;
     });
@@ -612,13 +674,13 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
         '$base/quote',
         body: input(),
       );
-      if (mounted && widget.api.epoch == epoch) {
+      if (mounted && widget.api.epoch == epoch && version == quoteVersion) {
         setState(() => quote = object(result['quote']));
       }
     } catch (e) {
-      if (mounted) setState(() => error = e);
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && widget.api.epoch == epoch && version == quoteVersion) {
+        setState(() => error = e);
+      }
     }
   }
 
@@ -664,7 +726,13 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
       }
       return Scaffold(
         appBar: AppBar(
-          title: Text(supplement ? 'Thêm dịch vụ trong chuyến' : change ? 'Phương án điều chỉnh' : 'Lập phương án phục vụ'),
+          title: Text(
+            supplement
+                ? 'Thêm dịch vụ trong chuyến'
+                : change
+                ? 'Phương án điều chỉnh'
+                : 'Lập phương án phục vụ',
+          ),
         ),
         body: FutureBuilder<void>(
           future: loading,
@@ -672,7 +740,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
             if (s.hasError) {
               return ErrorPanel(
                 s.error!,
-                retry: () => setState(() => loading = load()),
+                retry: () => setState(() { loading = load(); }),
               );
             }
             if (s.connectionState == ConnectionState.waiting) {
@@ -682,11 +750,13 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  supplement ? 'Chọn dịch vụ và khung giờ còn trống. Hạng mục đã đặt và xác thực đến được giữ nguyên.' : change
+                  supplement
+                      ? 'Chọn dịch vụ và buổi còn chỗ. Đơn đã đặt và kết quả xác thực khách đến được giữ nguyên.'
+                      : change
                       ? flexible
                             ? 'Có thể đổi lịch, số khách hoặc thêm và gỡ hạng mục. Chỗ cũ được giữ đến khi phương án mới có hiệu lực.'
                             : 'Chỉ đổi ngày/giờ. Mọi hạng mục và số lượng giữ nguyên. Lịch cũ vẫn chiếm chỗ tới khi khách đồng ý.'
-                      : 'Chọn phòng và khung giờ đã chuẩn bị. Có thể dùng lịch PRIVATE đã xác nhận sẵn sàng trong Quản lý lịch.',
+                      : 'Chọn phòng và buổi phục vụ. Có thể dùng buổi riêng đã sẵn sàng trong Lịch khách.',
                 ),
                 for (final (index, row) in selected.indexed)
                   Card(
@@ -704,10 +774,10 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                               tooltip: 'Gỡ hạng mục',
                               onPressed: locked
                                   ? null
-                                  : () => setState(() {
+                                  : () {
                                       selected.removeAt(index);
-                                      quote = null;
-                                    }),
+                                      invalidate();
+                                    },
                               icon: const Icon(Icons.delete_outline),
                             ),
                     ),
@@ -716,12 +786,13 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                   Wrap(
                     spacing: 8,
                     children: [
-                      if (!supplement) OutlinedButton(
-                        onPressed: locked || selected.length >= 20
-                            ? null
-                            : () => add('rooms'),
-                        child: const Text('Thêm phòng'),
-                      ),
+                      if (!supplement)
+                        OutlinedButton(
+                          onPressed: locked || selected.length >= 20
+                              ? null
+                              : () => add('rooms'),
+                          child: const Text('Thêm phòng'),
+                        ),
                       OutlinedButton(
                         onPressed: locked || selected.length >= 20
                             ? null
@@ -742,7 +813,7 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                   ),
                 ),
                 if (error != null) ErrorPanel(error!),
-                FilledButton(
+                if (quote == null) OutlinedButton(
                   onPressed:
                       locked || selected.isEmpty || terms.text.trim().isEmpty
                       ? null
@@ -753,12 +824,18 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
                   const Divider(),
                   for (final item in records(quote!['items']))
                     _ProposalLine(item: item),
+                  if (previousTotal != null || quote!['baseTotalVnd'] is num)
+                    Text('Đơn hiện tại ${money(previousTotal ?? (quote!['baseTotalVnd'] as num).toInt())}'),
                   Text(
                     'Tổng mới ${money((quote!['totalVnd'] as num).toInt())}',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   if (quote!['additionalVnd'] case final num additional)
-                    Text('Khách cần thanh toán thêm ${money(additional.toInt())}'),
+                    Text(
+                      'Khách cần thanh toán thêm ${money(additional.toInt())}',
+                    )
+                  else if (previousTotal != null)
+                    Text(_differenceLabel((quote!['totalVnd'] as num).toInt() - previousTotal!)),
                   Text(
                     'Hạn phản hồi dự kiến: ${calendarTime(quote!['holdExpiresAt'])}',
                   ),
@@ -783,17 +860,25 @@ class _ProposalBuilderPageState extends State<ProposalBuilderPage> {
   );
 }
 
+String _differenceLabel(int delta) => delta == 0
+    ? 'Giá giữ nguyên'
+    : delta > 0
+    ? 'Khách cần thanh toán thêm ${money(delta)}'
+    : 'Giá giảm ${money(-delta)}. Khoản hoàn phụ thuộc số tiền đã thu.';
+
 class ProposalSlotPicker extends StatefulWidget {
   const ProposalSlotPicker({
     super.key,
     required this.api,
     required this.service,
+    this.allowPrivateTime = false,
     this.original,
     this.current,
     this.initialDate,
   });
   final TourismApi api;
   final Json service;
+  final bool allowPrivateTime;
   final Json? original, current;
   final String? initialDate;
   @override
@@ -853,7 +938,7 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
         builder: (_) => DataForm(
           api: widget.api,
           title: '${offer['name']}',
-          action: 'Chọn khung giờ',
+          action: 'Chọn buổi phục vụ',
           description:
               '${calendarTime(slot['startsAt'])} → ${calendarTime(slot['endsAt'])}',
           initial: {'participants': offer['minParticipants'], 'units': 1},
@@ -888,12 +973,12 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
                 '${a['name']} (${money((a['unitPriceVnd'] as num).toInt())})',
                 kind: InputKind.integer,
                 min: 0,
-                max: a['maxQuantity'] as num,
+                max: a['maxQuantity'] as num? ?? 100000,
               ),
           ],
           save: (input) async => {
             'kind': 'SERVICE',
-            'slotId': slot['id'],
+            if (slot['id'] != null) 'slotId': slot['id'] else ...slot,
             'offerId': offer['id'],
             'participants': input['participants'],
             'units': offer['pricingType'] == 'PER_UNIT' ? input['units'] : 1,
@@ -933,34 +1018,45 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
       return buildPicker(context);
     },
   );
+  Future<void> selectRange() async {
+    final current = DateTimeRange(
+      start: DateTime.parse(from.text),
+      end: DateTime.parse(to.text),
+    );
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2099, 12, 31),
+      initialDateRange: current,
+      helpText: 'Chọn tối đa 93 ngày',
+    );
+    if (!mounted || picked == null) return;
+    if (picked.duration.inDays >= 93) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chọn khoảng thời gian tối đa 93 ngày.')),
+      );
+      return;
+    }
+    setState(() {
+      from.text = calendarDay(picked.start);
+      to.text = calendarDay(picked.end);
+      page = 1;
+      load();
+    });
+  }
+
   Widget buildPicker(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Chọn lịch đã chuẩn bị')),
+    appBar: AppBar(title: const Text('Chọn lịch phục vụ')),
     body: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              TextField(
-                controller: from,
-                decoration: const InputDecoration(
-                  labelText: 'Từ ngày (YYYY-MM-DD)',
-                ),
-              ),
-              TextField(
-                controller: to,
-                decoration: const InputDecoration(
-                  labelText: 'Đến ngày (tối đa 93 ngày)',
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() {
-                  page = 1;
-                  load();
-                }),
-                child: const Text('Tìm khung giờ'),
-              ),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: OutlinedButton.icon(
+            onPressed: selectRange,
+            icon: const Icon(Icons.date_range_outlined),
+            label: Text(
+              '${from.text.split('-').reversed.join('/')} – ${to.text.split('-').reversed.join('/')}',
+            ),
           ),
         ),
         Expanded(
@@ -986,9 +1082,46 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  if (widget.allowPrivateTime && widget.original == null)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.more_time),
+                      label: const Text('Hẹn giờ riêng cho khách'),
+                      onPressed: () async {
+                        final draft = await pickPrivateTime(
+                          context,
+                          widget.service,
+                          initial: DateTime.tryParse(from.text),
+                        );
+                        if (!mounted || draft == null) return;
+                        final offer = await showModalBottomSheet<Json>(
+                          context: context,
+                          useSafeArea: true,
+                          builder: (ctx) => ListView(
+                            shrinkWrap: true,
+                            children: [
+                              const ListTile(
+                                title: Text('Chọn cách tính tiền'),
+                                subtitle: Text(
+                                  'Chỉ giữ chỗ khi gửi phương án.',
+                                ),
+                              ),
+                              for (final o in records(widget.service['offers']))
+                                ListTile(
+                                  title: Text('${o['name']}'),
+                                  onTap: () => Navigator.pop(ctx, o),
+                                ),
+                            ],
+                          ),
+                        );
+                        if (mounted && offer != null)
+                          await choose(draft, offer);
+                      },
+                    ),
                   if (slots.isEmpty)
-                    const EmptyPanel(
-                      'Không có lịch sẵn sàng trong trang này. Hộ có thể chuẩn bị lịch mới ở mục Lịch và sức chứa.',
+                    EmptyPanel(
+                      widget.allowPrivateTime
+                          ? 'Chưa có lịch sẵn. Hãy hẹn giờ riêng hoặc đổi ngày.'
+                          : 'Chưa có buổi phù hợp. Hãy chọn khoảng ngày khác.',
                     ),
                   for (final slot in slots)
                     Card(
@@ -1002,8 +1135,8 @@ class _ProposalSlotPickerState extends State<ProposalSlotPicker> {
                             ),
                             Text(
                               slot['visibility'] == 'PRIVATE'
-                                  ? 'Lịch riêng'
-                                  : 'Lịch công khai',
+                                  ? 'Lịch phát sinh'
+                                  : 'Theo lịch đã mở',
                             ),
                             for (final offer in records(
                               widget.service['offers'],

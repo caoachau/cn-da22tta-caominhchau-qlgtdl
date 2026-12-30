@@ -18,18 +18,24 @@
   --elevation: 0 10px 28px -22px #193d3280;
 }
 
+.login-layout, .login-story, .login-panel { background: #f8f2e2; }
 .login-story {
   justify-content: center;
   gap: clamp(28px, 4.5vh, 54px);
   padding: clamp(30px, 5vw, 76px);
-  background: radial-gradient(ellipse at 8% 6%, #355443, transparent 66%), #172e25;
-  color: #f4f6ed;
+  color: #293922;
 }
-.login-story .brand { align-self: start; color: #f4f6ed; }
-.login-story .brand svg { color: #c5da96; }
-.login-story .eyebrow { color: #d5e3bc; }
+.login-story .brand { align-self: start; color: #48552e; }
+.nep-wordmark {display:inline-flex;flex-direction:column;align-items:stretch;overflow:hidden;border-radius:11px;width:156px;background:#f8f2e2;color:#48552e}
+.nep-image {position:relative;display:block;aspect-ratio:560/266;overflow:hidden}
+.nep-image img {position:absolute;width:142.857%;max-width:none;left:-23.2143%;top:-100.376%;height:auto;mix-blend-mode:darken;filter:brightness(1.04)}
+.nep-wordmark small {text-align:center;font:600 13px/1.25 Georgia,serif;letter-spacing:.35px;text-transform:none;padding:2px 3px 8px}
+.login-story .nep-wordmark {width:186px}
+.login-story .nep-wordmark small {font-size:15px}
+
+.login-story .eyebrow { color: #806128; }
 .login-story h1 { font-size: clamp(36px, 4.2vw, 64px); margin-bottom: 18px; }
-.login-story > .login-copy > p:last-child { color: #d0dfd3; margin-bottom: 0; }
+.login-story > .login-copy > p:last-child { color: #536344; margin-bottom: 0; }
 .login-landscape {
   display: block;
   height: auto;
@@ -39,7 +45,7 @@
   object-fit: cover;
   border: 1px solid #cbd9b448;
   border-radius: 17px;
-  box-shadow: 0 12px 28px #10231b66;
+  box-shadow: 0 12px 28px #51401a1a;
 }
 .login-form {
   max-width: 440px;
@@ -232,3 +238,16 @@
 .sidebar-scroll nav+nav{margin-top:1rem}
 .operations-cards strong{display:block;margin:.35rem 0;color:#164d3d}
 @media(max-width:650px){.finance-trend-row{grid-template-columns:1fr;gap:.3rem}.finance-bar-row{grid-template-columns:minmax(0,1fr) auto}.finance-bar-row>.finance-bar-track{grid-row:2;grid-column:1/-1}}
+
+.catalog-controls .toolbar {display:flex;align-items:end;justify-content:flex-start;gap:10px;flex-wrap:wrap}
+.catalog-controls .toolbar input {flex:1 1 260px;max-width:520px;min-width:0}
+.catalog-controls .toolbar button {margin-left:0}
+.catalog-controls td,.catalog-controls th,.order-lines td,.order-lines th {padding:11px 14px}
+.order-summary h3 {margin:24px 0 12px;font-size:1.08rem}
+.order-summary .review-context h3 {margin-top:0}
+.order-summary .offer .offer {border:0;padding:4px 0}
+.order-summary summary {cursor:pointer;color:#12594a;padding:8px 0}
+.order-summary .comparison {background:#f3f7f2;padding:14px;border-radius:12px;gap:16px}
+.order-lines {overflow-x:auto;margin-top:10px}
+.order-lines table {min-width:470px;width:100%}
+.order-lines :is(td,th):not(:first-child){text-align:right;white-space:nowrap}

@@ -171,8 +171,13 @@ Future<void> featureAlert(
   if (show == true && context.mounted) preview?.call();
 }
 
-void _push(BuildContext context, Widget page) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+void _push(BuildContext context, Widget page) => Navigator.push(
+  context,
+  MaterialPageRoute<void>(
+    settings: const CustomerFocusRoute(),
+    builder: (_) => page,
+  ),
+);
 
 class _FeatureNote extends StatelessWidget {
   const _FeatureNote(this.text, {this.feature});
@@ -292,13 +297,13 @@ class _SectionTitle extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 16, bottom: 10),
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
     child: Row(
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
         ),
         if (onTap != null)
@@ -474,14 +479,16 @@ class _BottomNavigation extends StatelessWidget {
                           Text(
                             item.$2,
                             textAlign: TextAlign.center,
-                            maxLines: 1,
-                            softWrap: false,
+                            maxLines: host ? null : 1,
+                            softWrap: host,
                             overflow: TextOverflow.clip,
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.25),
+                            textScaler: host
+                                ? MediaQuery.textScalerOf(context)
+                                : MediaQuery.textScalerOf(context)
+                                      .clamp(maxScaleFactor: 1.25),
                             style: TextStyle(
                               height: 1.24,
-                              fontSize: 10.5,
+                              fontSize: host ? 12 : 10.5,
                               fontWeight: selected == i
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -547,7 +554,19 @@ class _Listing {
         );
   String get unit => kind == PublicKind.room ? 'đêm' : _unit(firstOffer);
   String get priceLabel {
-    if (menuPricing) return 'Tính theo món';
+    if (menuPricing) {
+      final costs = [
+        for (final o in offers.where(
+          (v) => v['mealMode'] == 'MENU' && v['unitPriceVnd'] == 0,
+        ))
+          for (final a in records(o['addons']))
+            if (a['isActive'] != false && a['unitPriceVnd'] is int)
+              a['unitPriceVnd'] as int,
+      ];
+      return costs.isEmpty
+          ? 'Tính theo món'
+          : 'Món từ ${money(costs.reduce(math.min))}';
+    }
     if (price == null) {
       return offers.isEmpty ? 'Liên hệ hộ' : 'Xem phương án và giá';
     }
@@ -588,7 +607,15 @@ String _unit(Json offer) => switch (offer['pricingType']) {
   'PER_TRIP' => 'chuyến',
   'FIXED_PACKAGE' => 'gói',
   'PER_HOUR' => 'giờ',
-  'PER_UNIT' => offer['unitLabel']?.toString() ?? 'đơn vị',
+  'PER_UNIT' => [
+    offer['unitLabel'] ?? 'đơn vị',
+    if (offer['rentalPeriod'] != null)
+      const {
+        'HOUR': 'giờ',
+        'DAY': 'ngày',
+        'TRIP': 'chuyến',
+      }[offer['rentalPeriod']],
+  ].join('/'),
   _ => '',
 };
 
@@ -599,6 +626,70 @@ String _offerPrice(Json offer) {
     return price == 0 ? 'Tính theo món đã chọn' : '$base + giá món';
   }
   return base;
+}
+
+class _HouseRating extends StatefulWidget {
+  const _HouseRating(this.api, this.id, {this.overlay = false});
+  final TourismApi api;
+  final String id;
+  final bool overlay;
+  @override
+  State<_HouseRating> createState() => _HouseRatingState();
+}
+
+class _HouseRatingState extends State<_HouseRating> {
+  static final cache = Expando<Map<String, (DateTime, Future<Json>)>>();
+  Future<Json> get rating {
+    final byHost = cache[widget.api] ??= {};
+    final previous = byHost[widget.id];
+    if (previous != null &&
+        DateTime.now().difference(previous.$1).inSeconds < 60)
+      return previous.$2;
+    final request = widget.api.request(
+      'GET',
+      '/public/households/${widget.id}/reviews',
+      authenticated: false,
+      query: {'page': 1, 'pageSize': 1},
+    );
+    byHost[widget.id] = (DateTime.now(), request);
+    return request;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: rating,
+    builder: (context, s) {
+      final score = s.data?['averageRating'];
+      if (score is! num || s.hasError) return const SizedBox.shrink();
+      return Tooltip(
+        message: 'Đánh giá của hộ',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: widget.overlay ? Colors.black54 : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.star_rounded,
+                color: Color(0xffffb40d),
+                size: 16,
+              ),
+              Text(
+                ' ${score.toStringAsFixed(1)} (${s.data?['total']})',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: widget.overlay ? Colors.white : _customerInk,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _ListingPhoto extends StatelessWidget {
@@ -613,9 +704,22 @@ class _ListingPhoto extends StatelessWidget {
         key: ValueKey((item.kind, item.id, item.data['revisionId'])),
         api: api,
         endpoint: '/public/${item.kind.path}/${item.id}/images',
+        alignment: item.kind == PublicKind.room
+            ? const Alignment(0, .65)
+            : Alignment.center,
         height: height,
         fallback: _NoPublicPhoto(height: height),
       ),
+      if (item.data['householdId'] != null)
+        Positioned(
+          bottom: 9,
+          left: 10,
+          child: _HouseRating(
+            api,
+            '${item.data['householdId']}',
+            overlay: true,
+          ),
+        ),
       Positioned(
         right: 4,
         top: 2,
@@ -632,12 +736,14 @@ class _ListingPhoto extends StatelessWidget {
 }
 
 class _Price extends StatelessWidget {
-  const _Price(this.item, {this.large = false});
+  const _Price(this.item, {this.large = false, this.singleLine = false});
   final _Listing item;
-  final bool large;
+  final bool large, singleLine;
   @override
   Widget build(BuildContext context) => Text(
     item.priceLabel,
+    maxLines: singleLine ? 1 : null,
+    overflow: singleLine ? TextOverflow.ellipsis : null,
     style: TextStyle(
       fontSize: large ? 20 : 14,
       fontWeight: FontWeight.w700,
@@ -647,38 +753,112 @@ class _Price extends StatelessWidget {
   );
 }
 
+// Keep a line in compact cards even when its optional text is missing.
+class _CatalogCardLine extends StatelessWidget {
+  const _CatalogCardLine(this.text, {required this.style});
+
+  final String? text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = text?.trim() ?? '';
+    return Text(
+      value.isEmpty ? '\u00a0' : value,
+      semanticsLabel: value.isEmpty ? '' : null,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+class _SearchCategoryLabel extends StatelessWidget {
+  const _SearchCategoryLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: _customerMint,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: _customerGreen,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
 class _ListingCard extends StatelessWidget {
   const _ListingCard({
     required this.api,
     required this.item,
     this.compact = false,
+    this.categoryLabel,
   });
   final TourismApi api;
   final _Listing item;
   final bool compact;
+  final String? categoryLabel;
+
+  String? get compactMetadata {
+    if (item.kind == PublicKind.room && item.data['maxGuests'] != null) {
+      return 'Tối đa ${item.data['maxGuests']} khách';
+    }
+    if (item.kind == PublicKind.service &&
+        !item.hasMeals &&
+        item.data['defaultDurationMinutes'] != null) {
+      return '${item.data['defaultDurationMinutes']} phút';
+    }
+    return item.data['householdName']?.toString();
+  }
+
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     button: true,
     label: 'Xem chi tiết ${item.title}',
-    onTap: () =>
-        _push(context, PublicDetail(api: api, kind: item.kind, id: item.id)),
+    onTap: () => _push(
+      context,
+      PublicDetail(api: api, kind: item.kind, id: item.id, heroTag: context),
+    ),
     child: _Surface(
       padding: EdgeInsets.zero,
-      onTap: () =>
-          _push(context, PublicDetail(api: api, kind: item.kind, id: item.id)),
+      onTap: () => _push(
+        context,
+        PublicDetail(api: api, kind: item.kind, id: item.id, heroTag: context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _ListingPhoto(item, api: api, height: compact ? 142 : 190),
+          Hero(
+            tag: context,
+            child: LayoutBuilder(
+              builder: (context, bounds) => _ListingPhoto(
+                item,
+                api: api,
+                height: compact
+                    ? (bounds.maxWidth * .72).clamp(108, 182).toDouble()
+                    : (bounds.maxWidth * .548).clamp(160, 255).toDouble(),
+              ),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(compact ? 10 : 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (categoryLabel != null) _SearchCategoryLabel(categoryLabel!),
                 Text(
                   item.title,
-                  maxLines: compact ? 2 : 3,
+                  maxLines: compact ? 1 : 3,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: compact ? 14 : 17,
@@ -699,7 +879,7 @@ class _ListingCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         item.locality,
-                        maxLines: 2,
+                        maxLines: compact ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
@@ -711,13 +891,19 @@ class _ListingCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (item.data['householdName'] case final String household)
+                if (compact)
+                  _CatalogCardLine(
+                    compactMetadata,
+                    style: const TextStyle(fontSize: 12, color: uiMuted),
+                  )
+                else if (item.data['householdName'] case final String household)
                   Text(
                     household,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12, color: uiMuted),
                   ),
+                if (!compact) const SizedBox(height: 8),
                 if (!compact)
                   Wrap(
                     spacing: 5,
@@ -735,7 +921,10 @@ class _ListingCard extends StatelessWidget {
                             ),
                             child: Text(
                               s,
-                              style: const TextStyle(fontSize: 10),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: uiMuted,
+                              ),
                             ),
                           ),
                         )
@@ -744,19 +933,29 @@ class _ListingCard extends StatelessWidget {
                 if (!compact) const Divider(height: 24, color: uiBorder),
                 const SizedBox(height: 8),
                 if (compact)
-                  _Price(item)
+                  _Price(item, singleLine: true)
                 else
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          item.kind == PublicKind.room
-                              ? 'Giá phòng mỗi đêm'
-                              : 'Giá tham khảo',
-                          style: const TextStyle(fontSize: 10, color: uiMuted),
+                      if (item.kind != PublicKind.place)
+                        Expanded(
+                          child: Text(
+                            item.kind == PublicKind.room
+                                ? 'Giá mỗi đêm'
+                                : 'Giá dịch vụ',
+                            style: const TextStyle(
+                              color: _customerMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      Flexible(
+                        flex: 2,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _Price(item, large: true),
                         ),
                       ),
-                      Flexible(child: _Price(item, large: true)),
                     ],
                   ),
               ],

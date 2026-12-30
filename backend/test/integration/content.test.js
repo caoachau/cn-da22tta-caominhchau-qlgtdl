@@ -290,6 +290,13 @@ test('local products support draft media, owner publication, public listing and 
   assert.equal((await call(productPath)).data.product.title,body.title);
   assert.equal((await call(image.url)).status, 200);
   assert.equal((await call(`${f.base}/discard`, {method:'POST',session:f.session,body:{...ref(decision.data),reason:'Thử xóa sản phẩm đã duyệt'}})).code,'CONTENT_DELETE_UNAVAILABLE');
+  const seasonal=await call(collection,{method:'POST',session:f.session,body:{...body,details:{availability:'SEASONAL',pickup:'Nhận tại nhà vườn'}}});
+  const seasonalId=seasonal.data.product.id;
+  await call(collection+'/'+seasonalId+'/submissions',{method:'POST',session:f.session,body:ref(seasonal.data)});
+  const product=(await call('/public/products/'+seasonalId)).data.product;
+  assert.equal(product.referencePriceVnd,null);
+  assert.equal(product.pickup,'Nhận tại nhà vườn');
+  assert.equal(product.availability,'SEASONAL');
   const extra = await call(collection, {method:'POST',session:f.session,body});
   assert.equal((await call(`${collection}/${extra.data.product.id}/discard`, {method:'POST',session:f.session,body:{...ref(extra.data),reason:'Bản nháp tạo nhầm'}})).data.deleted,true);
 });

@@ -7,6 +7,8 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   ACCOUNT_BLOCKED: [403, 'This account is blocked or disabled'],
   ACCOUNT_DELETED: [409, 'This account has been deleted'],
   ACCOUNT_HAS_COMMITMENTS: [409, 'Resolve active bookings and proposals before deleting this account'],
+  LINK_AUTH_FAILED:[403,'Reauthentication failed'],
+  LINK_UNAVAILABLE:[409,'Booking link is unavailable'],
   INVALID_CREDENTIALS: [401, 'Email or password is incorrect'],
   EMAIL_ALREADY_EXISTS: [409, 'An account with this email already exists'],
   FORBIDDEN: [403, 'You do not have permission to perform this action'],
@@ -35,9 +37,13 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   CANCELLATION_PENDING: [409, 'A cancellation request is awaiting household confirmation'],
   SERVICE_ALREADY_STARTED: [409, 'Recorded service or resource handover requires outcome processing'],
   HOLD_LIMIT: [429, 'At most five unexpired booking holds are allowed per customer'],
+  PRODUCT_NOT_FOR_SALE: [409, 'This product is unavailable for direct purchase'],
+  PRODUCT_STOCK_LIMIT: [409, 'There is not enough stock to place this order'],
+  PRODUCT_STOCK_COMMITTED: [409, 'Stock is already reserved for existing orders'],
   QUOTE_CHANGED: [409, 'Prices or terms have changed; request and accept a new quote'],
   VOUCHER_UNAVAILABLE: [409, 'Voucher is unavailable for this booking or its limit was reached'],
   FINANCIAL_CONFLICT: [409, 'The entry conflicts with receipts, refund obligations or previous reversals'],
+  REFUND_POLICY_REQUIRED: [409, 'Đơn đã quyết toán. Cần xác định nguồn tiền hoàn và trách nhiệm chi trả trước khi xử lý.'],
   COOPERATION_INACTIVE: [409, 'Hộ dân hiện tạm dừng nhận đơn trực tuyến mới'],
   BOOKING_DISPUTED: [409, 'Đơn đang được xác minh phản ánh'],
   CHECK_IN_CODE_INVALID: [422, 'Mã xác thực không đúng'],
@@ -45,9 +51,11 @@ export const ERROR_DEFINITIONS = Object.freeze(Object.fromEntries(Object.entries
   REVIEW_ALREADY_EXISTS: [409, 'This booking already has a review'],
   STALE_VERSION: [409, 'The version is no longer current'],
   AVAILABILITY_CONFLICT: [409, 'The requested availability is no longer available'],
+  PRIVATE_RESOURCES_REQUIRED: [409, 'Select an existing slot with assigned equipment'],
   SLOT_NOT_READY: [409, 'Open slots require published service offers, an available place and confirmed readiness'],
   MEAL_SELECTION_INVALID: [422, 'Choose an available meal option and at least one dish when ordering from the menu'],
   SLOT_START_IN_PAST: [422, 'The slot must start after the current time'],
+  BOOKING_PAYMENT_UNAVAILABLE: [409, 'Bank transfer is temporarily unavailable for this booking'],
   CALENDAR_COMMITMENT_CONFLICT: [409, 'This change conflicts with active reservations or resource allocations'],
   RESOURCE_CODE_EXISTS: [409, 'A resource with this code already exists in this household'],
   IDEMPOTENCY_CONFLICT: [409, 'The idempotency key was used with different input'],
@@ -73,10 +81,15 @@ export class AppError extends Error {
     if (code === 'VALIDATION_ERROR') this.details = details;
     if (code === 'AVAILABILITY_CONFLICT' &&
         Number.isInteger(availability?.itemIndex) && availability.itemIndex >= 0 && availability.itemIndex < 20) {
-      const { itemIndex, remainingCapacity } = availability;
+      const { itemIndex, remainingCapacity, remainingUnits, reason } = availability;
       this.availability = { itemIndex };
       if (Number.isInteger(remainingCapacity) && remainingCapacity >= 0) {
         this.availability.remainingCapacity = remainingCapacity;
+      }
+      if (Number.isInteger(remainingUnits) && remainingUnits >= 0) this.availability.remainingUnits = remainingUnits;
+      if (['FULL','EXCLUSIVE_BOOKED','EXCLUSIVE_UNAVAILABLE','GROUP_SIZE','RENTAL_UNAVAILABLE','EQUIPMENT_UNAVAILABLE',
+        'ROOM_UNAVAILABLE','SERVICE_PAUSED','IN_PROGRESS','CLOSED'].includes(reason)) {
+        this.availability.reason=reason;
       }
     }
   }

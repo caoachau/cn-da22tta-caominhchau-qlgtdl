@@ -1,9 +1,32 @@
 export function createCooperationQueries(execute,rows,insert){
   const first=async(sql,args)=>(await rows(sql,args))[0]??null;
+  const supplemental=`a.household_id=p.household_id AND a.entity_type='HOUSEHOLD'
+    AND a.after_data->>'$.action'='PAYOUT_MORE_REQUIRED'
+    AND a.after_data->>'$.version'=CAST(p.payout_version AS CHAR)`;
+  const waiting=`FROM cooperation_profiles p JOIN households h ON h.id=p.household_id
+    WHERE p.payout_cipher IS NOT NULL AND p.payout_verified_at IS NULL AND h.archived_at IS NULL
+    AND h.approval_status='APPROVED' AND NOT EXISTS (SELECT 1 FROM activity_events a WHERE ${supplemental})`;
   return {
+    payoutSupplement:id=>first(`SELECT a.reason FROM cooperation_profiles p JOIN activity_events a ON ${supplemental}
+      WHERE p.household_id=? ORDER BY a.id DESC LIMIT 1`,[id]),
+    payoutVerificationCount:()=>first(`SELECT COUNT(*) total ${waiting}`,[]),
+    payoutVerificationQueue:before=>rows(`SELECT h.id,p.payout_bank,p.payout_last4,
+      (SELECT r.title FROM content_revisions r WHERE r.id=h.published_revision_id) title
+      ${waiting} AND h.id<? ORDER BY h.id DESC LIMIT 51`,[before]),
+    notifyFinanceAdmins:(eventKey,title,body,navigation,type='PAYOUT_ACCOUNT')=>execute(`INSERT INTO notifications
+      (user_id,event_key,event_type,title,body,navigation) SELECT id,?,?,?,?,? FROM users
+      WHERE role='ADMIN' AND status='ACTIVE' AND disabled_at IS NULL
+      ON DUPLICATE KEY UPDATE event_key=notifications.event_key`,[eventKey,type,title,body,JSON.stringify(navigation)]),
+    notifyPayoutHousehold:(userId,eventKey,title,body)=>execute(`INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation)
+      VALUES (?,?,'PAYOUT_ACCOUNT',?,?,JSON_OBJECT('screen','payoutAccount')) ON DUPLICATE KEY UPDATE event_key=notifications.event_key`,
+      [userId,eventKey,title,body]),
     cooperationProfile:id=>first('SELECT * FROM cooperation_profiles WHERE household_id=? FOR UPDATE',[id]),
+    remindCooperation:(owner,key,title,body)=>execute(`INSERT INTO notifications
+      (user_id,event_key,event_type,title,body,navigation)
+      VALUES (?,?,'COOPERATION_RENEWAL',?,?,JSON_OBJECT('screen','cooperation'))
+      ON DUPLICATE KEY UPDATE event_key=notifications.event_key`,[owner,key,title,body]),
     listCooperation:({source,at,before,q,status,renewBefore})=>rows(`SELECT x.* FROM (
-      SELECT h.id,COALESCE(r.title,u.display_name) title,m.ends_at paid_through,
+      SELECT h.id,h.owner_user_id,COALESCE(r.title,u.display_name) title,m.ends_at paid_through,
         LEAST(a.ends_at,m.ends_at) renewal_at,
         CASE WHEN p.operation_status<>'NORMAL' THEN p.operation_status
           WHEN p.payout_verified_at IS NULL OR a.ends_at IS NULL OR m.ends_at IS NULL THEN 'NOT_ACTIVATED'

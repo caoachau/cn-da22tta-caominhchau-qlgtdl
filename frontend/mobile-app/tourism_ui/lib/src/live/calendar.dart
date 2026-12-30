@@ -2,10 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../data.dart' show money;
 import 'api.dart';
+import 'host_daybook.dart';
+import 'host_business.dart' show HostAgendaPage;
 import 'realtime.dart';
 import 'common.dart';
 import 'definitions.dart' show ResourceKind;
-import 'management.dart' show ResourceList;
+import 'management.dart'
+    show
+        ResourceDetail,
+        ResourceList,
+        isHostMealService,
+        loadHostCalendarCatalog;
 
 const calendarRoot = '/households/me/calendar';
 
@@ -24,7 +31,7 @@ class _CalendarAccess extends StatelessWidget {
     builder: (context, _) {
       if (!api.isHousehold || api.epoch != epoch) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Lịch và sức chứa')),
+          appBar: AppBar(title: const Text('Lịch và số khách tối đa')),
           body: const EmptyPanel(
             'Phiên đã thay đổi. Đăng nhập bằng tài khoản hộ dân và mở lại lịch để tiếp tục.',
           ),
@@ -42,7 +49,7 @@ String calendarTime(dynamic value) {
   final day = DateTime.parse(value.toString())
       .toUtc()
       .add(const Duration(hours: 7));
-  return '${calendarDay(day)} ${day.hour.toString().padLeft(2, '0')}:${day.minute.toString().padLeft(2, '0')}';
+  return '${_calendarDate(day)} ${day.hour.toString().padLeft(2, '0')}:${day.minute.toString().padLeft(2, '0')}';
 }
 
 DateTime? _localCalendarTime(Object? value) =>
@@ -52,6 +59,8 @@ DateTime? _localCalendarTime(Object? value) =>
 
 String _calendarDate(DateTime day) =>
     '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}';
+
+String bookingWindow(Json row) => _calendarWindow(row);
 
 String _calendarWindow(Json row) {
   final start = _localCalendarTime(row['startsAt']);
@@ -73,7 +82,7 @@ String _slotPlace(Json row) =>
     _calendarName(row['placeName']) ??
     (row['placeId'] == null
         ? 'Chưa chọn điểm tổ chức'
-        : 'Chưa có tên điểm phục vụ');
+        : 'Chưa có tên nơi đón khách');
 
 String _slotService(Json row) =>
     _calendarName(row['serviceName']) ?? 'Dịch vụ chưa có tên';
@@ -108,16 +117,45 @@ String _blockLocation(Json row) => row['roomId'] != null
     ? _calendarName(row['placeName']) ?? 'Chưa có tên điểm lưu trú'
     : _usageLocations(row);
 
-String _slotState(Json row) {
+String calendarSlotState(Json row, {DateTime? at}) {
   if (row['archivedAt'] != null) return 'Đã lưu trữ';
-  if (row['salesStatus'] == 'OPEN') {
-    final now = DateTime.now().toUtc();
-    final ends = DateTime.tryParse(row['endsAt']?.toString() ?? '');
-    final starts = DateTime.tryParse(row['startsAt']?.toString() ?? '');
-    if (ends != null && !ends.isAfter(now)) return 'Đã qua giờ';
-    if (starts != null && !starts.isAfter(now)) return 'Đang trong giờ';
+  final sales = row['salesStatus'] ?? row['status'];
+  if (sales == 'CANCELLED') return 'Đã hủy';
+  if (row['visibility'] == 'PRIVATE')
+    return 'Lịch phát sinh · Chỉ quản lý nội bộ';
+  if (sales == 'DRAFT') return 'Chưa mở bán';
+  if (sales == 'CLOSED') return 'Đã đóng nhận đặt chỗ';
+  if (sales == 'OPEN') {
+    final now = at ?? DateTime.now();
+    final ends = DateTime.tryParse('${row['endsAt']}');
+    final starts = DateTime.tryParse('${row['startsAt']}');
+    if (ends != null && !ends.isAfter(now)) return 'Đã kết thúc';
+    if (starts != null && !starts.isAfter(now)) return 'Đang diễn ra';
+    return switch (row['bookability']) {
+      'UNLISTED' => 'Chưa đủ điều kiện công khai',
+      'EQUIPMENT_UNAVAILABLE' => 'Không đủ dụng cụ',
+      'RENTAL_UNAVAILABLE' => 'Hết thiết bị cho thuê',
+      'EXCLUSIVE_BOOKED' => 'Đã được đặt riêng',
+      'EXCLUSIVE_UNAVAILABLE' => 'Không thể đặt riêng',
+      'FULL' => 'Hết chỗ',
+      'AVAILABLE' => 'Đang nhận đặt chỗ',
+      _ => row['remaining'] == 0 ? 'Hết chỗ' : 'Đã mở lịch',
+    };
   }
-  return calendarStatus(row['salesStatus']);
+  return calendarStatus(sales);
+}
+
+String slotOpeningNotice(Json slot) {
+  final now = DateTime.now();
+  final start = DateTime.tryParse('${slot['startsAt']}');
+  final end = DateTime.tryParse('${slot['endsAt']}');
+  if (end != null && !end.isAfter(now)) {
+    return 'Buổi đã kết thúc. Khách không thấy buổi này trong lịch công khai.';
+  }
+  if (start != null && !start.isAfter(now)) {
+    return 'Khách thấy buổi ở trạng thái Đang diễn ra và có thể liên hệ hộ.';
+  }
+  return 'Khách có thể xem và đặt ngay nếu còn đủ chỗ.';
 }
 
 String localInstant(Json value, String prefix) {
@@ -135,14 +173,11 @@ String? validateNewSlotTime(Json input) {
   try {
     final start = DateTime.parse(localInstant(input, 'start'));
     final end = DateTime.parse(localInstant(input, 'end'));
-    if (!start.isAfter(DateTime.now().toUtc())) {
-      return 'Giờ bắt đầu ${calendarTime(start.toIso8601String())} đã qua. Hãy chọn giờ sau thời điểm hiện tại theo giờ Việt Nam.';
-    }
     if (!end.isAfter(start)) {
       return 'Ngày/giờ kết thúc phải sau ngày/giờ bắt đầu.';
     }
     if (end.difference(start) > const Duration(days: 7)) {
-      return 'Một khung giờ không được kéo dài quá 7 ngày.';
+      return 'Một buổi phục vụ không được kéo dài quá 7 ngày.';
     }
   } on ApiFailure {
     return 'Ngày hoặc giờ chưa hợp lệ. Nhập ngày theo năm-tháng-ngày và giờ theo HH:mm.';
@@ -232,12 +267,263 @@ Future<List<Json>> publishedCalendarOffers(
       authenticated: false,
     );
     final offers = records(object(data['service'])['offers']);
-    if (offers.isEmpty) throw const ApiFailure('SLOT_NOT_READY');
+    final status = object(data['service'])['supplyStatus'];
+    if (offers.isEmpty || status != null && status != 'AVAILABLE') {
+      throw const ApiFailure('SLOT_NOT_READY');
+    }
     return offers;
   } on ApiFailure catch (error) {
     if (error.code == 'NOT_FOUND') throw const ApiFailure('SLOT_NOT_READY');
     rethrow;
   }
+}
+
+class HostCalendarItemsPage extends StatefulWidget {
+  const HostCalendarItemsPage({
+    super.key,
+    required this.api,
+    this.day,
+    this.breakMode = false,
+  });
+
+  final TourismApi api;
+  final DateTime? day;
+  final bool breakMode;
+
+  @override
+  State<HostCalendarItemsPage> createState() => _HostCalendarItemsPageState();
+}
+
+class _HostCalendarItemsPageState extends State<HostCalendarItemsPage> {
+  late final epoch = widget.api.epoch;
+  late var items = load();
+
+  Future<List<List<Json>>> load() => Future.wait([
+    for (final kind in [
+      ResourceKind.service,
+      ResourceKind.room,
+      ResourceKind.product,
+      ResourceKind.place,
+    ])
+      loadHostCalendarCatalog(widget.api, kind.endpoint),
+    loadHostCalendarCatalog(widget.api, '/public/categories'),
+    if (widget.breakMode)
+      loadHostCalendarCatalog(widget.api, '$calendarRoot/resources'),
+  ]);
+
+  void refreshItems() {
+    setState(() {
+      items = load();
+    });
+  }
+
+  Future<void> open(Widget destination) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+    );
+    if (mounted && widget.api.epoch == epoch) refreshItems();
+  }
+
+  String? serviceIssue(Json row, Json? venue, Set<Object?> categories) {
+    final service = object(row['service']);
+    final publication = object(row['publishedProfile']);
+    if (publication['status'] != 'APPROVED') {
+      return object(row['profile'])['status'] == 'PENDING'
+          ? 'Đang chờ duyệt. Theo dõi trong chi tiết dịch vụ.'
+          : 'Chưa có nội dung được duyệt. Mở chi tiết để hoàn tất.';
+    }
+    if (service['supplyStatus'] != 'AVAILABLE' ||
+        service['visibility'] != 'VISIBLE') {
+      return 'Đang ẩn hoặc ngừng cung cấp. Bật cung cấp trong chi tiết.';
+    }
+    final offers = records(row['offers']).where((o) => o['isActive'] == true);
+    if (!offers.any((o) => o['unitPriceVnd'] is num)) {
+      return 'Chưa có giá hoặc cách đặt đang bật. Bổ sung trong chi tiết.';
+    }
+    if (venue == null || !readyPlace(venue)) {
+      return 'Nơi đón khách chưa sẵn sàng. Kiểm tra trong chi tiết.';
+    }
+    if (!categories.contains(
+      service['categoryId'] ?? publication['categoryId'],
+    )) {
+      return 'Danh mục chưa sẵn sàng. Kiểm tra trong chi tiết.';
+    }
+    return null;
+  }
+
+  Widget entry(
+    ResourceKind kind,
+    Json row, {
+    Json? venue,
+    Set<Object?> categories = const {},
+  }) {
+    final root = object(row[kind.root]);
+    final id = root['id'].toString();
+    final title = titleOf(row);
+    final detail = ResourceDetail(api: widget.api, kind: kind, id: id);
+    final issue = kind == ResourceKind.service && !widget.breakMode
+        ? serviceIssue(row, venue, categories)
+        : null;
+    final description = switch (kind) {
+      ResourceKind.room =>
+        widget.breakMode ? 'Tạm ngưng nhận đặt phòng này' : 'Xem lịch phòng',
+      ResourceKind.product =>
+        'Sản phẩm giới thiệu · Quản lý thông tin và khả năng cung cấp',
+      _ when widget.breakMode => 'Chọn buổi cần ngừng nhận khách',
+      _ => issue ?? 'Mở buổi phục vụ',
+    };
+    final destination = switch (kind) {
+      ResourceKind.room when widget.breakMode => breakPage('roomId', id, title),
+      ResourceKind.room => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: HostAgendaPage(api: widget.api, roomId: id, roomTitle: title),
+      ),
+      ResourceKind.product => detail,
+      _ when issue != null => detail,
+      _ => CalendarPage(
+        api: widget.api,
+        onlyTab: true,
+        serviceId: id,
+        serviceTitle: title,
+        serviceData: row,
+        initialPlaceId: root['defaultPlaceId']?.toString(),
+        initialPlaceTitle: venue == null ? null : titleOf(venue),
+        defaultDurationMinutes: root['defaultDurationMinutes'] as int? ?? 120,
+        initialCalendarDay: widget.day,
+        startCreatingSlot: !widget.breakMode,
+      ),
+    };
+    return item(title, description, () => open(destination));
+  }
+
+  CalendarPage breakPage(String key, String id, String title) => CalendarPage(
+    api: widget.api,
+    initialTab: 2,
+    onlyTab: true,
+    startCreatingSlot: true,
+    initialCalendarDay: widget.day,
+    blockTarget: (key, {'id': id, 'title': title}),
+  );
+
+  Widget item(String title, String description, VoidCallback action) =>
+      ListTile(
+        title: Text(title),
+        subtitle: Text(description, style: hostNote),
+        trailing: const Icon(Icons.chevron_right, size: 18),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        onTap: action,
+      );
+
+  Widget section(String title, List<Widget> rows) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+        Card(
+          child: rows.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('Chưa có hạng mục', style: hostNote),
+                )
+              : Column(
+                  children: [
+                    for (final (index, row) in rows.indexed) ...[
+                      if (index > 0)
+                        const Divider(height: 1, indent: 12, endIndent: 12),
+                      row,
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => _CalendarAccess(
+    api: widget.api,
+    epoch: epoch,
+    page: () => Scaffold(
+      appBar: AppBar(
+        title: Text(widget.breakMode ? 'Báo ngày nghỉ' : 'Mở lịch đón khách'),
+      ),
+      body: FutureBuilder<List<List<Json>>>(
+        future: items,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return ErrorPanel(
+              snapshot.error!,
+              retry: refreshItems,
+            );
+          }
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
+          final data = snapshot.data!;
+          final places = {
+            for (final row in data[3]) '${object(row['place'])['id']}': row,
+          };
+          final meals = {
+            for (final c in data[4])
+              if (c['code'] == 'CUISINE') c['id'],
+          };
+          final categories = {for (final c in data[4]) c['id']};
+          Iterable<Json> active(int index, ResourceKind kind) => data[index]
+              .where((r) => object(r[kind.root])['archivedAt'] == null);
+          List<Widget> services(bool meal) => [
+            for (final row in active(0, ResourceKind.service))
+              if (isHostMealService(row, meals) == meal)
+                entry(
+                  ResourceKind.service,
+                  row,
+                  venue: places['${object(row['service'])['defaultPlaceId']}'],
+                  categories: categories,
+                ),
+          ];
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              if (widget.breakMode)
+                const Text(
+                  'Chọn từng phòng, đồ dùng hoặc buổi cần nghỉ. Các hạng mục khác và đơn hiện có được giữ nguyên.',
+                  style: hostNote,
+                ),
+              section('Ăn uống', services(true)),
+              section('Trải nghiệm', services(false)),
+              section('Lưu trú', [
+                for (final row in active(1, ResourceKind.room))
+                  entry(ResourceKind.room, row),
+              ]),
+              if (widget.breakMode)
+                section('Đồ dùng', [
+                  for (final row in data[5])
+                    if (row['archivedAt'] == null)
+                      item(
+                        '${row['name']}',
+                        'Tạm ngưng đồ dùng này',
+                        () => open(
+                          breakPage(
+                            'resourceId',
+                            '${row['id']}',
+                            '${row['name']}',
+                          ),
+                        ),
+                      ),
+                ]),
+              section('Sản phẩm địa phương · Không cần lịch', [
+                for (final row in active(2, ResourceKind.product))
+                  entry(ResourceKind.product, row),
+              ]),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
 
 class CalendarPage extends StatefulWidget {
@@ -254,6 +540,10 @@ class CalendarPage extends StatefulWidget {
     this.onlyTab = false,
     this.initialCalendarDay,
     this.initialEntry,
+    this.blockTarget,
+    this.templateSlot,
+    this.preferDraft = false,
+    this.serviceData,
   });
   final TourismApi api;
   final String? serviceId, serviceTitle;
@@ -263,6 +553,9 @@ class CalendarPage extends StatefulWidget {
   final int initialTab;
   final DateTime? initialCalendarDay;
   final String? initialEntry;
+  final (String, Json)? blockTarget;
+  final Json? templateSlot, serviceData;
+  final bool preferDraft;
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
@@ -275,6 +568,7 @@ class _CalendarPageState extends State<CalendarPage>
   final resourceSearch = TextEditingController();
   String resourceQuery = '';
   Json? placeFilter;
+  DateTime? creationDay;
   DateTime from = DateTime.now().toUtc().add(const Duration(hours: 7));
   late DateTime to = from.add(const Duration(days: 29));
   late Future<Json> future;
@@ -285,6 +579,7 @@ class _CalendarPageState extends State<CalendarPage>
     tab = widget.initialTab;
     if (widget.initialCalendarDay case final day?) {
       from = DateTime.utc(day.year, day.month, day.day);
+      creationDay = from;
       to = from.add(const Duration(days: 6));
     }
     if (widget.initialPlaceId != null && widget.serviceId == null) {
@@ -392,6 +687,7 @@ class _CalendarPageState extends State<CalendarPage>
       setState(() {
         from = result.start;
         to = result.end;
+        creationDay = DateTime.utc(from.year, from.month, from.day);
         page = 1;
         load();
       });
@@ -406,7 +702,7 @@ class _CalendarPageState extends State<CalendarPage>
           title: 'Xem lịch theo điểm',
           source: const ReferenceSource('/households/me/places', root: 'place'),
           nullable: true,
-          emptyChoiceLabel: 'Tất cả điểm phục vụ',
+          emptyChoiceLabel: 'Tất cả nơi đón khách',
         ),
       ),
     );
@@ -437,6 +733,7 @@ class _CalendarPageState extends State<CalendarPage>
     Future<Json> Function(Json) save, {
     String? Function(Json)? validatePayload,
     String? description,
+    Widget? slotHeading,
     String action = 'Lưu thay đổi',
     Future<bool?> Function(BuildContext, Json, Map<String, String>)? confirm,
     Map<String, String> referenceTitles = const {},
@@ -447,6 +744,8 @@ class _CalendarPageState extends State<CalendarPage>
       MaterialPageRoute(
         builder: (_) => DataForm(
           api: widget.api,
+          hostTools: true,
+          hostSlot: slotHeading,
           title: title,
           action: action,
           fields: fields,
@@ -456,7 +755,10 @@ class _CalendarPageState extends State<CalendarPage>
           confirm: confirm,
           initialReferenceTitles: referenceTitles,
           emptyReferenceAction: emptyReferenceAction,
-          description: description ?? 'Thời gian theo giờ Việt Nam. Các cam kết đã xác nhận và giữ chỗ còn hạn được giữ nguyên.',
+          description: slotHeading == null
+              ? (description ??
+                    'Thời gian theo giờ Việt Nam. Các cam kết đã xác nhận và giữ chỗ còn hạn được giữ nguyên.')
+              : null,
         ),
       ),
     );
@@ -465,10 +767,8 @@ class _CalendarPageState extends State<CalendarPage>
   }
 
   Json slotTimes(Json input) {
-    if (widget.serviceId == null) {
-      return input['laterDay'] == true
-          ? input
-          : {...input, 'endDay': input['startDay']};
+    if (input['endMode'] == 'TIME') {
+      return input;
     }
     final start = DateTime.parse(localInstant(input, 'start'));
     final duration =
@@ -500,97 +800,147 @@ class _CalendarPageState extends State<CalendarPage>
         if (mounted) setState(load);
         return;
       }
-      final contextual = widget.serviceId != null;
-      final initialPlace = placeFilter?['id'] ?? widget.initialPlaceId;
-      final initialPlaceTitle =
-          placeFilter?['title'] ?? widget.initialPlaceTitle ?? 'Điểm đã chọn';
-      final day = DateTime.now().toUtc().add(const Duration(hours: 7));
-      final defaultStart = DateTime.utc(day.year, day.month, day.day + 1, 9);
-      var offers = <Json>[];
-      Object? confirmedPlaceId;
-      final created = await form(
-        'Tạo khung giờ',
-        [
-          if (!contextual)
-            const FieldSpec(
-              'serviceId',
-              'Bạn tổ chức hoạt động nào?',
-              kind: InputKind.reference,
-              required: true,
-              source: ReferenceSource(
+      Json? selected;
+      if (widget.serviceId == null) {
+        selected = await Navigator.push<Json>(
+          context,
+          MaterialPageRoute(
+            builder: (c) => ReferencePicker(
+              api: widget.api,
+              title: 'Chọn dịch vụ',
+              hostServiceCards: true,
+              source: const ReferenceSource(
                 '/households/me/services',
                 root: 'service',
               ),
-            ),
-          if (initialPlace == null)
-            const FieldSpec(
-              'placeId',
-              'Điểm tổ chức',
-              kind: InputKind.reference,
-              source: ReferenceSource(
-                '/households/me/places',
-                root: 'place',
-                acceptPlaceDraft: true,
+              emptyAction: FilledButton(
+                onPressed: () => Navigator.push<void>(
+                  c,
+                  MaterialPageRoute(
+                    builder: (_) => ResourceList(
+                      api: widget.api,
+                      kind: ResourceKind.service,
+                    ),
+                  ),
+                ),
+                child: const Text('Thêm dịch vụ'),
               ),
-              hint: 'Để trống sẽ dùng điểm mặc định của hoạt động.',
             ),
+          ),
+        );
+        if (!mounted || selected == null || widget.api.epoch != sessionEpoch) {
+          return;
+        }
+      }
+      final template = widget.templateSlot;
+      final selectedData =
+          widget.serviceData ??
+          (widget.serviceId != null
+              ? await widget.api.request(
+                  'GET',
+                  '/households/me/services/${widget.serviceId}',
+                )
+              : object(selected?['serviceData']));
+      if (!mounted || sessionEpoch != widget.api.epoch) return;
+      final sessionCap =
+          (at(selectedData, 'publishedProfile.details.sessionCapacity') ??
+                  at(selectedData, 'profile.details.sessionCapacity'))
+              as int?;
+      final service = object(selectedData['service']);
+      final serviceId = widget.serviceId ?? selected!['id'].toString();
+      final task =
+          widget.serviceTitle ??
+          selected?['title']?.toString() ??
+          'Dịch vụ đã chọn';
+      final initialPlace =
+          placeFilter?['id'] ??
+          widget.initialPlaceId ??
+          template?['placeId'] ??
+          service['defaultPlaceId'];
+      final initialPlaceTitle =
+          placeFilter?['title'] ?? widget.initialPlaceTitle;
+      final day = DateTime.now().toUtc().add(const Duration(hours: 7));
+      final chosen =
+          creationDay ?? DateTime.utc(day.year, day.month, day.day + 1);
+      final oldStart = _localCalendarTime(template?['startsAt']);
+      final oldEnd = _localCalendarTime(template?['endsAt']);
+      final copiedMinutes = oldStart != null && oldEnd != null
+          ? oldEnd.difference(oldStart).inMinutes
+          : 0;
+      final inherited = copiedMinutes > 0
+          ? copiedMinutes
+          : (service['defaultDurationMinutes'] as int? ??
+                widget.defaultDurationMinutes);
+      var defaultStart = DateTime.utc(
+        chosen.year,
+        chosen.month,
+        chosen.day,
+        oldStart?.hour ?? 9,
+        oldStart?.minute ?? 0,
+      );
+      if (!defaultStart.isAfter(day)) {
+        final nextHour = DateTime.utc(
+          day.year,
+          day.month,
+          day.day,
+          day.hour + 1,
+        );
+        defaultStart = template == null
+            ? nextHour
+            : DateTime.utc(
+                nextHour.year,
+                nextHour.month,
+                nextHour.day + 1,
+                oldStart?.hour ?? 9,
+                oldStart?.minute ?? 0,
+              );
+      }
+      final draft =
+          widget.preferDraft ||
+          (selected != null && selectedData['publishedProfile'] == null) ||
+          template != null;
+      final methods = records(selectedData['offers'])
+          .where((o) => o['isActive'] == true)
+          .toList();
+      final limits = methods
+          .map((o) => o['maxParticipants'])
+          .whereType<int>()
+          .toSet();
+      String? unresolved;
+      int overlap = 0;
+      var offers = <Json>[];
+      Object? confirmedPlaceId;
+      final created = await form(
+        'Mở lịch đón khách',
+        [
+          const FieldSpec(
+            'placeId',
+            'Nơi đón khách',
+            kind: InputKind.reference,
+            source: ReferenceSource(
+              '/households/me/places',
+              root: 'place',
+              acceptPlaceDraft: true,
+            ),
+            hint: 'Theo nơi đón khách của dịch vụ nếu chưa đổi.',
+          ),
           calendarTimeFields[0],
           calendarTimeFields[1],
-          if (contextual) ...[
-            FieldSpec(
-              'adjustEnd',
-              'Đổi thời lượng (mặc định ${widget.defaultDurationMinutes} phút)',
-              kind: InputKind.toggle,
-            ),
-            const FieldSpec(
-              'durationMinutes',
-              'Thời lượng (phút)',
-              kind: InputKind.integer,
-              required: true,
-              min: 1,
-              max: 10080,
-              showWhenKey: 'adjustEnd',
-              showWhenValue: true,
-            ),
-          ] else ...const [
-            FieldSpec(
-              'endTime',
-              'Giờ kết thúc',
-              kind: InputKind.time,
-              required: true,
-            ),
-            FieldSpec(
-              'laterDay',
-              'Kết thúc vào ngày khác',
-              kind: InputKind.toggle,
-            ),
-            FieldSpec(
-              'endDay',
-              'Ngày kết thúc',
-              kind: InputKind.date,
-              required: true,
-              pattern: r'^\d{4}-\d{2}-\d{2}$',
-              showWhenKey: 'laterDay',
-              showWhenValue: true,
-            ),
-          ],
           const FieldSpec(
-            'personCapacity',
-            'Tối đa bao nhiêu khách?',
+            'durationMinutes',
+            'Thời lượng (phút)',
             kind: InputKind.integer,
             required: true,
             min: 1,
-            max: 100000,
+            max: 10080,
           ),
-          const FieldSpec(
-            'bookingMode',
-            'Cách nhận đặt chỗ',
-            kind: InputKind.choice,
-            choices: {
-              'DEFAULT': 'Theo cài đặt dịch vụ',
-              'INSTANT': 'Đặt ngay và thanh toán',
-              'CONFIRM': 'Hộ xác nhận trước',
-            },
+          FieldSpec(
+            'personCapacity',
+            'Số khách tối đa mỗi buổi',
+            kind: InputKind.integer,
+            required: true,
+            min: 1,
+            max: sessionCap ?? 100000,
           ),
           const FieldSpec(
             'publishMode',
@@ -598,92 +948,204 @@ class _CalendarPageState extends State<CalendarPage>
             kind: InputKind.choice,
             required: true,
             choices: {'OPEN': 'Mở nhận đặt chỗ', 'DRAFT': 'Lưu lịch để mở sau'},
+            advanced: true,
           ),
         ],
         {
+          if (initialPlace != null) 'placeId': initialPlace,
           ...timeInitial(
             {},
             defaultStart: defaultStart,
-            defaultDurationMinutes: widget.defaultDurationMinutes,
+            defaultDurationMinutes: inherited,
           ),
-          'durationMinutes': widget.defaultDurationMinutes,
-          'personCapacity': 10,
-          'publishMode': 'OPEN',
-          'bookingMode': 'DEFAULT',
-          'placeId': ?initialPlace,
+          'durationMinutes': inherited,
+          if (sessionCap != null)
+            'personCapacity':
+                (template?['personCapacity'] as int? ?? sessionCap).clamp(
+                  1,
+                  sessionCap,
+                )
+          else if (template != null)
+            'personCapacity': template['personCapacity'],
+          'publishMode': draft ? 'DRAFT' : 'OPEN',
         },
         (input) async {
           final open = input['publishMode'] == 'OPEN';
           final times = slotTimes(input);
-          return widget.api.request(
-            'POST',
-            '$calendarRoot/slots',
-            body: {
-              'serviceId': widget.serviceId ?? input['serviceId'],
-              'placeId': ?confirmedPlaceId,
-              'startsAt': localInstant(times, 'start'),
-              'endsAt': localInstant(times, 'end'),
-              'personCapacity': input['personCapacity'],
-              if (['INSTANT', 'CONFIRM'].contains(input['bookingMode']))
-                'instantBooking': input['bookingMode'] == 'INSTANT',
-              'visibility': 'PUBLIC',
-              'salesStatus': open ? 'OPEN' : 'DRAFT',
-              'readinessStatus': open ? 'CONFIRMED' : 'AWAITING_CONFIRMATION',
-              'offers': [
-                for (final offer in open ? offers : const <Json>[])
-                  {'offerId': offer['id'], 'isEnabled': true},
-              ],
-            },
-          );
+          try {
+            return await widget.api.request(
+              'POST',
+              '$calendarRoot/slots',
+              body: {
+                'serviceId': serviceId,
+                'placeId': ?confirmedPlaceId,
+                'startsAt': localInstant(times, 'start'),
+                'endsAt': localInstant(times, 'end'),
+                'personCapacity': input['personCapacity'],
+                if (template?['instantBooking'] case final bool instant)
+                  'instantBooking': instant,
+                'visibility': template?['visibility'] ?? 'PUBLIC',
+                'salesStatus': open ? 'OPEN' : 'DRAFT',
+                'readinessStatus': open ? 'CONFIRMED' : 'AWAITING_CONFIRMATION',
+                'offers': template != null
+                    ? records(template['offers'])
+                    : [
+                        for (final offer in offers)
+                          {'offerId': offer['id'], 'isEnabled': true},
+                      ],
+                if (template != null)
+                  'assignments': records(template['assignments']),
+              },
+            );
+          } on ApiFailure catch (e) {
+            if (const [
+              'NETWORK_ERROR',
+              'TIMEOUT',
+              'INTERNAL_ERROR',
+              'DATABASE_UNAVAILABLE',
+              'INVALID_RESPONSE',
+            ].contains(e.code)) {
+              unresolved = localInstant(times, 'start');
+            }
+            rethrow;
+          }
         },
         validatePayload: validateSlot,
         referenceTitles: {
-          if (initialPlace != null) 'placeId': initialPlaceTitle.toString(),
+          if (initialPlace != null && initialPlaceTitle != null)
+            'placeId': initialPlaceTitle.toString(),
         },
-        emptyReferenceAction: (context, key) => FilledButton.icon(
-          onPressed: () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ResourceList(
-                api: widget.api,
-                kind: key == 'serviceId'
-                    ? ResourceKind.service
-                    : ResourceKind.place,
+        slotHeading: Row(
+          children: [
+            HostThumbnail(
+              api: widget.api,
+              url: selectedData['coverUrl'],
+              label: task,
+              icon: isHostMealService(selectedData, const {})
+                  ? Icons.restaurant_outlined
+                  : Icons.landscape_outlined,
+              size: 56,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(task, style: hostStrong),
+                  if (template != null)
+                    const Text('Sao chép cấu hình buổi cũ', style: hostNote),
+                  if (sessionCap != null)
+                    Text(
+                      'Tối đa $sessionCap khách. Có thể giảm riêng cho buổi này.',
+                      style: hostNote,
+                    )
+                  else if (limits.length == 1)
+                    Text(
+                      'Tối đa ${limits.single} khách mỗi đơn',
+                      style: hostNote,
+                    ),
+                ],
               ),
             ),
-          ),
-          icon: const Icon(Icons.arrow_forward),
-          label: Text(
-            key == 'serviceId' ? 'Đến Dịch vụ của tôi' : 'Quản lý điểm phục vụ',
-          ),
+          ],
         ),
-        description:
-            '${widget.serviceTitle == null ? '' : '${widget.serviceTitle}\n'}${initialPlace == null ? 'Chọn nơi tổ chức, giờ phục vụ và sức chứa.' : 'Tổ chức tại $initialPlaceTitle. Chọn giờ phục vụ và sức chứa.'}',
         action: 'Xem lại lịch',
         confirm: (context, input, labels) async {
+          if (unresolved != null) {
+            await showDialog<void>(
+              context: context,
+              builder: (d) => AlertDialog(
+                title: const Text('Kiểm tra lịch đã lưu'),
+                content: Text(
+                  'Chưa có phản hồi cho buổi ${hostDate(unresolved)}. Hãy quay lại xem lịch trước khi tạo tiếp để tránh trùng.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(d),
+                    child: const Text('Đã hiểu'),
+                  ),
+                ],
+              ),
+            );
+            return false;
+          }
           final open = input['publishMode'] == 'OPEN';
-          final task =
-              widget.serviceTitle ?? labels['serviceId'] ?? 'Dịch vụ đã chọn';
           final times = slotTimes(input);
-          final serviceId = widget.serviceId ?? input['serviceId'].toString();
-          final venue = await slotVenue(
-            serviceId,
-            initialPlace ?? input['placeId'],
-          );
+          offers = [];
+          final venue = await slotVenue(serviceId, input['placeId']);
           confirmedPlaceId = object(venue['place'])['id'] ?? input['placeId'];
           final venueName = venue.isEmpty
               ? 'Chưa chọn điểm tổ chức'
               : _calendarName(object(venue['publishedProfile'])['title']) ??
                     titleOf(venue);
-          var ready = !open || readyPlace(venue);
-          if (open) {
+          var ready =
+              !open ||
+              (readyPlace(venue) && template?['visibility'] != 'PRIVATE');
+          if (open ||
+              template != null ||
+              selectedData['publishedProfile'] != null) {
             try {
               offers = await publishedCalendarOffers(widget.api, serviceId);
+              if (template != null) {
+                final saved = records(template['offers'])
+                    .where((o) => o['isEnabled'] == true);
+                final inheritedOffers = <Json>[];
+                for (final o in saved) {
+                  final match = offers
+                      .where((v) => v['id'] == o['offerId'])
+                      .firstOrNull;
+                  if (match != null) {
+                    inheritedOffers.add({
+                      ...match,
+                      'unitPriceVnd':
+                          o['priceOverrideVnd'] ?? match['unitPriceVnd'],
+                    });
+                  }
+                }
+                offers = inheritedOffers;
+                if (open && (offers.isEmpty || offers.length != saved.length)) {
+                  ready = false;
+                }
+              }
             } on ApiFailure catch (e) {
               if (e.code != 'SLOT_NOT_READY') rethrow;
-              ready = false;
+              ready = !open;
             }
           }
+          final existing = <Json>[];
+          for (int n = 1; ; n++) {
+            final available = await widget.api.request(
+              'GET',
+              '$calendarRoot/slots',
+              query: {
+                'serviceId': serviceId,
+                'from': localInstant(times, 'start'),
+                'to': localInstant(times, 'end'),
+                'page': n,
+                'pageSize': 100,
+              },
+            );
+            existing.addAll(records(available['items']));
+            if (n * (available['pageSize'] as num? ?? 100) >=
+                (available['total'] as num? ?? existing.length)) {
+              break;
+            }
+            if (!context.mounted || widget.api.epoch != sessionEpoch) {
+              return false;
+            }
+          }
+          final rows = existing.where(
+            (r) => r['salesStatus'] != 'CANCELLED' && r['archivedAt'] == null,
+          );
+          overlap = rows.length;
+          final duplicate = rows.any(
+            (r) =>
+                r['placeId'] == confirmedPlaceId &&
+                DateTime.tryParse("${r['startsAt']}") ==
+                    DateTime.parse(localInstant(times, 'start')) &&
+                DateTime.tryParse("${r['endsAt']}") ==
+                    DateTime.parse(localInstant(times, 'end')),
+          );
           if (!context.mounted || widget.api.epoch != sessionEpoch) {
             return false;
           }
@@ -691,7 +1153,7 @@ class _CalendarPageState extends State<CalendarPage>
             context,
             MaterialPageRoute(
               builder: (context) => Scaffold(
-                appBar: AppBar(title: const Text('Xác nhận khung giờ')),
+                appBar: AppBar(title: const Text('Xác nhận buổi phục vụ')),
                 body: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
@@ -699,23 +1161,40 @@ class _CalendarPageState extends State<CalendarPage>
                     Text(task, style: Theme.of(context).textTheme.titleLarge),
                     _CalendarLine(Icons.place_outlined, venueName),
                     Text(
-                      '${calendarTime(localInstant(times, 'start'))} → ${calendarTime(localInstant(times, 'end'))}',
+                      hostRange({
+                        'startsAt': localInstant(times, 'start'),
+                        'endsAt': localInstant(times, 'end'),
+                      }),
+                      style: hostStrong,
                     ),
-                    Text('Sức chứa: ${input['personCapacity']} người'),
-                    if (open && ready)
+                    Text('Số khách tối đa: ${input['personCapacity']} người'),
+                    if (overlap > 0)
+                      Notice(
+                        duplicate
+                            ? 'Đã có buổi cùng giờ và cùng nơi đón khách. Hãy kiểm tra lịch trước khi tạo thêm.'
+                            : 'Có $overlap buổi cùng dịch vụ trùng một phần thời gian. Kiểm tra khả năng phục vụ trước khi lưu.',
+                        error: true,
+                      ),
+                    if (template != null)
+                      for (final a in records(template['assignments']))
+                        Text(
+                          "${object(template['names'])[a['resourceId']] ?? 'Đồ dùng'} · ${a['quantity']} món, chuẩn bị ${a['preparationMinutes']} phút, dọn ${a['cleanupMinutes']} phút",
+                        ),
+                    if (offers.isNotEmpty)
                       for (final offer in offers)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text('${offer['name']}'),
-                          subtitle: Text(
-                            '${money(offer['unitPriceVnd'] as int)} / ${offer['unitLabel'] ?? 'lượt'}',
-                          ),
+                          subtitle: Text(householdPrice(offer)),
                         ),
                     Notice(
                       !ready
                           ? 'Dịch vụ, điểm tổ chức và phương thức bán cần đủ điều kiện công khai. Quay lại chọn lưu lịch để mở sau.'
                           : open
-                          ? 'Bạn xác nhận đã sẵn sàng phục vụ. Khách có thể đặt theo các mức giá hiện hành ở trên.'
+                          ? slotOpeningNotice({
+                              'startsAt': localInstant(times, 'start'),
+                              'endsAt': localInstant(times, 'end'),
+                            })
                           : 'Lịch sẽ được lưu để bạn mở nhận đặt khi sẵn sàng.',
                       error: !ready,
                     ),
@@ -739,6 +1218,13 @@ class _CalendarPageState extends State<CalendarPage>
         },
       );
       if (created != null && mounted && widget.api.epoch == sessionEpoch) {
+        final savedSlot = object(created['slot']);
+        if (savedSlot['salesStatus'] == 'OPEN') {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(slotOpeningNotice(savedSlot))));
+        }
+
         await Navigator.push(
           context,
           MaterialPageRoute(
@@ -807,14 +1293,14 @@ class _CalendarPageState extends State<CalendarPage>
           },
         ),
         description: row == null
-            ? 'Thêm đồ dùng của hộ. Bạn có thể chọn đồ dùng này khi sắp xếp một khung giờ.'
+            ? 'Thêm đồ dùng của hộ. Bạn có thể chọn đồ dùng này khi sắp xếp một buổi phục vụ.'
             : _usageLocations(row),
         action: 'Lưu đồ dùng',
       );
       if (result != null && mounted) showSaved('Đã lưu đồ dùng.');
     } else {
       final result = await form(
-        row == null ? 'Lên lịch tạm ngưng' : 'Sửa lịch tạm ngưng',
+        row == null ? 'Báo ngày nghỉ' : 'Sửa lịch tạm ngưng',
         [
           if (row == null) ...const [
             FieldSpec(
@@ -891,8 +1377,17 @@ class _CalendarPageState extends State<CalendarPage>
         ],
         {
           ...row ?? {},
-          ...timeInitial(row ?? {}),
-          'target': row == null || row['roomId'] != null ? 'ROOM' : 'RESOURCE',
+          ...timeInitial(
+            row ?? {},
+            defaultStart: creationDay?.add(const Duration(hours: 9)),
+          ),
+          'target': row == null
+              ? (widget.blockTarget?.$1 == 'resourceId' ? 'RESOURCE' : 'ROOM')
+              : row['roomId'] != null
+              ? 'ROOM'
+              : 'RESOURCE',
+          if (row == null && widget.blockTarget != null)
+            widget.blockTarget!.$1: widget.blockTarget!.$2['id'],
           'quantity': row?['quantity'] ?? 1,
           'indefinite': row != null && row['endsAt'] == null,
         },
@@ -930,12 +1425,87 @@ class _CalendarPageState extends State<CalendarPage>
           }
         },
         description: row == null
-            ? 'Dùng khi phòng hoặc đồ dùng cần nghỉ, dọn dẹp hay sửa chữa.'
+            ? 'Chỉ tạm ngưng phòng hoặc đồ dùng đã chọn. Muốn nghỉ một buổi dịch vụ, mở buổi đó và chọn Ngừng nhận thêm khách. Chưa có thao tác nghỉ toàn hộ.'
             : '${_blockName(row)} · ${_blockLocation(row)}',
+        referenceTitles: {
+          if (row == null && widget.blockTarget != null)
+            widget.blockTarget!.$1: widget.blockTarget!.$2['title'].toString(),
+        },
+        confirm: (c, input, labels) => _reviewBreak(c, input, row, labels),
         action: 'Lưu lịch tạm ngưng',
       );
       if (result != null && mounted) showSaved('Đã lưu lịch tạm ngưng.');
     }
+  }
+
+  Future<bool?> _reviewBreak(
+    BuildContext context,
+    Json input,
+    Json? row,
+    Map<String, String> labels,
+  ) async {
+    final start = localInstant(input, 'start');
+    final end = input['indefinite'] == true ? null : localInstant(input, 'end');
+    final room = (row?['roomId'] ?? input['roomId']) != null;
+    final k = room ? 'roomId' : 'resourceId';
+    final limit = DateTime.parse(start).add(const Duration(days: 30));
+    final partial = end == null || DateTime.parse(end).isAfter(limit);
+    final agenda = await widget.api.request(
+      'GET',
+      '/households/me/workspace/agenda',
+      query: {
+        k: row?[k] ?? input[k],
+        'from': start,
+        'to': partial ? limit.toIso8601String() : end,
+      },
+    );
+    if (!context.mounted || widget.api.epoch != sessionEpoch) return false;
+    final affected = <String, String>{
+      for (final e in records(agenda['events']))
+        if (e['bookingId'] != null &&
+            e['kind'] != 'CHECK_OUT' &&
+            ['PENDING', 'CONFIRMED'].contains(e['status']))
+          e['bookingId'].toString():
+              '${e['contact'] ?? 'Khách'} · ${e['title'] ?? 'Dịch vụ'} · ${hostDate(e['startsAt'])} · ${e['status'] == 'PENDING' ? 'Đang giữ chỗ' : 'Đã xác nhận'}',
+    };
+    final ids = {
+      for (final e in records(agenda['events']))
+        if (e['bookingId'] != null &&
+            e['status'] == 'CONFIRMED' &&
+            e['kind'] != 'CHECK_OUT')
+          e['bookingId'],
+    };
+    return showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: const Text('Kiểm tra ngày nghỉ'),
+        content: Text(
+          [
+            labels[k] ?? (row == null ? 'Mục đã chọn' : _blockName(row)),
+            _calendarWindow({'startsAt': start, 'endsAt': end}),
+            if (!room) '${input['quantity']} món',
+            'Lịch cho thấy ${ids.length} đơn đã xác nhận liên quan${partial ? ' trong 30 ngày đầu' : ''}.',
+            ...affected.values,
+            for (final hold in records(agenda['proposalHolds']))
+              'Phương án đang giữ chỗ · ${hold['title'] ?? 'Dịch vụ'} · ${hostRange(hold)} · Hạn trả lời ${hostDate(hold['expiresAt'])}',
+            if (affected.isNotEmpty) 'Chọn Quay lại để đổi thời gian nghỉ. Không tự hủy đơn hay hoàn tiền.',
+            if (agenda['truncated'] == true) 'Danh sách chưa đầy đủ.',
+            'Hệ thống kiểm tra lại toàn bộ thời gian khi lưu. Các đơn đã đặt và lượt giữ chỗ vẫn được bảo vệ.',
+          ].join('\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Xác nhận ngày nghỉ'),
+          ),
+        ],
+      ),
+    );
   }
 
   void showSaved(String message) =>
@@ -948,6 +1518,8 @@ class _CalendarPageState extends State<CalendarPage>
     final reason = await askReason(
       context,
       block ? 'Gỡ lịch tạm ngưng' : 'Lưu trữ đồ dùng',
+      quickReasons: true,
+      scrollable: true,
       description: block
           ? 'Phòng hoặc đồ dùng trở lại sử dụng. Lịch sử tạm ngưng vẫn được lưu.'
           : 'Đồ dùng sẽ ẩn khỏi danh sách đang sử dụng. Nếu đã xếp vào lịch, hãy kiểm tra lịch trước.',
@@ -974,7 +1546,7 @@ class _CalendarPageState extends State<CalendarPage>
   }
 
   String get addLabel =>
-      ['Tạo khung giờ', 'Thêm đồ dùng', 'Lên lịch tạm ngưng'][tab];
+      ['Tạo buổi phục vụ', 'Thêm đồ dùng', 'Báo ngày nghỉ'][tab];
 
   @override
   Widget build(BuildContext context) => _CalendarAccess(
@@ -997,7 +1569,7 @@ class _CalendarPageState extends State<CalendarPage>
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
               child: Text(
-                'Lịch hiện có giữ chế độ đang dùng. Bạn có thể chọn riêng khi mở từng khung giờ.',
+                'Lịch hiện có giữ chế độ đang dùng. Bạn có thể chọn riêng khi mở từng buổi phục vụ.',
               ),
             ),
             SimpleDialogOption(
@@ -1088,9 +1660,9 @@ class _CalendarPageState extends State<CalendarPage>
             child: SegmentedButton<int>(
               showSelectedIcon: false,
               segments: const [
-                ButtonSegment(value: 0, label: Text('Khung giờ')),
+                ButtonSegment(value: 0, label: Text('Buổi phục vụ')),
                 ButtonSegment(value: 1, label: Text('Đồ dùng')),
-                ButtonSegment(value: 2, label: Text('Tạm ngưng')),
+                ButtonSegment(value: 2, label: Text('Ngày nghỉ')),
               ],
               selected: {tab},
               onSelectionChanged: (value) => setState(() {
@@ -1116,10 +1688,10 @@ class _CalendarPageState extends State<CalendarPage>
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => searchResources(),
                     decoration: InputDecoration(
-                      labelText: 'Tên hoặc mã tài nguyên',
+                      labelText: 'Tên hoặc mã đồ dùng',
                       counterText: '',
                       suffixIcon: IconButton(
-                        tooltip: 'Tìm tài nguyên',
+                        tooltip: 'Tìm đồ dùng',
                         onPressed: searchResources,
                         icon: const Icon(Icons.search),
                       ),
@@ -1136,7 +1708,7 @@ class _CalendarPageState extends State<CalendarPage>
                           icon: const Icon(Icons.place_outlined, size: 18),
                           label: Text(
                             placeFilter?['title']?.toString() ??
-                                'Tất cả điểm phục vụ',
+                                'Tất cả nơi đón khách',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1204,8 +1776,8 @@ class _CalendarPageState extends State<CalendarPage>
           2 =>
             'Không có phòng hoặc đồ dùng tạm ngưng trong những ngày đã chọn.',
           _ when placeFilter != null =>
-            'Điểm này chưa có khung giờ trong những ngày đã chọn.',
-          _ => 'Chưa có khung giờ trong những ngày đã chọn.',
+            'Điểm này chưa có buổi phục vụ trong những ngày đã chọn.',
+          _ => 'Chưa có buổi phục vụ trong những ngày đã chọn.',
         }),
       for (final row in rows)
         Padding(
@@ -1227,7 +1799,7 @@ class _CalendarPageState extends State<CalendarPage>
   Widget entryCard(Json row, {VoidCallback? onTap}) {
     if (tab == 0) {
       final count = row['personCapacity'];
-      final state = _slotState(row);
+      final state = calendarSlotState(row);
       return _CalendarCard(
         title: _slotPlace(row),
         icon: Icons.place_outlined,
@@ -1236,6 +1808,13 @@ class _CalendarPageState extends State<CalendarPage>
         onTap: onTap,
         lines: [
           _CalendarLine(Icons.local_activity_outlined, _slotService(row)),
+          if (hostScheduleLabel(row['visibility']) case final String label)
+            Text(
+              label,
+              style: hostNote.copyWith(
+                color: hostScheduleTone(row['visibility']),
+              ),
+            ),
           _CalendarLine(Icons.schedule, _calendarWindow(row)),
           if (count != null)
             _CalendarLine(Icons.people_outline, 'Tối đa $count khách'),
@@ -1293,6 +1872,24 @@ class _CalendarPageState extends State<CalendarPage>
               padding: const EdgeInsets.all(16),
               children: [
                 card,
+                if (!block)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.event),
+                    label: const Text('Xem lịch và số lượng sử dụng'),
+                    onPressed: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: Text(_equipmentName(row))),
+                          body: HostAgendaPage(
+                            api: widget.api,
+                            resourceId: row['id'].toString(),
+                            resourceTitle: _equipmentName(row),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (records(row['uses']).isNotEmpty) ...[
                   const SizedBox(height: 20),
                   Text(
@@ -1565,6 +2162,18 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
         )
         .map((offer) => offer['offerId'].toString())
         .toSet();
+    if (current.isNotEmpty && enabled.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Hãy bật ít nhất một cách đặt hợp lệ trong Giá và cách khách đặt.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
     final selected = available
         .where(
           (offer) =>
@@ -1574,9 +2183,16 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Mở bán khung giờ'),
+        title: const Text('Mở bán buổi phục vụ'),
+        scrollable: true,
         content: Text(
-          'Hộ xác nhận đã sẵn sàng phục vụ và cho khách đặt khung giờ này.\n${selected.map((offer) => offer['name']).join(', ')}\nThao tác có hiệu lực ngay, không gửi Admin duyệt.',
+          [
+            hostRange(slot),
+            'Tối đa ${slot['personCapacity']} khách',
+            for (final offer in selected)
+              "${offer['name']} · ${householdPrice({...offer, 'unitPriceVnd': current.where((item) => item['offerId'] == offer['id']).firstOrNull?['priceOverrideVnd'] ?? offer['unitPriceVnd']})}",
+            'Xác nhận đã chuẩn bị đủ đồ dùng và sẵn sàng phục vụ theo giá trên?',
+          ].join('\n'),
         ),
         actions: [
           TextButton(
@@ -1638,6 +2254,7 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
       MaterialPageRoute(
         builder: (_) => DataForm(
           api: widget.api,
+          hostTools: true,
           title: title,
           action: 'Lưu thay đổi',
           fields: [...fields, calendarReason],
@@ -1672,13 +2289,13 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
   }
 
   Future<void> settings(Json slot) => form(
-    'Sửa khung giờ',
+    'Sửa buổi phục vụ',
     slot,
     [
       ...calendarTimeFields,
       const FieldSpec(
         'personCapacity',
-        'Sức chứa (người)',
+        'Số khách tối đa',
         kind: InputKind.integer,
         required: true,
         min: 1,
@@ -1689,7 +2306,7 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
         'Hiển thị',
         kind: InputKind.choice,
         required: true,
-        choices: {'PUBLIC': 'Công khai', 'PRIVATE': 'Lịch riêng'},
+        choices: {'PUBLIC': 'Theo lịch đã mở', 'PRIVATE': 'Lịch phát sinh'},
         advanced: true,
       ),
       const FieldSpec(
@@ -1736,12 +2353,13 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
     if (!mounted) return;
     final offers = records(data['offers']);
     await form(
-      'Phương thức bán theo lịch',
+      'Cách đặt theo lịch',
       slot,
       [
         FieldSpec(
           'offerId',
-          'Phương thức bán',
+          'Cách khách đặt và tính tiền',
+          readOnly: current != null,
           kind: InputKind.choice,
           required: true,
           choices: {
@@ -1750,12 +2368,12 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
         ),
         const FieldSpec(
           'isEnabled',
-          'Cho phép bán trong lịch này',
+          'Nhận khách theo cách này',
           kind: InputKind.toggle,
         ),
         const FieldSpec(
           'priceOverrideVnd',
-          'Giá riêng của khung giờ (VND)',
+          'Giá riêng buổi này (đồng)',
           kind: InputKind.integer,
           hint: 'Để trống để dùng giá hiện hành của dịch vụ.',
         ),
@@ -1780,51 +2398,91 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
     final service = await widget.api.request('GET', servicePath);
     if (!mounted) return;
     final method = records(service['offers'])
-        .where((row) => row['id'] == current['offerId']).firstOrNull;
+        .where((row) => row['id'] == current['offerId'])
+        .firstOrNull;
     if (method == null) return;
+    if (method['mealMode'] == 'MENU' && current['priceOverrideVnd'] == null) {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ResourceDetail(
+            api: widget.api,
+            kind: ResourceKind.service,
+            id: slot['serviceId'].toString(),
+          ),
+        ),
+      );
+      if (mounted) setState(load);
+      return;
+    }
     final defaultPrice = (method['unitPriceVnd'] as num).toInt();
-    final slotPrice = (current['priceOverrideVnd'] as num?)?.toInt() ?? defaultPrice;
+    final slotPrice =
+        (current['priceOverrideVnd'] as num?)?.toInt() ?? defaultPrice;
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (context) => Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(title: const Text('Đổi giá buổi này'),
-          subtitle: Text('Đang áp dụng ${money(slotPrice)}'),
-          leading: const Icon(Icons.event_outlined),
-          onTap: () => Navigator.pop(context, 'slot')),
-        ListTile(title: const Text('Đổi giá mặc định của dịch vụ'),
-          subtitle: Text('Đang áp dụng ${money(defaultPrice)}'),
-          leading: const Icon(Icons.sell_outlined),
-          onTap: () => Navigator.pop(context, 'default')),
-        const SizedBox(height: 16),
-      ]),
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: const Text('Đổi giá buổi này'),
+            subtitle: Text(
+              "Buổi này · ${householdPrice({...method, 'unitPriceVnd': slotPrice})}",
+            ),
+            leading: const Icon(Icons.event_outlined),
+            onTap: () => Navigator.pop(context, 'slot'),
+          ),
+          ListTile(
+            title: const Text('Đổi giá mặc định của dịch vụ'),
+            subtitle: Text('Giá thường ngày · ${householdPrice(method)}'),
+            leading: const Icon(Icons.sell_outlined),
+            onTap: () => Navigator.pop(context, 'default'),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
     if (!mounted || choice == null) return;
     if (choice == 'slot') {
       await offer(slot, current);
       return;
     }
-    final saved = await Navigator.push<Json>(context, MaterialPageRoute(
-      builder: (_) => DataForm(
-        api: widget.api, title: 'Đổi giá mặc định', action: 'Cập nhật giá',
-        description: 'Áp dụng cho dịch vụ và các buổi dùng giá mặc định. Đơn đã đặt sử dụng giá đã chốt.',
-        fields: const [
-          FieldSpec('unitPriceVnd', 'Giá mặc định (đồng)', kind: InputKind.integer,
-            required: true, min: 0, max: 999999999999999),
-          calendarReason,
-        ],
-        initial: {'unitPriceVnd': defaultPrice},
-        save: (input) => widget.api.request('PATCH', '$servicePath/offers/${method['id']}/pricing',
-          body: {...input, 'expectedToken': method['token']}),
+    final saved = await Navigator.push<Json>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DataForm(
+          api: widget.api,
+          hostTools: true,
+          title: 'Đổi giá mặc định',
+          action: 'Cập nhật giá',
+          description: 'Áp dụng cho dịch vụ và các buổi dùng giá mặc định. Đơn đã đặt sử dụng giá đã chốt.',
+          fields: const [
+            FieldSpec(
+              'unitPriceVnd',
+              'Giá mặc định (đồng)',
+              kind: InputKind.integer,
+              required: true,
+              min: 0,
+              max: 999999999999999,
+            ),
+            calendarReason,
+          ],
+          initial: {'unitPriceVnd': defaultPrice},
+          save: (input) => widget.api.request(
+            'PATCH',
+            '$servicePath/offers/${method['id']}/pricing',
+            body: {...input, 'expectedToken': method['token']},
+          ),
+        ),
       ),
-    ));
+    );
     if (saved != null && mounted) setState(load);
   }
 
   Future<void> assignment(Json slot) async {
     await form(
-      'Xếp thiết bị cho khung giờ',
+      'Xếp thiết bị cho buổi phục vụ',
       slot,
       const [
         FieldSpec(
@@ -1926,6 +2584,128 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
     );
   }
 
+  Future<void> copySlot(Json slot, Json names) async {
+    final today = DateTime.now().toUtc().add(const Duration(hours: 7));
+    final start = DateTime.utc(today.year, today.month, today.day);
+    final previous = _localCalendarTime(slot['startsAt'])!;
+    final minutes = _localCalendarTime(slot['endsAt'])!
+        .difference(previous)
+        .inMinutes;
+    if (minutes < 1 || minutes > 10080) {
+      throw const ApiFailure('INVALID_REQUEST');
+    }
+    int pattern = 0;
+    final weekdays = <int>{previous.weekday};
+    final day = await showModalBottomSheet<DateTime>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, update) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Chọn ngày cho buổi mới', style: hostHeading),
+                const Text(
+                  'Mỗi lần chỉ tạo một buổi sau khi bạn xem lại. Không lặp tự động.',
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final (i, name) in [
+                      'Mỗi ngày',
+                      'Cuối tuần',
+                      'Thứ trong tuần',
+                    ].indexed)
+                      ChoiceChip(
+                        label: Text(name),
+                        selected: pattern == i,
+                        onSelected: (_) => update(() => pattern = i),
+                      ),
+                  ],
+                ),
+                if (pattern == 2)
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      for (int i = 1; i <= 7; i++)
+                        FilterChip(
+                          label: Text(i == 7 ? 'CN' : 'T${i + 1}'),
+                          selected: weekdays.contains(i),
+                          onSelected: (v) => update(
+                            () => v ? weekdays.add(i) : weekdays.remove(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                const Text(
+                  'Chọn một ngày gợi ý trong 14 ngày tới',
+                  style: hostNote,
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final d in List.generate(
+                      14,
+                      (i) => start.add(Duration(days: i + 1)),
+                    ))
+                      if (pattern == 0 ||
+                          (pattern == 1 && d.weekday >= 6) ||
+                          (pattern == 2 && weekdays.contains(d.weekday)))
+                        ActionChip(
+                          label: Text('${d.day}/${d.month}'),
+                          onPressed: () => Navigator.pop(ctx, d),
+                        ),
+                  ],
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.calendar_today),
+                  label: const Text('Chọn ngày khác'),
+                  onPressed: () async {
+                    final choice = await showDatePicker(
+                      context: ctx,
+                      initialDate: start.add(const Duration(days: 1)),
+                      firstDate: start,
+                      lastDate: DateTime(2099, 12, 31),
+                    );
+                    if (ctx.mounted && choice != null) {
+                      Navigator.pop(
+                        ctx,
+                        DateTime.utc(choice.year, choice.month, choice.day),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || day == null || sessionEpoch != widget.api.epoch) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CalendarPage(
+          api: widget.api,
+          onlyTab: true,
+          serviceId: slot['serviceId'].toString(),
+          serviceTitle: _slotService(slot),
+          initialCalendarDay: day,
+          initialPlaceId: slot['placeId']?.toString(),
+          initialPlaceTitle: _slotPlace(slot),
+          defaultDurationMinutes: minutes,
+          startCreatingSlot: true,
+          templateSlot: {...slot, 'names': names},
+        ),
+      ),
+    );
+    if (mounted) setState(load);
+  }
+
   bool changingSales = false;
 
   Future<void> changeSales(
@@ -1935,7 +2715,13 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
     String description,
   ) async {
     if (changingSales) return;
-    final reason = await askReason(context, title, description: description);
+    final reason = await askReason(
+      context,
+      title,
+      description: description,
+      scrollable: true,
+      quickReasons: action != 'cancel',
+    );
     if (reason == null ||
         !mounted ||
         widget.api.epoch != sessionEpoch ||
@@ -1962,10 +2748,10 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
   );
   Widget buildPage(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Chi tiết khung giờ'),
+      title: const Text('Chi tiết buổi phục vụ'),
       actions: [
         IconButton(
-          tooltip: 'Tải lại khung giờ',
+          tooltip: 'Tải lại buổi phục vụ',
           onPressed: () => setState(load),
           icon: const Icon(Icons.refresh),
         ),
@@ -1986,7 +2772,7 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
             archived = slot['archivedAt'] != null,
             cancelled = slot['salesStatus'] == 'CANCELLED',
             open = slot['salesStatus'] == 'OPEN',
-            slotState = _slotState(slot),
+            slotState = calendarSlotState(slot),
             resources = object(data['resourceNames']),
             offers = object(data['offerNames']),
             now = DateTime.now().toUtc(),
@@ -1996,7 +2782,9 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
             ended =
                 !(DateTime.tryParse(slot['endsAt'].toString())?.isAfter(now) ??
                     true),
-            occupied = (data['occupiedPeople'] as num? ?? 0) > 0,
+            occupied =
+                (data['occupiedPeople'] as num? ?? 0) > 0 ||
+                data['hasExclusiveReservation'] == true,
             immutable = archived || cancelled || changingSales;
         final canOpen =
             !immutable && upcoming && slot['visibility'] == 'PUBLIC' && !open;
@@ -2009,6 +2797,14 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
               state: slotState,
               highlighted: upcoming && open && !archived,
               lines: [
+                if (hostScheduleLabel(slot['visibility'])
+                    case final String label)
+                  Text(
+                    label,
+                    style: hostNote.copyWith(
+                      color: hostScheduleTone(slot['visibility']),
+                    ),
+                  ),
                 _CalendarLine(Icons.place_outlined, _slotPlace(slot)),
                 _CalendarLine(Icons.schedule, _calendarWindow(slot)),
                 if (slot['personCapacity'] case final capacity?)
@@ -2020,115 +2816,155 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
                   ),
               ],
             ),
-            if (data['hasExclusiveReservation'] == true)
-              const Notice('Khung giờ đã có cam kết thuê riêng.'),
+            if (open && upcoming && !archived)
+              SlotCapacity(
+                key: ObjectKey(slot),
+                api: widget.api,
+                id: widget.id,
+                slot: slot,
+              ),
+            if (data['hasExclusiveReservation'] == true &&
+                slotState != 'Đã được đặt riêng')
+              const Notice('Đã được đặt riêng.'),
             const SizedBox(height: 16),
             if (canOpen)
               FilledButton.icon(
                 onPressed: () => safe(() => openSales(slot)),
                 icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Mở bán ngay — hộ đã sẵn sàng'),
+                label: const Text('Mở nhận khách'),
               ),
             if (canOpen)
               OutlinedButton(
                 onPressed: () => settings(slot),
-                child: const Text('Sửa khung giờ và sức chứa'),
+                child: const Text('Sửa buổi và số khách tối đa'),
               )
             else if (!immutable)
               FilledButton(
                 onPressed: () => settings(slot),
-                child: const Text('Sửa khung giờ và sức chứa'),
+                child: const Text('Sửa buổi và số khách tối đa'),
               ),
-            if (open && !archived)
+            if (open && !archived && !ended)
               OutlinedButton(
                 onPressed: changingSales
                     ? null
                     : () => changeSales(
                         slot,
                         'close',
-                        'Đóng bán khung giờ',
+                        'Đóng bán buổi phục vụ',
                         'Ngừng nhận đặt mới. Các đơn và giữ chỗ còn hạn vẫn được giữ.',
                       ),
-                child: const Text('Đóng bán'),
+                child: const Text('Ngừng nhận thêm khách'),
               ),
-            const SizedBox(height: 20),
-            Text(
-              'Cách khách đặt',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (records(slot['offers']).isEmpty)
-              const Text('Chưa có cách đặt cho khung giờ này.'),
-            for (final o in records(slot['offers']))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                onTap: immutable ? null : () => safe(() => changePrice(slot, o)),
-                title: Text(
-                  _calendarName(offers[o['offerId'].toString()]) ??
-                      'Cách đặt chưa có tên',
-                ),
-                subtitle: Text(
-                  '${o['isEnabled'] == true ? 'Đang bật' : 'Đã tắt'} · ${o['priceOverrideVnd'] is num ? 'Giá buổi này ${money((o['priceOverrideVnd'] as num).toInt())}' : 'Dùng giá mặc định'}',
-                ),
-                trailing: immutable ? null : const Icon(Icons.edit_outlined),
-              ),
-            OutlinedButton(
-              onPressed: immutable ? null : () => safe(() => offer(slot)),
-              child: const Text('Chỉnh cách đặt'),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Thiết bị và phương tiện',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Text(
-              'Ví dụ thuyền, xe đạp hoặc áo phao. Món ăn được quản lý trong thực đơn của dịch vụ.',
-            ),
-            if (records(slot['assignments']).isEmpty)
+            if (open && !archived && !ended)
               const Text(
-                'Chưa xếp thiết bị. Có thể bỏ qua nếu buổi này không cần thiết bị.',
+                'Ngừng nhận thêm vẫn giữ các đơn đã xác nhận và lượt giữ chỗ còn hạn.',
+                style: hostNote,
               ),
-            for (final a in records(slot['assignments']))
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '${_calendarName(resources[a['resourceId'].toString()]) ?? 'Đồ dùng chưa có tên'} · ${a['quantity']} món',
-                ),
-                subtitle: Text(
-                  [
-                    a['allocationMode'] == 'SESSION_SHARED'
-                        ? 'Dùng chung trong buổi'
-                        : 'Tính theo từng lượt đặt',
-                    if ((a['preparationMinutes'] as num? ?? 0) > 0)
-                      'Chuẩn bị ${a['preparationMinutes']} phút',
-                    if ((a['cleanupMinutes'] as num? ?? 0) > 0)
-                      'Dọn ${a['cleanupMinutes']} phút',
-                  ].join(' · '),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Bỏ đồ dùng khỏi buổi',
-                  onPressed: immutable
-                      ? null
-                      : () => form(
-                          'Bỏ đồ dùng khỏi buổi',
-                          slot,
-                          [],
-                          {},
-                          (_) => {
-                            'assignments': records(slot['assignments'])
-                                .where(
-                                  (item) =>
-                                      item['resourceId'] != a['resourceId'],
-                                )
-                                .toList(),
-                          },
-                        ),
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
+            if (!archived &&
+                !cancelled &&
+                slot['serviceId'] != null &&
+                slot['startsAt'] != null &&
+                slot['endsAt'] != null)
+              TextButton.icon(
+                icon: const Icon(Icons.copy_outlined),
+                label: const Text('Sao chép sang ngày khác'),
+                onPressed: changingSales
+                    ? null
+                    : () => safe(() => copySlot(slot, resources)),
               ),
-            OutlinedButton.icon(
-              onPressed: immutable ? null : () => assignment(slot),
-              icon: const Icon(Icons.add),
-              label: const Text('Xếp thiết bị cho buổi'),
+            ExpansionTile(
+              title: const Text('Giá và cách khách đặt'),
+              tilePadding: EdgeInsets.zero,
+              children: [
+                Text(
+                  'Cách khách đặt',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (records(slot['offers']).isEmpty)
+                  const Text('Chưa có cách đặt cho buổi phục vụ này.'),
+                for (final o in records(slot['offers']))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    onTap: immutable
+                        ? null
+                        : () => safe(() => changePrice(slot, o)),
+                    title: Text(
+                      _calendarName(offers[o['offerId'].toString()]) ??
+                          'Cách đặt chưa có tên',
+                    ),
+                    subtitle: Text(
+                      '${o['isEnabled'] == true ? 'Đang bật' : 'Đã tắt'} · ${o['priceOverrideVnd'] is num ? (o['priceOverrideVnd'] == 0 ? 'Có giá riêng · xem cách tính' : 'Giá buổi này ${money((o['priceOverrideVnd'] as num).toInt())}') : 'Dùng giá mặc định'}',
+                    ),
+                    trailing: immutable
+                        ? null
+                        : const Icon(Icons.edit_outlined),
+                  ),
+                OutlinedButton(
+                  onPressed: immutable ? null : () => safe(() => offer(slot)),
+                  child: const Text('Chỉnh cách đặt'),
+                ),
+              ],
+            ),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              initiallyExpanded: records(slot['assignments']).isNotEmpty,
+              title: const Text('Đồ dùng và phương tiện'),
+              children: [
+                Text(
+                  'Chỉ xếp khi buổi này cần đồ dùng',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Text(
+                  'Ví dụ thuyền, xe đạp hoặc áo phao. Món ăn được quản lý trong thực đơn của dịch vụ.',
+                ),
+                if (records(slot['assignments']).isEmpty)
+                  const Text(
+                    'Chưa xếp thiết bị. Có thể bỏ qua nếu buổi này không cần thiết bị.',
+                  ),
+                for (final a in records(slot['assignments']))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${_calendarName(resources[a['resourceId'].toString()]) ?? 'Đồ dùng chưa có tên'} · ${a['quantity']} món',
+                    ),
+                    subtitle: Text(
+                      [
+                        a['allocationMode'] == 'SESSION_SHARED'
+                            ? 'Dùng chung trong buổi'
+                            : 'Tính theo từng lượt đặt',
+                        if ((a['preparationMinutes'] as num? ?? 0) > 0)
+                          'Chuẩn bị ${a['preparationMinutes']} phút',
+                        if ((a['cleanupMinutes'] as num? ?? 0) > 0)
+                          'Dọn ${a['cleanupMinutes']} phút',
+                      ].join(' · '),
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Bỏ đồ dùng khỏi buổi',
+                      onPressed: immutable
+                          ? null
+                          : () => form(
+                              'Bỏ đồ dùng khỏi buổi',
+                              slot,
+                              [],
+                              {},
+                              (_) => {
+                                'assignments': records(slot['assignments'])
+                                    .where(
+                                      (item) =>
+                                          item['resourceId'] != a['resourceId'],
+                                    )
+                                    .toList(),
+                              },
+                            ),
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: immutable ? null : () => assignment(slot),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Xếp đồ dùng cho buổi'),
+                ),
+              ],
             ),
             if (!archived) ...[
               const SizedBox(height: 20),
@@ -2143,10 +2979,10 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
                       : () => changeSales(
                           slot,
                           'cancel',
-                          'Hủy khung giờ',
-                          'Hủy vĩnh viễn khung giờ và giải phóng tài nguyên. Chỉ thực hiện được khi chưa có booking hoặc giữ chỗ còn hiệu lực.',
+                          'Hủy buổi phục vụ',
+                          'Hủy vĩnh viễn buổi phục vụ và giải phóng đồ dùng. Chỉ thực hiện được khi chưa có đơn hoặc giữ chỗ còn hiệu lực.',
                         ),
-                  child: const Text('Hủy khung giờ'),
+                  child: const Text('Hủy buổi phục vụ'),
                 ),
               TextButton(
                 onPressed: changingSales || occupied || (open && !ended)
@@ -2154,10 +2990,10 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
                     : () => changeSales(
                         slot,
                         'archive',
-                        'Lưu trữ khung giờ',
-                        'Ẩn khỏi danh sách đang quản lý, giữ trạng thái bán cũ và lịch sử. Tài nguyên còn phân bổ được giải phóng.',
+                        'Lưu trữ buổi phục vụ',
+                        'Ẩn khỏi danh sách đang quản lý, giữ trạng thái bán cũ và lịch sử. Đồ dùng còn phân bổ được giải phóng.',
                       ),
-                child: const Text('Lưu trữ khung giờ'),
+                child: const Text('Lưu trữ buổi phục vụ'),
               ),
               if (occupied)
                 const Notice(
@@ -2165,12 +3001,118 @@ class _CalendarSlotPageState extends State<CalendarSlotPage>
                 ),
               if (open && !ended && !occupied)
                 const Notice(
-                  'Đóng bán trước khi lưu trữ khung giờ chưa kết thúc.',
+                  'Đóng bán trước khi lưu trữ buổi phục vụ chưa kết thúc.',
                 ),
             ],
           ],
         );
       },
     ),
+  );
+}
+
+// Details are requested on demand. The agenda's remaining field is only
+// nominal capacity, and may ignore resource quotas and exclusive reservations.
+class SlotCapacity extends StatefulWidget {
+  const SlotCapacity({
+    super.key,
+    required this.api,
+    required this.id,
+    this.slot,
+  });
+  final TourismApi api;
+  final String id;
+  final Json? slot;
+  @override
+  State<SlotCapacity> createState() => _SlotCapacityState();
+}
+
+class _SlotCapacityState extends State<SlotCapacity> {
+  late Future<List<String>> info = load();
+  Future<List<String>> load() async {
+    final api = widget.api, epoch = api.epoch;
+    final lines = <String>[];
+    Json? slot = widget.slot;
+    if (slot == null) {
+      final detail = await api.request(
+        'GET',
+        '$calendarRoot/slots/${widget.id}',
+      );
+      slot = object(detail['slot']);
+      if (detail['occupiedPeople'] case final num n) {
+        lines.add('$n khách đã đặt hoặc đang giữ chỗ');
+      }
+    }
+    if (slot['bookability'] == 'EXCLUSIVE_BOOKED') {
+      if (widget.slot == null) lines.add('Đã được đặt riêng.');
+      return lines;
+    }
+    if (slot['remaining'] case final num remaining) {
+      if (slot['bookability'] == 'AVAILABLE') {
+        final seats = slot['remainingSeats'] ?? remaining;
+        lines.add('Còn $seats chỗ.');
+        if (seats != remaining)
+          lines.add('Có thể đặt tối đa $remaining khách mỗi đơn.');
+      }
+      return lines;
+    }
+    if (slot['salesStatus'] == 'OPEN' &&
+        DateTime.tryParse("${slot['startsAt']}")?.isAfter(DateTime.now()) ==
+            true) {
+      for (int i = 1; api.epoch == epoch && mounted; i++) {
+        final data = await api.request(
+          'GET',
+          "/public/services/${slot['serviceId']}/slots",
+          authenticated: false,
+          query: {
+            'from': slot['startsAt'],
+            'to': slot['endsAt'],
+            'pageSize': 100,
+            'page': i,
+            'participants': 1,
+            'units': 1,
+          },
+        );
+        final row = records(data['items'])
+            .where((r) => r['id'] == widget.id)
+            .firstOrNull;
+        if (row != null) {
+          if (records(row['offers'])
+              .any((o) => o['unavailableReason'] == 'EXCLUSIVE_BOOKED'))
+            return lines;
+          if (row['remainingCapacity'] case final num n) {
+            lines.add(
+              n == 0
+                  ? 'Hết chỗ theo lịch công khai'
+                  : 'Còn tối đa $n chỗ tùy cách đặt và số khách mỗi đơn',
+            );
+          }
+          return lines;
+        }
+        if (i * (data['pageSize'] as num? ?? 100) >=
+            (data['total'] as num? ?? 0)) {
+          break;
+        }
+      }
+      lines.add('Chưa xác định được chỗ trống trên lịch công khai.');
+    }
+    return lines;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<String>>(
+    future: info,
+    builder: (c, s) {
+      if (s.hasError) {
+        return TextButton(
+          onPressed: () => setState(() {
+            info = load();
+          }),
+          child: const Text('Kiểm tra lại chỗ trống'),
+        );
+      }
+      if (!s.hasData) return const LinearProgressIndicator();
+      return Text(s.data!.join('\n'), style: hostNote);
+    },
   );
 }

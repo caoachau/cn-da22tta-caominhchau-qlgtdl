@@ -81,7 +81,14 @@ test('empty installation verifies the full manifest without seed; replay is a no
   const stageNine=await applyMigrations(worker,name,throughNine);
   assert.deepEqual(stageNine.verification,{tableCount:46,primaryKeys:46,foreignKeys:135,enforcedChecks:195});
   const result = await applyMigrations(worker, name, plan, options);
-  assert.deepEqual(result.verification,{tableCount:78,primaryKeys:78,foreignKeys:210,enforcedChecks:233});
+  // The full manifest now includes outbound evidence, offline booking links and product pickup.
+  assert.deepEqual(result.verification,{tableCount:82,primaryKeys:82,foreignKeys:218,enforcedChecks:238});
+  const [latestTables] = await worker.query(`SELECT TABLE_NAME name FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('finance_verified_outbound_transfers','offline_booking_links','product_inventory','booking_product_items')
+    ORDER BY TABLE_NAME`);
+  assert.deepEqual(latestTables.map(row=>row.name),[
+    'booking_product_items','finance_verified_outbound_transfers','offline_booking_links','product_inventory',
+  ]);
   assert.deepEqual(result.history.slice(0,8),stageEight.history);
   assert.deepEqual(result.history.map(r => [r.version,r.status,r.checksum]),
     plan.migrations.map(m => [m.version,'APPLIED',m.checksum]));

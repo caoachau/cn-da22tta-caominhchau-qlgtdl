@@ -1,9 +1,11 @@
 import { AppError } from '../shared/errors.js';
 import { lockCurrentActor } from '../auth/transaction.js';
 import { databaseIdSchema } from '../shared/validation.js';
-import { approvedOffers } from '../services/models.js';
+import { approvedOffers,json } from '../services/models.js';
 import * as schemas from './schemas.js';
 import { iso, token, overlaps, peakQuantity, resourceOf, blockOf, slotOf, slotConfiguration, offerAvailability } from './models.js';
+import { busyUnits, limitRentals, limitSharedCapacity, sharedCapacity } from './shared-capacity.js';
+import { holdRequestUntil } from '../bookings/hold-policy.js';
 
 const parse = (schema,value) => {const result=schema.safeParse(value);if(!result.success)throw new AppError('INVALID_REQUEST');return result.data;};
 const id = value => parse(databaseIdSchema,value);
@@ -34,7 +36,17 @@ const normalize = input => {
   return input;
 };
 
-export function createCalendarService({repository,serviceService,roomService,now=()=>new Date()}) {
+export function slotBookability(slot){
+  if(!slot)return 'UNLISTED';
+  if(slot.offers.some(offer=>offer.reservable))return 'AVAILABLE';
+  if(slot.offers.some(offer=>offer.unavailableReason==='EXCLUSIVE_BOOKED'))return 'EXCLUSIVE_BOOKED';
+  if(slot.offers.every(offer=>offer.unavailableReason==='EXCLUSIVE_UNAVAILABLE'))return 'EXCLUSIVE_UNAVAILABLE';
+  if(slot.offers.every(offer=>offer.unavailableReason==='RENTAL_UNAVAILABLE'))return 'RENTAL_UNAVAILABLE';
+  if(slot.offers.some(offer=>offer.unavailableReason==='EQUIPMENT_UNAVAILABLE'))return 'EQUIPMENT_UNAVAILABLE';
+  return 'FULL';
+}
+
+export function createCalendarService({repository,serviceService,roomService,publicBankTransferAvailable=async()=>false,directPublicBooking=false,now=()=>new Date()}) {
   async function context(tx,auth,{approved=false,write=false}={}) {
     const {actor}=await lockCurrentActor(tx,auth,['HOUSEHOLD']);
     const found=await tx.ownedHousehold(actor.id);
@@ -60,9 +72,26 @@ export function createCalendarService({repository,serviceService,roomService,now
   async function availableOffers(tx,service) {
     return service.published_revision_id ? approvedOffers(await tx.revision(service.published_revision_id),await tx.serviceOffers(service.id)) : [];
   }
+  async function validateSharedCapacity(tx,householdId,input,slotId='0') {
+    if (!input.placeId || !['OPEN','CLOSED'].includes(input.salesStatus)) return;
+    const shared=await sharedCapacity(tx,{
+      id:slotId,household_id:householdId,service_id:input.serviceId,place_id:input.placeId,
+      visibility:input.visibility,person_capacity:input.personCapacity,
+      starts_at:new Date(input.startsAt),ends_at:new Date(input.endsAt),
+    });
+    if (shared.overcommitted) throw new AppError('CALENDAR_COMMITMENT_CONFLICT');
+    if (slotId==='0' && input.visibility==='PRIVATE' && input.readinessStatus==='CONFIRMED' && shared.remaining===0)
+      throw new AppError('AVAILABILITY_CONFLICT');
+  }
   async function validateSlot(tx,state,input,slotId=null) {
     const service=await owned(tx,'service',input.serviceId,state.household.id);
     if(service.archived_at||service.supply_status==='RETIRED')throw new AppError('INVALID_STATE');
+    if(service.published_revision_id && input.salesStatus!=='CANCELLED'){
+      const cap=json((await tx.revision(service.published_revision_id))?.details)?.session_capacity;
+      if(cap && input.personCapacity>cap && (!slotId || input.salesStatus==='OPEN' ||
+          input.personCapacity>(await tx.slot(slotId,state.household.id)).person_capacity))
+        throw new AppError('AVAILABILITY_CONFLICT');
+    }
     input.placeId??=service.default_place_id?String(service.default_place_id):null;
     if(input.placeId) {
       const place=await tx.place(input.placeId,true);
@@ -72,6 +101,13 @@ export function createCalendarService({repository,serviceService,roomService,now
     const allOffers=await tx.serviceOffers(service.id);
     if(input.offers.some(o=>!allOffers.some(row=>String(row.id)===o.offerId)))throw new AppError('FORBIDDEN');
     const enabled=input.offers.filter(o=>o.isEnabled);
+    for (const option of enabled) {
+      const offer=allOffers.find(row=>String(row.id)===option.offerId);
+      if (option.priceOverrideVnd>0 && json(offer.terms)?.meal_mode==='MENU') {
+        const previous=slotId && (await tx.slotOffers(slotId)).find(o=>String(o.offer_id)===option.offerId);
+        if(Number(previous?.price_override_vnd)!==option.priceOverrideVnd) throw new AppError('SERVICE_OFFER_INVALID');
+      }
+    }
     if(input.salesStatus==='OPEN') {
       if(state.household.approval_status!=='APPROVED')throw new AppError('HOUSEHOLD_NOT_APPROVED');
       const category=await tx.category(service.category_id,true);
@@ -80,7 +116,6 @@ export function createCalendarService({repository,serviceService,roomService,now
         !category?.is_active||!input.placeId||!await tx.readyPlace(input.placeId,state.household.id)||
         !service.default_place_id||!await tx.readyPlace(service.default_place_id,state.household.id)||
         !enabled.length||enabled.some(o=>!approved.some(a=>a.id===o.offerId)))throw new AppError('SLOT_NOT_READY');
-      if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('SLOT_START_IN_PAST');
       if(enabled.some(o=>allOffers.find(a=>String(a.id)===o.offerId)?.pricing_type==='PER_HOUR') &&
         (Date.parse(input.startsAt)%60000||Date.parse(input.endsAt)%60000))throw new AppError('SLOT_NOT_READY');
     }
@@ -115,6 +150,61 @@ export function createCalendarService({repository,serviceService,roomService,now
       if(peakQuantity([...intervals,input],input)>resource.total_quantity)throw new AppError('AVAILABILITY_CONFLICT');
     }
   }
+  async function publicSlots(serviceId,input,{includePayment=true,slotId}={}) {
+      id(serviceId);input=query(schemas.publicSlotQuerySchema,input);
+      const {service}=await serviceService.publicDetail(serviceId);
+      if(service.supplyStatus&&service.supplyStatus!=='AVAILABLE')throw new AppError('NOT_FOUND');
+      const at = now();
+      const bankTransferAvailable = includePayment&&await publicBankTransferAvailable(at);
+      return repository.transaction(async tx=>{
+        await tx.household(service.householdId,true);
+        const result=await tx.listSlots(service.householdId,{...input,serviceId,slotId,includeArchived:false},true),items=[];
+        for(const row of result.rows) {
+          const upcoming = +row.starts_at > +at;
+          if(!row.place_id||!await tx.readyPlace(row.place_id,row.household_id))continue;
+          const data=await loadSlot(tx,row),booked=await tx.liveItems({slotId:row.id}),usages=await tx.usages(row.id);
+          const capacity=service.details?.sessionCapacity;
+          if(capacity)row.person_capacity=Math.min(row.person_capacity,capacity);
+          const shared=await sharedCapacity(tx,row,{sessionCapacity:capacity});
+          let resourceReady=true;
+          for(const assignment of data.assignments.filter(a=>!a.released_at)) {
+            const resource=await tx.resource(assignment.resource_id,row.household_id);
+            const interval={startsAt:new Date(+row.starts_at-assignment.preparation_minutes*60000),endsAt:new Date(+row.ends_at+assignment.cleanup_minutes*60000)};
+            if(!resource||resource.archived_at||peakQuantity(await tx.resourceIntervals(assignment.resource_id),interval)>resource.total_quantity)resourceReady=false;
+          }
+          const occupied=service.offers.some(o=>o.rentalPeriod)?await busyUnits(tx,row):0;
+          const offers=data.offers.filter(o=>o.is_enabled).flatMap(o=>{
+            const offer=service.offers.find(item=>item.id===String(o.offer_id));if(!offer)return [];
+            const limitsFor=(people,units)=>limitRentals(limitSharedCapacity(
+              offerAvailability(offer,row,booked,data.assignments,data.rules,usages,people,units),
+              shared,offer,people),offer,occupied,units,people);
+            const availability=limitsFor(input.participants,input.units);
+            const minimum=offer.minParticipants;
+            const minimumUnits=offer.pricingType==='PER_UNIT'?Math.ceil(minimum/offer.participantsPerUnit):1;
+            const reservable=upcoming&&resourceReady&&limitsFor(minimum,minimumUnits).available;
+            let unavailableReason=null;
+            if(!upcoming)unavailableReason='IN_PROGRESS';
+            else if(availability.exclusiveBooked)unavailableReason='EXCLUSIVE_BOOKED';
+            else if(availability.exclusiveUnavailable)unavailableReason='EXCLUSIVE_UNAVAILABLE';
+            else if(!resourceReady)unavailableReason='EQUIPMENT_UNAVAILABLE';
+            else if(offer.rentalPeriod&&availability.remainingUnits<input.units)unavailableReason='RENTAL_UNAVAILABLE';
+            else if(availability.limitedByEquipment||availability.remainingCapacity<Math.min(availability.guestCapacity,input.participants)&&data.rules.some(rule=>String(rule.offer_id)===offer.id))unavailableReason='EQUIPMENT_UNAVAILABLE';
+            else if(!availability.available)unavailableReason=availability.remainingCapacity===0?'FULL':'GROUP_SIZE';
+            return [{offerId:offer.id,pricingType:offer.pricingType,participationMode:offer.participationMode,unitPriceVnd:o.price_override_vnd==null?offer.unitPriceVnd:Number(o.price_override_vnd),
+              ...(offer.rentalPeriod?{rentalPeriod:offer.rentalPeriod,remainingUnits:resourceReady?availability.remainingUnits:0}:{}),available:upcoming&&availability.available&&resourceReady,
+              reservable,unavailableReason,remainingCapacity:resourceReady?availability.remainingCapacity:0}];
+          });
+          if(!offers.length)continue;
+          const locallyOccupied=booked.reduce((total,item)=>total+item.participant_count,0);
+          const exclusive=shared.exclusiveBooked||booked.some(item=>item.is_exclusive);
+          const remainingSeats=exclusive?0:Math.max(0,row.person_capacity-Math.max(locallyOccupied,shared.occupiedPeople));
+          items.push({id:String(row.id),serviceId,placeId:String(row.place_id),startsAt:iso(row.starts_at),endsAt:iso(row.ends_at),personCapacity:row.person_capacity,remainingSeats,
+            remainingCapacity:Math.max(0,...offers.map(o=>o.remainingCapacity)),available:offers.some(o=>o.available),
+            instantBooking:data.slot.instantBooking,holdRequestUntil:holdRequestUntil(row.starts_at),offers});
+        }
+        return {...page(items,result.total,input),timeZone:'Asia/Ho_Chi_Minh',bankTransferAvailable,directPublicBooking};
+      });
+    }
   return {
     async listResources(auth,input) {
       input=query(schemas.resourceQuerySchema,input);return repository.transaction(async tx=>{
@@ -168,16 +258,36 @@ export function createCalendarService({repository,serviceService,roomService,now
       });
     },
     async getSlot(auth,slotId) {
-      return repository.transaction(async tx=>{
+      const result = await repository.transaction(async tx=>{
         const {household}=await context(tx,auth),row=await owned(tx,'slot',slotId,household.id),view=await loadSlot(tx,row),items=await tx.liveItems({slotId});
+        const service=await tx.service(row.service_id,household.id);
+        const revision=service?.published_revision_id?await tx.revision(service.published_revision_id):null;
+        const sessionCapacity=json(revision?.details)?.session_capacity;
+        const shared=row.place_id?await sharedCapacity(tx,row,{sessionCapacity}):null;
         return {
           slot:{...view.slot,...names(await tx.slotLabels(slotId,household.id))},
           resourceNames:namedIds(await tx.assignmentNames(slotId,household.id)),
           offerNames:namedIds(await tx.offerNames(slotId,household.id)),
-          occupiedPeople:items.reduce((sum,item)=>sum+item.participant_count,0),
-          hasExclusiveReservation:items.some(i=>i.is_exclusive),
+          occupiedPeople:Math.max(shared?.occupiedPeople??0,items.reduce((sum,item)=>sum+item.participant_count,0)),
+          hasExclusiveReservation:Boolean(shared?.exclusiveBooked||items.some(i=>i.is_exclusive)),
         };
       });
+      const slot=result.slot;
+      if(slot.salesStatus==='OPEN' && slot.visibility==='PUBLIC' && !slot.archivedAt && Date.parse(slot.startsAt)>+now()){
+        let match;
+        try {
+          const projection=await publicSlots(slot.serviceId,{from:slot.startsAt,to:slot.endsAt,participants:1,units:1},{includePayment:false,slotId});
+          match=projection.items[0];
+        } catch(error) {
+          if(error.code!=='NOT_FOUND')throw error;
+        }
+        slot.bookability=slotBookability(match);
+        if(match){
+          slot.remaining=match.remainingCapacity;
+          slot.remainingSeats=match.remainingSeats;
+        }
+      }
+      return result;
     },
     async serviceBookingPreference(auth,serviceId,instantBooking,requestId) {
       const write=typeof instantBooking==='boolean';
@@ -195,10 +305,10 @@ export function createCalendarService({repository,serviceService,roomService,now
     },
     async createSlot(auth,input,requestId) {
       input=normalize(parse(schemas.slotCreateSchema,input));
-      if(Date.parse(input.startsAt)<=now().getTime())throw new AppError('SLOT_START_IN_PAST');
       if(input.salesStatus==='CANCELLED')throw new AppError('INVALID_REQUEST');
       return repository.transaction(async tx=>{
         const state=await context(tx,auth,{approved:true,write:true});await validateSlot(tx,state,input);
+        await validateSharedCapacity(tx,state.household.id,input);
         const slotId=await tx.createSlot(state.household.id,state.actor.id,input),row=await tx.slot(slotId,state.household.id);
         const instant=input.instantBooking??Boolean((await tx.serviceBookingPreference(input.serviceId))?.instant_booking);
         if(instant)await tx.saveSlotBookingPreference(slotId,true);
@@ -216,11 +326,14 @@ export function createCalendarService({repository,serviceService,roomService,now
         if(token(slotConfiguration(before))===token(configuration))return {slot:before,changed:false};
         if(row.sales_status==='CANCELLED')throw new AppError('INVALID_STATE');
         const items=await tx.liveItems({slotId}),occupied=items.reduce((sum,item)=>sum+item.participant_count,0);
-        const structural=before.startsAt!==input.startsAt||before.endsAt!==input.endsAt||before.placeId!==input.placeId||token(before.assignments)!==token(input.assignments);
+        const structural=before.startsAt!==input.startsAt||before.endsAt!==input.endsAt||before.placeId!==input.placeId||
+          before.visibility!==input.visibility||token(before.assignments)!==token(input.assignments);
         if(items.length&&(structural||input.salesStatus==='CANCELLED'||input.personCapacity<occupied))throw new AppError('CALENDAR_COMMITMENT_CONFLICT');
         if(state.household.approval_status!=='APPROVED'&&(structural||input.salesStatus==='OPEN'||input.personCapacity!==before.personCapacity||token(input.offers)!==token(before.offers)))throw new AppError('HOUSEHOLD_NOT_APPROVED');
         if(input.salesStatus==='CANCELLED')input.assignments=[];
         await validateSlot(tx,state,input,slotId);
+        if(structural||before.salesStatus!==input.salesStatus||before.personCapacity!==input.personCapacity)
+          await validateSharedCapacity(tx,state.household.id,input,slotId);
         if(input.instantBooking!==before.instantBooking){
           if(state.household.approval_status!=='APPROVED')throw new AppError('HOUSEHOLD_NOT_APPROVED');
           await tx.saveSlotBookingPreference(slotId,input.instantBooking);
@@ -302,34 +415,42 @@ export function createCalendarService({repository,serviceService,roomService,now
         return {block:blockOf(await tx.block(blockId,state.household.id)),changed:!row.released_at};
       });
     },
-    async publicSlots(serviceId,input) {
-      id(serviceId);input=query(schemas.publicSlotQuerySchema,input);
-      const {service}=await serviceService.publicDetail(serviceId);
-      if(service.supplyStatus&&service.supplyStatus!=='AVAILABLE')throw new AppError('NOT_FOUND');
+    publicSlots,
+    async roomNights(auth,roomId,input,requestId){
+      const edit=input.open!==undefined;
+      const {month,days,open}=parse(edit?schemas.nightEdit:schemas.monthQuery,input);
       return repository.transaction(async tx=>{
-        await tx.household(service.householdId,true);
-        const result=await tx.listSlots(service.householdId,{...input,serviceId,includeArchived:false},true),items=[];
-        for(const row of result.rows) {
-          if(!row.place_id||!await tx.readyPlace(row.place_id,row.household_id))continue;
-          const data=await loadSlot(tx,row),booked=await tx.liveItems({slotId:row.id}),usages=await tx.usages(row.id);
-          let resourceReady=true;
-          for(const assignment of data.assignments.filter(a=>!a.released_at)) {
-            const resource=await tx.resource(assignment.resource_id,row.household_id);
-            const interval={startsAt:new Date(+row.starts_at-assignment.preparation_minutes*60000),endsAt:new Date(+row.ends_at+assignment.cleanup_minutes*60000)};
-            if(!resource||resource.archived_at||peakQuantity(await tx.resourceIntervals(assignment.resource_id),interval)>resource.total_quantity)resourceReady=false;
+        const state=await context(tx,auth,{write:edit});
+        const room=await owned(tx,'room',roomId,state.household.id);
+        if(room.archived_at)throw new AppError('INVALID_STATE');
+        const blocks=await tx.roomBlocks(roomId),items=await tx.liveItems({roomId});
+        const [year,m]=month.split('-').map(Number);
+        const nights=[],reason='Đóng đêm lưu trú';
+        const selling=room.supply_status==='AVAILABLE'&&room.visibility==='VISIBLE'&&!!room.published_revision_id;
+        for(let i=1;i<=new Date(Date.UTC(year,m,0)).getUTCDate();i++){
+          const day=month+'-'+String(i).padStart(2,'0');
+          const tomorrow=new Date(Date.UTC(year,m-1,i+1)).toISOString().slice(0,10);
+          const startsAt=iso(day+'T'+String(room.check_in_time).slice(0,5)+':00+07:00');
+          const endsAt=iso(tomorrow+'T'+String(room.check_out_time).slice(0,5)+':00+07:00');
+          const hits=r=>overlaps({startsAt,endsAt},{startsAt:r.starts_at,endsAt:r.ends_at});
+          const booking=items.find(hits),blocked=blocks.filter(hits),block=blocked[0];
+          const own=blocked.length===1&&block.reason===reason&&+block.starts_at===Date.parse(startsAt)&&+block.ends_at===Date.parse(endsAt);
+          let status=booking?(booking.reservation_status==='HELD'?'HELD':'BOOKED'):
+            Date.parse(startsAt)<=+now()?'PAST':!selling?'UNLISTED':block?(own?'CLOSED':'BLOCKED'):'OPEN';
+          if(days?.includes(day)){
+            if(!['OPEN','CLOSED'].includes(status))throw new AppError('AVAILABILITY_CONFLICT');
+            if(open&&block){
+              await tx.releaseBlock(block.id);
+              await audit(tx,state,'AVAILABILITY_BLOCK',block.id,'BLOCK_RELEASED',requestId,'Mở bán đêm lưu trú',blockOf(block),blockOf(await tx.block(block.id,state.household.id)));
+            }else if(!open&&!block){
+              const key=await tx.createBlock(state.household.id,state.actor.id,{roomId,resourceId:null,quantity:1,reason,startsAt,endsAt});
+              await audit(tx,state,'AVAILABILITY_BLOCK',key,'BLOCK_CREATED',requestId,reason,null,blockOf(await tx.block(key,state.household.id)));
+            }
+            status=open?'OPEN':'CLOSED';
           }
-          const offers=data.offers.filter(o=>o.is_enabled).flatMap(o=>{
-            const offer=service.offers.find(item=>item.id===String(o.offer_id));if(!offer)return [];
-            const availability=offerAvailability(offer,row,booked,data.assignments,data.rules,usages,input.participants,input.units);
-            return [{offerId:offer.id,pricingType:offer.pricingType,participationMode:offer.participationMode,unitPriceVnd:o.price_override_vnd==null?offer.unitPriceVnd:Number(o.price_override_vnd),
-              available:availability.available&&resourceReady,remainingCapacity:resourceReady?availability.remainingCapacity:0}];
-          });
-          if(!offers.length)continue;
-          items.push({id:String(row.id),serviceId,placeId:String(row.place_id),startsAt:iso(row.starts_at),endsAt:iso(row.ends_at),personCapacity:row.person_capacity,
-            remainingCapacity:Math.max(0,...offers.map(o=>o.remainingCapacity)),available:offers.some(o=>o.available),
-            instantBooking:data.slot.instantBooking,offers});
+          nights.push({day,status,bookingId:booking?.booking_id?String(booking.booking_id):null});
         }
-        return {...page(items,result.total,input),timeZone:'Asia/Ho_Chi_Minh'};
+        return {nights,nightlyPriceVnd:Number(room.nightly_price_vnd),maxGuests:room.max_guests};
       });
     },
     async roomAvailability(roomId,input) {

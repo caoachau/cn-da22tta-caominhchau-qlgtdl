@@ -25,19 +25,20 @@ async function move(tx,book,{from,to,amountVnd,reference,actorId,reason}){
 
 export async function createCancellationObligation(tx,row,{cause,basis,actorId=null,key}){
   const policy=fulfillmentPolicyOf(row);
-  if(!policy)return;
+  const pickup=row.order_kind==='PRODUCT'&&paymentPolicyOf(row);
+  if(!policy&&!pickup)return;
   await assertNoDispute(tx,row);
   if(await tx.obligationDecision(row.id,key))return;
   await finishVoucher(tx,row,{actorId});
   const {book,accounts}=await fulfillmentLedger(tx,row);
   const availableVnd=accounts.PENDING_SERVICE??0;
-  const amounts=cancellationAmounts({policy,totalVnd:Number(row.total_vnd),availableVnd,at:basis,startsAt:row.first_starts_at,cause});
+  const amounts=pickup?{rate:0,guaranteeVnd:0,refundVnd:availableVnd,compensationVnd:0}:cancellationAmounts({policy,totalVnd:Number(row.total_vnd),availableVnd,at:basis,startsAt:row.first_starts_at,cause});
   const reference=`OBLIGATION:${row.id}:${key}`,from='PENDING_SERVICE';
   await move(tx,book,{from,to:'REFUND_DUE',amountVnd:amounts.refundVnd,reference,actorId,reason:'Nghĩa vụ hoàn do đơn không được phục vụ'});
   await move(tx,book,{from,to:'HOUSEHOLD_DUE',amountVnd:amounts.compensationVnd,reference,actorId,reason:'Bồi hoàn theo chính sách hủy. Phí giao dịch bằng 0'});
   await tx.addObligationDecision({booking_id:row.id,book_id:book?.id??null,actor_id:actorId,decision_key:key,cause,
     basis_at:basis,refund_vnd:amounts.refundVnd,compensation_vnd:amounts.compensationVnd,
-    details:JSON.stringify({policyId:policy.id,...amounts,transactionFeeVnd:0})});
+    details:JSON.stringify({policyId:policy?.id??paymentPolicyOf(row).id,...amounts,transactionFeeVnd:0})});
 }
 
 export async function recordAdjustmentRefund(tx,row,{newTotalVnd,proposalId,actorId,at}){
@@ -139,7 +140,12 @@ export async function resolveBookingDispute(tx,state,dispute,input,{canAdjustSet
   const locked=json(dispute.locked_funds);
   if(dispute.book_id&&String(book?.id)!==String(dispute.book_id))throw new AppError('FINANCIAL_CONFLICT');
   const reference=`DISPUTE:${dispute.complaint_id}:RESOLVE`;
-  const previous=book?.source==='DEMO'?(await tx.settlements(row.id)).at(-1):null;
+  const settlement=book?(await tx.settlements(row.id)).at(-1):null;
+  if(book?.source==='PLATFORM_VERIFIED'&&settlement&&input.decision!=='RESTORE'){
+    // A settled production order needs an approved source of funds and debt policy.
+    throw new AppError('REFUND_POLICY_REQUIRED');
+  }
+  const previous=book?.source==='DEMO'?settlement:null;
   const platformDecision=input.responsibility==='PLATFORM'&&input.decision!=='RESTORE';
   if(platformDecision&&!previous)throw new AppError('INVALID_STATE');
   const priorPlatform=previous?(await tx.obligationDecisions(row.id)).filter(decision=>decision.cause==='PLATFORM_REFUND'):[];
@@ -152,6 +158,7 @@ export async function resolveBookingDispute(tx,state,dispute,input,{canAdjustSet
   const affected=previous?Math.max(0,Math.min((evidence.cashServiceVnd??Number(previous.service_vnd))-platformPaid,itemValue==null?Infinity:itemValue-platformPaidForItem)):
     locked.PENDING_SERVICE??0;
   const refund=input.decision==='FULL_REFUND'?affected:input.decision==='PARTIAL_REFUND'?input.refundVnd:0;
+  if(input.decision!=='RESTORE'&&refund<=0)throw new AppError('FINANCIAL_CONFLICT');
   if(refund>affected||(input.decision==='PARTIAL_REFUND'&&(refund<=0||refund>=affected)))throw new AppError('FINANCIAL_CONFLICT');
   if(previous&&refund){
     if(!canAdjustSettlement)throw new AppError('FORBIDDEN');

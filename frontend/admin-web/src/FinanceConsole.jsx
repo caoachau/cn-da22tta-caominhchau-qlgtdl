@@ -48,18 +48,56 @@ export function FinanceConsole({api,source,cooperationEnabled,outboundEnabled,on
             if(onNavigate)onNavigate(section,filters);
             else{setQueue({filters,section});setTab('outbound');}
           }:undefined}/>}
-        {tab==='receipts'&&<Receipts api={api} source={source} initialReview={queue.filters?.needsReview==='true'}/>}
-        {tab==='outbound'&&<OutboundFinance api={api} onBooking={onBooking} initialFilters={queue.filters} initialTab={queue.section} independent={embedded}/>}
+        {tab==='receipts'&&<Receipts api={api} source={source} onBooking={onBooking} initialReview={queue.filters?.needsReview==='true'}/>}
+        {tab==='outbound'&&<OutboundFinance api={api} onBooking={onBooking} onNavigate={onNavigate} initialFilters={queue.filters} initialTab={queue.section} independent={embedded}/>}
         {tab==='expenses'&&(source==='PLATFORM_VERIFIED'?<p className="notice">Chưa mở ghi nhận chi phí trên nguồn thanh toán Production.</p>:<PlatformExpenses api={api} source={source}/>)}
         {tab==='vouchers'&&<FinanceVouchers api={api} production={source==='PLATFORM_VERIFIED'}/>}
         {tab==='policies'&&<><Policies api={api}/>{(outboundEnabled||source==='PLATFORM_VERIFIED')&&<FulfillmentPolicies api={api}/>}</>}
-        {tab==='cooperation'&&<Cooperation api={api} source={source}/>}
+        {tab==='cooperation'&&<Cooperation api={api} source={source} initialHousehold={queue.filters?.payoutHouseholdId}/>}
       </div>
     </div>;
   return embedded?content:<Modal title="Tài chính" wide onClose={onClose}>{content}</Modal>;
 }
 
-function Receipts({api,source,initialReview=false}){
+function ReceiptReview({api,receipt,onClose}){
+  const path=`/admin/finance/receipts/${receipt.id}/notes`;
+  const [pages,setPages]=useState([]),[note,setNote]=useState(''),[saved,setSaved]=useState(false);
+  const key=useRef(null),posting=useRef(false);
+  const state=useRemote(api,path,{before:pages.at(-1)});
+  const save=useCommand(api,()=>{
+    setSaved(true);setNote('');key.current=null;setPages([]);state.reload();
+  });
+  async function submit(event){
+    event.preventDefault();
+    if(posting.current||note.trim().length<5)return;
+    posting.current=true;
+    try{
+      key.current??=crypto.randomUUID();
+      await save.run('POST',path,{note:note.trim(),idempotencyKey:key.current});
+    }finally{posting.current=false;}
+  }
+  return <Modal title="Đối chiếu giao dịch" busy={save.busy} onClose={onClose}>
+    <p>{date(receipt.receivedAt)} · {statuses[receipt.disposition]} · Đã nhận {money(receipt.receivedVnd)}</p>
+    <p>Tham chiếu ngân hàng · {receipt.bankReference??'Chưa có'}</p>
+    <p>Chưa phân bổ khi nhận · {money(receipt.receivedVnd-receipt.appliedVnd)}</p>
+    <p>Đối chiếu người chuyển, thời gian, mã và số tiền với chứng từ. Ghi chú chỉ lưu căn cứ kiểm tra. Việc phân bổ hoặc hoàn tiền cần xử lý riêng theo đơn đã xác minh.</p>
+    <ErrorNotice error={state.error??save.error} onRetry={state.error?state.reload:undefined}/>
+    {state.data?.canReview&&receipt.receivedVnd>receipt.appliedVnd&&<form className="form-stack" onSubmit={submit}>
+      <Field as="textarea" label="Căn cứ và việc cần xử lý tiếp" name="note" required minLength={5} maxLength={2000}
+        value={note} disabled={save.busy} onChange={event=>{key.current=null;setSaved(false);setNote(event.target.value);}}/>
+      <button className="primary" disabled={save.busy||note.trim().length<5}>Lưu ghi chú đối chiếu</button>
+    </form>}
+    {saved&&<p role="status">Đã lưu ghi chú. Trạng thái thanh toán giữ nguyên.</p>}
+    <h4>Nhật ký kiểm tra</h4>
+    {state.loading?<Loading/>:state.data?.items.length===0?<p>Chưa có ghi chú.</p>:state.data?.items.map(item=>
+      <article key={item.id}><small>{date(item.at)} · {item.author??'Quản trị viên'}</small><p>{item.note}</p></article>)}
+    {pages.length>0&&<button className="text-button" onClick={()=>setPages(p=>p.slice(0,-1))}>Mới hơn</button>}
+    {state.data?.nextBefore&&<button className="text-button" onClick={()=>setPages(p=>[...p,state.data.nextBefore])}>Cũ hơn</button>}
+  </Modal>;
+}
+
+function Receipts({api,source,onBooking,initialReview=false}){
+  const [inspecting,setInspecting]=useState(null);
   const [history,setHistory]=useState([]),[issuesOnly,setIssuesOnly]=useState(initialReview);
   const before=history.at(-1);
   const path='/admin/finance/receipts',query=issuesOnly?{needsReview:'true'}:{};
@@ -99,12 +137,17 @@ function Receipts({api,source,initialReview=false}){
     <ErrorNotice error={state.error??reconcile.error} onRetry={state.error?state.reload:undefined}/>
     {state.loading?<Loading/>:items.length===0?<Empty>Chưa có giao dịch trong trang này.</Empty>:
       <div className="table-wrap"><table><thead><tr><th>Đơn / chủ thể</th><th>Mục đích</th><th>Đã nhận</th><th>Đã phân bổ</th><th>Trạng thái</th><th>Thời điểm</th><th>Chi tiết</th></tr></thead>
-        <tbody>{items.map(row=><tr key={row.id}><td><strong>{code(row)}</strong><small>{row.subjectName??'Chưa xác định chủ thể'}</small></td>
+        <tbody>{items.map(row=><tr key={row.id}><td>{row.bookingId&&onBooking?
+          <button className="text-button" type="button" onClick={()=>onBooking(row.bookingId)}>Xem đơn {code(row)}</button>:<strong>{code(row)}</strong>}
+          <small>{row.subjectName??'Chưa xác định chủ thể'}</small>
+          {!row.bookingId&&row.receivedVnd>row.appliedVnd&&<small>Chờ đối chiếu người chuyển và mục đích trước khi xử lý.</small>}</td>
           <td>{purposes[row.purpose]??'Chưa xác định'}</td>
           <td>{money(row.receivedVnd)}</td><td>{money(row.appliedVnd)}</td><td>{statuses[row.disposition]??row.disposition}</td><td>{date(row.receivedAt)}</td>
-          <td><details><summary>Xem tham chiếu</summary><p>{row.bankReference??'Chưa có tham chiếu ngân hàng'}</p><p>{row.paymentCode}</p>
+          <td><button type="button" className="text-button" onClick={()=>setInspecting(row)}>Nhật ký đối chiếu</button>
+            <details><summary>Xem tham chiếu</summary><p>{row.bankReference??'Chưa có tham chiếu ngân hàng'}</p><p>{row.paymentCode}</p>
             <button className="text-button" type="button" onClick={()=>navigator.clipboard.writeText(row.transactionId)}>Sao chép ID</button></details></td></tr>)}</tbody>
       </table></div>}
+    {inspecting&&<ReceiptReview api={api} receipt={inspecting} onClose={()=>setInspecting(null)}/>}
     <div className="toolbar">
       {before&&<button className="secondary" onClick={()=>setHistory(values=>values.slice(0,-1))}>Trang trước</button>}
       {state.data?.nextBefore&&<button className="secondary" onClick={()=>setHistory(values=>[...values,state.data.nextBefore])}>Trang sau</button>}
@@ -182,8 +225,9 @@ function FulfillmentPolicies({api}){
   </section>;
 }
 
-function Cooperation({api,source}){
-  const [household,setHousehold]=useState(null);
+function Cooperation({api,source,initialHousehold}){
+  const [household,setHousehold]=useState(initialHousehold??null),[verificationPages,setVerificationPages]=useState([]);
+  const pending=useRemote(api,'/admin/cooperation/payout-verifications',{before:verificationPages.at(-1)});
   const [filters,setFilters]=useState({}),[pages,setPages]=useState([]);
   const list=useRemote(api,'/admin/cooperation',{...filters,before:pages.at(-1)});
   const revenue=useRemote(api,'/admin/cooperation/revenue');
@@ -194,6 +238,13 @@ function Cooperation({api,source}){
     adminAction.run('POST','/admin/cooperation/terms',{body:form.get('body'),effectiveAt:new Date(form.get('effectiveAt')).toISOString()});
   }
   return <section>
+    <h3>Xác minh tài khoản nhận tiền{pending.data&&` · ${pending.data.total} hồ sơ`}</h3>
+    <ErrorNotice error={pending.error} onRetry={pending.reload}/>
+    {pending.data?.items.map(row=><p key={row.householdId}><button className="text-button" onClick={()=>setHousehold(row.householdId)}>{row.name}</button> · {row.bank} •••• {row.last4}</p>)}
+    {verificationPages.length>0&&<button className="secondary" onClick={()=>setVerificationPages(old=>old.slice(0,-1))}>Trang xác minh trước</button>}
+    {pending.data?.nextBefore&&<button className="secondary" onClick={()=>setVerificationPages(old=>[...old,pending.data.nextBefore])}>Trang xác minh sau</button>}
+    {household&&<HouseholdCooperation key={household} api={api} id={household} source={source}
+      onChanged={()=>{revenue.reload();list.reload();pending.reload();}}/>}
     <h3>Doanh thu phí định kỳ</h3>
     <ErrorNotice error={revenue.error??adminAction.error}/>
     {revenue.data&&<div className="comparison">
@@ -230,7 +281,6 @@ function Cooperation({api,source}){
       </tr>)}</tbody></table></div>}
     <div className="toolbar">{pages.length>0&&<button className="secondary" onClick={()=>setPages(old=>old.slice(0,-1))}>Trang trước</button>}
       {list.data?.nextBefore&&<button className="secondary" onClick={()=>setPages(old=>[...old,list.data.nextBefore])}>Trang sau</button>}</div>
-    {household&&<HouseholdCooperation key={household} api={api} id={household} source={source} onChanged={()=>{revenue.reload();list.reload();}}/>}
   </section>;
 }
 
@@ -240,6 +290,7 @@ function HouseholdCooperation({api,id,source,onChanged}){
   const state=useRemote(api,path),command=useCommand(api,()=>{attempt.current=null;state.reload();onChanged();});
   const data=state.data;
   const [operation,setOperation]=useState('NORMAL'),[reason,setReason]=useState('');
+  const [accountReason,setAccountReason]=useState('');
   function simulateFee(invoice){
     const amountVnd=invoice.amountVnd-invoice.appliedVnd;
     if(attempt.current?.intentId!==invoice.intentId||attempt.current.amountVnd!==amountVnd){
@@ -255,9 +306,18 @@ function HouseholdCooperation({api,id,source,onChanged}){
       {data.paidThrough&&<p>Đã đóng phí đến {date(data.paidThrough)}</p>}
       {data.payout&&<section>
         <p>{data.payout.bank} · {data.payout.recipient.holder} · {data.payout.recipient.accountNumber}</p>
-        {data.payout.verifiedAt?<p>Đã xác minh {date(data.payout.verifiedAt)}</p>:
+        {data.payout.verifiedAt?<p>Đã xác minh {date(data.payout.verifiedAt)}</p>:data.payout.supplementReason?
+          <p>Đã yêu cầu bổ sung · {data.payout.supplementReason}</p>:<>
           <button className="secondary" disabled={command.busy} onClick={()=>command.run('POST',`${path}/verify-payout`,
-            {version:data.payout.version,last4:data.payout.last4})}>Xác minh tài khoản</button>}
+            {version:data.payout.version,last4:data.payout.last4})}>Xác minh tài khoản</button>
+          <form className="inline-filter" onSubmit={event=>{
+            event.preventDefault();
+            command.run('POST',`${path}/payout-supplement`,{version:data.payout.version,last4:data.payout.last4,reason:accountReason});
+          }}>
+            <Field label="Thông tin hộ cần bổ sung" name="accountReason" minLength={5} maxLength={1000} required
+              value={accountReason} onChange={event=>setAccountReason(event.target.value)}/>
+            <button className="secondary" disabled={command.busy}>Yêu cầu bổ sung</button>
+          </form></>}
       </section>}
       <form className="inline-filter" onSubmit={event=>{event.preventDefault();command.run('PATCH',`${path}/operation`,{operation,reason});}}>
         <Field label="Hoạt động" as="select" name="operation" value={operation} onChange={event=>setOperation(event.target.value)}>

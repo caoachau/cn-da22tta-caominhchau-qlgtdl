@@ -3,7 +3,7 @@ part of 'app.dart';
 Widget _publicTargetPage(TourismApi api, String type, String id) =>
     switch (type) {
       'households' => PublicHouseholdPage(api: api, id: id),
-      'products' => _PublicProductPage(api: api, id: id),
+      'products' => PublicProductPage(api: api, id: id),
       'articles' => _PublicArticlePage(api: api, id: id),
       _ => PublicDetail(
         api: api,
@@ -23,6 +23,7 @@ Future<void> _toggleSaved(
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          duration: const Duration(milliseconds: 1600),
           content: Text(
             api.saved.contains(type, id)
                 ? 'Đã lưu trên thiết bị này.'
@@ -56,9 +57,18 @@ class _SavedButton extends StatelessWidget {
           ? 'Gỡ khỏi Đã lưu'
           : 'Lưu trên thiết bị',
       onPressed: () => _toggleSaved(context, api, type, id),
-      icon: Icon(
-        api.saved.contains(type, id) ? Icons.favorite : Icons.favorite_border,
-        color: uiGreen,
+      icon: AnimatedSwitcher(
+        duration: _motion(context),
+        transitionBuilder: (child, animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          api.saved.contains(type, id) ? Icons.favorite : Icons.favorite_border,
+          key: ValueKey(api.saved.contains(type, id)),
+          size: 21,
+          color: api.saved.contains(type, id)
+              ? const Color(0xffcf3558)
+              : uiGreen,
+        ),
       ),
     ),
   );
@@ -264,13 +274,23 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage>
             ),
             if (_strings(details['aliases']).isNotEmpty)
               Text('Còn gọi: ${_strings(details['aliases']).join(', ')}'),
-            Text('${details['locality'] ?? 'Chưa cập nhật địa phương'}'),
-            PublicGallery(
-              key: ValueKey(h['revisionId']),
-              api: widget.api,
-              endpoint: '/public/households/${widget.id}/images',
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.place_outlined, color: _customerGreen),
+              title: Text(
+                '${details['locality'] ?? 'Chưa cập nhật địa phương'}',
+              ),
             ),
-            Text('${h['body'] ?? ''}'),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: PublicGallery(
+                key: ValueKey(h['revisionId']),
+                api: widget.api,
+                endpoint: '/public/households/${widget.id}/images',
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('${h['body'] ?? ''}', style: const TextStyle(height: 1.6)),
             for (final section in records(details['introductionSections'])) ...[
               const SizedBox(height: 12),
               Text(
@@ -289,12 +309,20 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage>
               icon: const Icon(Icons.ios_share),
               label: const Text('Chia sẻ trang hộ'),
             ),
-            _PublicInformation(
-              api: widget.api,
-              type: 'HOUSEHOLD',
-              id: widget.id,
+            Card(
+              child: ExpansionTile(
+                title: const Text('Thông tin và liên hệ'),
+                leading: const Icon(Icons.info_outline),
+                children: [
+                  _PublicInformation(
+                    api: widget.api,
+                    type: 'HOUSEHOLD',
+                    id: widget.id,
+                  ),
+                  _HouseholdContact(api: widget.api, householdId: widget.id),
+                ],
+              ),
             ),
-            _HouseholdContact(api: widget.api, householdId: widget.id),
             TextButton.icon(
               onPressed: () =>
                   openChat(context, widget.api, 'HOUSEHOLD', widget.id),
@@ -330,6 +358,18 @@ class _PublicHouseholdPageState extends State<PublicHouseholdPage>
               for (final row in records(object(data[kind.path])['items']))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox.square(
+                      dimension: 54,
+                      child: PublicCover(
+                        api: widget.api,
+                        endpoint: '/public/${kind.path}/${row['id']}/images',
+                        height: 54,
+                        fallback: const Icon(Icons.cottage_outlined),
+                      ),
+                    ),
+                  ),
                   title: Text(titleOf(row)),
                   subtitle: Text(
                     kind == PublicKind.place
@@ -508,7 +548,9 @@ class _PublicArticlePageState extends State<_PublicArticlePage> {
         if (snapshot.hasError) {
           return ErrorPanel(
             snapshot.error!,
-            retry: () => setState(() => future = load()),
+            retry: () => setState(() {
+              future = load();
+            }),
           );
         }
         if (!snapshot.hasData) {
@@ -529,7 +571,20 @@ class _PublicArticlePageState extends State<_PublicArticlePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (_demoEditorialArticle(article) case final Widget photo)
-                      photo,
+                      photo
+                    else if (article['householdId'] != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: PublicCover(
+                          api: widget.api,
+                          endpoint:
+                              '/public/households/${article['householdId']}/images',
+                          height: 204,
+                          fallback: const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     Text(
                       title,
                       style: Theme.of(context).textTheme.headlineMedium
@@ -572,17 +627,17 @@ class _PublicArticlePageState extends State<_PublicArticlePage> {
   );
 }
 
-class _PublicProductPage extends StatefulWidget {
-  const _PublicProductPage({required this.api, required this.id});
+class PublicProductPage extends StatefulWidget {
+  const PublicProductPage({required this.api, required this.id});
   final TourismApi api;
   final String id;
 
   @override
-  State<_PublicProductPage> createState() => _PublicProductPageState();
+  State<PublicProductPage> createState() => PublicProductPageState();
 }
 
-class _PublicProductPageState extends State<_PublicProductPage>
-    with RefreshOnChanges<_PublicProductPage> {
+class PublicProductPageState extends State<PublicProductPage>
+    with RefreshOnChanges<PublicProductPage> {
   late Future<Json> future;
 
   void load() {
@@ -623,32 +678,57 @@ class _PublicProductPageState extends State<_PublicProductPage>
         }
         final product = object(snapshot.data!['product']);
         final householdId = product['householdId'].toString();
-        final price = product['referencePriceVnd'];
-        final unit = product['priceUnit'];
+        final purchase = product['purchaseState'];
+        final canBuy = purchase == 'BUY';
+        final unit = productUnitLabels[product['saleUnit']];
+        final pickup = object(product['pickupInfo']);
+        final supply = switch (purchase) {
+          'BUY' => 'Còn ${productQuantity(product['availableMinor'])} $unit',
+          'SOLD_OUT' => 'Hết hàng',
+          'PAUSED' => 'Tạm ngưng nhận đơn',
+          'ASK' => 'Cần hỏi trước',
+          'SEASONAL' => 'Có theo mùa',
+          _ =>
+            productSupply[product['availability']] ??
+                'Hỏi hộ về khả năng cung cấp',
+        };
+        final phone = phoneUri(product['contactPhone'] as String?);
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            PublicGallery(
-              key: ValueKey(product['publishedRevisionId']),
-              api: widget.api,
-              endpoint: '/public/products/${widget.id}/images',
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: PublicGallery(
+                key: ValueKey(product['publishedRevisionId']),
+                api: widget.api,
+                endpoint: '/public/products/${widget.id}/images',
+              ),
             ),
             const SizedBox(height: 14),
             Text(
               titleOf(product),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
-            if (price is num)
-              Text(
-                '${money(price.toInt())}${unit == null ? '' : ' / $unit'}',
-                style: const TextStyle(
-                  color: _customerGreen,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            if (product['categoryName'] case final String name) Text(name),
+            Text(
+              publicProductPrice(product),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: _customerGreen),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Chip(label: Text(supply), backgroundColor: _customerMint),
+            ),
             const SizedBox(height: 12),
             Text(product['body']?.toString() ?? ''),
+            if ((pickup['address'] ?? product['pickup'])
+                case final String address)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.place_outlined),
+                title: const Text('Nhận sản phẩm trực tiếp tại hộ'),
+                subtitle: Text(address),
+              ),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -665,20 +745,50 @@ class _PublicProductPageState extends State<_PublicProductPage>
                 PublicHouseholdPage(api: widget.api, id: householdId),
               ),
             ),
-            const Text(
-              'Trao đổi với hộ về số lượng, giá và cách nhận sản phẩm.',
-            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                FilledButton.icon(
-                  onPressed: () =>
-                      openChat(context, widget.api, 'HOUSEHOLD', householdId),
+                if (canBuy)
+                  FilledButton.icon(
+                    onPressed: () async {
+                      if (!widget.api.signedIn)
+                        await openAuthentication(context, widget.api);
+                      if (!context.mounted || !widget.api.signedIn) return;
+                      _push(
+                        context,
+                        _ProductCheckout(api: widget.api, product: product),
+                      );
+                    },
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text('Đặt mua'),
+                  ),
+                if (purchase == 'SOLD_OUT')
+                  const FilledButton(onPressed: null, child: Text('Hết hàng')),
+                OutlinedButton.icon(
+                  onPressed: () => openChat(
+                    context,
+                    widget.api,
+                    'HOUSEHOLD',
+                    householdId,
+                    initialMessage:
+                        'Tôi muốn hỏi mua ${titleOf(product)}. Nhà mình còn hàng không?',
+                  ),
                   icon: const Icon(Icons.forum_outlined),
-                  label: const Text('Nhắn tin với hộ'),
+                  label: Text(switch (purchase) {
+                    'ASK' => 'Hỏi sản phẩm',
+                    'SEASONAL' => 'Hỏi khả năng cung cấp',
+                    _ => 'Liên hệ hộ',
+                  }),
                 ),
+                if (phone != null)
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _openExternal(context, phone, product['contactPhone']),
+                    icon: const Icon(Icons.call_outlined),
+                    label: const Text('Gọi hộ'),
+                  ),
                 OutlinedButton.icon(
                   onPressed: () => _sharePublic(
                     context,
@@ -715,7 +825,9 @@ class _HouseholdProductsPageState extends State<_HouseholdProductsPage>
   void initState() {
     super.initState();
     watchChanges(widget.api, {'catalog'}, () async {
-      setState(() => future = load());
+      setState(() {
+        future = load();
+      });
       await future;
     });
   }
@@ -736,7 +848,9 @@ class _HouseholdProductsPageState extends State<_HouseholdProductsPage>
         if (snapshot.hasError) {
           return ErrorPanel(
             snapshot.error!,
-            retry: () => setState(() => future = load()),
+            retry: () => setState(() {
+              future = load();
+            }),
           );
         }
         if (!snapshot.hasData) {
@@ -754,11 +868,7 @@ class _HouseholdProductsPageState extends State<_HouseholdProductsPage>
                 child: ExpansionTile(
                   leading: const Icon(Icons.storefront_outlined),
                   title: Text(titleOf(product)),
-                  subtitle: Text(
-                    product['referencePriceVnd'] is num
-                        ? '${money((product['referencePriceVnd'] as num).toInt())}${product['priceUnit'] == null ? '' : ' / ${product['priceUnit']}'}'
-                        : 'Liên hệ hộ để biết giá',
-                  ),
+                  subtitle: Text(publicProductPrice(product)),
                   children: [
                     PublicGallery(
                       key: ValueKey(product['publishedRevisionId']),
@@ -767,7 +877,21 @@ class _HouseholdProductsPageState extends State<_HouseholdProductsPage>
                     ),
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(product['body'].toString()),
+                      child: Column(
+                        children: [
+                          Text(product['body'].toString()),
+                          TextButton(
+                            onPressed: () => _push(
+                              context,
+                              PublicProductPage(
+                                api: widget.api,
+                                id: '${product['id']}',
+                              ),
+                            ),
+                            child: const Text('Xem sản phẩm và liên hệ'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -1131,7 +1255,7 @@ class _PublicInformationState extends State<_PublicInformation> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Text(
           stamp == null
-              ? 'Chưa có xác nhận còn khớp thông tin/giá hiện tại.'
+              ? 'Hộ chưa xác nhận lại thông tin và giá hiện tại. Bạn có thể nhắn tin để hỏi trước khi đặt.'
               : 'Hộ xác nhận thông tin/giá: ${dateText(stamp.toUtc().add(const Duration(hours: 7)))} (giờ Việt Nam).',
           style: const TextStyle(fontSize: 12, color: uiMuted),
         ),
@@ -1160,7 +1284,10 @@ class _SavedCatalogPageState extends State<SavedCatalogPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Đã lưu')),
+    appBar: AppBar(
+      title: const Text('Đã lưu'),
+      actions: [_CustomerCartButton(widget.api)],
+    ),
     body: FutureBuilder<void>(
       future: future,
       builder: (context, s) {
@@ -1187,58 +1314,89 @@ class _SavedCatalogPageState extends State<SavedCatalogPage> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('Nội dung được lưu trên thiết bị này.'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            for (final (type, label) in <(String?, String)>[
-                              (null, 'Tất cả'),
-                              ('households', 'Hộ dân'),
-                              ('rooms', 'Lưu trú'),
-                              ('services', 'Dịch vụ'),
-                              ('products', 'Đặc sản'),
-                              ('articles', 'Bài viết'),
-                              ('places', 'Điểm phục vụ'),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(label),
-                                  selected: kind == type,
-                                  onSelected: (_) =>
-                                      setState(() => kind = type),
+                if (refs.isNotEmpty ||
+                    MediaQuery.sizeOf(context).width >= 600) ...[
+                  const Text(
+                    'Lưu trên thiết bị này',
+                    style: TextStyle(color: _customerMuted, fontSize: 13),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final (type, label) in <(String?, String)>[
+                                (null, 'Tất cả'),
+                                ('households', 'Hộ dân'),
+                                ('rooms', 'Lưu trú'),
+                                ('services', 'Dịch vụ'),
+                                ('products', 'Đặc sản'),
+                                ('articles', 'Bài viết'),
+                                ('places', 'Điểm phục vụ'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(label),
+                                    selected: kind == type,
+                                    onSelected: (_) =>
+                                        setState(() => kind = type),
+                                  ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: newestFirst
-                          ? 'Đang hiển thị mục lưu gần nhất trước'
-                          : 'Đang hiển thị mục lưu lâu nhất trước',
-                      onPressed: () =>
-                          setState(() => newestFirst = !newestFirst),
-                      icon: const Icon(Icons.sort_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                      IconButton(
+                        tooltip: newestFirst
+                            ? 'Đang hiển thị mục lưu gần nhất trước'
+                            : 'Đang hiển thị mục lưu lâu nhất trước',
+                        onPressed: () =>
+                            setState(() => newestFirst = !newestFirst),
+                        icon: const Icon(Icons.sort_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (filtered.isEmpty)
-                  EmptyPanel(
-                    refs.isEmpty
-                        ? 'Chạm vào trái tim ở trang giới thiệu để lưu những nơi bạn muốn ghé.'
-                        : 'Bạn chưa lưu nội dung thuộc nhóm này.',
-                    action: widget.onBrowse == null
-                        ? null
-                        : FilledButton(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 48,
+                      horizontal: 12,
+                    ),
+                    child: Column(
+                      children: [
+                        const CustomPaint(
+                          size: Size(160, 136),
+                          painter: _DeltaArt(_Scene.map),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          refs.isEmpty
+                              ? 'Lưu lại nơi bạn muốn đến'
+                              : 'Nhóm này chưa có mục đã lưu',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Chạm vào trái tim trên ảnh để lưu địa điểm và dịch vụ trên thiết bị này.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: _customerMuted),
+                        ),
+                        if (widget.onBrowse != null) ...[
+                          const SizedBox(height: 20),
+                          FilledButton(
                             onPressed: widget.onBrowse,
                             child: const Text('Khám phá dịch vụ'),
                           ),
+                        ],
+                      ],
+                    ),
                   ),
                 for (final ref in filtered)
                   _SavedRow(
@@ -1312,6 +1470,26 @@ class _SavedRowState extends State<_SavedRow> {
       };
       final unavailable =
           s.error is ApiFailure && (s.error as ApiFailure).code == 'NOT_FOUND';
+      if (s.hasData && ['rooms', 'services', 'places'].contains(type))
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: _ListingCard(
+            api: widget.api,
+            item: _Listing(
+              PublicKind.values.firstWhere((k) => k.path == type),
+              object(s.data![root]),
+            ),
+          ),
+        );
+      if (s.hasData)
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: _CatalogExtraCard(
+            api: widget.api,
+            type: type,
+            row: object(s.data![root]),
+          ),
+        );
       return Card(
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(
@@ -1529,7 +1707,7 @@ class _EstimatePageState extends State<EstimatePage> {
                 '${a['name']} · ${money((a['unitPriceVnd'] as num).toInt())}/đơn vị',
                 kind: InputKind.integer,
                 min: 0,
-                max: (a['maxQuantity'] as num).toDouble(),
+                max: (a['maxQuantity'] as num? ?? 100000).toDouble(),
               ),
           ],
         ),
@@ -1603,7 +1781,9 @@ class _EstimatePageState extends State<EstimatePage> {
         if (s.hasError) {
           return ErrorPanel(
             s.error!,
-            retry: () => setState(() => loading = load()),
+            retry: () => setState(() {
+              loading = load();
+            }),
           );
         }
         if (s.connectionState == ConnectionState.waiting) {

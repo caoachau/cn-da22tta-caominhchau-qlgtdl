@@ -36,7 +36,7 @@ export async function demoBookingBook(tx,row){
 }
 
 export async function settlementBookingBook(tx,row,source){
-  if(!['DEMO','PLATFORM_VERIFIED'].includes(source)||paymentPolicyOf(row)?.source!==source||!fulfillmentPolicyOf(row))throw new AppError('NOT_FOUND');
+  if(!['DEMO','PLATFORM_VERIFIED'].includes(source)||paymentPolicyOf(row)?.source!==source||(row.order_kind!=='PRODUCT'&&!fulfillmentPolicyOf(row)))throw new AppError('NOT_FOUND');
   const book=await tx.bookForBooking(row.id,source,true);
   if(!book)throw new AppError('NOT_FOUND');
   return book;
@@ -60,7 +60,9 @@ export async function settleBooking(tx,state,input,{source='DEMO'}={}){
   if(history.length||!terminalSettlementStates.includes(row.status))throw new AppError('INVALID_STATE');
   await assertNoDispute(tx,row);
   const {accounts}=await financeLedgerOf(tx,book);
-  const items=await tx.bookingItems(row.current_reservation_set_id);
+  const items=row.order_kind==='PRODUCT'
+    ? (await tx.bookingProductItems(row.current_reservation_set_id)).map(item=>({...item,outcome:item.picked_up_at?'SERVED':'UNRESOLVED'}))
+    : await tx.bookingItems(row.current_reservation_set_id);
   const decisions=await tx.obligationDecisions(row.id);
   const snapshot=json(row.terms_snapshot)?.contract?.financePolicy,feeBps=snapshot?.transactionFeeBps;
   if(!Number.isInteger(feeBps)||feeBps<0||feeBps>10000)throw new AppError('FINANCIAL_CONFLICT');

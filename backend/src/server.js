@@ -63,23 +63,36 @@ try {
   const serviceService = createServiceService({ repository: createServiceRepository(database) });
   const roomService = createRoomService({ repository: createRoomRepository(database) });
   const storage = createImageStorage();
-  const contentService = createContentService({ repository: createContentRepository(database), storage });
-  const calendarService = createCalendarService({repository:createCalendarRepository(database),serviceService,roomService});
   const paymentProvider=polling?createSePayPollingProvider(polling):null;
   if(polling)await database.withConnection(async connection=>{
     for(const table of ['sepay_poll_state','sepay_poll_exceptions','slot_booking_preferences','service_booking_preferences','sepay_webhook_inbox','finance_verified_outbound_transfers']){
       await connection.query(`SELECT 1 FROM ${table} LIMIT 0`);
     }
   });
-  const bookingRepository=createBookingRepository(database);
+  const productOrders=await database.withConnection(async connection=>{
+    const [[schema]]=await connection.query(`SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='booking_product_items'
+    ) AND EXISTS (
+      SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='bookings' AND column_name='order_kind'
+    ) AND EXISTS (
+      SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='product_inventory'
+    ) AS supported`);
+    return Number(schema.supported) === 1;
+  });
+  const contentService = createContentService({ repository: createContentRepository(database,{productOrders}), storage });
+  const bookingRepository=createBookingRepository(database,{productOrders});
   const payoutKey=polling?Buffer.from(hkdfSync('sha256',fulfillmentSecret,Buffer.alloc(0),'nep-production-payout-v1',32)):null;
   const cooperation=polling?createCooperation({repository:bookingRepository,provider:paymentProvider,key:payoutKey}):null;
   const bookingService=createBookingService({repository:bookingRepository,paymentProvider,cooperation,
+    directPublicBooking:true,productOrders,
     outboundOptions:polling?{key:payoutKey,permit:()=>true}:null,
     financeLedgerEnabled:Boolean(paymentProvider),fulfillmentSecret,fulfillmentStorage:storage});
+  const calendarService = createCalendarService({repository:createCalendarRepository(database),serviceService,roomService,
+    directPublicBooking:true,
+    publicBankTransferAvailable:at=>bookingService.publicBankTransferAvailable(at)});
   const customerService = createCustomerService({repository:createCustomerRepository(database),serviceService,roomService,catalogService});
   const customerRequestService = createCustomerRequestService({database,serviceService,fulfillmentEnabled:Boolean(fulfillmentSecret)});
-  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, changeFeed, workspace: { database, storage }, trustProxy: options.trustProxy,
+  const app = createApp({ checkDatabase: () => database.check(), logger, authService, householdService, catalogService, serviceService, roomService, contentService, calendarService, bookingService, customerService, customerRequestService, changeFeed, workspace: { database, storage, financeSource: paymentProvider?.source }, trustProxy: options.trustProxy,
     apiRouter:paymentProvider?createFinanceRouter(bookingService,authService,cooperation):undefined });
   server = await new Promise((resolve, reject) => {
     const listener = app.listen(port, process.env.API_BIND_HOST??'0.0.0.0', () => resolve(listener));
@@ -89,7 +102,10 @@ try {
   if(polling)stopPaymentPolling=startSePayPollingWorker({database,config:polling,provider:paymentProvider,
     ingest:event=>bookingService.ingestPolledPayment(event),report:code=>logger[code==='SEPAY_WEBHOOK_VERIFIED'?'info':'warn']({event:'sepay_poll',code},'SePay polling')});
   stopBookingExpiry=startBookingExpiry({expireHolds:async()=>{await bookingService.expireHolds();await customerRequestService.expireHolds();},
-    sweepFulfillment:polling?()=>bookingService.sweepFulfillment():undefined},logger);
+    sweepFulfillment:polling?()=>bookingService.sweepFulfillment():undefined,
+    sweepOutbound:polling?()=>bookingService.sweepOutbound():undefined,
+    sweepRenewals:cooperation?.sweepRenewals,
+    sweepPayoutReview:polling?()=>bookingService.sweepPayoutReview():undefined},logger);
 } catch (error) {
   logger.error({ event: 'startup_failed', code: error instanceof AuthConfigError ? error.code : databaseErrorCode(error) }, 'Startup failed');
   try {

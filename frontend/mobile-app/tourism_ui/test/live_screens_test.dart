@@ -225,18 +225,26 @@ void main() {
         expect(find.byTooltip('Mở giỏ đặt chỗ'), findsNothing);
       }
 
-      await tab('Lịch');
+      await tab('Lịch khách');
+      await tester.tap(find.byTooltip('Tùy chọn lịch'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Tháng'));
       await tester.pumpAndSettle();
       final month = agenda.last.queryParameters;
-      await tab('Đơn đặt');
-      expect(find.text('Ghi đơn trực tiếp'), findsOneWidget);
-      await tab('Dịch vụ');
-      expect(find.text('Phòng lưu trú'), findsOneWidget);
-      await tab('Quản lý');
+      await tab('Đơn khách');
+      expect(find.text('Ghi đơn khách'), findsOneWidget);
+      await tab('Sổ tiền');
+      expect(find.textContaining('Khách trả trực tiếp'), findsOneWidget);
+      await tab('Thêm');
+      await tester.tap(find.text('Xem tất cả dịch vụ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Phòng ở'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Kinh doanh'), 250);
       expect(find.text('Kinh doanh'), findsOneWidget);
-      await tab('Tổng quan');
-      await tab('Lịch');
+      await tab('Hôm nay');
+      await tab('Lịch khách');
       expect(find.textContaining('Tháng '), findsOneWidget);
       expect(agenda.last.queryParameters, month);
       await tester.tap(find.byTooltip('Tin nhắn'));
@@ -307,13 +315,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Máy chủ không chấp nhận bộ lọc của màn này. Hãy thử tải lại.'),
+      find.text('Chưa tải được việc của hộ. Hãy thử lại.'),
       findsOneWidget,
     );
     expect(find.text('Đơn cần xác nhận'), findsNothing);
     expect(find.text('Chưa có đơn hoặc yêu cầu cần xử lý.'), findsNothing);
 
     available = true;
+    await tester.ensureVisible(find.text('Thử lại'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Thử lại'));
     await tester.pumpAndSettle();
     expect(find.text('Thử lại'), findsNothing);
@@ -470,9 +480,7 @@ void main() {
       );
       addTearDown(api.dispose);
       await api.restore();
-      await tester.pumpWidget(
-        ConnectedTourismApp(api: api, showWelcome: false),
-      );
+      await tester.pumpWidget(ConnectedTourismApp(api: api));
       await tester.pumpAndSettle();
       final scroll = find
           .descendant(
@@ -524,9 +532,7 @@ void main() {
       );
       addTearDown(api.dispose);
       await api.restore();
-      await tester.pumpWidget(
-        ConnectedTourismApp(api: api, showWelcome: false),
-      );
+      await tester.pumpWidget(ConnectedTourismApp(api: api));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cá nhân').last);
       await tester.pumpAndSettle();
@@ -548,17 +554,20 @@ void main() {
       });
       expect(api.isHousehold, false);
       expect(find.text('Người dùng thật từ API'), findsOneWidget);
+      expect(find.text('Địa điểm yêu thích'), findsWidgets);
+      await tester.tap(find.byTooltip('Cài đặt tài khoản'));
+      await tester.pumpAndSettle();
       expect(find.text('Khách thành viên'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
   testWidgets(
-    'room submission sends the exact revision and price token; pending content becomes read-only',
+    'room publication sends the exact revision and price token and leaves the room editable',
     (tester) async {
       await phone(tester);
       Json? submitted;
       Json? edit;
-      var pending = false;
+      var published = false;
       Json view() => {
         'room': {
           'id': '9007199254740994',
@@ -569,6 +578,7 @@ void main() {
           'supplyStatus': 'AVAILABLE',
           'visibility': 'VISIBLE',
           'archivedAt': null,
+          if (published) 'publishedRevisionId': '9007199254740996',
         },
         'profile': {
           'revisionId': edit == null ? '9007199254740995' : '9007199254740996',
@@ -584,9 +594,11 @@ void main() {
             'houseRules': [],
           },
           'terms': {'includedItems': [], 'excludedItems': []},
-          'status': pending ? 'PENDING' : 'DRAFT',
+          'status': published ? 'APPROVED' : 'DRAFT',
         },
-        'publishedProfile': null,
+        'publishedProfile': published
+            ? {'revisionId': '9007199254740996', 'status': 'APPROVED'}
+            : null,
       };
       final api = TourismApi(
         baseUrl: 'http://127.0.0.1/api/v1',
@@ -607,7 +619,7 @@ void main() {
           }
           if (request.url.path.endsWith('/submissions')) {
             submitted = object(jsonDecode(request.body));
-            pending = true;
+            published = true;
             return ok({...view(), 'changed': true});
           }
           if (request.method == 'PUT' &&
@@ -645,12 +657,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final submit = find.text('Tiếp tục');
+      final submit = find.text('Xem lại để công khai');
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(submitted, isNull);
-      expect(find.text('Xác nhận gửi xét duyệt'), findsOneWidget);
+      expect(find.text('Xác nhận công khai'), findsOneWidget);
       final editButton = find.text('Sửa thông tin');
       await tester.ensureVisible(editButton);
       await tester.tap(editButton);
@@ -664,7 +676,7 @@ void main() {
       expect(edit?['revisionId'], '9007199254740995');
       expect(submitted, isNull);
       expect(find.text('Phòng hướng vườn đã sửa'), findsOneWidget);
-      final confirm = find.text('Gửi Admin duyệt');
+      final confirm = find.widgetWithText(FilledButton, 'Công khai');
       await tester.ensureVisible(confirm);
       await tester.tap(confirm);
       await tester.pumpAndSettle();
@@ -673,14 +685,12 @@ void main() {
         'version': 4,
         'pricingToken': 'a' * 64,
       });
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Sửa nội dung'),
-            )
-            .onPressed,
-        isNull,
+      await tester.scrollUntilVisible(
+        find.text('Xem trang đang công khai'),
+        180,
       );
+      expect(find.text('Xem trang đang công khai'), findsOneWidget);
+      expect(find.text('Sửa thông tin'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -795,9 +805,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tham quan'));
       await tester.pumpAndSettle();
+      await fill('defaultDurationMinutes', '120');
+      await tester.tap(find.text('Tiếp tục thiết lập giá'));
+      await tester.pumpAndSettle();
+      await fill('quickOffer.maxParticipants', '10');
       await fill('quickOffer.unitPriceVnd', '150000');
-      await fill('quickOffer.scopeDescription', 'Vé tham quan và hướng dẫn.');
-      final submit = find.text('Tiếp tục');
+      expect(
+        find.byKey(const ValueKey('field-quickOffer.scopeDescription')),
+        findsNothing,
+      );
+      final submit = find.text('Lưu và xem lại');
       await tester.tap(submit);
       await tester.pumpAndSettle();
       expect(writes, 1);
@@ -812,8 +829,16 @@ void main() {
       expect(initialRequest?['defaultPlaceId'], '1');
       expect(initialRequest, isNot(contains('quickOffer')));
       expect(object(initialRequest?['initialOffer'])['unitPriceVnd'], 150000);
-      expect(find.textContaining('Khách ghép theo người'), findsOneWidget);
-      final send = find.widgetWithText(FilledButton, 'Gửi Admin duyệt');
+      final offer = find.textContaining('Tham gia theo người');
+      expect(
+        offer,
+        findsOneWidget,
+        reason: tester
+            .widgetList<Text>(find.byType(Text))
+            .map((w) => w.data)
+            .join('\n'),
+      );
+      final send = find.widgetWithText(FilledButton, 'Công khai');
       await tester.ensureVisible(send);
       expect(tester.widget<FilledButton>(send).onPressed, isNull);
       expect(tester.takeException(), isNull);
@@ -849,6 +874,7 @@ void main() {
                       initial: {
                         ...profileDefaults(ResourceKind.room),
                         'title': 'Phòng thử nghiệm',
+                        'body': 'Phòng nghỉ dành cho khách trải nghiệm tại nhà vườn.',
                       },
                       save: (data) async {
                         saved = data;
@@ -868,9 +894,24 @@ void main() {
       final price = find.byKey(const ValueKey('field-nightlyPriceVnd'));
       await tester.ensureVisible(price);
       expect(tester.widget<TextFormField>(price).controller?.text, isEmpty);
+      final guests = find.byKey(const ValueKey('field-maxGuests'));
+      expect(tester.widget<TextFormField>(guests).controller?.text, isEmpty);
+      await tester.enterText(guests, '2');
       await tester.enterText(price, '0');
-      await tester.tap(find.widgetWithText(FilledButton, 'Lưu nháp'));
+      FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
+      final save = find.widgetWithText(FilledButton, 'Lưu nháp');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        saved,
+        isNotNull,
+        reason: tester
+            .widgetList<Text>(find.byType(Text))
+            .map((w) => w.data)
+            .join('\n'),
+      );
       expect(saved!['nightlyPriceVnd'], 0);
       expect(saved!['checkInTime'], '14:00');
       expect(saved!['maxGuests'], 2);

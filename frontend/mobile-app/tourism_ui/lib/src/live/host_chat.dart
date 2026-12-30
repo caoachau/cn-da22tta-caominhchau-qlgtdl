@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'media.dart' show PublicCover;
 import 'app.dart' show PublicDetail, PublicKind, PublicHouseholdPage;
 import 'bookings.dart' show BookingDetailPage, bookingKey;
 import 'calendar.dart' show calendarTime;
@@ -18,8 +20,9 @@ Future<void> openChat(
   BuildContext context,
   TourismApi api,
   String kind,
-  String id,
-) async {
+  String id, {
+  String? initialMessage,
+}) async {
   if (!api.signedIn) await openAuthentication(context, api);
   if (!context.mounted || !api.signedIn) return;
   final epoch = api.epoch;
@@ -33,7 +36,12 @@ Future<void> openChat(
     final thread = object(data['thread']);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChatThreadPage(api: api, id: '${thread['id']}'),
+        settings: const CustomerFocusRoute(),
+        builder: (_) => ChatThreadPage(
+          api: api,
+          id: '${thread['id']}',
+          initialMessage: initialMessage,
+        ),
       ),
     );
   } catch (error) {
@@ -58,11 +66,50 @@ class _ChatInboxPageState extends State<ChatInboxPage>
   String query = '';
   bool unreadOnly = false;
   int page = 1;
+  bool showHidden = false;
+  Future<SharedPreferences> get preferences => SharedPreferences.getInstance();
+  final hidden = <String>{};
+  final unread = <String>{};
+  late final String hiddenKey = 'nep.chat.hidden.${widget.api.user?['id']}';
+  late final String unreadKey = 'nep.chat.unread.${widget.api.user?['id']}';
+
+  Future<void> restoreView() async {
+    final prefs = await preferences;
+    final savedHidden = prefs.getStringList(hiddenKey);
+    final savedUnread = prefs.getStringList(unreadKey);
+    if (!mounted || widget.api.epoch != epoch) return;
+    setState(() {
+      hidden.addAll(savedHidden ?? const []);
+      unread.addAll(savedUnread ?? const []);
+    });
+  }
+
+  Future<void> setFlag(String key, Set<String> flags, String id) async {
+    final next = {...flags};
+    if (!next.remove(id)) next.add(id);
+    await (await preferences).setStringList(key, next.toList());
+    if (mounted && widget.api.epoch == epoch)
+      setState(
+        () => flags
+          ..clear()
+          ..addAll(next),
+      );
+  }
+
+  List<Json> visibleThreads(Json data) =>
+      records(data['items']).where((thread) {
+        final id = '${thread['id']}';
+        return hidden.contains(id) == showHidden &&
+            (!unreadOnly ||
+                unread.contains(id) ||
+                (thread['unreadCount'] as num? ?? 0) > 0);
+      }).toList();
 
   @override
   void initState() {
     super.initState();
     load();
+    unawaited(restoreView());
     watchChanges(widget.api, {'chat'}, () async {
       setState(load);
       await future;
@@ -79,11 +126,7 @@ class _ChatInboxPageState extends State<ChatInboxPage>
     future = widget.api.request(
       'GET',
       '/chat/threads',
-      query: {
-        'page': page,
-        if (query.isNotEmpty) 'q': query,
-        if (unreadOnly) 'unreadOnly': 'true',
-      },
+      query: {'page': page, if (query.isNotEmpty) 'q': query},
     );
   }
 
@@ -127,7 +170,9 @@ class _ChatInboxPageState extends State<ChatInboxPage>
                     onSubmitted: (_) => applySearch(),
                     maxLength: 100,
                     decoration: InputDecoration(
-                      labelText: 'Tên khách, hộ hoặc nội dung',
+                      labelText: widget.api.isHousehold
+                          ? 'Tên khách, hộ hoặc nội dung'
+                          : 'Tìm hộ hoặc tin nhắn',
                       counterText: '',
                       suffixIcon: IconButton(
                         onPressed: applySearch,
@@ -137,41 +182,49 @@ class _ChatInboxPageState extends State<ChatInboxPage>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilterChip(
-                      label: const Text('Chưa đọc'),
-                      selected: unreadOnly,
-                      onSelected: (selected) => setState(() {
-                        unreadOnly = selected;
-                        page = 1;
-                        load();
-                      }),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilterChip(
+                        label: const Text('Chưa đọc'),
+                        selected: unreadOnly,
+                        onSelected: (selected) =>
+                            setState(() => unreadOnly = selected),
+                      ),
+                      FilterChip(
+                        label: const Text('Đã ẩn'),
+                        selected: showHidden,
+                        onSelected: (selected) =>
+                            setState(() => showHidden = selected),
+                      ),
+                    ],
                   ),
                   if (snapshot.hasError)
                     ErrorPanel(snapshot.error!, retry: () => setState(load))
                   else if (!snapshot.hasData)
                     const Center(child: CircularProgressIndicator())
                   else ...[
-                    if (records(snapshot.data!['items']).isEmpty)
+                    if (visibleThreads(snapshot.data!).isEmpty)
                       EmptyPanel(
-                        unreadOnly
-                            ? 'Bạn đã đọc hết những cuộc trò chuyện phù hợp.'
-                            : query.isEmpty
-                            ? 'Chưa có tin nhắn. Bạn có thể mở cuộc trò chuyện từ một đơn hoặc từ trang dịch vụ.'
-                            : 'Không tìm thấy cuộc trò chuyện phù hợp.',
+                        showHidden
+                            ? 'Không có hội thoại đã ẩn trên trang này.'
+                            : unreadOnly
+                            ? 'Không có hội thoại chưa đọc trên trang này.'
+                            : 'Không có hội thoại phù hợp trên trang này.',
                       ),
-                    for (final thread in records(snapshot.data!['items']))
+                    for (final thread in visibleThreads(snapshot.data!))
                       _conversation(thread),
-                    PageButtons(
-                      page: page,
-                      total: (snapshot.data!['total'] as num?)?.toInt() ?? 0,
-                      onPage: (index) => setState(() {
-                        page = index;
-                        load();
-                      }),
-                    ),
+                    if (widget.api.isHousehold ||
+                        page > 1 ||
+                        (snapshot.data!['total'] as num? ?? 0) > 20)
+                      PageButtons(
+                        page: page,
+                        total: (snapshot.data!['total'] as num?)?.toInt() ?? 0,
+                        onPage: (index) => setState(() {
+                          page = index;
+                          load();
+                        }),
+                      ),
                   ],
                 ],
               ),
@@ -186,12 +239,16 @@ class _ChatInboxPageState extends State<ChatInboxPage>
     final last = object(thread['lastMessage']),
         target = object(thread['context']);
     final count = (thread['unreadCount'] as num?)?.toInt() ?? 0;
+    final id = '${thread['id']}';
+    final marked = unread.contains(id);
     return Card(
-      color: count > 0 ? const Color(0xFFE7F4EC) : null,
+      color: count > 0 || marked ? const Color(0xFFE7F4EC) : null,
       child: ListTile(
-        leading: const CircleAvatar(
-          child: Icon(Icons.chat_bubble_outline_rounded, size: 18),
-        ),
+        leading: !widget.api.isHousehold && thread['householdId'] != null
+            ? _ChatPortrait(widget.api, thread)
+            : const CircleAvatar(
+                child: Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              ),
         title: Text(
           '${thread['counterpart']}',
           style: TextStyle(
@@ -201,11 +258,14 @@ class _ChatInboxPageState extends State<ChatInboxPage>
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${target['title']}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            if (widget.api.isHousehold ||
+                (target['title'] != null &&
+                    target['title'] != thread['counterpart']))
+              Text(
+                '${target['title']}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             Text(
               last['hasImage'] == true
                   ? 'Hình ảnh'
@@ -219,14 +279,46 @@ class _ChatInboxPageState extends State<ChatInboxPage>
             ),
           ],
         ),
-        trailing: count > 0
-            ? Badge(label: Text(count > 99 ? '99+' : '$count'))
-            : const Icon(Icons.chevron_right),
+        trailing: PopupMenuButton<String>(
+          tooltip: 'Quản lý hội thoại',
+          icon: Badge(
+            isLabelVisible: count > 0 || marked,
+            label: Text(
+              marked && count == 0
+                  ? '!'
+                  : count > 99
+                  ? '99+'
+                  : '$count',
+            ),
+            child: const Icon(Icons.more_vert),
+          ),
+          onSelected: (action) async {
+            if (action == 'hide') {
+              await setFlag(hiddenKey, hidden, id);
+            } else {
+              await setFlag(unreadKey, unread, id);
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'unread',
+              child: Text(
+                marked ? 'Bỏ đánh dấu chưa đọc' : 'Đánh dấu chưa đọc',
+              ),
+            ),
+            PopupMenuItem(
+              value: 'hide',
+              child: Text(showHidden ? 'Hiện lại hội thoại' : 'Ẩn hội thoại'),
+            ),
+          ],
+        ),
         onTap: () async {
+          if (unread.contains(id)) await setFlag(unreadKey, unread, id);
+          if (!mounted || widget.api.epoch != epoch) return;
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  ChatThreadPage(api: widget.api, id: '${thread['id']}'),
+              settings: const CustomerFocusRoute(),
+              builder: (_) => ChatThreadPage(api: widget.api, id: id),
             ),
           );
           if (mounted && widget.api.epoch == epoch) setState(load);
@@ -236,8 +328,32 @@ class _ChatInboxPageState extends State<ChatInboxPage>
   }
 }
 
+class _ChatPortrait extends StatelessWidget {
+  const _ChatPortrait(this.api, this.data);
+  final TourismApi api;
+  final Json data;
+  @override
+  Widget build(BuildContext context) => ClipOval(
+    child: SizedBox.square(
+      dimension: 40,
+      child: PublicCover(
+        api: api,
+        endpoint: '/public/households/${data['householdId']}/images',
+        height: 40,
+        fallback: const CircleAvatar(child: Icon(Icons.cottage_outlined)),
+      ),
+    ),
+  );
+}
+
 class ChatThreadPage extends StatefulWidget {
-  const ChatThreadPage({super.key, required this.api, required this.id});
+  const ChatThreadPage({
+    super.key,
+    required this.api,
+    required this.id,
+    this.initialMessage,
+  });
+  final String? initialMessage;
   final TourismApi api;
   final String id;
   @override
@@ -269,6 +385,7 @@ class _ChatThreadPageState extends State<ChatThreadPage>
   @override
   void initState() {
     super.initState();
+    input.text = widget.initialMessage ?? '';
     scroll.addListener(checkRead);
     unawaited(load());
     watchChanges(widget.api, {'chat'}, load, ready: () => !loading);
@@ -447,8 +564,37 @@ class _ChatThreadPageState extends State<ChatThreadPage>
       final target = object(thread?['context']);
       final rows = ordered;
       return Scaffold(
+        backgroundColor: const Color(0xffeef4f1),
         appBar: AppBar(
-          title: Text(thread?['counterpart']?.toString() ?? 'Tin nhắn'),
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          titleSpacing: 4,
+          title: !widget.api.isHousehold && thread?['householdId'] != null
+              ? InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      settings: const CustomerFocusRoute(),
+                      builder: (_) => PublicHouseholdPage(
+                        api: widget.api,
+                        id: thread!['householdId'].toString(),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      _ChatPortrait(widget.api, thread!),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          thread!['counterpart'].toString(),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Text(thread?['counterpart']?.toString() ?? 'Tin nhắn'),
           actions: [
             IconButton(
               tooltip: 'Tải lại',
@@ -462,12 +608,15 @@ class _ChatThreadPageState extends State<ChatThreadPage>
             : SafeArea(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: widget.api.isHousehold ? double.infinity : 820,
-                    ),
+                    constraints: BoxConstraints(maxWidth: 760),
                     child: Column(
                       children: [
-                        if (target.isNotEmpty)
+                        if (target.isNotEmpty &&
+                            (widget.api.isHousehold ||
+                                target['kind'] != 'HOUSEHOLD' ||
+                                thread?['householdId'] == null ||
+                                '${target['id']}' !=
+                                    '${thread?['householdId']}'))
                           ListTile(
                             title: Text(
                               '${target['title']}',
@@ -484,8 +633,26 @@ class _ChatThreadPageState extends State<ChatThreadPage>
                           const LinearProgressIndicator(),
                         Expanded(
                           child: rows.isEmpty && thread != null
-                              ? const Center(
-                                  child: Text('Hãy gửi tin nhắn đầu tiên.'),
+                              ? Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.forum_outlined,
+                                          size: 32,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        const Text(
+                                          'Hãy gửi tin nhắn đầu tiên.',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 )
                               : ListView.builder(
                                   controller: scroll,
@@ -503,7 +670,7 @@ class _ChatThreadPageState extends State<ChatThreadPage>
                                               : () => load(older: true),
                                           child: const Text('Xem tin cũ hơn'),
                                         )
-                                      : _bubble(rows[index]),
+                                      : _messageItem(rows, index),
                                 ),
                         ),
                         if (sendFailure != null) ErrorPanel(sendFailure!),
@@ -564,47 +731,85 @@ class _ChatThreadPageState extends State<ChatThreadPage>
                             ),
                           ),
                         if (thread != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                            child: Row(
-                              children: [
-                                IconButton(
-                                  tooltip: 'Chọn ảnh',
-                                  onPressed: sending || picking
-                                      ? null
-                                      : choosePhoto,
-                                  icon: const Icon(
-                                    Icons.add_photo_alternate_outlined,
+                          Material(
+                            color: Colors.white,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outlineVariant,
                                   ),
                                 ),
-                                Expanded(
-                                  child: TextField(
-                                    controller: input,
-                                    minLines: 1,
-                                    maxLines: 4,
-                                    maxLength: 4000,
-                                    readOnly: sending,
-                                    decoration: const InputDecoration(
-                                      hintText: 'Viết tin nhắn',
-                                      counterText: '',
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 9, 12, 9),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Chọn ảnh',
+                                      onPressed: sending || picking
+                                          ? null
+                                          : choosePhoto,
+                                      icon: const Icon(
+                                        Icons.add_photo_alternate_outlined,
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Gửi tin nhắn',
-                                  onPressed: sending || picking
-                                      ? null
-                                      : () => send(),
-                                  icon: sending
-                                      ? const SizedBox.square(
-                                          dimension: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
+                                    Expanded(
+                                      child: TextField(
+                                        controller: input,
+                                        minLines: 1,
+                                        maxLines: 4,
+                                        maxLength: 4000,
+                                        readOnly: sending,
+                                        decoration: const InputDecoration(
+                                          hintText: 'Viết tin nhắn',
+                                          counterText: '',
+                                          filled: true,
+                                          fillColor: Color(0xfff1f5f3),
+                                          contentPadding: EdgeInsets.symmetric(
+                                            horizontal: 15,
+                                            vertical: 12,
                                           ),
-                                        )
-                                      : const Icon(Icons.send_outlined),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.all(
+                                              Radius.circular(18),
+                                            ),
+                                            borderSide: BorderSide.none,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    ListenableBuilder(
+                                      listenable: input,
+                                      builder: (context, _) => IconButton.filled(
+                                        tooltip: 'Gửi tin nhắn',
+                                        onPressed:
+                                            sending ||
+                                                picking ||
+                                                input.text.trim().isEmpty
+                                            ? null
+                                            : () => send(),
+                                        icon: sending
+                                            ? const SizedBox.square(
+                                                dimension: 19,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Icon(
+                                                Icons.send_rounded,
+                                                size: 20,
+                                              ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                       ],
@@ -616,42 +821,99 @@ class _ChatThreadPageState extends State<ChatThreadPage>
     },
   );
 
-  Widget _bubble(Json message) {
-    final own = '${message['senderId']}' == '${widget.api.user?['id']}';
-    return Align(
-      alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: .84,
-        alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-        child: Align(
-          alignment: own ? Alignment.centerRight : Alignment.centerLeft,
-          child: Card(
-            color: own
-                ? widget.api.isHousehold
-                      ? const Color(0xFFE7F4EC)
-                      : const Color(0xFFE5EDE6)
-                : Colors.white,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Column(
-                crossAxisAlignment: own
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
-                children: [
-                  if (message['hasImage'] == true)
-                    _photo('${message['id']}')
-                  else
-                    SelectionArea(
-                      child: Text(message['text']?.toString() ?? ''),
-                    ),
-                  const SizedBox(height: 3),
-                  Text(
-                    calendarTime(message['createdAt']),
-                    style: Theme.of(context).textTheme.labelSmall,
+  String _messageDate(Json message) {
+    if (message['createdAt'] == null) return '';
+    return calendarTime(message['createdAt']).split(' ').first;
+  }
+
+  Widget _messageItem(List<Json> rows, int index) {
+    final message = rows[index];
+    final day = _messageDate(message);
+    final showDate =
+        day.isNotEmpty &&
+        (index == rows.length - 1 || _messageDate(rows[index + 1]) != day);
+    return Column(
+      children: [
+        if (showDate)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xffe0ebe5),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
                   ),
-                ],
+                  child: Text(
+                    day,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
               ),
             ),
+          ),
+        _bubble(message),
+      ],
+    );
+  }
+
+  Widget _bubble(Json message) {
+    final own = '${message['senderId']}' == '${widget.api.user?['id']}';
+    final time = message['createdAt'] == null
+        ? ''
+        : calendarTime(message['createdAt']).split(' ').last;
+    final colors = Theme.of(context).colorScheme;
+    return Align(
+      alignment: own ? Alignment.centerRight : Alignment.centerLeft,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth * .83),
+          padding: const EdgeInsets.fromLTRB(13, 10, 13, 7),
+          decoration: BoxDecoration(
+            color: own ? colors.primaryContainer : Colors.white,
+            border: Border.all(
+              color: own ? Colors.transparent : colors.outlineVariant,
+            ),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(17),
+              topRight: const Radius.circular(17),
+              bottomLeft: Radius.circular(own ? 17 : 5),
+              bottomRight: Radius.circular(own ? 5 : 17),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (message['hasImage'] == true)
+                _photo('${message['id']}')
+              else
+                SelectionArea(
+                  child: Text(
+                    message['text']?.toString() ?? '',
+                    style: TextStyle(
+                      color: own ? colors.onPrimaryContainer : colors.onSurface,
+                    ),
+                  ),
+                ),
+              if (time.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    time,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: own
+                          ? colors.onPrimaryContainer
+                          : colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

@@ -58,10 +58,37 @@ export function createCalendarQueries(c) {
     readyPlace: (placeId,householdId) => first(`SELECT p.id,cr.title,cr.details FROM places p JOIN content_revisions cr ON cr.id=p.published_revision_id AND cr.place_id=p.id AND cr.status='APPROVED'
       WHERE p.id=? AND p.household_id=? AND p.archived_at IS NULL AND p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' FOR UPDATE`,[placeId,householdId]),
     async liveItems({slotId,roomId,excludeSetIds=[]}) {
-      return rows(`SELECT i.id,i.offer_id,i.slot_id,i.participant_count,i.quantity,i.is_exclusive,i.starts_at,i.ends_at
+      return rows(`SELECT rs.booking_id,rs.status AS reservation_status,i.id,i.offer_id,i.slot_id,i.participant_count,i.quantity,i.is_exclusive,i.starts_at,i.ends_at
         FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
         WHERE i.${slotId?'slot_id':'room_id'}=? AND ${live} ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY i.id FOR UPDATE`,[slotId??roomId,...excludeSetIds]);
     },
+    serviceUsesEquipment: (household,service,place) => first(`SELECT a.id FROM service_slots s
+      JOIN slot_resource_assignments a ON a.slot_id=s.id AND a.household_id=s.household_id
+      WHERE s.household_id=? AND s.service_id=? AND s.place_id=? AND s.archived_at IS NULL
+      AND s.sales_status<>'CANCELLED' AND a.released_at IS NULL LIMIT 1 FOR UPDATE`,[household,service,place]),
+    occupiedRentals: (slot,excluded) => rows(`SELECT i.quantity,i.starts_at,i.ends_at
+      FROM service_slots s JOIN booking_items i ON i.slot_id=s.id AND i.household_id=s.household_id
+      JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
+      WHERE s.household_id=? AND s.service_id=? AND i.starts_at<? AND i.ends_at>? AND ${live}
+      ${excluded.length?`AND rs.id NOT IN (${excluded.map(()=>'?').join(',')})`:''} ORDER BY i.id FOR UPDATE`,
+      [slot.household_id,slot.service_id,slot.ends_at,slot.starts_at,...excluded]),
+    overlappingCapacitySlots: slot => rows(`SELECT id,visibility,person_capacity,starts_at,ends_at
+      FROM service_slots
+      WHERE household_id=? AND service_id=? AND place_id=? AND id<>?
+        AND archived_at IS NULL AND sales_status IN ('OPEN','CLOSED')
+        AND starts_at<? AND ends_at>? ORDER BY id FOR UPDATE`,
+    [slot.household_id,slot.service_id,slot.place_id,slot.id,slot.ends_at,slot.starts_at]),
+    liveSlotItems: (slotIds,excludeSetIds) => rows(`SELECT i.slot_id,i.participant_count,i.is_exclusive,i.starts_at,i.ends_at
+      FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
+      WHERE i.slot_id IN (${slotIds.map(()=>'?').join(',')}) AND ${live}
+      ${excludeSetIds.length?`AND rs.id NOT IN (${excludeSetIds.map(()=>'?').join(',')})`:''} ORDER BY i.id FOR UPDATE`,
+    [...slotIds,...excludeSetIds]),
+    privateOccupancy: (ids,householdId) => rows(`SELECT p.id public_id,i.participant_count,i.is_exclusive,i.starts_at,i.ends_at
+      FROM service_slots p JOIN service_slots s ON s.household_id=p.household_id AND s.service_id=p.service_id AND s.place_id=p.place_id
+      AND s.visibility='PRIVATE' AND s.archived_at IS NULL AND s.sales_status='CLOSED' AND s.starts_at<p.ends_at AND s.ends_at>p.starts_at
+      JOIN booking_items i ON i.slot_id=s.id AND i.household_id=s.household_id
+      JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
+      WHERE p.household_id=? AND p.id IN (${ids.map(()=>'?').join(',')}) AND p.visibility='PUBLIC' AND ${live}`,[householdId,...ids]),
     slotOccupancy: (ids,householdId) => rows(`SELECT i.slot_id,SUM(i.participant_count) people,MAX(i.is_exclusive) exclusive
       FROM booking_items i JOIN reservation_sets rs ON rs.id=i.reservation_set_id AND rs.household_id=i.household_id
       WHERE i.household_id=? AND i.slot_id IN (${ids.map(()=>'?').join(',')}) AND ${live} GROUP BY i.slot_id`,[householdId,...ids]),
@@ -153,10 +180,11 @@ export function createCalendarQueries(c) {
     releaseSlotAssignments: id => execute('UPDATE slot_resource_assignments SET released_at=COALESCE(released_at,UTC_TIMESTAMP(6)) WHERE slot_id=?',[id]),
     async listSlots(householdId,input,publicOnly=false) {
       let where='s.household_id=? AND s.starts_at<? AND s.ends_at>?';const values=[householdId,new Date(input.to),new Date(input.from)];
+      if(input.slotId){where+=' AND s.id=?';values.push(input.slotId);}
       if(input.serviceId){where+=' AND s.service_id=?';values.push(input.serviceId);}
       if(input.placeId){where+=' AND s.place_id=?';values.push(input.placeId);}
       if(!input.includeArchived)where+=' AND s.archived_at IS NULL';
-      if(publicOnly)where+=` AND s.visibility='PUBLIC' AND s.sales_status='OPEN' AND s.readiness_status='CONFIRMED' AND s.starts_at>UTC_TIMESTAMP(6)
+      if(publicOnly)where+=` AND s.visibility='PUBLIC' AND s.sales_status='OPEN' AND s.readiness_status='CONFIRMED' AND s.ends_at>UTC_TIMESTAMP(6)
         AND EXISTS (SELECT 1 FROM places p JOIN content_revisions pr ON pr.id=p.published_revision_id AND pr.place_id=p.id AND pr.status='APPROVED'
           WHERE p.id=s.place_id AND p.household_id=s.household_id AND p.archived_at IS NULL AND p.visibility='VISIBLE' AND p.supply_status='AVAILABLE')
         AND EXISTS (SELECT 1 FROM slot_offers so JOIN service_offers o ON o.id=so.offer_id AND o.service_id=s.service_id

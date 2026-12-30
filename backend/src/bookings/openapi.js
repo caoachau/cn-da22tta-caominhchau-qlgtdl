@@ -14,6 +14,9 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const addon=obj({key:{type:'string',pattern:'^[A-Za-z0-9_-]{1,64}$'},quantity:integer});
   const service=obj({kind:choice(['SERVICE']),slotId:id,offerId:id,participants:{...integer,maximum:1000},units:integer,addons:{...arr(addon),maxItems:32},dietaryNotes:{type:'string',maxLength:1000}},['kind','slotId','offerId','participants']);
   const cart={householdId:id,items:{type:'array',minItems:1,maxItems:20,items:{oneOf:[room,service]}}};
+  const {slotId:ignoredSlot,...serviceFields}=service.properties;
+  const privateService=obj({...serviceFields,serviceId:id,startsAt:date,endsAt:date},['kind','serviceId','offerId','participants','startsAt','endsAt']);
+  const hostItems={...cart.items,items:{oneOf:[room,service,privateService]}};
   const voucherCodeDoc={type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'};
   const voucherSponsor=choice(['HOUSEHOLD','PLATFORM']),voucherKind=choice(['FIXED','PERCENT']);
   const voucherFields={code:voucherCodeDoc,kind:voucherKind,value:vnd,maxDiscountVnd:vnd,minimumVnd:vnd,budgetVnd:vnd,useLimit:integer,startsAt:date,endsAt:date};
@@ -57,7 +60,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     terms:{...obj({id,body:text,effectiveAt:date}),nullable:true},
     agreement:{...obj({id,termsId:id,body:text,acceptedAt:date,endsAt:date}),nullable:true},
     payout:{...obj({bank:text,last4:text,version:{type:'integer',minimum:1,maximum:4294967295},verifiedAt:nilDate,
-      recipient:obj({bank:text,accountNumber:text,holder:text})},['bank','last4','version','verifiedAt']),nullable:true},
+      holder:text,supplementReason:nullableText,recipient:obj({bank:text,accountNumber:text,holder:text})},['bank','last4','version','verifiedAt']),nullable:true},
     invoices:arr(cooperationInvoice),revenue:cooperationRevenue,
   });
   const cancellationEstimate=obj({guaranteeVnd:vnd,rate:{type:'integer',minimum:0,maximum:100},refundVnd:vnd,compensationVnd:vnd});
@@ -97,22 +100,25 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const expenseFields={category:expenseCategory,description:text,evidence:text,amountVnd:vnd,incurredAt:date};
   const platformExpense=obj({...expenseFields,source:sources,id,amountVnd:decimalVnd,createdAt:date,actorId:id,paidAt:nilDate,voidedAt:nilDate,
     events:arr(obj({kind:expenseEvent,reason:text,actorId:id,at:date}))});
-  const bookingFields={id,code:text,householdId:id,customerId:nilId,status:choice(statuses),displayStatus:choice([...statuses,'CANCEL_REQUESTED']),pendingCancellation:{...cancellation,nullable:true},source:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL']),contact,totalVnd:vnd,firstStartsAt:date,lastEndsAt:date,
+  const productQuoteInput={productId:id,quantityMinor:{type:'integer',minimum:1,maximum:1_000_000_000_000}};
+  const productLine={...productQuoteInput,title:text,householdTitle:text,pickup:opaque,unit:text,unitPriceVnd:vnd,totalVnd:vnd,imageUrl:text};
+  const bookingFields={orderKind:choice(['SERVICE','PRODUCT']),id,code:text,householdId:id,customerId:nilId,status:choice(statuses),displayStatus:choice([...statuses,'CANCEL_REQUESTED']),pendingCancellation:{...cancellation,nullable:true},source:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL']),contact,totalVnd:vnd,firstStartsAt:nilDate,lastEndsAt:nilDate,
     holdExpiresAt:nilDate,confirmedAt:nilDate,closedAt:nilDate,closedReason:nullableText,createdAt:date,summary,token};
-  const booking=obj({...bookingFields,referenceCode:text,offlineChannel:text,paymentStage:choice(['AWAITING_HOST','AWAITING_ADVANCE','AWAITING_BALANCE','PAID','CLOSED']),
+  const booking=obj({...bookingFields,accountLinked:{type:"boolean"},linkExpiresAt:date,referenceCode:text,offlineChannel:text,viaZalo:{type:'boolean'},paymentMethod:choice(['AT_HOUSEHOLD']),paymentStage:choice(['AWAITING_HOST','AWAITING_ADVANCE','AWAITING_BALANCE','PAID','CLOSED']),
     paymentOverview:obj({mode:sources,appliedVnd:vnd,dueVnd:vnd,expiresAt:nilDate}),paymentFullOnly:{type:'boolean'},fulfillmentStage:text,customerActionRequired:{type:'boolean'},
     financeStatus:obj({service:text,payment:text,settlement:text,dispute:text,refund:text,payout:text,refundAmountVnd:vnd,refundPaidVnd:vnd},
       ['service','payment','settlement','dispute','refund','refundAmountVnd','refundPaidVnd']),
-    firstItemTitle:{...text,nullable:true},householdTitle:{...text,nullable:true},hasReview:{type:'boolean'},
+    productPreview:opaque,firstItemTitle:{...text,nullable:true},householdTitle:{...text,nullable:true},hasReview:{type:'boolean'},
   },[...Object.keys(bookingFields),'referenceCode']);
-  const entry=obj({id,bookingId:id,householdId:id,type:choice(['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT','OTHER_INCOME','EXPENSE']),amountVnd:{type:'integer'},
-    paymentMethod:nullableText,receiptPurpose:nullableText,agreementId:nilId,reversesEntryId:nilId,occurredAt:date,note:text,externalReference:nullableText,createdAt:date});
+  const entryFields={id,bookingId:id,householdId:id,type:choice(['RECEIPT','REFUND','REFUND_AGREEMENT','REFUND_ADJUSTMENT','OTHER_INCOME','EXPENSE']),amountVnd:{type:'integer'},
+    paymentMethod:nullableText,receiptPurpose:nullableText,agreementId:nilId,reversesEntryId:nilId,occurredAt:date,note:text,externalReference:nullableText,createdAt:date,hasEvidence:{type:'boolean'}};
+  const entry=obj({...entryFields,source:text,reversed:{type:'boolean'},customerName:nullableText,recordedByName:nullableText},Object.keys(entryFields));
   const moderationStatus=choice(['PENDING','APPROVED','REJECTED','HIDDEN']);
   const publicReply={...obj({comment:text,createdAt:date}),nullable:true};
   const review=obj({id,bookingId:id,householdId:id,rating:{type:'integer',minimum:1,maximum:5},comment:text,hiddenAt:nilDate,hiddenReason:nullableText,createdAt:date,token,
     moderationStatus,moderationReason:nullableText,moderatedAt:nilDate,version:integer,
     reply:{...obj({comment:text,status:moderationStatus,createdAt:date,moderationReason:nullableText,moderatedAt:nilDate}),nullable:true}});
-  const detail={booking,allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange','proposeChange','proposeSupplement','enableBankTransfer','payHeldRoom'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
+  const detail={booking,activeProposal:obj({id,requestId:id}),refundableProductReceipts:unallocatedRefunds,productItems:arr(obj({...productLine,id,pickedUpAt:nilDate},[...Object.keys(productLine).filter(k=>k!=='imageUrl'),'id','pickedUpAt'])),allowedActions:arr(choice(['requestCancellation','withdrawCancellation','confirmCancellation','confirm','reject','cancel','complete','requestChange','proposeChange','proposeSupplement','enableBankTransfer','payHeldRoom'])),cancellations:arr(cancellation),serverNow:date,items:arr(obj({...itemFields,id,outcome:choice(['UNRESOLVED','SERVED','PARTIALLY_SERVED','NOT_SERVED'])})),entries:arr(entry),review:{...review,nullable:true},terms:opaque,
     history:arr(obj({from:nullableText,to:choice(statuses),actorType:choice(['CUSTOMER','HOUSEHOLD','SYSTEM']),reason:nullableText,createdAt:date})),replayed:{type:'boolean'},entry,payment,financeLedgerEnabled:{type:'boolean'},fulfillment,outbound,complaintId:id};
   const paged=item=>obj({items:arr(item),total:{type:'integer',minimum:0},page:integer,pageSize:{...integer,maximum:100}});
   const quoteFields={householdId:id,householdTitle:text,items:arr(obj({...itemFields,usages:arr(obj({assignmentId:id,quantity:integer,snapshot:opaque}))})),
@@ -133,23 +139,30 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
       properties:{id:{oneOf:[{type:'integer',minimum:1,maximum:Number.MAX_SAFE_INTEGER},text]},gateway:text,transferType:choice(['in','out']),accountNumber:text,transferAmount:vnd,referenceCode:nullableText,transactionDate:text,content:nullableText,code:nullableText}},
     ProviderReceipts:successSchema(obj({source:sources,cooperationEnabled:{type:'boolean'},voucherEnabled:{type:'boolean'},outboundEnabled:{type:'boolean'},sync:obj({...syncStatus,mode:choice(['POLLING']),exceptions:arr(obj({reason:text,count:integer})),policyReady:{type:'boolean'},fulfillmentReady:{type:'boolean'},webhookEnabled:{type:'boolean'},webhooks:arr(obj({status:choice(['PENDING','VERIFIED','REVIEW']),count:integer})),webhookReview:arr(obj({webhookId:text,bankReference:nullableText,amountVnd:vnd,receivedAt:date,status:choice(['PENDING','REVIEW']),reason:nullableText,transactionId:nullableText}))},[...Object.keys(syncStatus),'mode','exceptions']),nextBefore:nilId,items:arr(obj({id,provider:text,transactionId:text,
       bankReference:nullableText,paymentCode:nullableText,receivedVnd:vnd,appliedVnd:vnd,disposition:text,receivedAt:date,bookingId:nilId,subjectName:nullableText,purpose:nullableText}))},['source','cooperationEnabled','nextBefore','items'])),
+    ReceiptNote:obj({note:{type:'string',minLength:5,maxLength:2000},idempotencyKey:{type:'string',format:'uuid'}}),
+    ReceiptNoteSaved:successSchema(obj({replayed:{type:'boolean'}})),
+    ReceiptNotes:successSchema(obj({items:arr(obj({id,at:date,author:nullableText,note:text})),nextBefore:nilId,canReview:{type:'boolean'}})),
     MockSettlementInput:obj({idempotencyKey:key,reason,itemAwards:{...arr(obj({itemId:id,amountVnd:vnd,reason})),maxItems:20}},['idempotencyKey','reason']),
     MockSettlementResult:successSchema(obj({settlement,replayed:{type:'boolean'}})),
-    MockSettlementQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,totalVnd:vnd})),nextBefore:nilId})),
-    MockOutboundBalanceQueue:successSchema(obj({items:arr(obj({id,householdId:id,status:text,amountVnd:vnd,basis:nullableText,reviewedBy:nilId,dueAt:nilDate})),nextBefore:nilId})),
+    MockSettlementQueue:successSchema(obj({source:sources,items:arr(obj({id,householdId:id,status:text,totalVnd:vnd,canBatch:{type:'boolean'}})),nextBefore:nilId})),
+    MockOutboundBalanceQueue:successSchema(obj({source:sources,items:arr(obj({id,householdId:id,status:text,amountVnd:vnd,basis:nullableText,reviewedBy:nilId,dueAt:nilDate})),nextBefore:nilId})),
     MockOutboundHousehold:successSchema(obj({source:choice(['DEMO','PLATFORM_VERIFIED']),asOf:date,from:{...localDate,nullable:true},to:{...localDate,nullable:true},
-      nextBefore:nilId,...Object.fromEntries(['pendingServiceVnd','pendingSettlementVnd','payoutDueVnd',
+      nextBefore:nilId,nextPayoutReviewAt:nilDate,payoutAccount:{...obj({bank:text,last4:text,verified:{type:'boolean'}}),nullable:true},
+      ...Object.fromEntries(['pendingServiceVnd','pendingSettlementVnd','payoutDueVnd',
       'payoutReservedVnd','payoutSentVnd','disputedVnd','feeVnd','debtVnd'].map(field=>[field,{type:'string',pattern:'^[0-9]+$'}])),
       orders:arr(obj({...orderFields,lines:arr(obj({...orderLine,grossVnd:vnd,feeVnd:vnd,adjustmentVnd:{type:'integer'},offsetVnd:vnd,receivedVnd:vnd}))}))})),
     MockRefundRecipientInput:recipient,MockRefundRecipientResult:successSchema(obj(recipientFields)),
     MockRefundRecipientDetails:successSchema(obj({...recipientFields,recipient})),
     MockRefundRecipientVerify:obj({version:integer,last4:{type:'string',pattern:'^[0-9]{4}$'},reason}),
-    MockOutboundCreate:obj({kind:choice(outboundKind),bookingIds:{...arr(id),minItems:1,maxItems:20},idempotencyKey:key}),
+    MockOutboundCreate:obj({kind:choice(outboundKind),bookingIds:{...arr(id),minItems:1,maxItems:20},idempotencyKey:key,
+      expectedLines:{...arr(obj({bookingId:id,settlementId:id,amountVnd:vnd})),minItems:1,maxItems:20},
+      expectedAmountVnd:vnd,recipientVersion:integer},['kind','bookingIds','idempotencyKey']),
     MockOutboundResult:successSchema(obj({order:orderDetail,replayed:{type:'boolean'}},['order'])),
-    MockOutboundQueue:successSchema(obj({items:arr(obj({...orderFields,householdId:id,recipientLast4:text,claimedBy:nilId,basis:nullableText})),nextBefore:nilId})),
+    MockOutboundQueue:successSchema(obj({source:sources,items:arr(obj({...orderFields,householdId:id,recipientLast4:text,claimedBy:nilId,basis:nullableText})),nextBefore:nilId})),
     MockOutboundEmpty:obj({}),MockOutboundReason:obj({reason}),
     MockOutboundVerify:obj({finding:choice(['NOTE','NO_TRANSFER']),reason}),
     FinanceDashboard:successSchema(obj({source:sources,from:localDate,to:localDate,asOf:date,period:obj(reportingMoney),
+      reconciliation:{...obj({openingVnd:decimalVnd,inboundVnd:decimalVnd,outboundVnd:decimalVnd,closingVnd:decimalVnd,differenceVnd:decimalVnd}),nullable:true},
       series:arr(obj({day:localDate,...reportingMoney})),balances:{type:'object',additionalProperties:decimalVnd},
       expenses:arr(obj({category:expenseCategory,recognizedVnd:decimalVnd,paidVnd:decimalVnd})),bookingKinds:arr(obj({kind:text,amountVnd:decimalVnd})),
       actions:arr(obj({kind:choice(outboundKind),status:choice(outboundStatus),count,overdue:count})),disputes:count,fulfillmentReviews:count,
@@ -179,6 +192,8 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     CooperationAcceptInput:obj({termsId:id}),
     CooperationPayoutInput:obj({bank:text,accountNumber:{type:'string',pattern:'^[0-9]{5,32}$'},holder:text}),
     CooperationVerifyInput:obj({version:integer,last4:{type:'string',pattern:'^[0-9]{4}$'}}),
+    CooperationSupplementInput:obj({version:integer,last4:{type:'string',pattern:'^[0-9]{4}$'},reason}),
+    PayoutVerificationQueue:successSchema(obj({total:count,nextBefore:nilId,items:arr(obj({householdId:id,name:text,bank:text,last4:text}))})),
     CooperationOperationInput:obj({operation:choice(['NORMAL','PAUSED','SUSPENDED','TERMINATED']),reason:text}),
     CooperationInvoiceInput:obj({months:{type:'integer',enum:[1,3,6,12]},idempotencyKey:{...key,maxLength:64}}),
     CooperationInvoiceResult:successSchema(cooperationInvoice),
@@ -205,14 +220,22 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     FulfillmentPolicy:obj({effectiveAt:date,terms:obj({...fulfillmentTerms,specialCategoryIds:policyIds,
       refundBusinessDays:{...integer,maximum:30},payoutBusinessDays:{...integer,maximum:30}},Object.keys(fulfillmentTerms))}),
     FulfillmentQueue:successSchema(obj({items:arr(obj({bookingId:id,householdId:id,reason:text,openedAt:date,totalVnd:vnd}))})),
+    ProductPurchaseQuote:obj(productQuoteInput),
+    ProductPurchaseCheckout:obj({...productQuoteInput,contact,note:{type:'string',maxLength:1000},expectedQuoteToken:token,
+      idempotencyKey:key,paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD'])},[...Object.keys(productQuoteInput),'contact','expectedQuoteToken','idempotencyKey','paymentMethod']),
+    ProductPurchaseQuoteResponse:successSchema(obj({quote:opaque})),
     BookingCart:obj({...cart,voucherCode:voucherCodeDoc,paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD'])},Object.keys(cart)),BookingHold:obj({...cart,contact,expectedQuoteToken:token,idempotencyKey:key,voucherCode:voucherCodeDoc,paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD']),paymentMode:choice(['ADVANCE','FULL'])},[...Object.keys(cart),'contact','expectedQuoteToken','idempotencyKey']),BookingCommand:obj({expectedToken:token,reason}),BookingCancellationCommand:obj({expectedToken:token,idempotencyKey:key,reason}),
-    OfflineBookingQuote:obj({items:cart.items}),
-    OfflineBookingCreate:obj({items:cart.items,contact,channel:choice(offlineChannels),agreementNote:reason,expectedQuoteToken:token,idempotencyKey:key}),
+    OfflineBookingQuote:obj({items:hostItems}),
+    ReceiveOrder:obj({code:text,password:{type:'string',format:'password',writeOnly:true}}),
+    OrderLinked:successSchema(obj({bookingId:id})),
+    LinkIssued:successSchema(obj({code:text,expiresAt:date})),
+    LinkRevoked:successSchema(obj({revoked:{type:'boolean'}})),
+    OfflineBookingCreate:obj({items:hostItems,contact,channel:choice(offlineChannels),agreementNote:reason,expectedQuoteToken:token,idempotencyKey:key,paymentMethod:choice(['CASH','BANK_TRANSFER']),initialReceipt:obj({amountVnd:{type:'integer',minimum:1},confirmed:{type:'boolean',enum:[true]},externalReference:text},['amountVnd','confirmed'])},['items','contact','expectedQuoteToken','idempotencyKey']),
     OfflineBookingQuoteResponse:successSchema(obj({quote:obj(quoteFields)})),
     BookingNotifications:successSchema(obj({...paged(notification).properties,unreadCount:{type:'integer',minimum:0}})),BookingNotification:successSchema(obj({notification})),
     NotificationsReadAll:successSchema(obj({unreadCount:{type:'integer',minimum:0}})),
-    BookingQuoteResponse:successSchema(obj({quote:obj({...quoteFields,canHold:{type:'boolean'},holdExpiresAt:date,holdPolicyVersion:text,holdUnavailableReason:nullableText,serverNow:date,
-      instant:obj({advanceVnd:vnd,fullVnd:vnd,paymentMinutes:{type:'number',minimum:0,maximum:15}}),voucher:voucherSnapshot,voucherEligible:{type:'boolean'},paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD']),paymentMethodOptions:arr(choice(['BANK_TRANSFER','AT_HOUSEHOLD'])),bankTransferAvailable:{type:'boolean'},paymentUnavailable:{type:'boolean'},paymentFullOnly:{type:'boolean'}},[...Object.keys(quoteFields),'canHold','holdExpiresAt','holdPolicyVersion','holdUnavailableReason','serverNow'])})),
+    BookingQuoteResponse:successSchema(obj({quote:obj({...quoteFields,canHold:{type:'boolean'},holdExpiresAt:nilDate,holdPolicyVersion:nullableText,holdUnavailableReason:nullableText,serverNow:date,
+      instant:obj({advanceVnd:vnd,fullVnd:vnd,paymentMinutes:{type:'number',minimum:0,maximum:15}}),voucher:voucherSnapshot,voucherEligible:{type:'boolean'},paymentMethod:choice(['BANK_TRANSFER','AT_HOUSEHOLD']),paymentMethodOptions:arr(choice(['BANK_TRANSFER','AT_HOUSEHOLD'])),bankTransferAvailable:{type:'boolean'},bankTransferReason:{type:'string',enum:['NO_PAYMENT_REQUIRED','UNCONFIGURED','SYNC_UNAVAILABLE','POLICY_UNAVAILABLE',null],nullable:true},paymentUnavailable:{type:'boolean'},paymentFullOnly:{type:'boolean'},directConfirmation:{type:'boolean'}},[...Object.keys(quoteFields),'canHold','holdExpiresAt','holdPolicyVersion','holdUnavailableReason','serverNow'])})),
     BookingDetail:successSchema(obj(detail,['booking','items','entries','review','terms','history','cancellations','serverNow','allowedActions'])),BookingList:successSchema(paged(booking)),
     BookingFinancialEntry:obj({expectedToken:token,idempotencyKey:key,type:choice(['RECEIPT','REFUND_AGREEMENT','REFUND_ADJUSTMENT','REFUND']),amountVnd:{type:'integer',minimum:-999999999999999,maximum:999999999999999,description:'Nonzero; negative only for REFUND_ADJUSTMENT.'},
       paymentMethod:{type:'string',enum:['CASH','BANK_TRANSFER','OTHER',null],nullable:true},receiptPurpose:{type:'string',enum:['DEPOSIT','BALANCE',null],nullable:true},agreementId:nilId,
@@ -229,10 +252,12 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const householdFilter={name:'householdId',in:'query',schema:id};
   const op=(operationId,summary,response,{body,parameters=[],status=200,publicRoute=false}={})=>({operationId,summary,tags:['Bookings'],security:publicRoute?[]:[{BearerAuth:[]}],parameters,
     ...(body?{requestBody:{required:true,content:{'application/json':{schema:r(body)}}}}:{}),responses:{[status]:jsonResponse('Success; Cache-Control: no-store',r(response)),default:{$ref:'#/components/responses/ApiError'}}});
-  const rangeFilters=[{name:'from',in:'query',schema:date},{name:'to',in:'query',schema:date},{name:'source',in:'query',schema:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL'])},
+  const rangeFilters=[{name:'paymentStatus',in:'query',schema:choice(['PAID','PARTIAL','UNPAID'])},{name:'orderKind',in:'query',schema:choice(['SERVICE','PRODUCT'])},{name:'from',in:'query',schema:date},{name:'to',in:'query',schema:date},{name:'source',in:'query',schema:choice(['ONLINE','OFFLINE','CUSTOM_PROPOSAL'])},
     {name:'sort',in:'query',schema:choice(bookingSorts),description:'HOLD_EXPIRY ưu tiên đơn giữ chỗ còn hạn gần nhất; START_TIME xếp theo giờ bắt đầu tăng dần. ACTION ưu tiên yêu cầu hủy và đơn sắp hết hạn.'},
     {name:'needsHostResponse',in:'query',schema:choice(['true']),description:'Chỉ trả đơn giữ chỗ đang cần hộ phản hồi.'}];
   const paths={
+    '/api/v1/bookings/products/quote':{post:op('product-purchase-quote','Báo giá sản phẩm và kiểm tra tồn kho','ProductPurchaseQuoteResponse',{body:'ProductPurchaseQuote'})},
+    '/api/v1/bookings/products':{post:op('product-purchase-checkout','Đặt mua sản phẩm nhận tại hộ','BookingDetail',{body:'ProductPurchaseCheckout',status:201})},
     '/api/v1/bookings/quote':{post:op('booking-quote','Báo giá và kiểm tra toàn bộ giỏ; không giữ chỗ','BookingQuoteResponse',{body:'BookingCart'})},
     '/api/v1/bookings':{get:op('booking-mine','Booking khách đã đặt, bao gồm khách có vai trò HOUSEHOLD','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]}),
       post:op('booking-hold','Giữ chỗ tối đa 24 giờ, kết thúc trước sử dụng 2 giờ, cần ít nhất 30 phút phản hồi; chấp nhận báo giá và khóa chống trùng; idempotencyKey cố định khi thử lại','BookingDetail',{body:'BookingHold',status:201})},
@@ -241,8 +266,10 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     if(name!=='customer')paths[`/api/v1${base}`]={get:op(`booking-list-${name}`,'Danh sách booking theo quyền; quản trị chỉ đọc','BookingList',{parameters:[...paging,...rangeFilters,householdFilter,{name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'status',in:'query',schema:choice([...statuses,'CANCEL_REQUESTED'])}]})};
     paths[`/api/v1${base}/{bookingId}`]={get:op(`booking-detail-${name}`,'Booking, các hạng mục, điều kiện chốt, lịch sử, sổ tiền và review','BookingDetail',{parameters:[param('bookingId')]})};
   }
+  paths['/api/v1/bookings/receive-order']={post:op('receive-order','Nhận đơn bằng mã dùng một lần và xác thực lại','OrderLinked',{body:'ReceiveOrder'})};
+  for(const action of ['issue','revoke'])paths[`/api/v1/households/me/bookings/{bookingId}/link/${action}`]={post:op('order-link-'+action,action==='issue'?'Cấp mã mới trong 24 giờ và vô hiệu mã cũ':'Thu hồi mã nhận đơn',action==='issue'?'LinkIssued':'LinkRevoked',{parameters:[param('bookingId')]})};
   paths['/api/v1/households/me/bookings/offline/quote']={post:op('booking-offline-quote','Chủ hộ kiểm tra sức chứa và giá đang áp dụng; chưa giữ chỗ','OfflineBookingQuoteResponse',{body:'OfflineBookingQuote'})};
-  paths['/api/v1/households/me/bookings/offline']={post:op('booking-offline-record','Chủ hộ ghi đơn khách đã đồng ý; xác nhận và trừ chỗ ngay, cùng hạn mức với khách đặt trên app','BookingDetail',{body:'OfflineBookingCreate',status:201})};
+  paths['/api/v1/households/me/bookings/offline']={post:op('booking-offline-record','Hộ tự ghi đơn đã xác nhận, tùy chọn ghi thu thực tế','BookingDetail',{body:'OfflineBookingCreate',status:201})};
   for(const action of ['confirm','reject','cancel','complete'])paths[`/api/v1${action==='cancel'?'/bookings':'/households/me/bookings'}/{bookingId}/${action}`]={post:op(`booking-${action}`,`${action}: kiểm tra trạng thái, quyền, thời điểm và expectedToken`,'BookingDetail',{body:'BookingCommand',parameters:[param('bookingId')]})};
   paths['/api/v1/households/me/bookings/{bookingId}/cancel']={post:op('booking-host-cancel','Hộ chủ động hủy trước giờ sử dụng, khi chưa có yêu cầu hủy đang mở','BookingDetail',{body:'BookingCommand',parameters:[param('bookingId')]})};
   paths['/api/v1/bookings/{bookingId}/cancel'].post.summary='Legacy: khách nhận CANCELLATION_REQUEST_REQUIRED; dùng cancellation-requests';
@@ -254,7 +281,17 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   paths['/api/v1/notifications/{notificationId}/read']={post:op('booking-notification-read','Đánh dấu thông báo của chính tài khoản là đã đọc','BookingNotification',{parameters:[param('notificationId')]})};
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries']={post:op('booking-entry','Ghi thu tiền, thỏa thuận hoàn (không phải thực chi) hoặc thực hoàn; chỉ chủ hộ','BookingDetail',{body:'BookingFinancialEntry',parameters:[param('bookingId')],status:201})};
   paths['/api/v1/households/me/bookings/{bookingId}/financial-entries/{entryId}/reverse']={post:op('booking-reversal','Đảo dòng thu/hoàn bằng bút toán mới; không xóa lịch sử','BookingDetail',{body:'BookingReversal',parameters:[param('bookingId'),param('entryId')],status:201})};
-  for(const base of ['households/me','admin'])paths[`/api/v1/${base}/financial-entries`]={get:op(`booking-ledger-${base.replace('/','-')}`,'Sổ tiền theo quyền, phân trang','BookingLedger',{parameters:[...paging,householdFilter,{name:'bookingId',in:'query',schema:id}]})};
+  const imageParams=[param('bookingId'),param('entryId')],binary={schema:{type:'string',format:'binary'}};
+  const financialEvidence={tags:['Bookings'],security:[{BearerAuth:[]}],parameters:imageParams};
+  const imageError={$ref:'#/components/responses/ApiError'};
+  paths['/api/v1/bookings/{bookingId}/financial-entries/{entryId}/image']={get:{
+    ...financialEvidence,operationId:'booking-entry-image-read',summary:'Xem ảnh thu hoặc hoàn tiền của đơn được phép truy cập',
+    responses:{200:{description:'Ảnh riêng tư',content:{'image/webp':binary}},default:imageError}}};
+  paths['/api/v1/households/me/bookings/{bookingId}/financial-entries/{entryId}/image']={post:{
+    ...financialEvidence,operationId:'booking-entry-image-attach',summary:'Hộ gắn ảnh vào khoản đã thu hoặc đã hoàn',
+    requestBody:{required:true,content:{'application/octet-stream':binary}},
+    responses:{201:jsonResponse('Đã gắn ảnh',successSchema(obj({hasEvidence:{type:'boolean'}}))),default:imageError}}};
+  for(const base of ['households/me','admin'])paths[`/api/v1/${base}/financial-entries`]={get:op(`booking-ledger-${base.replace('/','-')}`,'Sổ tiền theo quyền, phân trang','BookingLedger',{parameters:[...paging,householdFilter,{name:'bookingId',in:'query',schema:id},{name:'movement',in:'query',schema:choice(['RECEIPT','REFUND'])}]})};
   const reviewFilters=[{name:'moderationStatus',in:'query',schema:moderationStatus},{name:'target',in:'query',schema:choice(['REVIEW','REPLY'])}];
   paths['/api/v1/bookings/{bookingId}/review']={post:op('booking-review','Khách đánh giá booking hoàn thành; chờ Admin duyệt trước khi công khai','BookingReviewResponse',{body:'BookingReviewCreate',parameters:[param('bookingId')],status:201})};
   paths['/api/v1/households/me/reviews']={get:op('host-booking-reviews','Đánh giá thuộc hộ và trạng thái kiểm duyệt của đánh giá, phản hồi','BookingReviews',{parameters:[...paging,householdFilter,...reviewFilters]})};
@@ -287,6 +324,9 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   }};
   paths['/api/v1/admin/finance/receipts']={get:op('provider-receipts','Sổ tiền vào và giao dịch cần đối soát, theo nguồn đang bật','ProviderReceipts',{
     parameters:[{name:'before',in:'query',schema:id},{name:'needsReview',in:'query',schema:choice(['true','false'])}]} )};
+  paths['/api/v1/admin/finance/receipts/{receiptId}/notes']={
+    get:op('receipt-notes','Lịch sử kiểm tra khoản tiền vào','ReceiptNotes',{parameters:[param('receiptId'),{name:'before',in:'query',schema:id}]}),
+    post:op('receipt-note','Ghi căn cứ đối chiếu, giữ nguyên phân bổ và trạng thái giao dịch','ReceiptNoteSaved',{parameters:[param('receiptId')],body:'ReceiptNote'})};
   paths['/api/v1/admin/finance/reconcile']={post:op('provider-reconcile','Khôi phục giao dịch Sandbox thiếu webhook qua ID giao dịch API v2','ProviderReceiptResult',{body:'ProviderReconcileInput'})};
   const cooperationRoutes=[
     ['get','households/me/cooperation','host-cooperation','Điều khoản, kỳ đã thanh toán và hóa đơn của hộ','CooperationDetail'],
@@ -295,6 +335,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     ['post','households/me/cooperation/invoices','host-cooperation-invoice','Tạo khoản phải đóng theo kỳ','CooperationInvoiceResult','CooperationInvoiceInput'],
     ['get','admin/cooperation/{householdId}','admin-cooperation','Hồ sơ hợp tác theo hộ','CooperationDetail',null,['householdId']],
     ['post','admin/cooperation/{householdId}/verify-payout','admin-cooperation-verify','Xác minh tài khoản nhận tiền đã gửi','CooperationDetail','CooperationVerifyInput',['householdId']],
+    ['post','admin/cooperation/{householdId}/payout-supplement','admin-payout-supplement','Yêu cầu hộ bổ sung thông tin nhận tiền','CooperationDetail','CooperationSupplementInput',['householdId']],
     ['patch','admin/cooperation/{householdId}/operation','admin-cooperation-operation','Quản lý trạng thái hoạt động','CooperationDetail','CooperationOperationInput',['householdId']],
     ['post','admin/cooperation/terms','admin-cooperation-terms','Lưu phiên bản điều khoản hiệu lực tương lai','CooperationTermsResult','CooperationTermsInput'],
     ['get','admin/cooperation/revenue','admin-cooperation-revenue','Tổng tiền phí và doanh thu theo kỳ','CooperationRevenue'],
@@ -308,6 +349,8 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
     parameters:[{name:'before',in:'query',schema:id},{name:'q',in:'query',schema:text},
       {name:'status',in:'query',schema:choice(['ACTIVE','EXPIRING','EXPIRED','NOT_ACTIVATED','PAUSED','SUSPENDED','TERMINATED'])},
       {name:'renewBefore',in:'query',schema:localDate}]})};
+  paths['/api/v1/admin/cooperation/payout-verifications']={get:op('payout-verification-queue','Hồ sơ tài khoản nhận tiền chờ xác minh','PayoutVerificationQueue',
+    {parameters:[{name:'before',in:'query',schema:id}]})};
   const fulfillmentOperations={
     'issue-code':['Cấp mã khách đến','FulfillmentEmpty','FulfillmentCode'],
     'check-in':['Xác thực mã do khách cung cấp','FulfillmentCheckIn'],
@@ -351,6 +394,24 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const previous={name:'before',in:'query',schema:id},out='/api/v1/admin/finance/outbound-orders';
   const adminBooking='/api/v1/admin/bookings/{bookingId}',bid=[param('bookingId')];
   paths['/api/v1/admin/finance/settlements']={get:op('mock-settlement-queue','Đơn đủ trạng thái đưa vào hàng chờ quyết toán','MockSettlementQueue',{parameters:[previous]})};
+  const payoutRow=obj({id,bookingCode:text,amountVnd:vnd,serviceVnd:vnd,feeVnd:vnd,
+    settlementId:id,compensationVnd:vnd,offsetVnd:vnd,
+    reason:{...choice(['DISPUTED','UNVERIFIED_ACCOUNT',null]),nullable:true}});
+  const scheduleFields={enabled:{type:'boolean'},weekday:{...integer,minimum:1,maximum:7},time:{type:'string',pattern:'^(?:[01][0-9]|2[0-3]):[0-5][0-9]$'}};
+  const payoutSchedule=obj({...scheduleFields,weekday:{...scheduleFields.weekday,nullable:true},
+    time:{...scheduleFields.time,nullable:true},latestAt:nilDate,nextAt:nilDate});
+  paths['/api/v1/admin/finance/payout-overview']={get:{
+    operationId:'finance-payout-overview',summary:'Tổng hợp tiền có thể lập lệnh theo hộ',tags:['Bookings'],
+    parameters:[{name:'period',in:'query',schema:choice(['LATEST'])}],
+    security:[{BearerAuth:[]}],responses:{200:jsonResponse('Danh sách khoản chờ chi',successSchema(obj({
+      source:sources,canCreate:{type:'boolean'},canConfigure:{type:'boolean'},schedule:payoutSchedule,
+      groups:arr(obj({householdId:id,name:text,bank:nullableText,last4:nullableText,
+        recipientVersion:{...integer,nullable:true},eligible:arr(payoutRow),blocked:arr(payoutRow)})),
+    }))),default:{$ref:'#/components/responses/ApiError'}}}};
+  paths['/api/v1/admin/finance/payout-schedule']={put:{
+    operationId:'finance-payout-schedule',summary:'Cấu hình thời điểm nhắc tổng hợp theo giờ Việt Nam',tags:['Bookings'],
+    security:[{BearerAuth:[]}],requestBody:{required:true,content:{'application/json':{schema:obj(scheduleFields)}}},
+    responses:{200:jsonResponse('Lịch tổng hợp',successSchema(payoutSchedule)),default:{$ref:'#/components/responses/ApiError'}}}};
   paths['/api/v1/households/me/finance/outbound']={get:op('mock-household-outbound','Phiếu giải ngân, số dư hiện tại và lọc theo kỳ của hộ','MockOutboundHousehold',{
     parameters:[previous,...['from','to'].map(name=>({name,in:'query',schema:localDate})),{name:'status',in:'query',schema:choice(outboundStatus)},
       {name:'pageSize',in:'query',schema:{type:'integer',minimum:1,maximum:50,default:25}}]})};
@@ -381,7 +442,7 @@ export function bookingsOpenApi({reference:r,jsonResponse,successSchema}){
   const sourceFilter={name:'source',in:'query',schema:sources};
   const reportRange=[...['from','to'].map(name=>({name,in:'query',required:true,schema:localDate})),sourceFilter];
   const reportParameters=[...reportRange,householdFilter,{name:'locality',in:'query',schema:text},
-    {name:'itemType',in:'query',schema:choice(['ROOM','SERVICE'])},{name:'status',in:'query',schema:choice(statuses)}];
+    {name:'itemType',in:'query',schema:choice(['ROOM','SERVICE','PRODUCT'])},{name:'status',in:'query',schema:choice(statuses)}];
   paths['/api/v1/admin/finance/report']={get:op('finance-report','Số dư hiện tại và doanh thu, chi phí, tiền ra theo kỳ giờ Việt Nam','FinanceDashboard',{parameters:reportParameters})};
   paths['/api/v1/admin/finance/report.csv']={get:{...op('finance-report-csv','Tải bảng số liệu theo bộ lọc báo cáo','FinanceDashboard',{parameters:reportParameters}),
     responses:{200:{description:'Bảng kê CSV UTF-8',content:{'text/csv':{schema:text}}},default:{$ref:'#/components/responses/ApiError'}}}};

@@ -2,7 +2,10 @@ import { z } from 'zod';
 import { databaseIdSchema as id, paginationSchema, vndAmountSchema } from '../shared/validation.js';
 
 const count = max => z.number().int().min(1).max(max);
-export const householdList = paginationSchema.extend({ q: z.string().trim().min(1).max(100).optional() });
+export const householdList = paginationSchema.extend({
+  q: z.string().trim().min(1).max(100).optional(),
+  sort: z.enum(['BOOKED', 'TOP_RATED']).optional(),
+});
 const addons = z.array(z.strictObject({ key: z.string().min(1).max(64), quantity: count(100000) })).max(32).default([]);
 export const estimateInput = z.strictObject({
   items: z.array(z.discriminatedUnion('kind', [

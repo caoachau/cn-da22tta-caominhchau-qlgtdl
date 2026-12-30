@@ -22,8 +22,13 @@ export const refundRecipientInput=payoutInput;
 export const refundVerification=z.strictObject({version:z.number().int().positive(),last4:z.string().regex(/^\d{4}$/),reason:outboundReason});
 export const settlementInput=z.strictObject({idempotencyKey:key,reason:outboundReason,
   itemAwards:z.array(z.strictObject({itemId:id,amountVnd:vnd,reason:outboundReason})).max(20).default([])});
-export const orderInput=z.strictObject({kind:z.enum(outboundKind),bookingIds:z.array(id).min(1).max(20),idempotencyKey:key});
+export const orderInput=z.strictObject({kind:z.enum(outboundKind),bookingIds:z.array(id).min(1).max(20),idempotencyKey:key,
+  expectedLines:z.array(z.strictObject({bookingId:id,settlementId:id,amountVnd:vnd.positive()})).min(1).max(20).optional(),
+  expectedAmountVnd:vnd.positive().optional(),recipientVersion:z.number().int().positive().optional()});
+export const payoutScheduleInput=z.strictObject({enabled:z.boolean(),weekday:z.number().int().min(1).max(7),
+  time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)});
 export const queueInput=z.strictObject({before:id.optional(),status:z.enum(outboundStatus).optional(),kind:z.enum(outboundKind).optional(),
+  q:z.string().trim().min(1).max(120).optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
   householdId:id.optional(),code:z.string().regex(/^NC-[A-F0-9]{24}$/).optional(),exceptions:z.literal('true').optional(),overdue:z.literal('true').optional()});
 export const householdOutboundFilters=z.strictObject({before:id.optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
   status:z.enum(outboundStatus).optional(),pageSize:z.coerce.number().int().min(1).max(50).default(25)})
@@ -37,6 +42,22 @@ const beforeAll='18446744073709551615';
 const executionWindow=15*60000;
 const protectedStates=new Set(['EXECUTING','RECONCILING','UNKNOWN','MISMATCH']);
 const sqlIdOrder=(a,b)=>BigInt(a)<BigInt(b)?-1:BigInt(a)>BigInt(b)?1:0;
+const vietnamOffset=7*3600000;
+const weekMs=7*86400000;
+
+function scheduledCutoffs(schedule,at) {
+  if(!schedule)return {enabled:false,weekday:null,time:null,latestAt:null,nextAt:null};
+  const {enabled,weekday,time}=json(schedule.after_data);
+  if(!enabled)return {enabled,weekday,time,latestAt:null,nextAt:null};
+  const local=new Date(+at+vietnamOffset),today=local.getUTCDay()||7;
+  const [hour,minute]=time.split(':').map(Number);
+  local.setUTCHours(hour,minute,0,0);
+  local.setUTCDate(local.getUTCDate()-((today-weekday+7)%7));
+  let cutoff=+local-vietnamOffset;
+  if(cutoff>+at)cutoff-=weekMs;
+  return {enabled,weekday,time,latestAt:cutoff>=+schedule.created_at?new Date(cutoff).toISOString():null,
+    nextAt:new Date(cutoff+weekMs).toISOString()};
+}
 
 function workingDays(at,days){
   const offset=7*3600_000,local=new Date(+at+offset);
@@ -106,12 +127,19 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
     await tx.addOutboundEvent({order_id:order.id,actor_id:state.actor.id,event_type:type,reason});
     tx.changeAdmin('bookings');
     for(const row of state.bookings){
-      tx.changeUser(row.customer_user_id,'bookings');
-      tx.changeUser(state.household.owner_user_id,'bookings');
-      if(type==='COMPLETED')await notify(tx,row,`outbound:${order.id}:completed`,'BOOKING_MONEY_UPDATED',
-        order.kind==='REFUND'?'Đã đối soát khoản hoàn mô phỏng':'Đã đối soát giải ngân mô phỏng',
-        'Hệ thống đã đối chiếu giao dịch trong môi trường thử nghiệm.');
+      if(row.customer_user_id)tx.changeUser(row.customer_user_id,'bookings');
     }
+    tx.changeUser(state.household.owner_user_id,'bookings');
+    if(type!=='COMPLETED')return;
+    // One event per transfer and recipient, including payouts covering multiple bookings.
+    const [row]=state.bookings,refund=order.kind==='REFUND',batch=state.bookings.length>1;
+    const title=refund?'Đã đối soát khoản hoàn tiền':'Đã đối soát tiền chuyển cho hộ';
+    const body=(production?'Khoản chuyển đã được đối chiếu.':'Đã đối chiếu giao dịch mô phỏng trong môi trường thử nghiệm.')+
+      (batch?` Xem bảng kê ${state.bookings.length} đơn.`:' Mở đơn để xem chi tiết.');
+    const eventKey=`outbound:${order.id}:completed`;
+    await tx.notifyBooking(state.household.owner_user_id,row,eventKey,'BOOKING_MONEY_UPDATED',title,body,'host',
+      batch?{screen:'payoutHistory',audience:'host',orderId:String(order.id)}:undefined);
+    if(refund&&row.customer_user_id)await tx.notifyBooking(row.customer_user_id,row,eventKey,'BOOKING_MONEY_UPDATED',title,body,'customer');
   }
 
   async function detail(tx,order,{showAccount=false,actor}={}){
@@ -153,10 +181,16 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
   async function createOutbound(auth,input,systemActorId=null){
       requireEnabled();
       if(input.kind==='REFUND'&&input.bookingIds.length!==1)throw new AppError('INVALID_REQUEST');
+      const expected=new Map(input.expectedLines?.map(line=>[line.bookingId,line]));
+      if(input.expectedLines&&(input.kind!=='PAYOUT'||expected.size!==input.expectedLines.length||
+        expected.size!==input.bookingIds.length||input.bookingIds.some(id=>!expected.has(id))))throw new AppError('INVALID_REQUEST');
       return repository.transaction(async tx=>{
         const state=await batchScope(tx,auth,input.bookingIds,'create',systemActorId);
         const {actor,household,bookings,at}=state,id=String(household.id);
-        const requestHash=digest({kind:input.kind,bookingIds:bookings.map(row=>String(row.id))});
+        const requestHash=digest({kind:input.kind,bookingIds:bookings.map(row=>String(row.id)),
+          ...(expected.size?{expectedLines:bookings.map(row=>expected.get(String(row.id)))}:{}),
+          ...(input.expectedAmountVnd!==undefined?{expectedAmountVnd:input.expectedAmountVnd}:{}),
+          ...(input.recipientVersion!==undefined?{recipientVersion:input.recipientVersion}:{})});
         const prior=await tx.outboundByKey(id,input.idempotencyKey);
         if(prior){
           if(prior.request_hash!==requestHash)throw new AppError('IDEMPOTENCY_CONFLICT');
@@ -164,6 +198,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         }
         const target=await recipient(tx,input.kind,id,bookings[0].id);
         if(!target)throw new AppError('INVALID_STATE');
+        if(input.recipientVersion!==undefined&&target.version!==input.recipientVersion)throw new AppError('STALE_VERSION');
         const code=`NC-${randomBytes(12).toString('hex').toUpperCase()}`,lines=[];
         let total=0;
         for(const row of bookings){
@@ -173,6 +208,8 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
           const {accounts}=await financeLedgerOf(tx,book);
           const payout=input.kind==='PAYOUT',amount=payout?accounts.HOUSEHOLD_DUE:accounts.REFUND_DUE;
           if(amount<=0||(payout&&!latest))throw new AppError('FINANCIAL_CONFLICT');
+          const preview=expected.get(String(row.id));
+          if(preview&&(preview.settlementId!==String(latest.id)||preview.amountVnd!==amount))throw new AppError('STALE_VERSION');
           total+=amount;
           if(total>999999999999999)throw new AppError('FINANCIAL_CONFLICT');
           const allowed=await reserveObligation(tx,book.id,{kind:input.kind,amountVnd:amount,idempotencyKey:`outbound:${code}`},actor.id);
@@ -180,6 +217,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
           lines.push({book_id:book.id,booking_id:row.id,reservation_id:allowed.reservation.id,settlement_id:latest?.id??null,
             amount_vnd:amount,obligations:JSON.stringify(obligations.map(decision=>String(decision.id)))});
         }
+        if(input.expectedAmountVnd!==undefined&&total!==input.expectedAmountVnd)throw new AppError('STALE_VERSION');
         const refund=input.kind==='REFUND';
         const days=Math.min(...bookings.map(row=>refund?(fulfillmentPolicyOf(row)?.refundBusinessDays??3):(fulfillmentPolicyOf(row)?.payoutBusinessDays??2)));
         const orderId=await tx.addOutboundOrder({code,household_id:id,source,kind:input.kind,status:'READY',amount_vnd:total,
@@ -195,11 +233,39 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
 
   return {
     ...debtMethods({repository,provider,options:production?null:options,bookingContext,batchScope,permit,audit}),
+    savePayoutSchedule(auth,input,requestId){
+      requireEnabled();
+      return repository.transaction(async tx=>{
+        const {actor}=await lockCurrentActor(tx,auth,['ADMIN']);
+        permit(actor,'adjust');
+        await tx.event({actor,entityType:'PAYOUT_SCHEDULE',entityId:actor.id,action:'PAYOUT_SCHEDULE_UPDATED',
+          requestId,after:{source,...input}});
+        tx.changeAdmin('bookings');
+        const {now_at}=await tx.databaseNow();
+        return scheduledCutoffs(await tx.payoutReviewSchedule(source),now_at);
+      });
+    },
+    async sweepPayoutReview(){
+      if(!enabled)return;
+      await repository.transaction(async tx=>{
+        const {now_at}=await tx.databaseNow();
+        const cutoffs=scheduledCutoffs(await tx.payoutReviewSchedule(source),now_at);
+        if(!cutoffs.latestAt)return;
+        const eventKey=`payout-week:${source}:${cutoffs.latestAt}`;
+        if(await tx.payoutReviewNotified(eventKey))return;
+        const rows=await tx.payoutWorklist(source,new Date(cutoffs.latestAt));
+        if(!rows.length)return;
+        await tx.notifyFinanceAdmins(eventKey,'Có kỳ tổng hợp giải ngân cần xem',
+          'Mở trang giải ngân để kiểm tra các khoản đủ điều kiện. Các lệnh đến hạn vẫn xử lý theo thời hạn hiện hành.',
+          {screen:'payoutOverview'});
+        tx.changeAdmin('notifications');
+      });
+    },
     async sweepOutbound(){
       if(!enabled)return;
       await repository.transaction(async tx=>{
         const {now_at}=await tx.databaseNow();
-        const expired=await tx.expiredOutboundClaims(new Date(+now_at-executionWindow));
+        const expired=await tx.expiredOutboundClaims(new Date(+now_at-executionWindow),source);
         for(const row of expired){
           await tx.setOutboundStatus(row.id,'UNKNOWN');
           await tx.addOutboundEvent({order_id:row.id,actor_id:null,event_type:'UNKNOWN',reason:'Hết phiên xử lý, cần đối soát'});
@@ -260,7 +326,8 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         permit(state.actor,'settle');
         const result=await settleBooking(tx,state,input,{source});
         if(!result.replayed){
-          await audit(tx,state,'MOCK_BOOKING_SETTLED',requestId,null,{settlementId:result.settlement.id},input.reason);
+          await audit(tx,state,production?'BOOKING_SETTLED':'MOCK_BOOKING_SETTLED',requestId,null,
+            {settlementId:result.settlement.id,source},input.reason);
           tx.changeAdmin('bookings');
           tx.changeUser(state.row.customer_user_id,'bookings');
           tx.changeUser(state.household.owner_user_id,'bookings');
@@ -291,7 +358,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
           if(!previous||previous.version!==input.version||previous.last4!==input.last4)throw new AppError('STALE_VERSION');
           if(!previous.verified_at){
             await tx.verifyRefundRecipient(id,actor.id,at,input.reason);
-            await audit(tx,state,'MOCK_REFUND_RECIPIENT_VERIFIED',requestId,null,{version:previous.version,last4:previous.last4},input.reason);
+            await audit(tx,state,production?'REFUND_RECIPIENT_VERIFIED':'MOCK_REFUND_RECIPIENT_VERIFIED',requestId,null,{version:previous.version,last4:previous.last4},input.reason);
           }
         }else{
           if(!state.customer)throw new AppError('FORBIDDEN');
@@ -301,7 +368,7 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
           if(previous?.account_hash!==hash){
             const version=(previous?.version??0)+1,last4=input.accountNumber.slice(-4);
             await tx.saveRefundRecipient([id,version,cipher('refund',id).seal(input),hash,last4,actor.id]);
-            await audit(tx,state,'MOCK_REFUND_RECIPIENT_SUBMITTED',requestId,null,{version,last4});
+            await audit(tx,state,production?'REFUND_RECIPIENT_SUBMITTED':'MOCK_REFUND_RECIPIENT_SUBMITTED',requestId,null,{version,last4});
           }
         }
         tx.changeUser(row.customer_user_id,'bookings');
@@ -315,7 +382,10 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
       requireEnabled();
       let bankTransfer=null;
       if(production&&action==='record'){
-        await repository.transaction(tx=>readCurrentActor(tx,auth,['ADMIN']));
+        await repository.transaction(async tx=>{
+          const actor=await readCurrentActor(tx,auth,['ADMIN']);
+          permit(actor,abilities.record);
+        });
         if(!body.transactionId||body.confirmedRecipient!==true)throw new AppError('INVALID_REQUEST');
         bankTransfer=await provider.verifyOutbound(body.transactionId);
       }
@@ -360,15 +430,15 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
               bank_reference:bankTransfer.reference,amount_vnd:bankTransfer.amountVnd,provider_at:bankTransfer.at,content:bankTransfer.content,
               evidence_hash:bankTransfer.evidenceHash,recipient_hash:order.recipient_hash,recipient_confirmed_by:actor.id});}
             catch(error){if(error.code==='ER_DUP_ENTRY')throw new AppError('IDEMPOTENCY_CONFLICT');throw error;}
-            await finish('RECONCILING','?? x?c th?c giao d?ch ti?n ra qua SePay; Admin x?c nh?n ??ng ng??i nh?n');
+            await finish('RECONCILING','Đã xác thực giao dịch tiền ra qua SePay. Admin xác nhận đúng người nhận.');
           }else{
             if(!protectedStates.has(status))throw new AppError('INVALID_STATE');
-            if(!saved){if(status!=='UNKNOWN')await finish('UNKNOWN','Ch?a c? giao d?ch ti?n ra ?? ???c x?c minh');}
+            if(!saved){if(status!=='UNKNOWN')await finish('UNKNOWN','Chưa có giao dịch tiền ra đã được xác minh.');}
             else{
               await executionAllowed(tx,state,order,lines);
               if(Number(saved.amount_vnd)!==Number(order.amount_vnd)||saved.recipient_hash!==order.recipient_hash)throw new AppError('FINANCIAL_CONFLICT');
               for(const line of lines)await spendObligation(tx,line.book_id,line.reservation_id,actor.id);
-              await finish('COMPLETED','?? ??i so?t SePay v? x?c nh?n t?i kho?n nh?n ti?n');
+              await finish('COMPLETED','Đã đối soát SePay và xác nhận tài khoản nhận tiền.');
             }
           }
           return {order:await detail(tx,await tx.outboundOrder(orderId),{actor})};
@@ -430,10 +500,12 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         const {actor}=await lockCurrentActor(tx,auth,['ADMIN']);
         permit(actor,'read');
         const before=query.before??beforeAll;
+        if(query.from && query.to && query.from>query.to)throw new AppError('INVALID_REQUEST');
         const rows=settlements?await tx.settlementQueue(before,source):await tx.outboundQueue({...query,before,source});
-        return {items:rows.slice(0,50).map(row=>settlements?
-          {id:String(row.id),householdId:String(row.household_id),status:row.status,totalVnd:Number(row.total_vnd)}:
-          {...publicOrder(row),householdId:String(row.household_id),recipientLast4:row.recipient_last4,
+        return {source,items:rows.slice(0,50).map(row=>settlements?
+          {id:String(row.id),householdId:String(row.household_id),status:row.status,totalVnd:Number(row.total_vnd),
+            canBatch:Boolean(row.can_batch)&&options.permit(actor.id,'settle')}:
+          {...publicOrder(row),householdId:String(row.household_id),householdName:row.household_name,recipientLast4:row.recipient_last4,
             claimedBy:row.claimed_by?String(row.claimed_by):null,basis:row.basis}),
           nextBefore:rows.length>50?String(rows[49].id):null};
       });
@@ -445,9 +517,36 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
         permit(actor,'read');
         const account=kind==='payout'?'HOUSEHOLD_DUE':kind==='debt'?'DEBT':'REFUND_DUE';
         const rows=await tx.outboundBalances({...query,source,before:query.before??beforeAll,account});
-        return {items:rows.slice(0,50).map(row=>({id:String(row.id),householdId:String(row.household_id),status:row.status,
+        return {source,items:rows.slice(0,50).map(row=>({id:String(row.id),householdId:String(row.household_id),status:row.status,
           amountVnd:Number(row.amount_vnd),basis:row.basis,reviewedBy:row.reviewed_by?String(row.reviewed_by):null,
+          ...(kind==='refund'?{recipientStatus:!row.recipient_id?'MISSING':row.recipient_verified?'VERIFIED':'PENDING'}:{}),
           dueAt:iso(row.due_at)})),nextBefore:rows.length>50?String(rows[49].id):null};
+      });
+    },
+    payoutOverview(auth,{period}={}){
+      requireEnabled();
+      return repository.transaction(async tx=>{
+        const {actor}=await lockCurrentActor(tx,auth,['ADMIN']);
+        permit(actor,'read');
+        const {now_at}=await tx.databaseNow();
+        const schedule=scheduledCutoffs(await tx.payoutReviewSchedule(source),now_at);
+        const rows=period==='LATEST'&&!schedule.latestAt?[]:
+          await tx.payoutWorklist(source,period==='LATEST'?new Date(schedule.latestAt):null);
+        const groups=new Map();
+        for(const row of rows){
+          const householdId=String(row.household_id);
+          if(!groups.has(householdId))groups.set(householdId,{
+            householdId,name:row.household_name??`Hộ #${householdId}`,bank:row.payout_bank,last4:row.payout_last4,
+            recipientVersion:row.payout_version,eligible:[],blocked:[],
+          });
+          const group=groups.get(householdId);
+          const reason=Boolean(row.disputed)?'DISPUTED':!row.payout_verified_at?'UNVERIFIED_ACCOUNT':null;
+          group[reason?'blocked':'eligible'].push({id:String(row.id),bookingCode:row.booking_code,
+            settlementId:String(row.settlement_id),compensationVnd:Number(row.compensation_vnd),offsetVnd:Number(row.offset_vnd),
+            amountVnd:Number(row.amount_vnd),serviceVnd:Number(row.service_vnd),feeVnd:Number(row.fee_vnd),reason});
+        }
+        return {source,canCreate:options.permit(actor.id,'create'),canConfigure:options.permit(actor.id,'adjust'),
+          schedule,groups:[...groups.values()]};
       });
     },
     outboundHousehold(auth,query={pageSize:25}){
@@ -482,7 +581,11 @@ export function outboundMethods({repository,bookingContext,cooperation,provider,
             receivedVnd:row.status==='COMPLETED'?Number(line.amount_vnd):0,
           }))});
         }
+        const payout=await tx.cooperationProfile(home.id);
+        const nextPayoutReviewAt=payout?.payout_verified_at&&BigInt(get('HOUSEHOLD_DUE'))>0n
+          ?scheduledCutoffs(await tx.payoutReviewSchedule(source),at).nextAt:null;
         return {source,asOf:iso(at),from:query.from??null,to:query.to??null,nextBefore:rows.length>query.pageSize?orders.at(-1).id:null,
+          nextPayoutReviewAt,payoutAccount:payout?.payout_cipher?{bank:payout.payout_bank,last4:payout.payout_last4,verified:Boolean(payout.payout_verified_at)}:null,
           pendingServiceVnd:String(BigInt(get('PENDING_SERVICE'))-pendingSettlement),pendingSettlementVnd:String(pendingSettlement),
           payoutDueVnd:get('HOUSEHOLD_DUE'),payoutReservedVnd:get('PAYOUT_RESERVED'),payoutSentVnd:get('PAYOUT_SENT'),
           disputedVnd:get('DISPUTED'),feeVnd:get('PLATFORM_FEE'),debtVnd:get('DEBT'),orders};

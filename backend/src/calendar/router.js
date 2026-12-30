@@ -7,6 +7,12 @@ import * as schemas from './schemas.js';
 
 export function createCalendarRouter(service,authService) {
   const router=Router();router.use(authenticate(authService),requireRoles('HOUSEHOLD'));
+  for(const method of ['get','put']){
+    const key=method==='get'?'query':'body';
+    router[method]('/rooms/:roomId/nights',validate({params:z.strictObject({roomId:databaseIdSchema}),
+      [key]:method==='get'?schemas.monthQuery:schemas.nightEdit}),async(_req,res)=>
+      sendSuccess(res,await service.roomNights(res.locals.auth,res.locals.validated.params.roomId,res.locals.validated[key],res.locals.requestId)));
+  }
   const serviceParams=z.strictObject({serviceId:databaseIdSchema});
   const preference=z.strictObject({instantBooking:z.boolean()});
   router.get('/services/:serviceId/booking-preference',validate({params:serviceParams}),async(_req,res)=>

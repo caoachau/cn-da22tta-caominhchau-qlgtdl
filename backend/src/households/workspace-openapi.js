@@ -17,23 +17,25 @@ export function workspaceOpenApi({reference,jsonResponse,successSchema}) {
     context:obj({kind:selector,id,title:text(200)}),unreadCount:integer,
     lastMessage:nullable(obj({text:nullable(text()),hasImage:bool,createdAt:date}))});
   const moneyStats=obj(Object.fromEntries([
-    'bookingCount','bookingValueVnd','completedCount','completedValueVnd','receivedVnd','refundedVnd','depositsVnd','refundDueVnd','expensesVnd','netCashVnd',
+    'bookingCount','bookingValueVnd','completedCount','completedValueVnd','receivedVnd','refundedVnd','cashReceivedVnd','transferReceivedVnd','depositsVnd','refundDueVnd','expensesVnd','netCashVnd',
   ].map(name=>[name,integer])));
-  const reportPeriod={from:date,to:date,asOf:date};
-  const platformStats=obj({source:{type:'string',enum:['DEMO']},...Object.fromEntries([
+  const reportPeriod={from:date,to:date,asOf:date,ordersBySource:obj({online:integer,offline:integer})};
+  const platformStats=obj({source:nullable({type:'string',enum:['DEMO','PLATFORM_VERIFIED','SEPAY_SANDBOX',null]}),...Object.fromEntries([
     'serviceRevenueVnd','feeVnd','compensationVnd','periodicExpenseVnd','periodicPaidVnd','payoutReceivedVnd',
-    'payoutDueVnd','debtVnd','offsetVnd','debtPaidVnd','netCashVnd',
+    'payoutDueVnd','debtVnd','offsetVnd','debtPaidVnd','netCashVnd','customerPaidVnd','customerRefundedVnd',
   ].map(name=>[name,integer]))});
   const reportMode={type:'string',enum:['DIRECT','PLATFORM','COMBINED']};
   const reportSchema={oneOf:[moneyStats,obj({...moneyStats.properties,...reportPeriod,mode:{enum:['DIRECT'],type:'string'}}),
     obj({...reportPeriod,mode:{enum:['PLATFORM'],type:'string'},platform:platformStats}),
-    obj({...reportPeriod,mode:{enum:['COMBINED'],type:'string'},platform:platformStats,direct:moneyStats,netCashVnd:integer})]};
+    obj({...reportPeriod,mode:{enum:['COMBINED'],type:'string'},platform:platformStats,direct:moneyStats,netCashVnd:integer,bookingValueVnd:integer,completedValueVnd:integer})]};
   const agenda=obj({
     events:{type:'array',items:{type:'object',required:['kind','id','startsAt'],properties:{
       kind:{type:'string',enum:['CHECK_IN','CHECK_OUT','STAY','ACTIVITY','SLOT','BLOCK']},
       id,startsAt:date,endsAt:nullable(date),title:nullable(text(200)),bookingId:id,status:text(32),
-      remaining:integer,capacity:integer,roomId:nullable(id),resourceId:nullable(id),
+      visibility:{type:'string',enum:['PUBLIC','PRIVATE']},source:text(32),offlineChannel:text(32),viaZalo:bool,remaining:integer,capacity:integer,roomId:nullable(id),resourceId:nullable(id),
+      serviceId:id,bookability:{type:'string',enum:['AVAILABLE','UNLISTED','RENTAL_UNAVAILABLE','EQUIPMENT_UNAVAILABLE','FULL']},
     },additionalProperties:true}},
+    proposalHolds:{type:'array',items:obj({id,title:nullable(text(200)),startsAt:date,endsAt:date,expiresAt:date})},
     resourceUsage:{type:'array',items:obj({id,name:text(150),used:integer,total:integer})},
     warnings:{type:'array',items:obj({id,kind:text(16),title:nullable(text(200)),message:text(200)})},
     truncated:bool,
@@ -70,8 +72,12 @@ export function workspaceOpenApi({reference,jsonResponse,successSchema}) {
       [threadPath+'/messages']:{post:op('sendChatText','Gửi tin nhắn văn bản có khóa chống lặp',sent,{params,body:obj({key,text:text()}),status:201})},
       [threadPath+'/images']:{post:op('sendChatPhoto','Gửi ảnh JPEG, PNG hoặc WebP tối đa 8 MB',sent,{params:[...params,query('key',key,true)],body:{type:'string',format:'binary'},requestMime:'application/octet-stream',status:201})},
       [threadPath+'/images/{messageId}']:{get:op('readChatPhoto','Tải ảnh bằng xác thực người tham gia',null,{params:[...params,path('messageId')],binary:true})},
-      [root+'/agenda']:{get:op('hostAgenda','Lịch phòng, dịch vụ, tài nguyên và lịch chặn',agenda,{params:[...ranges,...['roomId','serviceId','resourceId'].map(name=>query(name,id))]})},
+      [root+'/agenda']:{get:op('hostAgenda','Lịch phòng, dịch vụ, tài nguyên và lịch chặn',agenda,{params:[...ranges,...['roomId','serviceId','resourceId'].map(name=>query(name,id)),query('includeBookability',{type:'string',enum:['true','false']})]})},
       [root+'/report']:{get:op('hostBusinessReport','Báo cáo trực tiếp, qua Nếp hoặc hai nguồn trong kỳ',reportSchema,{params:[...ranges,query('mode',reportMode)]})},
+      [root+'/receivables']:{get:op('hostReceivables','Khách chưa trả đủ',obj({
+        ...list(obj({bookingId:id,bookingCode:text(40),customerName:text(150),phone:text(32),title:nullable(text(200)),
+          status:{type:'string',enum:['CONFIRMED','COMPLETED']},startsAt:date,balanceDueVnd:integer,canChat:bool})).properties,balanceDueVnd:integer,
+      }),{params:paging})},
       [root+'/expenses']:{
         get:op('hostExpenses','Danh sách khoản chi theo ngày',list(expense),{params:[...paging,query('from',day,true),query('to',day,true)]}),
         post:op('recordHostExpense','Ghi khoản chi có khóa chống lặp',obj({expense}),{body:obj({...expenseFields,key}),status:201}),

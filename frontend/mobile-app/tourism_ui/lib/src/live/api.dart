@@ -22,6 +22,8 @@ const errorMessages = {
   'DATABASE_UNAVAILABLE':
       'Tạm thời chưa kết nối được dữ liệu. Hãy thử lại sau.',
   'INTERNAL_ERROR': 'Máy chủ gặp lỗi khi xử lý dữ liệu. Hãy thử lại sau.',
+  'LINK_AUTH_FAILED': 'Mật khẩu chưa đúng. Hãy nhập lại mật khẩu tài khoản Nếp.',
+  'LINK_UNAVAILABLE': 'Mã không đúng, đã hết hạn hoặc đã được dùng. Sau 5 lần sai, hãy xin hộ cấp mã mới.',
   'INVALID_CREDENTIALS':
       'Email hoặc mật khẩu chưa đúng, hoặc tài khoản không còn hoạt động.',
   'EMAIL_ALREADY_EXISTS': 'Email này đã có tài khoản.',
@@ -56,6 +58,7 @@ const errorMessages = {
   'NOT_FOUND': 'Nội dung không tồn tại hoặc không còn được công khai.',
   'INVALID_REQUEST':
       'Thông tin chưa hợp lệ. Kiểm tra lại thời gian và dữ liệu đã nhập.',
+  'PRIVATE_RESOURCES_REQUIRED':'Dịch vụ này có dùng thiết bị. Hãy chọn buổi đã xếp thiết bị để tránh trùng lịch.',
   'SLOT_NOT_READY': 'Khung giờ cần dịch vụ, điểm và phương thức bán đã duyệt, cùng xác nhận sẵn sàng phục vụ.',
   'SLOT_START_IN_PAST':
       'Giờ bắt đầu đã qua. Chọn thời điểm sau giờ hiện tại theo giờ Việt Nam.',
@@ -65,12 +68,16 @@ const errorMessages = {
   'RESOURCE_CODE_EXISTS': 'Hộ đã có tài nguyên với mã này.',
   'HOLD_EXPIRED': 'Yêu cầu đã hết hạn giữ chỗ. Vui lòng kiểm tra và đặt lại.',
   'HOLD_WINDOW_TOO_SHORT': 'Lịch này đã qua hạn nhận đặt. Chọn lịch khác hoặc dùng chuyển khoản để đặt ngay nếu còn trước giờ bắt đầu.',
+  'BOOKING_PAYMENT_UNAVAILABLE': 'VietQR chưa khả dụng. Bạn có thể chọn thanh toán với hộ.',
   'CANCELLATION_REQUEST_REQUIRED':
       'Vui lòng dùng chức năng yêu cầu hủy và chờ hộ xác nhận.',
   'CANCELLATION_PENDING':
       'Đơn đang chờ xử lý yêu cầu hủy. Vui lòng tải lại để xử lý đúng yêu cầu.',
   'SERVICE_ALREADY_STARTED': 'Đơn đã có phục vụ hoặc giao tài sản. Cần đối chiếu kết quả thực tế trước khi đóng đơn.',
   'HOLD_LIMIT': 'Bạn có tối đa 5 yêu cầu đang giữ chỗ. Hủy yêu cầu không cần thiết hoặc chờ hết hạn.',
+  'PRODUCT_NOT_FOR_SALE': 'Hộ hiện chưa nhận đặt mua sản phẩm này. Bạn có thể liên hệ hộ.',
+  'PRODUCT_STOCK_LIMIT': 'Số lượng còn lại không đủ. Hãy kiểm tra lại và giảm số lượng.',
+  'PRODUCT_STOCK_COMMITTED': 'Số lượng này thấp hơn phần đã dành cho các đơn đang giữ hoặc đã xác nhận.',
   'QUOTE_CHANGED':
       'Giá hoặc điều kiện đã thay đổi. Bấm Cập nhật giá rồi kiểm tra và xác nhận lại.',
   'COOPERATION_INACTIVE': 'Hộ dân đang tạm dừng nhận đơn trực tuyến mới.',
@@ -283,6 +290,9 @@ class TourismApi extends ChangeNotifier {
 
   static String configuredBaseUrl() {
     const value = String.fromEnvironment('API_BASE_URL');
+    if (kIsWeb && value.startsWith('/') && !value.startsWith('//')) {
+      return Uri.base.resolve(value).toString().replaceFirst(RegExp(r'/+$'), '');
+    }
     if (value.isNotEmpty) return value.replaceFirst(RegExp(r'/+$'), '');
     return kIsWeb
         ? 'http://localhost:5000/api/v1'

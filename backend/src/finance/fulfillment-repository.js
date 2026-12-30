@@ -59,7 +59,9 @@ export function createFulfillmentQueries(execute,rows,insert){
       WHERE booking_id=? AND actor_id=? AND event_type='IMAGE_EVIDENCE'`,[bookingId,actorId]),
     addDispute:data=>insert('booking_disputes',data),
     newBookingComplaint:data=>insert('complaints',data),
-    bookingDisputes:id=>rows(`SELECT d.*, c.subject,c.description,c.status,c.reported_by,c.resolution_note,c.resolved_at,c.created_at
+    bookingDisputes:(id,admin=false)=>rows(`SELECT d.*, c.subject,c.description,c.status,c.reported_by,c.resolution_note,c.resolved_at,c.created_at
+      ${admin?`, (SELECT display_name FROM users WHERE id=c.reported_by) reporter_name,
+        (SELECT display_name FROM users WHERE id=c.handled_by) handler_name`:''}
       FROM booking_disputes d JOIN complaints c ON c.id=d.complaint_id WHERE d.booking_id=? ORDER BY d.complaint_id FOR UPDATE`,[id]),
     disputeByComplaint:id=>first('SELECT complaint_id FROM booking_disputes WHERE complaint_id=?',[id]),
     replyDispute:(id,actor,text,at)=>execute(

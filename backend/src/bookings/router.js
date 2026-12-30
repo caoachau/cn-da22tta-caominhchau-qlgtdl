@@ -18,9 +18,10 @@ export function createBookingRouter(service,authService){
   const customers=requireRoles('CUSTOMER','HOUSEHOLD'),hosts=requireRoles('HOUSEHOLD'),admins=requireRoles('ADMIN');
   const details = new Map();
   function limitPaymentStatus(req,res,next){
-    if(!service.paymentPollingEnabled)return next();
+    const link=req.path.endsWith('/receive-order');
+    if(!link&&!service.paymentPollingEnabled)return next();
     const now = Date.now(), user = res.locals.auth.user.id;
-    const keys = [[`user:${user}`,40],[`ip:${req.ip}`,360]];
+    const keys = link?[[`link:${user}`,10],[`linkip:${req.ip}`,60]]:[[`user:${user}`,40],[`ip:${req.ip}`,360]];
     for(const [key,limit] of keys){
       let bucket=details.get(key);
       if(!bucket||bucket.until<=now){
@@ -40,6 +41,16 @@ export function createBookingRouter(service,authService){
     }
     next();
   }
+  router.post('/bookings/receive-order',customers,limitPaymentStatus,validate({body:s.receiveOrder}),async(_req,res)=>
+    sendSuccess(res,await service.receiveOrder(res.locals.auth,res.locals.validated.body,res.locals.requestId)));
+  for(const action of ['issue','revoke']){
+    router.post(`/households/me/bookings/:bookingId/link/${action}`,hosts,validate({params}),async(_req,res)=>
+      sendSuccess(res,await service.manageLink(res.locals.auth,res.locals.validated.params.bookingId,action==='revoke',res.locals.requestId)));
+  }
+  router.post('/bookings/products/quote',customers,validate({body:s.productQuote}),async(_req,res)=>
+    sendSuccess(res,await service.quoteProduct(res.locals.auth,res.locals.validated.body)));
+  router.post('/bookings/products',customers,validate({body:s.productCheckout}),async(_req,res)=>
+    sendSuccess(res,await service.buyProduct(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.post('/bookings/quote',customers,validate({body:s.cart}),async(_req,res)=>sendSuccess(res,await service.quote(res.locals.auth,res.locals.validated.body)));
   router.post('/bookings',customers,validate({body:s.hold}),async(_req,res)=>sendSuccess(res,await service.hold(res.locals.auth,res.locals.validated.body,res.locals.requestId),{status:201}));
   router.get('/bookings',customers,validate({query:s.list}),async(_req,res)=>sendSuccess(res,await service.list(res.locals.auth,res.locals.validated.query)));
@@ -130,6 +141,19 @@ export function createBookingRouter(service,authService){
   router.put('/households/me/reviews/:reviewId/reply',hosts,validate({params:z.strictObject({reviewId:id}),body:s.reviewReply}),async(_req,res)=>
     sendSuccess(res,await service.replyReview(res.locals.auth,res.locals.validated.params.reviewId,res.locals.validated.body,res.locals.requestId)));
   router.post('/households/me/bookings/:bookingId/financial-entries',hosts,validate({params,body:s.entry}),async(_req,res)=>sendSuccess(res,await service.addEntry(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.body,res.locals.requestId),{status:201}));
+  const entryImage='/:bookingId/financial-entries/:entryId/image';
+  const entryImageParams=validate({params:params.extend({entryId:id})});
+  router.post('/households/me/bookings'+entryImage,hosts,entryImageParams,
+    raw({type:'application/octet-stream',limit:MAX_UPLOAD_BYTES,inflate:false}),async(req,res)=>{
+      if(!Buffer.isBuffer(req.body)||!req.body.length)throw new AppError('INVALID_IMAGE');
+      const {bookingId,entryId}=res.locals.validated.params;
+      sendSuccess(res,await service.attachEntryEvidence(res.locals.auth,bookingId,entryId,req.body,res.locals.requestId),{status:201});
+    });
+  router.get('/bookings'+entryImage,entryImageParams,async(_req,res)=>{
+    const {bookingId,entryId}=res.locals.validated.params;
+    const image=await service.entryEvidence(res.locals.auth,bookingId,entryId);
+    res.set('X-Content-Type-Options','nosniff').type('image/webp').send(image);
+  });
   router.post('/households/me/bookings/:bookingId/financial-entries/:entryId/reverse',hosts,validate({params:params.extend({entryId:id}),body:s.reversal}),async(_req,res)=>
     sendSuccess(res,await service.reverseEntry(res.locals.auth,res.locals.validated.params.bookingId,res.locals.validated.params.entryId,res.locals.validated.body,res.locals.requestId),{status:201}));
   for(const [base,guard,adminOnly]of [['/households/me',hosts,false],['/admin',admins,true]]){

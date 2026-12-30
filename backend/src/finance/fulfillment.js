@@ -9,7 +9,7 @@ import { key } from '../bookings/schemas.js';
 import { activeDispute, assertNoDispute, createCancellationObligation, fulfillmentLedger, obligationOf, openBookingDispute, projectCancellation,
   resolveBookingDispute, resolveUnallocatedReceipt } from './fulfillment-money.js';
 import { fulfillmentPolicyOf, fulfillmentPolicyTerms } from './fulfillment-policy.js';
-import { projectProviderPayment } from './payments.js';
+import { paymentPolicyOf, projectProviderPayment } from './payments.js';
 import { normalizeImage } from '../content/storage.js';
 import { abandonAdjustments } from './adjustments.js';
 
@@ -60,7 +60,7 @@ export async function fulfillmentView(tx,row,at,{owner=false,customer=false,admi
   if(!policy)return null;
   const record=await tx.fulfillment(row.id);
   if(!record)return null;
-  const disputes=await tx.bookingDisputes(row.id);
+  const disputes=await tx.bookingDisputes(row.id,admin);
   const inDispute=disputes.some(activeDispute);
   const paid=await projectProviderPayment(tx,row,at,null,false);
   const confirmed=row.status==='CONFIRMED';
@@ -86,6 +86,8 @@ export async function fulfillmentView(tx,row,at,{owner=false,customer=false,admi
   const events=includeEvents?(await tx.fulfillmentEvents(row.id)).map(entry=>({
     id:String(entry.id),type:entry.event_type,itemId:entry.item_id?String(entry.item_id):null,
     at:iso(entry.occurred_at),note:entry.note,
+    ...(admin&&entry.event_type==='IMAGE_EVIDENCE'?{submittedBy:
+      String(entry.actor_id)===String(row.customer_user_id)?'CUSTOMER':'HOUSEHOLD'}:{}),
     details:entry.event_type==='IMAGE_EVIDENCE'?{image:true}:json(entry.details),
   })):[];
   const obligations=await tx.obligationDecisions(row.id);
@@ -111,7 +113,10 @@ export async function fulfillmentView(tx,row,at,{owner=false,customer=false,admi
       canReply:!admin&&activeDispute(d)&&!d.response_text&&
         (customer?String(d.reported_by)!==String(row.customer_user_id):owner&&String(d.reported_by)===String(row.customer_user_id)),
       openedAt:iso(d.created_at),firstResponseTarget:iso(new Date(+d.created_at+48*hour)),
-      ...(admin?{lockedVnd:Object.values(json(d.locked_funds)).reduce((sum,n)=>sum+n,0)}:{})})),
+      ...(admin?{reporterName:d.reporter_name,handlerName:d.handler_name,
+        reporterRole:String(d.reported_by)===String(row.customer_user_id)?'CUSTOMER':'HOUSEHOLD',
+        refundPolicyRequired:Boolean(isSettled&&paymentPolicyOf(row)?.source==='PLATFORM_VERIFIED'),
+        lockedVnd:Object.values(json(d.locked_funds)).reduce((sum,n)=>sum+n,0)}:{})})),
   };
 }
 
@@ -125,6 +130,13 @@ export function fulfillmentMethods({enabled,secret,storage,repository,bookingCon
   }
   async function changed(tx,state,suffix,title,body){
     tx.changeAdmin('bookings','exchanges');
+    const settlement=suffix==='completed'&&Boolean(paymentPolicyOf(state.row));
+    if(settlement||suffix.startsWith('review:')||/^dispute:\d+:(open|reply)$/.test(suffix)){
+      await tx.notifyFinanceAdmins(`review:${state.row.id}:${suffix}`,title,body,
+        {screen:'financeBooking',bookingId:String(state.row.id),queue:settlement?'settlement':'review'},
+        settlement?'SETTLEMENT_REVIEW':'FULFILLMENT_REVIEW');
+      tx.changeAdmin('notifications');
+    }
     return notify(tx,state.row,`fulfillment:${state.row.id}:${suffix}`,'BOOKING_FULFILLMENT_UPDATED',title,body);
   }
   async function complete(tx,state,mode){
@@ -164,9 +176,6 @@ export function fulfillmentMethods({enabled,secret,storage,repository,bookingCon
   }
   async function apply(tx,state,action,input){
     const {row,at,actor}=state,policy=fulfillmentPolicyOf(row);
-    const record=await tx.fulfillment(row.id);
-    if(!record||String(record.reservation_set_id)!==String(row.current_reservation_set_id))throw new AppError('INVALID_STATE');
-    const view=await enhancedView(tx,state),admin=actor.role==='ADMIN';
     if(action==='unallocated-refund'){
       await resolveUnallocatedReceipt(tx,state,input);
       tx.changeAdmin('bookings');
@@ -174,6 +183,9 @@ export function fulfillmentMethods({enabled,secret,storage,repository,bookingCon
       tx.changeUser(state.household.owner_user_id,'bookings');
       return {};
     }
+    const record=await tx.fulfillment(row.id);
+    if(!record||String(record.reservation_set_id)!==String(row.current_reservation_set_id))throw new AppError('INVALID_STATE');
+    const view=await enhancedView(tx,state),admin=actor.role==='ADMIN';
     if(action==='issue-code'){
       if(!view.actions.includes(action))throw new AppError('INVALID_STATE');
       if(record.code_expires_at&&+record.code_expires_at>+at)throw new AppError('RATE_LIMITED');
@@ -340,7 +352,8 @@ export function fulfillmentMethods({enabled,secret,storage,repository,bookingCon
       input=parsed.data;
       const result=await repository.transaction(async tx=>{
         const state=await bookingContext(tx,auth,bookingId);
-        if(!fulfillmentPolicyOf(state.row))throw new AppError('NOT_FOUND');
+        if(!fulfillmentPolicyOf(state.row)&&!(state.row.order_kind==='PRODUCT'&&action==='unallocated-refund'&&paymentPolicyOf(state.row)))
+          throw new AppError('NOT_FOUND');
         state.admin=state.actor.role==='ADMIN';
         if(!state[scope]||(allowed[action]&&allowed[action]!==scope))throw new AppError('FORBIDDEN');
         const operation=`FULFILL:${bookingId}:${action}`;

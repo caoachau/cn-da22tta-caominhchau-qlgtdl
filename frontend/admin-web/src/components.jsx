@@ -55,12 +55,12 @@ export function Modal({title,children,onClose,busy=false,wide=false}) {
   </Dialog>;
 }
 export function Offer({offer,snapshot=false}) {
-  return <article className="offer"><header><h4>{offer.name}</h4><span>{money(offer.unitPriceVnd)} / {offer.unitLabel}</span></header><div className="badge-row"><Badge value={offer.participationMode}/><Badge value={offer.pricingType}/>{!snapshot&&<Badge value={offer.isActive?'AVAILABLE':'PAUSED'}/>}</div>
+  return <article className="offer"><header><h4>{offer.name}</h4><span>{offer.mealMode==='MENU' && !offer.unitPriceVnd?'Tính theo món':money(offer.unitPriceVnd)+'/'+offer.unitLabel}</span></header><div className="badge-row"><Badge value={offer.participationMode}/>{offer.mealMode!=='MENU'&&<Badge value={offer.pricingType}/>}{!snapshot&&<Badge value={offer.isActive?'AVAILABLE':'PAUSED'}/>}</div>
     <p>{offer.minParticipants}–{offer.maxParticipants} người / hạng mục{offer.pricingType==='PER_UNIT'&&` · Tối đa ${offer.maxUnits} ${offer.unitLabel}, ${offer.participantsPerUnit} người / đơn vị`}</p>
     <p className="preserve">{offer.terms?.scopeDescription}</p>
     {offer.mealMode&&<p>{offer.mealMode==='MENU'?'Đặt món theo thực đơn':'Hộ lên món cho cả nhóm'}</p>}
     {offer.terms?.includedItems?.length>0&&<p>Bao gồm: {offer.terms.includedItems.join(', ')}</p>}{offer.terms?.excludedItems?.length>0&&<p>Không bao gồm: {offer.terms.excludedItems.join(', ')}</p>}
-    {offer.addons?.map(addon=><p key={addon.key}>{addon.name}: {money(addon.unitPriceVnd)} · Tối đa {addon.maxQuantity}{!addon.isActive&&' · Đã tắt'}</p>)}
+    {offer.addons?.map(addon=><p key={addon.key}>{addon.name}: {money(addon.unitPriceVnd)}{addon.unit&&' / '+addon.unit}{addon.maxQuantity!=null&&' · Tối đa '+addon.maxQuantity}{!addon.isActive&&' · Đã tắt'}</p>)}
   </article>;
 }
 export function Profile({profile,kind}) {

@@ -168,10 +168,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Lịch riêng'), findsOneWidget);
+      expect(find.text('Lịch phát sinh'), findsOneWidget);
       await api.logout();
       await tester.pumpAndSettle();
-      expect(find.text('Lịch riêng'), findsNothing);
+      expect(find.text('Lịch phát sinh'), findsNothing);
       expect(find.textContaining('Phiên đã thay đổi'), findsOneWidget);
     },
   );

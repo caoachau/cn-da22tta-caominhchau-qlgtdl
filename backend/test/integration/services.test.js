@@ -19,6 +19,7 @@ import {createCatalogRepository} from '../../src/catalog/repository.js';
 import {createCatalogService} from '../../src/catalog/service.js';
 import {createServiceRepository} from '../../src/services/repository.js';
 import {createServiceService} from '../../src/services/service.js';
+import {snapshotOf} from '../../src/services/models.js';
 import {createApp} from '../../src/app.js';
 import {createLogger} from '../../src/shared/logger.js';
 import {openApiDocument} from '../../src/openapi.js';
@@ -71,6 +72,19 @@ async function draft(fixture,options={}){
 }
 async function pending(fixture){fixture??=await draft();const response=await request(`${own(fixture.data)}/submissions`,{token:fixture.owner.accessToken,method:'POST',body:ref(fixture.data)});assert.equal(response.status,200);return {...fixture,data:response.data};}
 async function published(fixture){fixture??=await pending();const response=await request(review(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}});assert.equal(response.status,200);return {...fixture,data:response.data};}
+// Preserve administrative review coverage for older pending submissions.
+async function legacyPending(fixture){
+  fixture??=await draft();
+  await repository.transaction(async tx=>{
+    const revision=await tx.latestService(fixture.data.service.id,true);
+    assert.equal(revision.status,'DRAFT');
+    const offers=await tx.offers([fixture.data.service.id],true);
+    await tx.submitService(revision,offers.filter(offer=>offer.is_active).map(snapshotOf));
+  });
+  const response=await request(own(fixture.data),{token:fixture.owner.accessToken});
+  assert.equal(response.status,200);assert.equal(response.data.profile.status,'PENDING');
+  return {...fixture,data:response.data};
+}
 
 before(async()=>{
   database=await createTestDatabase(process.env,{schema:'survey'});pool=mysql.createPool({...testDatabaseOptions(),database:database.name,connectionLimit:8,queueLimit:30});const access=databaseAccess(pool);
@@ -82,15 +96,15 @@ before(async()=>{
 });
 after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));await pool?.end();await database?.dispose();});
 
-test('service, scoped offers and submitted snapshot become public only after ADMIN approval',async()=>{
+test('an approved household publishes its service, scoped offers and versioned snapshot',async()=>{
   const fixture=await draft();const token=fixture.owner.accessToken;assert.equal(fixture.data.profile.status,'DRAFT');assert.equal(fixture.data.publishedProfile,null);assert.equal(fixture.data.offers[0].quantityRule,'PARTICIPANT_COUNT');
   assert.equal((await request(`/public/services/${fixture.data.service.id}`)).status,404);
-  const submitted=await pending(fixture);assert.equal(submitted.data.profile.offerSnapshots.length,1);assert.equal((await request(`/public/services/${fixture.data.service.id}`)).status,404);
-  const queue=await request(`/admin/service-submissions?householdId=${fixture.householdId}`,{token:admin.accessToken});assert.ok(queue.data.items.some(row=>row.revisionId===submitted.data.profile.revisionId));
+  const submitted=await pending(fixture);assert.equal(submitted.data.profile.offerSnapshots.length,1);assert.equal(submitted.data.profile.status,'APPROVED');
+  const queue=await request(`/admin/service-submissions?householdId=${fixture.householdId}&status=APPROVED`,{token:admin.accessToken});assert.ok(queue.data.items.some(row=>row.revisionId===submitted.data.profile.revisionId));
   assert.equal((await request(`/admin/service-submissions/${submitted.data.profile.revisionId}`,{token:admin.accessToken})).status,200);
-  const accepted=await published(submitted);const guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.status,200);assert.equal(guest.data.service.title,fixture.input.title);assert.equal(guest.data.service.offers.length,1);assert.equal(guest.data.service.offers[0].unitPriceVnd,150000);assert.equal(guest.data.service.place.id,fixture.placeId);
+  const guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.status,200);assert.equal(guest.data.service.title,fixture.input.title);assert.equal(guest.data.service.offers.length,1);assert.equal(guest.data.service.offers[0].unitPriceVnd,150000);assert.equal(guest.data.service.place.id,fixture.placeId);
   assert.doesNotMatch(JSON.stringify(guest.data),/"(?:token|structureToken|offersToken|reviewNote|reviewedBy|ownerUserId|email)"/);
-  const owned=await request('/households/me/services',{token});assert.ok(owned.data.items.some(row=>row.service.id===accepted.data.service.id));
+  const owned=await request('/households/me/services',{token});assert.ok(owned.data.items.some(row=>row.service.id===submitted.data.service.id));
 });
 
 test('submission requires a complete profile, an approved owned place and active scoped offers',async()=>{
@@ -130,11 +144,12 @@ test('category kind/activity and place ownership are checked rather than trustin
   assert.equal((await request('/households/me/services',{token:admin.accessToken,method:'POST',body:{title:'Dịch vụ',categoryId,defaultDurationMinutes:120}})).status,403);
 });
 
-test('offers validate six pricing types, group/unit limits and explicit resource-free addons',async()=>{
+test('activities accept only per-person rates and validate limits and resource-free addons',async()=>{
   const fixture=await draft(undefined,{offer:false}),token=fixture.owner.accessToken;
   for(const pricingType of ['PER_PERSON','PER_GROUP','PER_TRIP','FIXED_PACKAGE','PER_HOUR','PER_UNIT']){
     const body={...config,pricingType,...(pricingType==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:1}:{} )};
-    const result=await request(`${own(fixture.data)}/offers`,{token,method:'POST',body});assert.equal(result.status,201);assert.equal(result.data.offer.pricingType,pricingType);
+    const result=await request(`${own(fixture.data)}/offers`,{token,method:'POST',body});if(pricingType==='PER_PERSON'){assert.equal(result.status,201);assert.equal(result.data.offer.pricingType,pricingType);}
+    else {assert.equal(result.status,422);assert.equal(result.body.error.code,'SERVICE_OFFER_INVALID');}
   }
   for(const patch of [{unitPriceVnd:-1},{unitPriceVnd:1.5},{maxParticipants:0},{maxUnits:10},{addons:[{...addon,resourceFree:false}]},{addons:[addon,addon]},{quantity:2},{participantCount:2},{resourceUsages:[]}])assert.equal((await request(`${own(fixture.data)}/offers`,{token,method:'POST',body:{...config,...patch}})).status,422);
 });
@@ -173,23 +188,28 @@ test('base/addon prices roll back together when the audit write fails',async()=>
 test('unsubmitted structural edits are allowed; pending structure is frozen but live prices can change',async()=>{
   let fixture=await draft(),token=fixture.owner.accessToken,offer=fixture.data.offers[0];
   let result=await request(offerPath(fixture),{token,method:'PUT',body:{expectedToken:offer.token,reason:'Sửa mô tả',configuration:{...offerConfig(offer),name:'Nhóm khách ghép'}}});assert.equal(result.status,200);
-  fixture={...fixture,data:(await request(own(fixture.data),{token})).data};fixture=await pending(fixture);offer=fixture.data.offers[0];
+  fixture={...fixture,data:(await request(own(fixture.data),{token})).data};fixture=await legacyPending(fixture);offer=fixture.data.offers[0];
   result=await request(offerPath(fixture),{token,method:'PUT',body:{expectedToken:offer.token,reason:'Không được sửa lúc chờ',configuration:{...offerConfig(offer),maxParticipants:8}}});assert.equal(result.status,409);
   assert.equal((await request(`${own(fixture.data)}/offers`,{token,method:'POST',body:config})).status,409);
   result=await request(`${offerPath(fixture)}/pricing`,{token,method:'PATCH',body:{expectedToken:offer.token,unitPriceVnd:185000,reason:'Giá mới'}});assert.equal(result.status,200);
   const reviewed=await published(fixture);assert.equal(reviewed.data.profile.offerSnapshots[0].unitPriceVnd,150000);assert.equal((await request(`/public/services/${fixture.data.service.id}`)).data.service.offers[0].unitPriceVnd,185000);
 });
 
-test('published offer structures require replacement and new active offers cannot bypass moderation',async()=>{
-  let fixture=await published(),token=fixture.owner.accessToken,old=fixture.data.offers[0];
+test('published rate linked to a future slot stays locked; replacement transport offers follow owner publication',async()=>{
+  const transport=(await catalogService.createCategory(await authService.authenticate(admin.accessToken),{kind:'SERVICE',code:'TRANSPORT',name:'Đưa đón',isActive:true,reason:'Kiểm thử'},correlation())).category.id;
+  let fixture=await published(await pending(await draft(undefined,{profile:{categoryId:transport}}))),token=fixture.owner.accessToken,old=fixture.data.offers[0];
+  await sql(async c=>{
+    const slot=await insert(c,'service_slots',{household_id:fixture.householdId,service_id:fixture.data.service.id,place_id:fixture.placeId,starts_at:'2037-11-20 07:00:00',ends_at:'2037-11-20 10:00:00',person_capacity:10,sales_status:'OPEN',created_by:fixture.owner.id});
+    await insert(c,'slot_offers',{household_id:fixture.householdId,service_id:fixture.data.service.id,slot_id:slot,offer_id:old.id});
+  });
   let result=await request(offerPath(fixture),{token,method:'PUT',body:{expectedToken:old.token,reason:'Đổi loại bán',configuration:{...offerConfig(old),participationMode:'EXCLUSIVE',pricingType:'PER_TRIP',unitLabel:'chuyến'}}});assert.equal(result.status,409);assert.equal(result.body.error.code,'OFFER_CONFIGURATION_LOCKED');
   result=await request(`${own(fixture.data)}/offers`,{token,method:'POST',body:{...config,name:'THUÊ_RIÊNG_CHƯA_DUYỆT',participationMode:'EXCLUSIVE',pricingType:'PER_TRIP',unitPriceVnd:800000}});assert.equal(result.status,201);const replacement=result.data.offer;
-  let guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.data.service.offers.length,1);assert.equal(guest.data.service.offers[0].id,old.id);assert.doesNotMatch(JSON.stringify(guest.data),/THUÊ_RIÊNG_CHƯA_DUYỆT/);
-  await request(`${offerPath(fixture)}/pricing`,{token,method:'PATCH',body:{expectedToken:old.token,isActive:false,reason:'Thay phương thức'}});assert.equal((await request(`/public/services/${fixture.data.service.id}`)).status,404);
-  let data=(await request(own(fixture.data),{token})).data;data=(await request(`${own(data)}/profile`,{token,method:'PUT',body:profileBody(data)})).data;
-  fixture=await published(await pending({...fixture,data}));guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.data.service.offers.length,1);assert.equal(guest.data.service.offers[0].id,replacement.id);
-  old=(await request(`${own(data)}/offers/${old.id}`,{token})).data.offer;await request(`${own(data)}/offers/${old.id}/pricing`,{token,method:'PATCH',body:{expectedToken:old.token,isActive:true,reason:'Bật nhưng chưa có trong bản mới'}});
-  guest=await request(`/public/services/${fixture.data.service.id}`);assert.deepEqual(guest.data.service.offers.map(o=>o.id),[replacement.id]);
+  const visible=async()=>(await request(`/public/services/${fixture.data.service.id}`)).data.service.offers;
+  assert.deepEqual((await visible()).map(o=>o.id),[old.id,replacement.id]);
+  assert.equal((await visible())[1].pricingType,'PER_TRIP');
+  assert.equal((await visible())[1].unitPriceVnd,800000);
+  await request(`${offerPath(fixture)}/pricing`,{token,method:'PATCH',body:{expectedToken:old.token,isActive:false,reason:'Thay phương thức'}});
+  assert.deepEqual((await visible()).map(o=>o.id),[replacement.id]);
 });
 
 test('price/addon changes are immediate without rewriting reviewed or committed historical prices',async()=>{
@@ -218,16 +238,20 @@ test('draft/rejected category, place and duration changes do not alter public me
   const category2=(await catalogService.createCategory(await authService.authenticate(admin.accessToken),{kind:'SERVICE',code:`NEW_${++sequence}`,name:'Danh mục mới',isActive:true,reason:'Fixture'},correlation())).category.id;
   let data=(await request(`${own(fixture.data)}/profile`,{token,method:'PUT',body:profileBody(fixture.data,{title:'PRIVATE_DRAFT_TITLE',categoryId:category2,defaultPlaceId:point2,defaultDurationMinutes:120})})).data;
   let guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.data.service.category.id,categoryId);assert.equal(guest.data.service.place.id,fixture.placeId);assert.equal(guest.data.service.defaultDurationMinutes,180);
-  fixture=await pending({...fixture,data});let rejected=await request(review(data),{token:admin.accessToken,method:'POST',body:{version:data.profile.version,decision:'REJECTED',reason:'PRIVATE_REVIEW_NOTE'}});assert.equal(rejected.status,200);
+  fixture=await legacyPending({...fixture,data});let rejected=await request(review(data),{token:admin.accessToken,method:'POST',body:{version:data.profile.version,decision:'REJECTED',reason:'PRIVATE_REVIEW_NOTE'}});assert.equal(rejected.status,200);
   guest=await request(`/public/services/${fixture.data.service.id}`);assert.doesNotMatch(JSON.stringify(guest.data),/PRIVATE_DRAFT_TITLE|PRIVATE_REVIEW_NOTE/);assert.equal(guest.data.service.category.id,categoryId);
   data=(await request(`${own(data)}/profile`,{token,method:'PUT',body:profileBody(rejected.data,{title:'Dịch vụ đã cập nhật'})})).data;fixture=await published(await pending({...fixture,data}));guest=await request(`/public/services/${fixture.data.service.id}`);assert.equal(guest.data.service.category.id,category2);assert.equal(guest.data.service.place.id,point2);assert.equal(guest.data.service.defaultDurationMinutes,120);
 });
 
 test('public filters match the same approved active offer and escape search wildcards',async()=>{
-  let fixture=await draft(undefined,{profile:{title:'Bắt cá 100%_! địa phương'}});await request(`${own(fixture.data)}/offers`,{token:fixture.owner.accessToken,method:'POST',body:{...config,name:'Riêng chuyến',participationMode:'EXCLUSIVE',pricingType:'PER_TRIP',unitPriceVnd:800000}});
+  const existing=await sql(async c=>(await c.execute("SELECT id FROM categories WHERE kind='SERVICE' AND code='TRANSPORT'"))[0][0]);
+  const transportId=existing?String(existing.id):(await catalogService.createCategory(await authService.authenticate(admin.accessToken),{kind:'SERVICE',code:'TRANSPORT',name:'Đưa đón',isActive:true,reason:'Kiểm thử'},correlation())).category.id;
+  let fixture=await draft(undefined,{profile:{title:'Đưa đón 100%_! địa phương',categoryId:transportId}});
+  const exclusive=await request(`${own(fixture.data)}/offers`,{token:fixture.owner.accessToken,method:'POST',body:{...config,name:'Riêng chuyến',participationMode:'EXCLUSIVE',pricingType:'PER_TRIP',unitPriceVnd:800000}});
+  assert.equal(exclusive.status,201);
   fixture={...fixture,data:(await request(own(fixture.data),{token:fixture.owner.accessToken})).data};fixture=await published(await pending(fixture));
   let result=await request(`/public/services?householdId=${fixture.householdId}&pricingType=PER_PERSON&participationMode=EXCLUSIVE`);assert.equal(result.data.total,0);
-  result=await request(`/public/services?householdId=${fixture.householdId}&pricingType=PER_TRIP&participationMode=EXCLUSIVE&categoryId=${categoryId}&placeId=${fixture.placeId}`);assert.equal(result.data.total,1);assert.equal(result.data.items[0].offers.length,1);assert.equal(result.data.items[0].offers[0].quantityRule,'ONE');
+  result=await request(`/public/services?householdId=${fixture.householdId}&pricingType=PER_TRIP&participationMode=EXCLUSIVE&categoryId=${transportId}&placeId=${fixture.placeId}`);assert.equal(result.data.total,1);assert.equal(result.data.items[0].offers.length,1);assert.equal(result.data.items[0].offers[0].pricingType,'PER_TRIP');
   result=await request(`/public/services?householdId=${fixture.householdId}&q=${encodeURIComponent('%_!')}`);assert.equal(result.data.total,1);
   result=await request(`/public/services?householdId=${fixture.householdId}&q=${encodeURIComponent("' OR 1=1 --")}`);assert.equal(result.data.total,0);
   for(const query of ['pricingType=PER_NIGHT','status=DRAFT','pageSize=101','categoryId=0'])assert.equal((await request(`/public/services?${query}`)).status,422);
@@ -254,7 +278,8 @@ test('public reads gate owner/household/category/place/service publication and e
 });
 
 test('same-admin retries are no-ops, conflicting reviews commit one decision and stale revisions are rejected',async()=>{
-  const fixture=await pending(),token=fixture.owner.accessToken;const repeat=await request(`${own(fixture.data)}/submissions`,{token,method:'POST',body:ref(fixture.data)});assert.equal(repeat.data.changed,false);
+  const currentPublication=await pending();const repeat=await request(`${own(currentPublication.data)}/submissions`,{token:currentPublication.owner.accessToken,method:'POST',body:ref(currentPublication.data)});assert.equal(repeat.data.changed,false);
+  const fixture=await legacyPending(),token=fixture.owner.accessToken;
   const results=await Promise.all([request(review(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}}),request(review(fixture.data),{token:admin2.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'REJECTED',reason:'Kiểm tra lại'}})]);assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
   const winner=results.findIndex(r=>r.status===200),body=winner===0?{version:fixture.data.profile.version,decision:'APPROVED'}:{version:fixture.data.profile.version,decision:'REJECTED',reason:'Kiểm tra lại'};
   const again=await request(review(fixture.data),{token:[admin,admin2][winner].accessToken,method:'POST',body});assert.equal(again.data.changed,false);
@@ -268,7 +293,7 @@ test('concurrent profile edits cannot overwrite each other',async()=>{
 });
 
 test('review failure rolls publication, category/default changes, audit and notification back together',async()=>{
-  const fixture=await pending(),auth=await authService.authenticate(admin.accessToken);const broken=createServiceService({repository:{...repository,transaction:work=>repository.transaction(tx=>work({...tx,notifyServiceReview:async()=>{throw new Error('notification fixture');}}))}});
+  const fixture=await legacyPending(),auth=await authService.authenticate(admin.accessToken);const broken=createServiceService({repository:{...repository,transaction:work=>repository.transaction(tx=>work({...tx,notifyServiceReview:async()=>{throw new Error('notification fixture');}}))}});
   await assert.rejects(broken.review(auth,fixture.data.profile.revisionId,{version:fixture.data.profile.version,decision:'APPROVED'},correlation()));
   const mine=await request(own(fixture.data),{token:fixture.owner.accessToken});assert.equal(mine.data.profile.status,'PENDING');assert.equal(mine.data.publishedProfile,null);assert.equal((await request(`/public/services/${fixture.data.service.id}`)).status,404);
   await sql(async c=>{const [[r]]=await c.execute("SELECT COUNT(*) n FROM activity_events WHERE entity_type='CONTENT_REVISION' AND entity_id=? AND event_type='CONTENT_REVIEW'",[fixture.data.profile.revisionId]);assert.equal(Number(r.n),0);});await published(fixture);

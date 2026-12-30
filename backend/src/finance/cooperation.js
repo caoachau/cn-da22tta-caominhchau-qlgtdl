@@ -12,6 +12,7 @@ export const payoutInput=z.strictObject({bank:z.string().trim().min(2).max(60),
   accountNumber:z.string().regex(/^\d{5,32}$/),holder:z.string().trim().min(2).max(100)})
   .refine(data=>Buffer.byteLength(JSON.stringify(data))+28<=384,{message:'Thông tin tài khoản quá dài'});
 export const payoutVerifyInput=z.strictObject({version:z.number().int().positive().max(4294967295),last4:z.string().regex(/^\d{4}$/)});
+export const payoutSupplementInput=payoutVerifyInput.extend({reason:z.string().trim().min(5).max(1000)});
 export const cooperationOperationInput=z.strictObject({operation:z.enum(['NORMAL','PAUSED','SUSPENDED','TERMINATED']),reason:z.string().trim().min(5).max(1000)});
 export const feeInput=z.strictObject({months:z.union([z.literal(1),z.literal(3),z.literal(6),z.literal(12)]),
   idempotencyKey:z.string().min(16).max(64).regex(/^[a-zA-Z0-9_-]+$/)});
@@ -53,6 +54,7 @@ export function createCooperation({repository,provider,key,cutoff=null}){
     throw new Error('Invalid cooperation pilot configuration');
   }
   const {source}=provider;
+  let lastReminderSweep=null;
 
   async function scope(tx,auth,id){
     const {actor}=await lockCurrentActor(tx,auth,id?['ADMIN']:['HOUSEHOLD']);
@@ -67,6 +69,10 @@ export function createCooperation({repository,provider,key,cutoff=null}){
       reason,before:null,after});
     tx.changeUser(state.household.owner_user_id,'profiles');
     tx.changeAdmin('bookings');
+  }
+  async function notifyHousehold(tx,state,version,action,title,body){
+    await tx.notifyPayoutHousehold(state.household.owner_user_id,`payout:${state.id}:${version}:${action}`,title,body);
+    tx.changeUser(state.household.owner_user_id,'notifications');
   }
   async function facts(tx,id,at){
     const profile=await tx.cooperationProfile(id);
@@ -108,10 +114,35 @@ export function createCooperation({repository,provider,key,cutoff=null}){
         acceptedAt:iso(agreement.accepted_at),endsAt:iso(agreement.ends_at)}:null,
       paidThrough:iso(period?.ends_at??null),policy:policy?financePolicyOf(policy):null,
       payout:profile?.payout_cipher?{bank:profile.payout_bank,last4:profile.payout_last4,version:profile.payout_version,
-        verifiedAt:iso(profile.payout_verified_at),...(admin?{recipient:accountCipher(key,id).open(profile.payout_cipher)}:{})}:null,
+        holder:accountCipher(key,id).open(profile.payout_cipher).holder,
+        verifiedAt:iso(profile.payout_verified_at),supplementReason:profile.payout_verified_at?null:(await tx.payoutSupplement(id))?.reason??null,
+        ...(admin?{recipient:accountCipher(key,id).open(profile.payout_cipher)}:{})}:null,
       invoices,revenue:revenueOf(await tx.cooperationRevenue(source,id))};
   }
   return {
+    async sweepRenewals(){
+      if(lastReminderSweep && Date.now()-lastReminderSweep<3600000)return;
+      let before='18446744073709551615';
+      while(before){
+        before=await repository.transaction(async tx=>{
+          const {now_at:at}=await tx.databaseNow();
+          const rows=await tx.listCooperation({source,at,before,renewBefore:new Date(+at+7*dayMs+1)});
+          for(const row of rows.slice(0,50)){
+            if(!['EXPIRING','EXPIRED'].includes(row.status))continue;
+            const date=iso(row.renewal_at);
+            const key=`renew:${source}:${row.id}:${date}:${row.status}`;
+            if(await tx.payoutReviewNotified(key))continue;
+            const title=row.status==='EXPIRED'?'Kỳ hợp tác đã hết hạn':'Kỳ hợp tác sắp hết hạn';
+            const end=row.renewal_at.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+            await tx.remindCooperation(row.owner_user_id,key,title,
+              `Ngày hết hạn ${end}. Mở Hợp tác và gia hạn để kiểm tra thông tin.`);
+            tx.changeUser(row.owner_user_id,'notifications');
+          }
+          return rows.length>50?String(rows[49].id):null;
+        });
+      }
+      lastReminderSweep=Date.now();
+    },
     async verifiedPayoutRecipient(tx,id){
       const profile=await tx.cooperationProfile(id);
       if(!profile?.payout_verified_at||!profile.payout_cipher)return null;
@@ -185,19 +216,51 @@ export function createCooperation({repository,provider,key,cutoff=null}){
       const state=await scope(tx,auth),{id,at}=state;
       if(source!=='PLATFORM_VERIFIED'&&!isLive(await tx.currentCooperationAgreement(id,source),at))throw new AppError('INVALID_STATE');
       await tx.ensureCooperationProfile(id);
+      const current=await tx.cooperationProfile(id);
+      if(current?.payout_cipher&&!(await tx.payoutSupplement(id))){
+        const recipient=accountCipher(key,id).open(current.payout_cipher);
+        if(['bank','holder','accountNumber'].every(field=>recipient[field]===input[field]))return detail(tx,state,false);
+      }
       const last4=input.accountNumber.slice(-4);
       await tx.savePayoutAccount(id,input.bank,last4,accountCipher(key,id).seal(input));
-      await audit(tx,state,'PAYOUT_ACCOUNT_SUBMITTED',requestId,{bank:input.bank,last4});
+      const saved=await tx.cooperationProfile(id);
+      await audit(tx,state,'PAYOUT_ACCOUNT_SUBMITTED',requestId,{bank:input.bank,last4,version:saved.payout_version});
+      await tx.notifyFinanceAdmins(`payout:${id}:${saved.payout_version}:submitted`,'Cần xác minh tài khoản nhận tiền',
+        'Hộ đã gửi thông tin tài khoản nhận tiền.',{screen:'payoutVerification',householdId:id});
+      tx.changeAdmin('notifications');
       return detail(tx,state,false);
     }),
     verifyAccount:(auth,id,input,requestId)=>repository.transaction(async tx=>{
       const state=await scope(tx,auth,id),profile=await tx.cooperationProfile(id);
       if(!profile?.payout_cipher||input.last4!==profile.payout_last4||input.version!==profile.payout_version)throw new AppError('STALE_VERSION');
       if(!profile.payout_verified_at){
+        if(await tx.payoutSupplement(id))throw new AppError('STALE_VERSION');
         await tx.verifyPayoutAccount(id,state.actor.id,state.at);
         await audit(tx,state,'PAYOUT_ACCOUNT_VERIFIED',requestId,{version:input.version,last4:input.last4});
+        await notifyHousehold(tx,state,input.version,'verified','Tài khoản nhận tiền đã xác minh','Mở tài khoản nhận tiền để xem thông tin.');
       }
       return detail(tx,state,true);
+    }),
+    requestPayoutSupplement:(auth,id,input,requestId)=>repository.transaction(async tx=>{
+      const state=await scope(tx,auth,id),profile=await tx.cooperationProfile(id);
+      if(!profile?.payout_cipher||profile.payout_verified_at||profile.payout_version!==input.version||
+        profile.payout_last4!==input.last4)throw new AppError('STALE_VERSION');
+      const previous=await tx.payoutSupplement(id);
+      if(previous){
+        if(previous.reason!==input.reason)throw new AppError('STALE_VERSION');
+        return detail(tx,state,true);
+      }
+      await audit(tx,state,'PAYOUT_MORE_REQUIRED',requestId,{version:input.version},input.reason);
+      await notifyHousehold(tx,state,input.version,'supplement','Cần bổ sung tài khoản nhận tiền',input.reason);
+      return detail(tx,state,true);
+    }),
+    payoutVerificationQueue:(auth,before)=>repository.transaction(async tx=>{
+      await readCurrentActor(tx,auth,['ADMIN']);
+      const count=await tx.payoutVerificationCount();
+      const rows=await tx.payoutVerificationQueue(before??'18446744073709551615');
+      return {total:Number(count.total),items:rows.slice(0,50).map(row=>({householdId:String(row.id),
+        name:row.title??`Hộ #${row.id}`,bank:row.payout_bank,last4:row.payout_last4})),
+        nextBefore:rows.length>50?String(rows[49].id):null};
     }),
     changeOperation:(auth,id,input,requestId)=>repository.transaction(async tx=>{
       const state=await scope(tx,auth,id),profile=await tx.cooperationProfile(id);

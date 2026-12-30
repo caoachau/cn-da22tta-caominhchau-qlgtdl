@@ -95,7 +95,7 @@ export function createApp({
   }
   if (workspace && authService) {
     app.use('/api/v1',createChatRouter(workspace,authService));
-    app.use('/api/v1',createHouseholdWorkspaceRouter(workspace.database,authService));
+    app.use('/api/v1',createHouseholdWorkspaceRouter(workspace.database,authService,calendarService,workspace.financeSource));
     app.use('/api/v1',createArticleRouter(workspace.database,authService));
     app.use('/api/v1',createCustomerHomeRouter(workspace.database,authService));
   }

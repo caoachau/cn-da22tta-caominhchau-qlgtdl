@@ -9,6 +9,9 @@ export function customersOpenApi({ reference, jsonResponse, successSchema }) {
   const child = (name, root) => ({ $ref: `#/components/schemas/${name}/properties/data${root ? `/properties/${root}` : ''}` });
   const household = obj({ id, code: text(40), title: text(200), body: text(20000), revisionId: id,
     avatarUrl: text(100),
+    bookingCount: { type: 'integer', minimum: 1 },
+    averageRating: { type: 'number', minimum: 1, maximum: 5 },
+    reviewCount: { type: 'integer', minimum: 1 },
     details: obj({ address: nullableText, locality: nullableText, contactPhone: nullableText, zaloContact: nullableText, aliases: arr(text(200)),
       introductionSections: arr(obj({ heading: text(150), text: text(4000) })) }), contentUpdatedAt: date, publishedAt: date, canonicalPath: text(200) },
     ['id','code','title','body','revisionId','details','contentUpdatedAt','publishedAt','canonicalPath']);
@@ -29,6 +32,8 @@ export function customersOpenApi({ reference, jsonResponse, successSchema }) {
   return { schemas: { PublicHousehold: household, EstimateRequest: estimate }, paths: {
     '/api/v1/public/households': { get: operation('listPublicHouseholds','Tìm hộ đã công khai theo tên, tên gọi khác hoặc địa phương',page(household), { parameters: [
       { name: 'q', in: 'query', schema: { type: 'string', minLength: 1, maxLength: 100 } },
+      { name: 'sort', in: 'query', schema: { type: 'string', enum: ['BOOKED','TOP_RATED'] },
+        description: 'BOOKED ranks households by confirmed or completed platform bookings. TOP_RATED ranks households by average approved rating, then by review count. Only scored households are included.' },
       { name: 'page', in: 'query', schema: positive(100000) }, { name: 'pageSize', in: 'query', schema: positive(100) }], description: 'Only approved, visible, unarchived households with active owners. Uses approved profile and accent-insensitive search; no account data or draft.' }) },
     '/api/v1/public/households/{id}': { get: operation('getPublicHousehold','Trang hộ và danh sách dịch vụ/phòng/điểm đã duyệt',obj({ household,
       services: child('PublicServiceListResponse'), rooms: child('PublicRoomListResponse'), places: child('PublicPlaceListResponse') }), { parameters: [path('id')], description: 'Each child list has its own page, total and pageSize. Continue through the corresponding public list filtered by householdId.' }) },

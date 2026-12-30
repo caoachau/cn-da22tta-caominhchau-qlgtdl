@@ -24,6 +24,7 @@ const publicWhere=`s.visibility='VISIBLE' AND s.archived_at IS NULL
   AND u.status='ACTIVE' AND u.disabled_at IS NULL AND u.role='HOUSEHOLD'
   AND p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' AND p.archived_at IS NULL`;
 const publicColumns=`s.*,cr.id revision_id,cr.version revision_version,cr.title,cr.body,cr.details,cr.reviewed_at published_at,
+  (SELECT JSON_ARRAYAGG(rm.object_key) FROM revision_media rm WHERE rm.revision_id=cr.id) gallery_keys,
   hr.title household_name,c.code category_code,c.name category_name,p.code place_code,pr.title place_name,pr.details place_details`;
 // Both public catalog and slot queries use aliases cr (approved revision)
 // and o (live offer). MENU identity remains approved when dishes change;
@@ -36,7 +37,8 @@ const offerEligible=(input,values)=>{
   if(input.pricingType){extra+=' AND o.pricing_type=?';values.push(input.pricingType);}
   if(input.participationMode){extra+=' AND o.participation_mode=?';values.push(input.participationMode);}
   const mealMode="JSON_UNQUOTE(JSON_EXTRACT(o.terms,'$.meal_mode'))";
-  if(input.meals) extra+=` AND ${mealMode} IN ('MENU','HOST_CHOICE')`;
+  if(input.meals==='true') extra+=` AND (c.code='CUISINE' OR ${mealMode} IN ('MENU','HOST_CHOICE'))`;
+  if(input.meals==='false') extra+=` AND c.code<>'CUISINE' AND ${mealMode} IS NULL`;
   extra+=` AND (${mealMode} IS NULL OR ${mealMode}<>'MENU' OR JSON_CONTAINS(o.addons,JSON_OBJECT('is_active',TRUE),'$.items')=1)`;
   return `EXISTS (SELECT 1 FROM service_offers o WHERE o.service_id=s.id AND o.household_id=s.household_id AND o.is_active=1
     AND ${publishedOfferMatchSql}${extra})`;
@@ -52,10 +54,15 @@ function queries(connection){
       await execute(connection,'INSERT INTO services (household_id,code,category_id,default_place_id,default_duration_minutes) VALUES (?,?,?,?,?)',[householdId,code,profile.categoryId,profile.defaultPlaceId,profile.defaultDurationMinutes]);
       const row=await first(connection,'SELECT CAST(LAST_INSERT_ID() AS CHAR) id');return this.root(row.id);
     },
+    async galleryKeys(revisionId){
+      const [rows]=await execute(connection,'SELECT object_key FROM revision_media WHERE revision_id=?',[revisionId]);
+      return new Set(rows.map(r=>r.object_key));
+    },
     latestService:(serviceId,lock=false)=>first(connection,`SELECT ${revisionFields} FROM content_revisions WHERE service_id=? AND content_type='SERVICE' ORDER BY version DESC LIMIT 1${lock?' FOR UPDATE':''}`,[serviceId]),
     serviceRevision:(revisionId,serviceId)=>first(connection,`SELECT ${revisionFields} FROM content_revisions WHERE id=? AND service_id=? AND content_type='SERVICE'`,[revisionId,serviceId]),
     async createServiceRevision(serviceId,version,profile,actorId){
       const details={category_id:profile.categoryId,default_place_id:profile.defaultPlaceId,default_duration_minutes:profile.defaultDurationMinutes,
+        session_capacity:profile.details.sessionCapacity,service_group:profile.details.serviceGroup,
         participation_conditions:profile.details.participationConditions,preparation_notes:profile.details.preparationNotes};
       await execute(connection,`INSERT INTO content_revisions (content_type,service_id,version,title,body,details,schema_version,submitted_by) VALUES ('SERVICE',?,?,?,?,?,1,?)`,[serviceId,version,profile.title,profile.body,JSON.stringify(details),actorId]);
       return this.latestService(serviceId);

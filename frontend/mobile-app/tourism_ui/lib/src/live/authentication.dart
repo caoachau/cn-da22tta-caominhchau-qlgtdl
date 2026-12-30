@@ -1,11 +1,13 @@
+import 'nep_brand.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../widgets.dart' show Photo;
 import 'api.dart';
-import 'common.dart' show ErrorPanel;
+import 'common.dart' show ErrorPanel, CustomerFocusRoute;
 
-const _paper = Color(0xFFF8F5EC);
+const _paper = Color(0xfff8f2e2);
 const _mutedInk = Color(0xFF526760);
 
 Future<void> openAuthentication(
@@ -15,6 +17,7 @@ Future<void> openAuthentication(
   bool householdEntry = false,
 }) => Navigator.of(context).push<void>(
   MaterialPageRoute<void>(
+    settings: householdEntry ? null : const CustomerFocusRoute(),
     builder: (_) => _AuthenticationPage(
       api: api,
       initiallyRegister: register,
@@ -22,6 +25,29 @@ Future<void> openAuthentication(
     ),
   ),
 );
+
+class CustomerSignIn extends StatefulWidget {
+  const CustomerSignIn({super.key, required this.api, required this.onBack});
+
+  final TourismApi api;
+  final VoidCallback onBack;
+
+  @override
+  State<CustomerSignIn> createState() => _CustomerSignInState();
+}
+
+class _CustomerSignInState extends State<CustomerSignIn> {
+  bool register = false;
+
+  @override
+  Widget build(BuildContext context) => _AuthenticationContent(
+    api: widget.api,
+    householdEntry: false,
+    register: register,
+    onBack: widget.onBack,
+    onSwitch: () => setState(() => register = !register),
+  );
+}
 
 class HouseholdSignIn extends StatelessWidget {
   const HouseholdSignIn({super.key, required this.api});
@@ -58,16 +84,13 @@ class _AuthenticationPageState extends State<_AuthenticationPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: _paper,
-    appBar: AppBar(
-      backgroundColor: _paper,
-      title: Text(widget.householdEntry ? 'Dành cho hộ dân' : 'Tài khoản Nếp'),
-    ),
     body: SafeArea(
       child: _AuthenticationContent(
         api: widget.api,
         householdEntry: widget.householdEntry,
         register: register,
         onSwitch: () => setState(() => register = !register),
+        onBack: () => Navigator.of(context).maybePop(),
         onSuccess: () => Navigator.of(context).pop(),
       ),
     ),
@@ -80,13 +103,14 @@ class _AuthenticationContent extends StatelessWidget {
     required this.householdEntry,
     required this.register,
     required this.onSwitch,
+    this.onBack,
     this.onSuccess,
   });
 
   final TourismApi api;
   final bool householdEntry, register;
   final VoidCallback onSwitch;
-  final VoidCallback? onSuccess;
+  final VoidCallback? onBack, onSuccess;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
@@ -101,25 +125,30 @@ class _AuthenticationContent extends StatelessWidget {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            if (!householdEntry) ...[
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                const NepBrand(width: 156, tagline: true),
+                if (onBack != null)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    child: BackButton(onPressed: onBack),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (!householdEntry)
               ClipRRect(
                 borderRadius: BorderRadius.circular(22),
                 child: Image.asset(
-                  'packages/tourism_ui/assets/images/nep_editorial_river.webp',
-                  height: register ? 110 : 190,
-                  width: double.infinity,
+                  'packages/tourism_ui/assets/images/terraces.jpg',
+                  height: register ? 90 : 136,
                   fit: BoxFit.cover,
+                  width: double.infinity,
                 ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'Ảnh minh họa AI từ bộ thiết kế Nếp.',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 11, color: _mutedInk),
-                ),
-              ),
-            ] else
+              )
+            else
               Photo(
                 'food',
                 label: householdEntry

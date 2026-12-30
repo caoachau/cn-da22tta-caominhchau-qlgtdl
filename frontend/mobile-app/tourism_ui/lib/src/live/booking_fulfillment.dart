@@ -7,6 +7,7 @@ import '../widgets.dart' show Panel;
 import 'api.dart';
 import 'calendar.dart' show calendarTime;
 import 'common.dart';
+import 'host_daybook.dart';
 
 const fulfillmentLabels = {
   'WAITING_PAYMENT': 'Chờ thanh toán',
@@ -39,6 +40,7 @@ class BookingFulfillmentPanel extends StatefulWidget {
     required this.host,
     required this.reload,
     required this.requestKey,
+    this.hostLayout,
   });
   final TourismApi api;
   final String path;
@@ -46,6 +48,7 @@ class BookingFulfillmentPanel extends StatefulWidget {
   final bool host;
   final Future<void> Function() reload;
   final String Function() requestKey;
+  final Widget Function(Widget?, Widget?, List<Widget>)? hostLayout;
 
   @override
   State<BookingFulfillmentPanel> createState() =>
@@ -74,6 +77,7 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
       }
       await widget.reload();
     } catch (e) {
+      if (widget.host && mounted) await widget.reload();
       if (mounted) setState(() => error = e);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -91,6 +95,7 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
+        scrollable: widget.host,
         content: Form(
           key: key,
           child: SingleChildScrollView(
@@ -173,6 +178,7 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
       );
       await widget.reload();
     } catch (e) {
+      if (widget.host && mounted) await widget.reload();
       if (mounted) setState(() => error = e);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -214,7 +220,7 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: const Text('Hạng mục đã phục vụ'),
+          title: const Text('Dịch vụ đã phục vụ'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -295,7 +301,62 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
     final expires = DateTime.tryParse(
       issuedCode?['expiresAt']?.toString() ?? '',
     );
-    return Panel(
+
+    final mainActions = <Widget>[
+      if (actions.contains('check-in'))
+        FilledButton(
+          onPressed: busy
+              ? null
+              : () async {
+                  final values = await fields('Xác thực khách đến', [
+                    'Mã khách cung cấp',
+                  ], numeric: true);
+                  if (values != null) {
+                    await send('check-in', {'code': values.single});
+                  }
+                },
+          child: Text(widget.host ? 'Nhập mã khách cung cấp' : 'Nhập mã khách'),
+        ),
+      if (actions.contains('outcomes'))
+        FilledButton(
+          onPressed: busy ? null : () => recordServed(items),
+          child: const Text('Ghi nhận đã phục vụ'),
+        ),
+      if (actions.contains('confirm'))
+        FilledButton(
+          onPressed: busy
+              ? null
+              : () async {
+                  final agree = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Xác nhận kết quả phục vụ'),
+                      scrollable: widget.host,
+                      content: widget.host
+                          ? HostCompletionCheck(detail: widget.detail)
+                          : const Text(
+                              'Kiểm tra các hạng mục và quyền lợi trước khi xác nhận.',
+                            ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Xem lại'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Xác nhận'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (agree == true) await send('confirm', {});
+                },
+          child: const Text('Xác nhận hoàn thành'),
+        ),
+    ];
+    final showNoShow =
+        widget.host && widget.hostLayout != null && actions.contains('no-show');
+    final panel = Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -303,21 +364,32 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
             'Tiến trình phục vụ',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          Text(fulfillmentLabels[stage] ?? 'Theo dõi đơn'),
+          if (widget.host)
+            _HostProgress(widget.detail)
+          else
+            Text(fulfillmentLabels[stage] ?? 'Theo dõi đơn'),
           if (count > 0) ...[
             const SizedBox(height: 8),
-            ExcludeSemantics(child: LinearProgressIndicator(value: handled / count)),
-            Text('Đã ghi nhận $handled/$count hạng mục'),
+            ExcludeSemantics(
+              child: LinearProgressIndicator(value: handled / count),
+            ),
+            Text(
+              'Đã ghi nhận $handled/$count ${widget.host ? 'dịch vụ' : 'hạng mục'}',
+            ),
           ],
           if (state['arrivalAt'] != null)
-            Text('Đã xác thực lúc ${calendarTime(state['arrivalAt'])}'),
+            Text(
+              'Đã xác thực lúc ${widget.host ? hostDate(state['arrivalAt']) : calendarTime(state['arrivalAt'])}',
+            ),
           if (state['responseDue'] != null)
-            Text('Phản hồi trước ${calendarTime(state['responseDue'])}'),
+            Text(
+              'Phản hồi trước ${widget.host ? hostDate(state['responseDue']) : calendarTime(state['responseDue'])}',
+            ),
           if (state['noShowReplyDue'] != null && stage == 'NO_SHOW_REVIEW')
             Text(
-              'Phản hồi việc đến muộn hoặc chưa đến trước ${calendarTime(state['noShowReplyDue'])}',
+              'Phản hồi việc đến muộn hoặc chưa đến trước ${widget.host ? hostDate(state['noShowReplyDue']) : calendarTime(state['noShowReplyDue'])}',
             ),
-          if (error != null) ErrorPanel(error!),
+          if (error != null && widget.hostLayout == null) ErrorPanel(error!),
           if (issuedCode != null &&
               state['arrivalAt'] == null &&
               expires != null &&
@@ -336,10 +408,21 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
               title: Text(
                 (object(item['snapshot'])['title'] ?? 'Hạng mục').toString(),
               ),
-              subtitle: Text(_outcomes[item['outcome']] ?? 'Chưa ghi nhận'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_outcomes[item['outcome']] ?? 'Chưa ghi nhận'),
+                  if (widget.host && actions.contains('outcomes'))
+                    TextButton(
+                      onPressed: busy ? null : () => reportPartial(item, true),
+                      child: const Text('Phục vụ một phần'),
+                    ),
+                ],
+              ),
               trailing: actions.contains('outcomes')
                   ? PopupMenuButton<bool>(
-                      tooltip: 'Ghi kết quả hạng mục',
+                      tooltip: 'Phục vụ một phần hoặc không phục vụ được',
+                      enabled: !busy,
                       onSelected: (partial) => reportPartial(item, partial),
                       itemBuilder: (_) => const [
                         PopupMenuItem(
@@ -371,54 +454,8 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
                   onPressed: busy ? null : () => send('issue-code', {}),
                   child: const Text('Lấy mã xác thực'),
                 ),
-              if (actions.contains('check-in'))
-                FilledButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final values = await fields('Xác thực khách đến', [
-                            'Mã khách cung cấp',
-                          ], numeric: true);
-                          if (values != null) {
-                            await send('check-in', {'code': values.single});
-                          }
-                        },
-                  child: const Text('Nhập mã khách'),
-                ),
-              if (actions.contains('outcomes'))
-                FilledButton(
-                  onPressed: busy ? null : () => recordServed(items),
-                  child: const Text('Ghi nhận đã phục vụ'),
-                ),
-              if (actions.contains('confirm'))
-                FilledButton(
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          final agree = await showDialog<bool>(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text('Xác nhận kết quả phục vụ'),
-                              content: const Text(
-                                'Kiểm tra các hạng mục và quyền lợi trước khi xác nhận.',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, false),
-                                  child: const Text('Xem lại'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(context, true),
-                                  child: const Text('Xác nhận'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (agree == true) await send('confirm', {});
-                        },
-                  child: const Text('Xác nhận hoàn thành'),
-                ),
+
+              if (!widget.host || widget.hostLayout == null) ...mainActions,
               if (actions.contains('late'))
                 TextButton(
                   onPressed: busy ? null : () => note('late', 'Báo đến trễ'),
@@ -434,7 +471,7 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
                         ),
                   child: const Text('Không dùng được mã'),
                 ),
-              if (actions.contains('no-show'))
+              if (!showNoShow && actions.contains('no-show'))
                 TextButton(
                   onPressed: busy
                       ? null
@@ -485,7 +522,9 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
             TextButton.icon(
               onPressed: () => openImage(entry),
               icon: const Icon(Icons.image_outlined),
-              label: Text('Ảnh đính kèm · ${calendarTime(entry['at'])}'),
+              label: Text(
+                'Ảnh đính kèm · ${widget.host ? hostDate(entry['at']) : calendarTime(entry['at'])}',
+              ),
             ),
           for (final dispute in records(state['disputes'])) ...[
             Text(
@@ -511,6 +550,145 @@ class _BookingFulfillmentPanelState extends State<BookingFulfillmentPanel> {
           ],
         ],
       ),
+    );
+    final layout = widget.hostLayout;
+    if (!widget.host || layout == null) return panel;
+    final noShow = showNoShow
+        ? OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: hostRed),
+            onPressed: busy
+                ? null
+                : () => note('no-show', 'Báo khách chưa đến'),
+            icon: const Icon(Icons.person_search_outlined),
+            label: const Text('Báo khách chưa đến'),
+          )
+        : null;
+    final primary = mainActions.lastOrNull ?? noShow;
+    return layout(primary, panel, [
+      if (error != null) ErrorPanel(error!, retry: widget.reload),
+      if (noShow != null && mainActions.isNotEmpty) noShow,
+      if (showNoShow)
+        const Notice(
+          'Đơn đã qua thời gian đón khách. Kiểm tra lại tình trạng khách đến trước khi ghi nhận.',
+          error: true,
+        ),
+      if (actions.contains('outcomes') && actions.contains('confirm'))
+        OutlinedButton(
+          onPressed: busy ? null : () => recordServed(items),
+          child: const Text('Xem lại dịch vụ đã phục vụ'),
+        ),
+    ]);
+  }
+}
+
+class HostCompletionCheck extends StatelessWidget {
+  const HostCompletionCheck({
+    super.key,
+    required this.detail,
+    this.confirming = false,
+  });
+  final Json detail;
+  final bool confirming;
+  @override
+  Widget build(BuildContext context) {
+    final b = object(detail['booking']);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(hostGuest(b), style: hostStrong),
+        Text(hostDate(b['firstStartsAt'])),
+        for (final item in records(detail['items'])) ...[
+          const Divider(),
+          Text(titleOf(object(item['snapshot'])), style: hostStrong),
+          Text(hostRange(item), style: hostNote),
+          Text(
+            [
+              if (item['participants'] != null) "${item['participants']} khách",
+              if (!confirming && object(detail['fulfillment']).isNotEmpty)
+                _outcomes[item['outcome']],
+            ].nonNulls.join(' · '),
+          ),
+          for (final a in records(item['addons']))
+            Text("${a['quantity']} × ${a['name']}"),
+        ],
+        const Divider(),
+        if (b['totalVnd'] case final num amount)
+          Text('Tổng đơn ${money(amount.toInt())}', style: hostStrong),
+        for (final decision in records(
+          object(detail['fulfillment'])['decisions'],
+        ))
+          Text(
+            "Hoàn khách ${money(decision['refundVnd'] as int)} · Bồi hoàn hộ ${money(decision['compensationVnd'] as int)}",
+          ),
+        const SizedBox(height: 10),
+        Text(
+          confirming
+              ? 'Đồng ý đón khách theo lịch này và thông báo cho khách?'
+              : object(detail['fulfillment']).isEmpty
+              ? 'Chỉ xác nhận khi đã phục vụ đầy đủ tất cả dịch vụ.'
+              : 'Chỉ xác nhận khi kết quả từng dịch vụ ở trên đã đúng.',
+        ),
+      ],
+    );
+  }
+}
+
+class _HostProgress extends StatelessWidget {
+  const _HostProgress(this.detail);
+  final Json detail;
+  @override
+  Widget build(BuildContext context) {
+    final b = object(detail['booking']), f = object(detail['fulfillment']);
+    final checked = f['arrivalAt'] != null;
+    final done = b['status'] == 'COMPLETED';
+    final confirmed = b['status'] == 'CONFIRMED' || done;
+    final steps = <String, bool>{
+      'Đã nhận đơn': b['confirmedAt'] != null || confirmed,
+      'Chuẩn bị đón khách': confirmed && f['stage'] != 'WAITING_PAYMENT',
+      'Khách đã đến': checked,
+      'Đang phục vụ': checked,
+      'Hoàn thành': done,
+    };
+    final exception = [
+      'NO_SHOW_REVIEW',
+      'NEEDS_REVIEW',
+      'DISPUTED',
+    ].contains(f['stage']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          hostStatus(b),
+          style: hostStrong.copyWith(color: exception ? hostRed : hostGreen),
+        ),
+        if (confirmed && !exception)
+          for (final step in steps.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    step.value
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    color: step.value ? hostGreen : hostGray,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      step.key,
+                      style: step.value ? hostStrong : hostNote,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        if (!done && f['householdConfirmedAt'] != null)
+          const Text('Hộ đã xác nhận kết quả. Đang chờ kết quả cuối cùng.'),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

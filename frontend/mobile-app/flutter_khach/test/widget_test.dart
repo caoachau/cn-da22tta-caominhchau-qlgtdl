@@ -28,6 +28,51 @@ class GuestApi extends TourismApi {
 }
 
 void main() {
+  testWidgets('Customer signup rejects invalid contact details locally', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = GuestApi();
+    addTearDown(api.dispose);
+    await tester.pumpWidget(MyApp(api: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cá nhân').last);
+    await tester.pumpAndSettle();
+    final signIn = find.text('Đăng nhập').first;
+    await tester.ensureVisible(signIn);
+    await tester.tap(signIn);
+    await tester.pumpAndSettle();
+    final register = find.widgetWithText(TextButton, 'Tạo tài khoản').last;
+    await tester.ensureVisible(register);
+    await tester.tap(register);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('field-displayName')),
+      'Khách kiểm thử',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('field-email')),
+      'missing-domain',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('field-password')),
+      'short',
+    );
+    await tester.enterText(find.byKey(const ValueKey('field-phone')), 'abc');
+    final submit = find.widgetWithText(FilledButton, 'Tạo tài khoản');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Email chưa hợp lệ.'), findsOneWidget);
+    expect(find.text('Mật khẩu cần ít nhất 15 ký tự.'), findsOneWidget);
+    expect(find.text('Số điện thoại chưa hợp lệ.'), findsOneWidget);
+    expect(api.signedIn, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Customer app opens the live public catalog without requiring login',
     (tester) async {

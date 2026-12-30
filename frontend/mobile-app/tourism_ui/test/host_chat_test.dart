@@ -60,6 +60,7 @@ void main() {
       find.byType(TextField),
       'Gia đình đón khách từ 8 giờ.',
     );
+    await tester.pump();
     await tester.tap(find.byTooltip('Gửi tin nhắn'));
     await tester.pumpAndSettle();
     expect(sent?['text'], 'Gia đình đón khách từ 8 giờ.');

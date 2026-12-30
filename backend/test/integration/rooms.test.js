@@ -67,6 +67,18 @@ async function draft(fixture,extra={}){
   const response=await request('/households/me/rooms',{token:fixture.owner.accessToken,method:'POST',body:input});assert.equal(response.status,201);return {...fixture,data:response.data,input};
 }
 async function pending(fixture){fixture??=await draft();const response=await request(`${own(fixture.data)}/submissions`,{token:fixture.owner.accessToken,method:'POST',body:ref(fixture.data)});assert.equal(response.status,200);return {...fixture,data:response.data};}
+// Historic submissions can still be reviewed. The current owner endpoint publishes immediately.
+async function legacyPending(fixture){
+  fixture??=await draft();
+  await repository.transaction(async tx=>{
+    const revision=await tx.latestRoom(fixture.data.room.id,true);
+    assert.equal(revision.status,'DRAFT');
+    await tx.submitRoom(revision,Number(fixture.data.room.nightlyPriceVnd));
+  });
+  const response=await request(own(fixture.data),{token:fixture.owner.accessToken});
+  assert.equal(response.status,200);assert.equal(response.data.profile.status,'PENDING');
+  return {...fixture,data:response.data};
+}
 async function published(fixture){fixture??=await pending();const response=await request(review(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}});assert.equal(response.status,200);return {...fixture,data:response.data};}
 async function commitment(fixture,status='COMMITTED',createdBy=fixture.owner.id){
   return sql(async c=>{
@@ -87,14 +99,14 @@ before(async()=>{
 });
 after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));await pool?.end();await database?.dispose();});
 
-test('room draft, submission, admin approval and public nightly price follow the complete HTTP contract',async()=>{
+test('room draft, owner publication, admin visibility and public nightly price follow the complete HTTP contract',async()=>{
   const fixture=await draft(),token=fixture.owner.accessToken;assert.equal(fixture.data.profile.status,'DRAFT');assert.equal(fixture.data.profile.nightlyPriceSnapshotVnd,null);assert.equal(fixture.data.publishedProfile,null);
   assert.equal((await request(`/public/rooms/${fixture.data.room.id}`)).status,404);
   assert.equal((await request(`/admin/room-submissions/${fixture.data.profile.revisionId}`,{token:admin.accessToken})).status,404);
-  const submitted=await pending(fixture);assert.equal(submitted.data.profile.nightlyPriceSnapshotVnd,400000);assert.equal((await request(`/public/rooms/${fixture.data.room.id}`)).status,404);
-  const queue=await request(`/admin/room-submissions?householdId=${fixture.householdId}`,{token:admin.accessToken});assert.equal(queue.data.items[0].revisionId,fixture.data.profile.revisionId);
+  const accepted=await pending(fixture);assert.equal(accepted.data.profile.nightlyPriceSnapshotVnd,400000);assert.equal(accepted.data.profile.status,'APPROVED');
+  const queue=await request(`/admin/room-submissions?householdId=${fixture.householdId}&status=APPROVED`,{token:admin.accessToken});assert.equal(queue.data.items[0].revisionId,fixture.data.profile.revisionId);
   assert.equal((await request(`/admin/room-submissions/${fixture.data.profile.revisionId}`,{token:admin.accessToken})).status,200);
-  const accepted=await published(submitted),guest=await request(`/public/rooms/${fixture.data.room.id}`);assert.equal(guest.status,200);assert.equal(guest.data.room.title,fixture.input.title);assert.equal(guest.data.room.nightlyPriceVnd,400000);assert.equal(guest.data.room.maxGuests,4);assert.equal(guest.data.room.checkInTime,'14:00');assert.equal(guest.data.room.checkOutTime,'12:00');assert.equal(guest.data.room.place.id,fixture.placeId);
+  const guest=await request(`/public/rooms/${fixture.data.room.id}`);assert.equal(guest.status,200);assert.equal(guest.data.room.title,fixture.input.title);assert.equal(guest.data.room.nightlyPriceVnd,400000);assert.equal(guest.data.room.maxGuests,4);assert.equal(guest.data.room.checkInTime,'14:00');assert.equal(guest.data.room.checkOutTime,'12:00');assert.equal(guest.data.room.place.id,fixture.placeId);
   assert.doesNotMatch(JSON.stringify(guest.data),/pricingToken|reviewNote|reviewedBy|ownerUserId|email|nightlyPriceSnapshotVnd/);
   const list=await request('/households/me/rooms',{token});assert.equal(list.data.total,1);assert.equal(list.data.items[0].publishedProfile.revisionId,accepted.data.profile.revisionId);
   const history=await request(`${own(fixture.data)}/revisions`,{token});assert.equal(history.data.items[0].status,'APPROVED');
@@ -125,7 +137,7 @@ test('submission requires complete content and a ready owned place; invalid pric
 test('editing and rejecting room content preserves the published place, capacity, times and terms',async()=>{
   let fixture=await published(),token=fixture.owner.accessToken;const nextPlace=await point(fixture.owner);
   let data=(await request(`${own(fixture.data)}/profile`,{token,method:'PUT',body:profileBody(fixture.data,{title:'PRIVATE_DRAFT',placeId:nextPlace,maxGuests:2,checkInTime:'15:00',checkOutTime:'11:00',terms:{includedItems:['Ăn sáng'],excludedItems:[]}})})).data;
-  fixture=await pending({...fixture,data});let guest=await request(`/public/rooms/${data.room.id}`);assert.equal(guest.data.room.place.id,fixture.placeId);assert.equal(guest.data.room.maxGuests,4);assert.equal(guest.data.room.checkInTime,'14:00');
+  fixture=await legacyPending({...fixture,data});let guest=await request(`/public/rooms/${data.room.id}`);assert.equal(guest.data.room.place.id,fixture.placeId);assert.equal(guest.data.room.maxGuests,4);assert.equal(guest.data.room.checkInTime,'14:00');
   let result=await request(`${own(data)}/profile`,{token,method:'PUT',body:profileBody(data)});assert.equal(result.status,409);
   result=await request(review(data),{token:admin.accessToken,method:'POST',body:{version:data.profile.version,decision:'REJECTED',reason:'PRIVATE_REVIEW_NOTE'}});assert.equal(result.status,200);
   guest=await request(`/public/rooms/${data.room.id}`);assert.doesNotMatch(JSON.stringify(guest.data),/PRIVATE_DRAFT|PRIVATE_REVIEW_NOTE/);assert.deepEqual(guest.data.room.terms.includedItems,['Nước uống']);
@@ -164,7 +176,7 @@ test('capacity/location/check-in/out changes are blocked by committed room items
 test('admin approval rechecks newly created holds; expired holds do not block even if background status is still HELD',async()=>{
   const fixture=await published(),token=fixture.owner.accessToken;
   const data=(await request(`${own(fixture.data)}/profile`,{token,method:'PUT',body:profileBody(fixture.data,{maxGuests:2})})).data;
-  const submitted=await pending({...fixture,data}),held=await commitment(fixture,'HELD');
+  const submitted=await legacyPending({...fixture,data}),held=await commitment(fixture,'HELD');
   let result=await request(review(data),{token:admin.accessToken,method:'POST',body:{version:data.profile.version,decision:'APPROVED'}});assert.equal(result.body.error.code,'ROOM_CONFIGURATION_LOCKED');
   await sql(c=>c.execute('UPDATE reservation_sets SET expires_at=UTC_TIMESTAMP(6)-INTERVAL 1 SECOND WHERE id=?',[held.set]));
   result=await published(submitted);assert.equal(result.data.room.maxGuests,2);
@@ -201,7 +213,7 @@ test('concurrent edits and concurrent prices cannot overwrite a newer version',a
 });
 
 test('concurrent conflicting reviews produce one decision, and duplicate accepted decisions do not repeat audit or notification',async()=>{
-  const fixture=await pending(),body={version:fixture.data.profile.version,decision:'APPROVED'};
+  const fixture=await legacyPending(),body={version:fixture.data.profile.version,decision:'APPROVED'};
   const results=await Promise.all([request(review(fixture.data),{token:admin.accessToken,method:'POST',body}),request(review(fixture.data),{token:admin2.accessToken,method:'POST',body:{...body,decision:'REJECTED',reason:'Không chấp thuận'}})]);assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
   const winner=results[0].status===200?0:1,token=winner===0?admin.accessToken:admin2.accessToken,input=winner===0?body:{...body,decision:'REJECTED',reason:'Không chấp thuận'};
   assert.equal((await request(review(fixture.data),{token,method:'POST',body:input})).data.changed,false);
@@ -209,7 +221,7 @@ test('concurrent conflicting reviews produce one decision, and duplicate accepte
 });
 
 test('review and price failures roll back root, revision, audit and notification atomically',async()=>{
-  const fixture=await pending(),auth=await authService.authenticate(admin.accessToken);
+  const fixture=await legacyPending(),auth=await authService.authenticate(admin.accessToken);
   const broken=createRoomService({repository:{...repository,transaction:work=>repository.transaction(tx=>work({...tx,notifyRoomReview:async()=>{throw new Error('notification fixture');}}))}});
   await assert.rejects(broken.review(auth,fixture.data.profile.revisionId,{version:fixture.data.profile.version,decision:'APPROVED'},correlation()));
   const mine=(await request(own(fixture.data),{token:fixture.owner.accessToken})).data;assert.equal(mine.profile.status,'PENDING');assert.equal(mine.publishedProfile,null);
@@ -277,7 +289,7 @@ test('retired rooms cannot reopen; status conflicts and archived room commands p
 });
 
 test('review rechecks household/place/owner state and rejects stale revisions',async()=>{
-  const fixture=await pending(),body={version:fixture.data.profile.version,decision:'APPROVED'};
+  const fixture=await legacyPending(),body={version:fixture.data.profile.version,decision:'APPROVED'};
   for(const [table,change,restore,id] of [['households',"approval_status='REVOKED'","approval_status='APPROVED'",fixture.householdId],['places',"visibility='HIDDEN'","visibility='VISIBLE'",fixture.placeId],['users',"status='BLOCKED'","status='ACTIVE'",fixture.owner.id]]){
     await sql(c=>c.execute(`UPDATE ${table} SET ${change} WHERE id=?`,[id]));assert.notEqual((await request(review(fixture.data),{token:admin.accessToken,method:'POST',body})).status,200);await sql(c=>c.execute(`UPDATE ${table} SET ${restore} WHERE id=?`,[id]));
   }

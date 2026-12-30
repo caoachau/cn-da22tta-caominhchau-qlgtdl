@@ -14,7 +14,7 @@ const boundedRange=({from,to})=>{
   return days>=0&&days<366;
 };
 export const reportFilters=z.strictObject({...range,householdId:id.optional(),locality:z.string().trim().min(1).max(120).optional(),
-  itemType:z.enum(['ROOM','SERVICE']).optional(),status:z.enum(statuses).optional()}).refine(boundedRange);
+  itemType:z.enum(['ROOM','SERVICE','PRODUCT']).optional(),status:z.enum(statuses).optional()}).refine(boundedRange);
 export const platformExpenseFilters=z.strictObject({...range,before:id.optional()}).refine(boundedRange);
 export const platformExpenseInput=z.strictObject({source:financeSource.optional(),category:z.enum(platformExpenseKinds),
   amountVnd:z.number().int().min(1).max(999999999999999),incurredAt:z.iso.datetime({offset:true}),
@@ -22,7 +22,8 @@ export const platformExpenseInput=z.strictObject({source:financeSource.optional(
   idempotencyKey:z.string().regex(/^[A-Za-z0-9_-]{16,100}$/)});
 export const platformExpenseOperation=z.strictObject({kind:z.enum(['PAID','VOID']),reason:z.string().trim().min(5).max(2000)});
 export const moneyFields=['bookingVnd','serviceVnd','customerPaidVnd','refundSentVnd','payoutSentVnd','periodicPaidVnd',
-  'periodicRevenueVnd','transactionRevenueVnd','revenueReductionVnd','netRevenueVnd','expenseVnd','expensePaidVnd','profitVnd','debtRecoveredVnd'];
+  'periodicRevenueVnd','transactionRevenueVnd','revenueReductionVnd','netRevenueVnd','expenseVnd','expensePaidVnd','profitVnd','debtRecoveredVnd',
+  'bankInVnd','unmatchedBankInVnd'];
 const bigint=value=>BigInt(value??0);
 const money=()=>Object.fromEntries(moneyFields.map(name=>[name,0n]));
 const plain=row=>Object.fromEntries(Object.entries(row).map(([name,value])=>[name,typeof value==='bigint'?String(value):value]));
@@ -53,6 +54,11 @@ export function summarizeFinance(facts){
     if(row.from_account==='DEBT'&&row.to_account==='DEBT_CONTROL')target.debtRecoveredVnd+=amount;
   }
   for(const row of facts.service)daily(row.day).serviceVnd=bigint(row.service_vnd);
+  for(const row of facts.bankIn??[]){
+    const period=daily(row.day);
+    period.bankInVnd=bigint(row.received);
+    period.unmatchedBankInVnd=bigint(row.unmatched);
+  }
   for(const row of facts.charges)daily(row.day).periodicRevenueVnd=bigint(row.recognized_vnd);
   for(const row of facts.paidFees)daily(row.day).periodicPaidVnd=bigint(row.paid_vnd);
   for(const row of facts.expenseFacts){
@@ -77,7 +83,13 @@ export function summarizeFinance(facts){
   }
   const stockNames=['UNALLOCATED','PENDING_SERVICE','PENDING_SETTLEMENT','REFUND_DUE','HOUSEHOLD_DUE','DISPUTED',
     'REFUND_RESERVED','PAYOUT_RESERVED','DEBT','PLATFORM_FUNDS','PROMOTION_RESERVED'];
-  return {period:plain(totals),series:[...periods.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(plain),
+  const cash=facts.cashWindow;
+  const reconciliation=cash?plain({
+    openingVnd:bigint(cash.opening),inboundVnd:totals.bankInVnd,outboundVnd:bigint(cash.outbound),
+    closingVnd:bigint(cash.closing),
+    differenceVnd:bigint(cash.closing)-(bigint(cash.opening)+totals.bankInVnd-totals.refundSentVnd-totals.payoutSentVnd),
+  }):null;
+  return {reconciliation,period:plain(totals),series:[...periods.values()].sort((a,b)=>a.day.localeCompare(b.day)).map(plain),
     balances:plain(Object.fromEntries(stockNames.map(name=>[name,balances[name]??0n]))),
     expenses:[...categories.values()].map(plain),bookingKinds:facts.bookingKinds.map(row=>({kind:row.kind,amountVnd:String(row.amount_vnd)})),
     actions:facts.orderTasks.map(row=>({kind:row.kind,status:row.status,count:Number(row.total),overdue:Number(row.overdue)})),

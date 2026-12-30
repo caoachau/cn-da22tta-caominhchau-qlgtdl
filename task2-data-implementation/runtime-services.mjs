@@ -3,7 +3,9 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { stateDir } from './runtime.mjs';
 
-export async function createRuntime({ load, pool, instance, clockNow, origin, useProofCalendarClock = false, media = new URL('media/', stateDir) }) {
+export async function createRuntime({ load, pool, instance, clockNow, origin, useProofCalendarClock = false,
+  media = new URL('media/', stateDir), operator = { email: 'task2-admin@example.invalid', name: 'Admin Nếp. Task 2' },
+  allowedOrigins = [origin, 'http://127.0.0.1:5173', 'http://127.0.0.1:5177', 'http://127.0.0.1:5005'] }) {
   const modules = new Map();
   const src = async (path, name) => {
     if (!modules.has(path)) modules.set(path, load('backend/src/' + path));
@@ -13,12 +15,12 @@ export async function createRuntime({ load, pool, instance, clockNow, origin, us
   const feed = (await src('shared/realtime.js', 'createChangeFeed'))();
   const access = (await src('database.js', 'databaseAccess'))(pool, feed.publish);
   const authRepository = (await src('auth/repository.js', 'createAuthRepository'))(access);
-  const email = 'task2-admin@example.invalid';
+  const {email, name} = operator;
   const hash = await src('auth/passwords.js', 'hashPassword');
   // Same test-only bootstrap as the existing UI harness. Catalog writes use HTTP.
   const admin = await authRepository.transaction(async tx => (
     (await tx.findUserByEmail(email)) ?? tx.createUser({
-      email, displayName: 'Admin Nếp. Task 2', passwordHash: await hash(instance.password), role: 'ADMIN',
+      email, displayName: name, passwordHash: await hash(instance.password), role: 'ADMIN',
     })
   ));
   const authService = (await src('auth/service.js', 'createAuthService'))({
@@ -70,7 +72,7 @@ export async function createRuntime({ load, pool, instance, clockNow, origin, us
   const roomService = await build('rooms', 'Room');
   const catalogService = await build('catalog', 'Catalog');
   const app = (await src('app.js', 'createApp'))({
-    authService, changeFeed: feed, logger, allowedOrigins: [origin, 'http://127.0.0.1:5173', 'http://127.0.0.1:5177', 'http://127.0.0.1:5005'],
+    authService, changeFeed: feed, logger, allowedOrigins,
     workspace: { database: access, storage }, bookingService,
     apiRouter: (await src('finance/router.js', 'createFinanceRouter'))(bookingService, authService, cooperation),
     serviceService, roomService, catalogService, householdService: await build('households', 'Household'),
@@ -83,5 +85,5 @@ export async function createRuntime({ load, pool, instance, clockNow, origin, us
     }),
   });
   const stop = (await src('bookings/service.js', 'startBookingExpiry'))(bookingService, logger);
-  return { app, stop };
+  return { app, stop: async () => { await stop(); feed.close(); }, authService, authRepository };
 }

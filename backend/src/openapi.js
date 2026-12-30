@@ -190,6 +190,8 @@ export const openApiDocument = {
                 properties: {
                   itemIndex: { type: 'integer', minimum: 0, maximum: 19 },
                   remainingCapacity: { type: 'integer', minimum: 0 },
+                  remainingUnits: { type: 'integer', minimum: 0 },
+                  reason: { type: 'string', enum: ['FULL','EXCLUSIVE_BOOKED','EXCLUSIVE_UNAVAILABLE','GROUP_SIZE','RENTAL_UNAVAILABLE','EQUIPMENT_UNAVAILABLE','ROOM_UNAVAILABLE','SERVICE_PAUSED','IN_PROGRESS','CLOSED'] },
                 },
               },
             },

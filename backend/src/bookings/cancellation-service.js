@@ -7,6 +7,7 @@ import { notificationOf } from './models.js';
 import { lockCurrentActor } from '../auth/transaction.js';
 import { fulfillmentPolicyOf } from '../finance/fulfillment-policy.js';
 import { assertNoDispute, createCancellationObligation } from '../finance/fulfillment-money.js';
+import { isProductOrder } from './product-orders.js';
 import { finishVoucher } from '../finance/vouchers.js';
 
 export function cancellationMethods({repository,parse,query,bookingContext,detail,expire,audit,notify}) {
@@ -37,7 +38,7 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
         let cancellationId;
         if(action==='request'){
           if(pending)throw new AppError('CANCELLATION_PENDING');
-          if(+state.at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
+          if(!isProductOrder(row)&&+state.at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
           if(await tx.hasServiceActivity(row.current_reservation_set_id))throw new AppError('SERVICE_ALREADY_STARTED');
           await tx.closeBookingChanges(row.id,state.at,'Khách đã gửi yêu cầu hủy booking');
           cancellationId=await tx.createCancellation(row,state.actor,input.reason,state.at,`CR-${randomUUID()}`);
@@ -45,13 +46,14 @@ export function cancellationMethods({repository,parse,query,bookingContext,detai
           if(!pending||pending.id!==requestId)throw new AppError('INVALID_STATE');
           const request=(await tx.cancellations(row.id)).find(r=>String(r.id)===requestId);
           if(String(request.base_reservation_set_id)!==String(row.current_reservation_set_id))throw new AppError('STALE_VERSION');
-          if(action==='withdraw'&&+state.at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
+          if(action==='withdraw'&&!isProductOrder(row)&&+state.at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
           if(action==='confirm'){
-            if(+request.created_at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
+            if(!isProductOrder(row)&&+request.created_at>=+row.first_starts_at)throw new AppError('INVALID_STATE');
             if(await tx.hasServiceActivity(row.current_reservation_set_id))throw new AppError('SERVICE_ALREADY_STARTED');
             await createCancellationObligation(tx,row,{cause:'CUSTOMER',basis:request.created_at,actorId:state.actor.id,key:`cancel:${request.id}`});
             await finishVoucher(tx,row,{actorId:state.actor.id});
             await tx.transition(row,'CANCELLED',input.reason,state.at);
+            if(isProductOrder(row))tx.changeProductAvailability();
             await tx.history(row.household_id,row.id,row.status,'CANCELLED',state.actor.id,'HOUSEHOLD',input.reason);
           }
           cancellationId=requestId;

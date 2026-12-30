@@ -6,7 +6,7 @@ import '../data.dart' show money;
 import '../widgets.dart' show Panel, Photo, green, gray;
 import 'api.dart';
 import 'authentication.dart';
-import 'app.dart' show PublicDetail, PublicKind, PublicHouseholdPage;
+import 'app.dart' show PublicDetail, PublicKind, PublicProductPage;
 import 'realtime.dart';
 import 'requests.dart';
 import 'information.dart';
@@ -15,15 +15,19 @@ import 'definitions.dart';
 import 'media.dart';
 import 'calendar.dart';
 import 'bookings.dart';
+import 'host_daybook.dart';
+import 'host_business.dart' show HostAgendaPage;
 
 export 'authentication.dart' show HouseholdSignIn, openAuthentication;
+part 'host_catalog.dart';
 
 Future<void> _openServiceCalendar(
   BuildContext context,
   TourismApi api,
   String id,
-  Json published,
-) async {
+  Json published, {
+  bool create = false,
+}) async {
   final placeId = published['defaultPlaceId']?.toString();
   String? placeTitle;
   if (placeId != null) {
@@ -42,6 +46,9 @@ Future<void> _openServiceCalendar(
       builder: (_) => CalendarPage(
         api: api,
         serviceId: id,
+        startCreatingSlot: create,
+        onlyTab: true,
+        preferDraft: published['status'] != 'APPROVED',
         serviceTitle: published['title']?.toString(),
         initialPlaceId: placeId,
         initialPlaceTitle: placeTitle,
@@ -53,6 +60,13 @@ Future<void> _openServiceCalendar(
 }
 
 String? _validateForReview(Json input, ResourceKind? kind) {
+  if (kind == ResourceKind.product && input['priceMode'] == 'FIXED' && input['pickupMode'] == 'OTHER') {
+    return 'Chọn địa chỉ hộ hoặc một nơi đón khách đã thiết lập để nhận sản phẩm.';
+  }
+  if (kind == ResourceKind.product && input['priceMode'] == 'FIXED' &&
+      parseProductQuantity(input['physicalCount']?.toString() ?? '', at(input,'details.saleUnit')) == null) {
+    return 'Nhập số lượng hợp lệ. Chỉ kg và lít được nhập số lẻ.';
+  }
   final issues = profileSubmissionIssues(
     input,
     location: kind == null || kind == ResourceKind.place,
@@ -65,14 +79,14 @@ String? _validateForReview(Json input, ResourceKind? kind) {
   }
   final firstPlace = object(input['details'])['initialPlaceName'];
   if (kind == null && firstPlace is String && firstPlace.trim().length < 3) {
-    issues.add('Tên điểm phục vụ cần ít nhất 3 ký tự.');
+    issues.add('Tên nơi đón khách cần ít nhất 3 ký tự.');
   }
   return issues.isEmpty ? null : issues.join('\n');
 }
 
 const _firstPlaceField = FieldSpec(
   'details.initialPlaceName',
-  'Tên điểm phục vụ đầu tiên',
+  'Tên nơi đón khách đầu tiên',
   maxLength: 200,
   hint: 'Bỏ trống để dùng tên hộ. Điểm dùng chung địa chỉ và ảnh giới thiệu của hồ sơ.',
 );
@@ -95,6 +109,7 @@ DataForm _editContentForReview({
   required Json profile,
   ResourceKind? kind,
   bool fromReview = false,
+  Json inventory = const {},
 }) {
   final includesPlace =
       kind == null &&
@@ -102,27 +117,58 @@ DataForm _editContentForReview({
       object(profile['details'])['initialPlaceName'] != null;
   return DataForm(
     api: api,
+    hostTools: true,
     title: kind == null
         ? 'Chỉnh sửa hồ sơ hộ'
         : 'Chỉnh sửa ${kind.title.toLowerCase()}',
-    action: fromReview ? 'Tiếp tục xác nhận' : 'Tiếp tục',
-    description: 'Bước 1/2 · Nhập hoặc sửa thông tin sẽ hiển thị cho khách.',
+    action: kind == ResourceKind.product ? 'Lưu thay đổi' : fromReview ? 'Tiếp tục xác nhận' : 'Tiếp tục',
+    description: kind == ResourceKind.product ? null : 'Bước 1/2 · Nhập hoặc sửa thông tin sẽ hiển thị cho khách.',
     fields: kind == null
         ? [...householdFields, if (includesPlace) _firstPlaceField]
-        : resourceFields(kind),
-    initial: profile,
-    validatePayload: (input) => _validateForReview(input, kind),
-    save: (input) => api.request(
-      'PUT',
-      '$path/profile',
-      body: {
+        : [
+            ...resourceFields(kind),
+            if (kind == ResourceKind.service)
+              FieldSpec(
+                'details.sessionCapacity',
+                'Số khách tối đa mỗi buổi',
+                required: at(profile, 'details.sessionCapacity') != null,
+                kind: InputKind.integer,
+                min: 1,
+                max: 100000,
+                hint: 'Giới hạn cho các buổi phục vụ. Đơn đã nhận được giữ nguyên.',
+              ),
+          ],
+    mealsOnly: at(profile, 'details.serviceGroup') == null
+        ? null
+        : at(profile, 'details.serviceGroup') == 'MEAL',
+    initial: {
+      ...profile,
+      if (kind == ResourceKind.product) ...{
+        'pickupMode': at(profile,'details.pickupPlaceId') != null ? 'PLACE'
+          : at(profile,'details.pickup') == null ? 'HOME' : 'OTHER',
+        'priceMode': at(profile,'details.pricingMode') ??
+          (at(profile,'details.referencePriceVnd') == null ? 'CONTACT' : 'REFERENCE'),
+        if (inventory['physicalMinor'] != null) 'physicalCount': productQuantity(inventory['physicalMinor']),
+      },
+    },
+    validatePayload: (input) =>
+        kind == ResourceKind.service || kind == ResourceKind.room
+        ? null
+        : _validateForReview(input, kind),
+    save: (input) async {
+      final result = await api.request('PUT', '$path/profile', body: {
         ...(kind == null
-            ? _householdInput(input, includePlace: includesPlace)
-            : profilePayload(kind, input, previous: profile)),
+          ? _householdInput(input, includePlace: includesPlace)
+          : profilePayload(kind, input, previous: {...profile,'inventory':inventory})),
         'revisionId': profile['revisionId'],
         'version': profile['version'],
-      },
-    ),
+      });
+      if (kind != ResourceKind.product || fromReview) return result;
+      final latest = object(result['profile']);
+      return api.request('POST', '$path/submissions', body: {
+        'revisionId':latest['revisionId'], 'version':latest['version'],
+      });
+    },
   );
 }
 
@@ -159,22 +205,47 @@ Future<Json> _prepareImageDraft(
 
 DataForm _newOfferForm(TourismApi api, String path, Json category) => DataForm(
   api: api,
-  title: 'Thêm phương thức bán',
-  action: 'Lưu phương thức',
+  title: 'Thêm cách đặt và tính tiền',
+  serviceImagesPath: path,
+  action: 'Lưu cách đặt',
+  hostTools: true,
   fields: offerFields,
   referenceMetadata: {'categoryId': category},
-  initial: const {
+  initial: {
+    if (category['code'] == 'CUISINE') 'mealMode': 'HOST_CHOICE',
     'participationMode': 'SHARED',
-    'pricingType': 'PER_PERSON',
+    'pricingType': category['code'] == 'EQUIPMENT_RENTAL'
+        ? 'PER_UNIT'
+        : 'PER_PERSON',
     'minParticipants': 1,
-    'maxParticipants': 10,
-    'unitPriceVnd': 0,
     'isActive': true,
   },
   validatePayload: validateOffer,
   save: (input) =>
       api.request('POST', '$path/offers', body: offerPayload(input)),
 );
+
+Json rentalOffers(Json input, Json offer) {
+  final rates = object(at(input, 'quickOffer.rates'));
+  if (rates.isEmpty) return {'initialOffer': offer};
+  final choices = [
+    for (final entry in rates.entries)
+      {
+        ...offer,
+        'name': switch (entry.key) {
+          'HOUR' => 'Thuê theo giờ',
+          'DAY' => 'Thuê theo ngày',
+          _ => 'Thuê theo chuyến',
+        },
+        'unitPriceVnd': entry.value,
+        'rentalPeriod': entry.key,
+      },
+  ];
+  return {
+    'initialOffer': choices.first,
+    if (choices.length > 1) 'extraOffers': choices.skip(1).toList(),
+  };
+}
 
 Future<void> _reviewSubmission(
   BuildContext context,
@@ -198,6 +269,117 @@ bool _canSelfPublish(Json data, ResourceKind? kind) {
   return root['publishedRevisionId'] != null &&
       root['approvalStatus'] == 'APPROVED';
 }
+
+// Keep selected files local until the household actually saves the menu.
+Future<List<Json>> _uploadDishFiles(
+  TourismApi api,
+  String path,
+  List<Json> dishes,
+  Map<String, DraftImages> files,
+  Map<String, String> uploaded,
+) async {
+  final result = <Json>[];
+  Json? gallery;
+  for (final dish in dishes) {
+    final key = dish['key'].toString(), batch = files[key];
+    if (batch == null) {
+      result.add(dish);
+      continue;
+    }
+    if (batch.files.isNotEmpty) {
+      if (gallery == null) {
+        final profile = object((await api.request('GET', path))['profile']);
+        gallery = profile['status'] == 'DRAFT'
+            ? await api.request('GET', '$path/images')
+            : await _prepareImageDraft(api, path, profile);
+      }
+      final before = records(gallery?['images']).map((r) => r['url']).toSet();
+      if (before.length >= 12) throw const ApiFailure('IMAGE_LIMIT');
+      await batch.upload(
+        api,
+        path,
+        initial: gallery,
+        onBatch: (data) {
+          gallery = data;
+          final url = records(data['images'])
+              .map((r) => r['url'])
+              .whereType<String>()
+              .where((url) => !before.contains(url))
+              .single;
+          uploaded[key] = url.split('/').last;
+        },
+      );
+    }
+    if (uploaded[key] == null) throw const ApiFailure('INVALID_IMAGE');
+    result.add({...dish, 'photoKey': uploaded[key]});
+  }
+  return result;
+}
+
+DataForm _menuEditor(TourismApi api, String path, Json row) {
+  final files = <String, DraftImages>{};
+  final uploaded = <String, String>{};
+  return DataForm(
+    dishFiles: files,
+    api: api,
+    hostTools: true,
+    title: 'Quản lý thực đơn',
+    serviceImagesPath: path,
+    action: 'Lưu thực đơn',
+    description: 'Thêm, sửa hoặc bỏ món. Thực đơn mới áp dụng cho lượt đặt tiếp theo; khách đã đặt giữ thông tin đã chốt.',
+    initial: row,
+    fields: const [
+      FieldSpec('addons', 'Thực đơn', kind: InputKind.addons, maxItems: 32),
+    ],
+    validatePayload: (input) => records(input['addons']).isEmpty
+        ? 'Thêm ít nhất một món vào thực đơn hoặc tạm ngừng mở bán.'
+        : null,
+    save: (input) async => _saveMenu(
+      api,
+      path,
+      row,
+      await _uploadDishFiles(
+        api,
+        path,
+        records(input['addons']),
+        files,
+        uploaded,
+      ),
+    ),
+  );
+}
+
+Future<Json> _saveMenu(
+  TourismApi api,
+  String path,
+  Json row,
+  List<Json> dishes,
+) => api.request(
+  'PUT',
+  '$path/offers/${row['id']}',
+  body: {
+    'expectedToken': row['token'],
+    'reason': 'Cập nhật thực đơn',
+    'configuration': {
+      for (final key in [
+        'name',
+        'participationMode',
+        'pricingType',
+        'unitPriceVnd',
+        'unitLabel',
+        'minParticipants',
+        'maxParticipants',
+        'maxUnits',
+        'participantsPerUnit',
+        'terms',
+        'isActive',
+        'mealMode',
+      ])
+        if (row.containsKey(key)) key: row[key],
+      'addons': dishes,
+    },
+  },
+);
 
 class _SubmissionReview extends StatefulWidget {
   const _SubmissionReview({
@@ -233,7 +415,8 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
     final profile = object(data['profile']);
     final expected = object(draft['profile']);
     if ((profile['status'] != 'DRAFT' &&
-            !(profile['status'] == 'PENDING' && _canSelfPublish(data, widget.kind))) ||
+            !(profile['status'] == 'PENDING' &&
+                _canSelfPublish(data, widget.kind))) ||
         profile['revisionId'] != expected['revisionId'] ||
         profile['version'] != expected['version']) {
       throw const ApiFailure('STALE_VERSION');
@@ -243,6 +426,10 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
       ResourceKind.service => profile['defaultPlaceId'],
       _ => null,
     };
+    if (widget.kind == ResourceKind.service ||
+        widget.kind == ResourceKind.product) {
+      data['categoryTitle'] = await _categoryTitle(widget.api, profile);
+    }
     if (placeId == null) return data;
     final place = await widget.api.request(
       'GET',
@@ -285,7 +472,9 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
       MaterialPageRoute(builder: (_) => page),
     );
     if (mounted && epoch == widget.api.epoch) {
-      setState(() => review = fetch());
+      setState(() {
+        review = fetch();
+      });
     }
   }
 
@@ -316,8 +505,13 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
     builder: (context, _) => PopScope(
       canPop: !sending,
       child: Scaffold(
-        appBar: AppBar(title: Text(_canSelfPublish(draft, widget.kind)
-            ? 'Xác nhận công khai' : 'Xác nhận gửi xét duyệt')),
+        appBar: AppBar(
+          title: Text(
+            _canSelfPublish(draft, widget.kind)
+                ? 'Xác nhận công khai'
+                : 'Xác nhận gửi xét duyệt',
+          ),
+        ),
         body: epoch != widget.api.epoch
             ? const EmptyPanel('Phiên đã thay đổi. Vui lòng mở lại hồ sơ.')
             : FutureBuilder<Json>(
@@ -329,7 +523,14 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                   if (snapshot.hasError) {
                     return Padding(
                       padding: const EdgeInsets.all(16),
-                      child: ErrorPanel(snapshot.error!),
+                      child: ErrorPanel(
+                        snapshot.error!,
+                        retry: () {
+                          setState(() {
+                            review = fetch();
+                          });
+                        },
+                      ),
                     );
                   }
                   final data = snapshot.data!;
@@ -351,9 +552,12 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                           widget.kind == ResourceKind.place,
                       contact: widget.kind == null,
                     ),
-                    if (requiresPlace && !readyPlace(place)) 'Điểm phục vụ cần đang cung cấp và hiển thị công khai.',
-                    if (service && offers.isEmpty && data['publishedProfile'] == null)
-                      'Thêm ít nhất một phương thức bán đang bật.',
+                    if (requiresPlace && !readyPlace(place))
+                      'Nơi đón khách cần đang cung cấp và hiển thị công khai.',
+                    if (service &&
+                        offers.isEmpty &&
+                        data['publishedProfile'] == null)
+                      'Thêm ít nhất một cách đặt và tính tiền đang bật.',
                     if (service)
                       for (final offer in offers)
                         if ((object(offer['terms'])['scopeDescription']
@@ -367,35 +571,167 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                   final details = ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      Notice(
-                        service && !readyPlace(place)
-                            ? 'Bước 2/2 · Dịch vụ đã lưu. Bạn có thể công khai khi điểm tổ chức đang cung cấp công khai.'
-                            : object(profile['details'])['initialPlaceName'] !=
-                                      null &&
-                                  data['publishedProfile'] == null
-                            ? 'Bước 2/2 · Hồ sơ hộ và điểm phục vụ đầu tiên cùng được gửi duyệt.'
-                            : selfPublish
-                            ? 'Bước 2/2 · Kiểm tra thông tin và ảnh, sau đó công khai nội dung.'
-                            : 'Bước 2/2 · Kiểm tra nội dung và ảnh. Khi sẵn sàng, bấm Gửi Admin duyệt.',
-                      ),
-                      const SizedBox(height: 12),
-                      Panel(
-                        child: ContentSummary(
-                          profile: profile,
-                          kind: widget.kind?.root ?? 'HOUSEHOLD',
+                      if (widget.kind == null ||
+                          widget.kind == ResourceKind.place ||
+                          service && !readyPlace(place))
+                        Notice(
+                          service && !readyPlace(place)
+                              ? 'Đã lưu nháp. Bổ sung nơi đón khách đủ điều kiện để công khai.'
+                              : object(
+                                          profile['details'],
+                                        )['initialPlaceName'] !=
+                                        null &&
+                                    data['publishedProfile'] == null
+                              ? 'Bước 2/2 · Hồ sơ hộ và nơi đón khách đầu tiên cùng được gửi duyệt.'
+                              : selfPublish
+                              ? 'Đã lưu nháp. Kiểm tra thông tin và ảnh trước khi công khai.'
+                              : 'Kiểm tra nội dung và ảnh trước khi gửi xét duyệt.',
                         ),
+                      if (service)
+                        Card(
+                          margin: EdgeInsets.zero,
+                          clipBehavior: Clip.antiAlias,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _ReviewPhotos(
+                                key: ObjectKey(data),
+                                api: widget.api,
+                                path: widget.path,
+                                revision: profile['revisionId'],
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(titleOf(data), style: hostHeading),
+                                    const SizedBox(height: 6),
+                                    for (final rate in records(
+                                      data['offers'],
+                                    ).where((o) => o['isActive'] == true))
+                                      Text(
+                                        '${householdPrice(rate)} · ${rate['name']}',
+                                        style: hostStrong.copyWith(
+                                          color: hostGreen,
+                                        ),
+                                      ),
+                                    if (data['categoryTitle'] != null)
+                                      Text(
+                                        data['categoryTitle'],
+                                        style: hostNote,
+                                      ),
+                                    const Divider(height: 24),
+                                    if (place.isNotEmpty)
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.place_outlined,
+                                            size: 18,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(child: Text(titleOf(place))),
+                                        ],
+                                      ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      [
+                                        if (profile['defaultDurationMinutes'] !=
+                                            null)
+                                          '${profile['defaultDurationMinutes']} phút',
+                                        if (at(
+                                              profile,
+                                              'details.sessionCapacity',
+                                            ) !=
+                                            null)
+                                          'Tối đa ${at(profile, 'details.sessionCapacity')} khách',
+                                      ].join(' · '),
+                                      style: hostNote,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(profile['body'] ?? ''),
+                                    for (final note in [
+                                      ...?at(
+                                        profile,
+                                        'details.participationConditions',
+                                      ) as List?,
+                                      ...?at(
+                                        profile,
+                                        'details.preparationNotes',
+                                      ) as List?,
+                                    ])
+                                      Text('• $note', style: hostNote),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        _ReviewPhotos(
+                          key: ObjectKey(data),
+                          api: widget.api,
+                          path: widget.path,
+                          revision: profile['revisionId'],
+                        ),
+                        if (widget.kind != null &&
+                            widget.kind != ResourceKind.place) ...[
+                          const SizedBox(height: 12),
+                          if (data['categoryTitle'] case final String category)
+                            Text(category, style: hostNote),
+                          if (widget.kind != ResourceKind.product)
+                            Text(
+                              catalogPrice(widget.kind!, data),
+                              style: hostStrong.copyWith(color: hostGreen),
+                            ),
+                          if (requiresPlace && place.isNotEmpty)
+                            Text(titleOf(place), style: hostNote),
+                          const SizedBox(height: 8),
+                        ],
+                        Panel(
+                          child: ContentSummary(
+                            profile: profile,
+                            kind: widget.kind?.root ?? 'HOUSEHOLD',
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Icon(
+                            issues.isEmpty
+                                ? Icons.check_circle_outline
+                                : Icons.info_outline,
+                            color: issues.isEmpty ? hostGreen : hostAmber,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              issues.isEmpty
+                                  ? 'Đã đủ thông tin'
+                                  : 'Cần bổ sung thông tin',
+                              style: hostStrong,
+                            ),
+                          ),
+                        ],
                       ),
+                      const SizedBox(height: 6),
                       TextButton.icon(
-                        onPressed: sending || pending ? null : () => edit(profile),
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                        ),
+                        onPressed: sending || pending
+                            ? null
+                            : () => edit(profile),
                         icon: const Icon(Icons.edit_outlined),
                         label: const Text('Sửa thông tin'),
                       ),
-                      if (requiresPlace && place.isNotEmpty)
-                        Text('Điểm phục vụ: ${titleOf(place)}'),
-                      if (service && !readyPlace(place))
+
+                      if (requiresPlace && !readyPlace(place))
                         TextButton.icon(
                           icon: const Icon(Icons.location_on_outlined),
-                          label: const Text('Mở điểm phục vụ'),
+                          label: const Text('Mở nơi đón khách'),
                           onPressed: sending
                               ? null
                               : () => prepare(
@@ -413,11 +749,12 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                                         ),
                                 ),
                         ),
-                      if (widget.kind == ResourceKind.room)
-                        if (object(data['room'])['nightlyPriceVnd']
-                            case final int price)
-                          Text('Giá theo đêm: ${money(price)}'),
-                      OutlinedButton(
+
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                        ),
+                        icon: const Icon(Icons.photo_library_outlined),
                         onPressed: sending
                             ? null
                             : () => prepare(
@@ -428,53 +765,114 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                                   editable: !pending,
                                 ),
                               ),
-                        child: const Text('Xem hoặc bổ sung ảnh'),
+                        label: const Text('Xem hoặc bổ sung ảnh'),
                       ),
                       if (service) ...[
                         for (final offer in offers)
                           ListTile(
+                            contentPadding: EdgeInsets.zero,
                             title: Text(
-                              '${offer['name']} · ${money(offer['unitPriceVnd'] as int)}',
+                              offer['mealMode'] == 'MENU'
+                                  ? 'Thực đơn và giá món'
+                                  : offer['name'].toString(),
+                              style: hostStrong,
                             ),
                             subtitle: Text(
-                              '${object(offer['terms'])['scopeDescription'] ?? ''}',
+                              [
+                                if (offers.length > 1) householdPrice(offer),
+                                if (offer['mealMode'] == 'MENU' &&
+                                    data['publishedProfile'] == null)
+                                  'Có thể sửa món và ảnh trước khi công khai.',
+                                if (offer['mealMode'] != 'MENU' &&
+                                    at(offer, 'terms.scopeDescription') !=
+                                        profile['body'])
+                                  at(offer, 'terms.scopeDescription'),
+                                for (final dish in records(offer['addons']))
+                                  '${dish['name']} · ${money(dish['unitPriceVnd'])}/${dish['unit'] ?? 'phần'}${dish['isActive'] == false ? ' · Tạm ngưng' : ''}',
+                              ].join('\n'),
                             ),
                             trailing: data['publishedProfile'] == null
                                 ? IconButton(
-                                    tooltip: 'Sửa giá và điều kiện',
+                                    tooltip: offer['mealMode'] == 'MENU'
+                                        ? 'Sửa món và chọn ảnh'
+                                        : 'Sửa giá và điều kiện',
                                     icon: const Icon(Icons.edit_outlined),
                                     onPressed: sending
                                         ? null
                                         : () => prepare(
-                                            DataForm(
-                                              api: widget.api,
-                                              title: 'Sửa giá và điều kiện',
-                                              action: 'Lưu giá và điều kiện',
-                                              fields: offerFields,
-                                              initial: offer,
-                                              validatePayload: validateOffer,
-                                              save: (configuration) =>
-                                                  widget.api.request(
-                                                    'PUT',
-                                                    '${widget.path}/offers/${offer['id']}',
-                                                    body: {
-                                                      'expectedToken':
-                                                          offer['token'],
-                                                      'reason': 'Điều chỉnh phương thức trong bản nháp trước khi gửi',
-                                                      'configuration':
-                                                          offerPayload(
-                                                            configuration,
-                                                          ),
-                                                    },
+                                            offer['mealMode'] == 'MENU'
+                                                ? _menuEditor(
+                                                    widget.api,
+                                                    widget.path,
+                                                    offer,
+                                                  )
+                                                : DataForm(
+                                                    api: widget.api,
+                                                    title:
+                                                        'Sửa giá và điều kiện',
+                                                    serviceImagesPath:
+                                                        widget.path,
+                                                    action:
+                                                        'Lưu giá và điều kiện',
+                                                    fields: offerFields,
+                                                    initial: offer,
+                                                    validatePayload:
+                                                        validateOffer,
+                                                    save: (configuration) =>
+                                                        widget.api.request(
+                                                          'PUT',
+                                                          '${widget.path}/offers/${offer['id']}',
+                                                          body: {
+                                                            'expectedToken':
+                                                                offer['token'],
+                                                            'reason': 'Điều chỉnh phương thức trong bản nháp trước khi gửi',
+                                                            'configuration': {
+                                                              ...offerPayload(
+                                                                configuration,
+                                                              ),
+                                                              if (offer['rentalPeriod'] !=
+                                                                  null)
+                                                                'rentalPeriod':
+                                                                    offer['rentalPeriod'],
+                                                            },
+                                                          },
+                                                        ),
                                                   ),
-                                            ),
                                           ),
                                   )
                                 : null,
                           ),
                       ],
-                      if (issues.isNotEmpty)
+                      if (issues.isNotEmpty) ...[
                         Notice(issues.join('\n'), error: true),
+                        if (!pending)
+                          TextButton(
+                            onPressed: sending ? null : () => edit(profile),
+                            child: const Text('Bổ sung thông tin'),
+                          ),
+                        if (service && offers.isEmpty && !pending)
+                          FilledButton.tonal(
+                            onPressed: sending
+                                ? null
+                                : () async {
+                                    final category = await _categoryFor(
+                                      widget.api,
+                                      profile['categoryId'],
+                                    );
+                                    if (context.mounted &&
+                                        widget.api.epoch == epoch) {
+                                      await prepare(
+                                        _newOfferForm(
+                                          widget.api,
+                                          widget.path,
+                                          category,
+                                        ),
+                                      );
+                                    }
+                                  },
+                            child: const Text('Bổ sung cách tính tiền'),
+                          ),
+                      ],
                       if (error != null) ErrorPanel(error!),
                     ],
                   );
@@ -491,16 +889,27 @@ class _SubmissionReviewState extends State<_SubmissionReview> {
                                 onPressed: sending
                                     ? null
                                     : () => Navigator.pop(context),
-                                child: const Text('Để sau'),
+                                child: Text(
+                                  widget.kind == null
+                                      ? 'Để sau'
+                                      : 'Giữ bản nháp',
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: FilledButton(
-                                  onPressed: sending || issues.isNotEmpty
+                                  onPressed:
+                                      sending ||
+                                          (pending && !selfPublish) ||
+                                          issues.isNotEmpty
                                       ? null
                                       : () => send(data),
                                   child: Text(
-                                    sending ? 'Đang xử lý…' : selfPublish ? 'Công khai' : 'Gửi Admin duyệt',
+                                    sending
+                                        ? 'Đang xử lý…'
+                                        : selfPublish
+                                        ? 'Công khai'
+                                        : 'Gửi xét duyệt',
                                   ),
                                 ),
                               ),
@@ -623,8 +1032,20 @@ class _HouseholdHomeState extends State<HouseholdHome>
                 action: 'Tiếp tục',
                 fields: [...householdFields, _firstPlaceField],
                 beforeActions: DraftImagesField(images, showAvatar: true),
-                initial: profile,
-                description: 'Bước 1/2 · Nhập thông tin hộ và địa chỉ đón khách. Điểm phục vụ đầu tiên sẽ được duyệt cùng hồ sơ.',
+                initial: {
+                  ...profile,
+                  'title': profile['title'] ?? widget.api.user?['displayName'],
+                  'details': {
+                    ...object(profile['details']),
+                    'contactPhone':
+                        object(profile['details'])['contactPhone'] ??
+                        widget.api.user?['phone'],
+                  },
+                },
+                hostTools: true,
+                hostDirty: () =>
+                    images.files.isNotEmpty || images.avatar != null,
+                description: 'Dùng địa chỉ của hộ làm nơi đón khách đầu tiên. Có thể đổi tên địa điểm bên dưới. Xác minh nhận tiền trong Hợp tác sau khi hồ sơ được duyệt.',
                 validatePayload: (input) => _validateForReview(input, null),
                 save: (input) async {
                   final body = _householdInput(input, includePlace: true);
@@ -771,7 +1192,7 @@ class _HouseholdHomeState extends State<HouseholdHome>
                           )
                         else
                           const Notice(
-                            'Mở Điểm phục vụ để xem và chỉnh nơi đón khách. Tạo phòng, dịch vụ hoặc sản phẩm ở các mục bên dưới.',
+                            'Mở Nơi đón khách để xem và chỉnh nơi đón khách. Tạo phòng, dịch vụ hoặc sản phẩm ở các mục bên dưới.',
                           ),
                         const SizedBox(height: 12),
                         for (final kind in [
@@ -784,7 +1205,7 @@ class _HouseholdHomeState extends State<HouseholdHome>
                       ]
                     : [
                         EmptyPanel(
-                          pending ? 'Hồ sơ hộ đang chờ Admin duyệt.' : 'Hoàn thiện hồ sơ hộ để bắt đầu cung cấp dịch vụ.',
+                          pending ? 'Hồ sơ hộ đang chờ quản trị viên duyệt.' : 'Hoàn thiện hồ sơ hộ để bắt đầu cung cấp dịch vụ.',
                           action: FilledButton(
                             onPressed: () async {
                               await Navigator.push<void>(
@@ -867,11 +1288,11 @@ class _HouseholdHomeState extends State<HouseholdHome>
                   Notice(
                     household['approvalStatus'] == 'REVOKED'
                         ? 'Hộ đã ngừng nhận cam kết mới. Bạn vẫn được xem lịch sử, ẩn hoặc ngừng cung cấp các nội dung cũ; có thể bổ sung hồ sơ để xin duyệt lại.'
-                        : 'Hoàn thiện hồ sơ và gửi Admin duyệt. Tài khoản vẫn dùng được các chức năng dành cho khách.',
+                        : 'Hoàn thiện hồ sơ và gửi xét duyệt. Tài khoản vẫn dùng được các chức năng dành cho khách.',
                   ),
                 if (issues.isNotEmpty)
                   Notice(
-                    'Cần bổ sung trước khi gửi duyệt:\n${issues.map((issue) => '• $issue').join('\n')}',
+                    'Cần bổ sung trước khi công khai:\n${issues.map((issue) => '• $issue').join('\n')}',
                     error: true,
                     action: TextButton(
                       onPressed: busy || pending || archived
@@ -882,7 +1303,9 @@ class _HouseholdHomeState extends State<HouseholdHome>
                   ),
                 if (profile['status'] == 'PENDING')
                   Notice(
-                    _canSelfPublish(data, null) ? 'Hồ sơ đã duyệt trước đây. Bạn có thể tự công khai bản cập nhật này.' : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý.',
+                    _canSelfPublish(data, null)
+                        ? 'Hồ sơ đã duyệt trước đây. Bạn có thể tự công khai bản cập nhật này.'
+                        : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ quản trị viên xử lý.',
                   ),
                 if (error != null) ErrorPanel(error!),
                 if (busy) const LinearProgressIndicator(),
@@ -931,13 +1354,18 @@ class _HouseholdHomeState extends State<HouseholdHome>
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Sửa hồ sơ'),
                     ),
-                    if (profile['status'] == 'DRAFT' || (pending && _canSelfPublish(data, null)))
+                    if (profile['status'] == 'DRAFT' ||
+                        (pending && _canSelfPublish(data, null)))
                       OutlinedButton.icon(
                         onPressed: busy || archived || issues.isNotEmpty
                             ? null
                             : () => submit(data),
                         icon: const Icon(Icons.send_outlined),
-                        label: Text(_canSelfPublish(data, null) ? 'Công khai' : 'Tiếp tục'),
+                        label: Text(
+                          _canSelfPublish(data, null)
+                              ? 'Công khai'
+                              : 'Tiếp tục',
+                        ),
                       ),
                     TextButton(
                       onPressed: () => Navigator.push(
@@ -1006,7 +1434,7 @@ class _HouseholdHomeState extends State<HouseholdHome>
                   const SizedBox(height: 8),
                   ListTile(
                     leading: const Icon(Icons.receipt_long_outlined),
-                    title: const Text('Đơn đặt và sổ tiền'),
+                    title: const Text('Đơn khách và sổ tiền'),
                     subtitle: const Text(
                       'Xác nhận, từ chối, hoàn thành và thu/hoàn tiền',
                     ),
@@ -1022,7 +1450,7 @@ class _HouseholdHomeState extends State<HouseholdHome>
                   ListTile(
                     leading: const Icon(Icons.calendar_month_outlined),
                     title: const Text('Lịch phục vụ'),
-                    subtitle: const Text('Khung giờ, tài nguyên và lịch chặn'),
+                    subtitle: const Text('Buổi phục vụ, đồ dùng và ngày nghỉ'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1041,6 +1469,286 @@ class _HouseholdHomeState extends State<HouseholdHome>
       );
     },
   );
+}
+
+Future<void> _createContent(
+  BuildContext context,
+  TourismApi api,
+  ResourceKind kind,
+  Json data, {
+  Json? selected,
+  bool? mealsOnly,
+}) async {
+  final sessionEpoch = api.epoch;
+  Future<Json?> findDefaultPlace() async {
+    try {
+      final data = await api.request(
+        'GET',
+        ResourceKind.place.endpoint,
+        query: {'page': 1, 'pageSize': 100},
+      );
+      final rows = records(data['items']);
+      if (rows.length != data['total']) return null;
+      final ready = rows.where(readyPlace).toList();
+      if (ready.length == 1) return ready.single;
+      if (ready.isEmpty) {
+        if (kind == ResourceKind.room) return null;
+        final drafts = rows.where(usablePlaceDraft).toList();
+        if (drafts.length == 1) return drafts.single;
+      }
+    } on ApiFailure {
+      // Let the household choose a place manually if prefill is unavailable.
+    }
+    return null;
+  }
+
+  final place = kind.usesVenue ? await findDefaultPlace() : null;
+  if (!context.mounted || api.epoch != sessionEpoch) return;
+  final placeId = object(place?['place'])['id']?.toString();
+  final householdDetails = object(data['householdDetails']);
+  final service = kind == ResourceKind.service;
+  var draftKey = service ? bookingKey() : null;
+  Json? unresolvedServiceCreate;
+  Json? savedDraft;
+  final images = DraftImages();
+  final dishFiles = <String, DraftImages>{};
+  final uploaded = <String, String>{};
+  Future<Json> finish(Json draft) async {
+    final path = '${kind.endpoint}/${object(draft[kind.root])['id']}';
+    await images.upload(api, path);
+    if (kind == ResourceKind.product) {
+      final profile = object(draft['profile']);
+      return api.request('POST', '$path/submissions', body: {
+        'revisionId':profile['revisionId'], 'version':profile['version'],
+      });
+    }
+    final menu = records(draft['offers'])
+        .where((o) => o['mealMode'] == 'MENU')
+        .firstOrNull;
+    if (menu != null && dishFiles.isNotEmpty) {
+      final dishes = await _uploadDishFiles(
+        api,
+        path,
+        records(menu['addons']),
+        dishFiles,
+        uploaded,
+      );
+      await _saveMenu(api, path, menu, dishes);
+    }
+    return draft;
+  }
+
+  final category = ValueNotifier<Json>(selected ?? {});
+  final steps = kind != ResourceKind.place && kind != ResourceKind.product;
+  final result = await Navigator.push<Json>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => DataForm(
+        api: api,
+        mealsOnly: mealsOnly,
+        title: switch (kind) {
+          ResourceKind.room => 'Thêm phòng',
+          ResourceKind.product => 'Thêm sản phẩm',
+          ResourceKind.service =>
+            mealsOnly == true
+                ? 'Thêm dịch vụ ăn uống'
+                : mealsOnly == false
+                ? 'Thêm trải nghiệm'
+                : 'Thêm dịch vụ',
+          _ => 'Thêm ${kind.title.toLowerCase()}',
+        },
+        hostTools: true,
+        hostIntroduction: !steps
+            ? null
+            : switch (kind) {
+                ResourceKind.room => 'Giới thiệu phòng',
+                ResourceKind.product => 'Giới thiệu sản phẩm',
+                _ =>
+                  selected?['code'] == 'CUISINE'
+                      ? 'Giới thiệu bữa ăn'
+                      : 'Giới thiệu dịch vụ',
+              },
+        hostNext: !steps
+            ? null
+            : switch (kind) {
+                ResourceKind.room => 'Giá đêm và giờ nhận phòng',
+                ResourceKind.product => 'Giá tham khảo',
+                _ => 'Giá và số khách',
+              },
+        hostSaveDraft: service,
+        dishFiles: dishFiles,
+        hostDirty: () => images.files.isNotEmpty,
+        hostIntro: DraftImagesField(images, hostCover: true),
+        action: kind == ResourceKind.product ? 'Lưu sản phẩm' : steps ? 'Lưu và xem lại' : 'Tiếp tục',
+        beforeActions: kind == ResourceKind.place ? DraftImagesField(images) : null,
+        onReferenceChanged: (key, row) {
+          if (key == 'categoryId') category.value = row;
+        },
+        fields: [
+          ...resourceFields(kind, create: true),
+          if (service) ...initialServicePricingFields,
+        ],
+        referenceMetadata: {'categoryId': ?selected},
+        initial: {
+          if (selected != null) 'categoryId': selected['id'],
+          ...profileDefaults(
+            kind,
+            householdDetails: householdDetails,
+            placeId: placeId,
+          ),
+          if (service)
+            'quickOffer': {
+              'pricingType': selected?['code'] == 'CUISINE'
+                  ? 'HOST_CHOICE'
+                  : selected?['code'] == 'EQUIPMENT_RENTAL'
+                  ? 'PER_UNIT'
+                  : 'PER_PERSON',
+            },
+        },
+        initialReferenceTitles: {
+          if (selected != null) 'categoryId': titleOf(selected),
+          if (placeId != null)
+            (kind == ResourceKind.room ? 'placeId' : 'defaultPlaceId'): titleOf(
+              place!,
+            ),
+        },
+        description: switch (kind) {
+          ResourceKind.place when householdDetails['address'] != null => 'Bước 1/2 · Địa chỉ và liên hệ được điền từ hồ sơ hộ. Sửa lại nếu khách sẽ đến địa chỉ khác.',
+          ResourceKind.place =>
+            'Bước 1/2 · Nhập địa chỉ và cách khách tìm đến nơi đón khách.',
+          ResourceKind.room => 'Mỗi phòng được đặt riêng, tính giá theo đêm.',
+          ResourceKind.service => null,
+          ResourceKind.product =>
+            'Chọn giá cố định để khách đặt mua và nhận trực tiếp tại hộ.',
+        },
+        validatePayload: (input) {
+          final profileError = service || kind == ResourceKind.room
+              ? null
+              : _validateForReview(input, kind);
+          if (profileError != null || !service) return profileError;
+          if (images.files.length +
+                  records(at(input, 'quickOffer.addons'))
+                      .where((dish) => dishFiles.containsKey(dish['key']))
+                      .length >
+              12)
+            return 'Tối đa 12 ảnh gồm ảnh dịch vụ và từng món.';
+          final offer = initialServiceOffer(input);
+          return offer == null ? null : validateOffer(offer);
+        },
+        confirm: (context, _, _) async {
+          if (images.busy) return false;
+          if (unresolvedServiceCreate == null || savedDraft != null) {
+            return true;
+          }
+          if (!service) {
+            await showDialog<void>(
+              context: context,
+              builder: (c) => AlertDialog(
+                title: const Text('Kiểm tra danh sách trước khi tạo lại'),
+                content: const Text(
+                  'Chưa nhận được kết quả lần lưu trước. Hãy quay lại danh sách để kiểm tra, tránh tạo trùng.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c),
+                    child: const Text('Đã hiểu'),
+                  ),
+                ],
+              ),
+            );
+            return false;
+          }
+          return showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Kiểm tra lần lưu trước'),
+              content: const Text(
+                'Lần lưu trước chưa có phản hồi. Hệ thống sẽ kiểm tra bằng thông tin của lần đó để tránh tạo trùng. Bạn có thể sửa nội dung và giá ở bước xem lại.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Quay lại'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Kiểm tra bản đã lưu'),
+                ),
+              ],
+            ),
+          );
+        },
+        save: (input) async {
+          if (savedDraft case final previous?) {
+            return finish(previous);
+          }
+          final offer = initialServiceOffer(input);
+          final submitted = !service
+              ? profilePayload(kind, input)
+              : unresolvedServiceCreate ??
+                    {
+                      ...({...input}..remove('quickOffer')),
+                      'details': {
+                        ...object(input['details']),
+                        'serviceGroup': category.value['code'] == 'CUISINE'
+                            ? 'MEAL'
+                            : 'ACTIVITY',
+                        if (offer != null)
+                          'sessionCapacity': offer['maxParticipants'],
+                      },
+
+                      if (offer != null) ...rentalOffers(input, offer),
+                      'idempotencyKey': draftKey,
+                    };
+          try {
+            savedDraft = await api.request(
+              'POST',
+              kind.endpoint,
+              body: submitted,
+            );
+          } on ApiFailure catch (failure) {
+            if (const {
+              'TIMEOUT',
+              'NETWORK_ERROR',
+              'INVALID_RESPONSE',
+              'INTERNAL_ERROR',
+              'DATABASE_UNAVAILABLE',
+            }.contains(failure.code)) {
+              unresolvedServiceCreate = submitted;
+            } else if (failure.code != 'IDEMPOTENCY_CONFLICT') {
+              unresolvedServiceCreate = null;
+              draftKey = bookingKey();
+            }
+            rethrow;
+          }
+          return finish(savedDraft!);
+        },
+      ),
+    ),
+  );
+  images.dispose();
+  category.dispose();
+  if (result != null && context.mounted) {
+    if (api.epoch != sessionEpoch) return;
+    final id = object(result[kind.root])['id'];
+    if (result['_draftOnly'] != true && kind != ResourceKind.product) {
+      await _reviewSubmission(
+        context,
+        api,
+        '${kind.endpoint}/$id',
+        result,
+        kind: kind,
+      );
+    }
+    if (!context.mounted) return;
+    if (api.epoch == sessionEpoch) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => ResourceDetail(api: api, kind: kind, id: '$id'),
+        ),
+      );
+    }
+  }
 }
 
 class ResourceList extends StatefulWidget {
@@ -1121,28 +1829,8 @@ class _ResourceListState extends State<ResourceList>
     );
   }
 
-  String? showPrice(Json row) {
-    final root = object(row[widget.kind.root]);
-    if (widget.kind == ResourceKind.room && root['nightlyPriceVnd'] is int) {
-      return '${money(root['nightlyPriceVnd'] as int)} / đêm';
-    }
-    if (widget.kind == ResourceKind.product &&
-        root['referencePriceVnd'] is int) {
-      return '${money(root['referencePriceVnd'] as int)} · Giá tham khảo';
-    }
-    if (widget.kind == ResourceKind.service) {
-      final prices =
-          records(row['offers'])
-              .where((offer) => offer['isActive'] == true)
-              .map((offer) => offer['unitPriceVnd'])
-              .whereType<int>()
-              .toList()
-            ..sort();
-      if (prices.isNotEmpty) return 'T? ${money(prices.first)}';
-    }
-    return null;
-  }
-
+  String? showPrice(Json row) =>
+      widget.kind == ResourceKind.place ? null : catalogPrice(widget.kind, row);
   late Future<Json> future;
   late final int sessionEpoch;
   @override
@@ -1182,277 +1870,19 @@ class _ResourceListState extends State<ResourceList>
     future = fetch();
   }
 
-  Future<Json?> findDefaultPlace() async {
-    try {
-      final data = await widget.api.request(
-        'GET',
-        ResourceKind.place.endpoint,
-        query: {'page': 1, 'pageSize': 100},
-      );
-      final rows = records(data['items']);
-      if (rows.length != data['total']) return null;
-      final ready = rows.where(readyPlace).toList();
-      if (ready.length == 1) return ready.single;
-      if (ready.isEmpty) {
-        if (widget.kind == ResourceKind.room) return const {};
-        final drafts = rows.where(usablePlaceDraft).toList();
-        if (drafts.length == 1) return drafts.single;
-      }
-    } on ApiFailure {
-      // Let the household choose a place manually if prefill is unavailable.
-    }
-    return null;
-  }
-
   Future<void> create(Json data) async {
-    if (preparing || widget.api.epoch != sessionEpoch) return;
-    final kind = widget.kind;
-    Json? place;
-    if (kind.usesVenue) {
-      setState(() => preparing = true);
-      place = await findDefaultPlace();
-      if (!mounted) return;
-      setState(() => preparing = false);
-      if (widget.api.epoch != sessionEpoch) return;
-      if (place?.isEmpty == true) {
-        final openPlaces = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Cần có điểm phục vụ trước'),
-            content: const Text(
-              'Hãy thêm địa điểm khách sẽ đến. Khi điểm đang cung cấp công khai, bạn có thể thêm phòng tại đó.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Quay lại'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Mở điểm phục vụ'),
-              ),
-            ],
-          ),
-        );
-        if (openPlaces == true && mounted && widget.api.epoch == sessionEpoch) {
-          await Navigator.push<void>(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  ResourceList(api: widget.api, kind: ResourceKind.place),
-            ),
-          );
-          if (mounted) setState(load);
-        }
-        return;
+    if (preparing) return;
+    setState(() => preparing = true);
+    try {
+      await _createContent(context, widget.api, widget.kind, data);
+    } finally {
+      if (mounted) {
+        setState(() {
+          preparing = false;
+          page = 1;
+          load();
+        });
       }
-    }
-    final placeId = object(place?['place'])['id']?.toString();
-    final householdDetails = object(data['householdDetails']);
-    final service = kind == ResourceKind.service;
-    var draftKey = service ? bookingKey() : null;
-    Json? unresolvedServiceCreate;
-    Json? savedDraft;
-    final images = DraftImages();
-    final extraOffers = ValueNotifier<List<Json>>([]);
-    final category = ValueNotifier<Json>({});
-    final result = await Navigator.push<Json>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DataForm(
-          api: widget.api,
-          title: 'Thêm ${kind.title.toLowerCase()}',
-          action: 'Tiếp tục',
-          beforeActions: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (service)
-                ValueListenableBuilder<List<Json>>(
-                  valueListenable: extraOffers,
-                  builder: (context, offers, _) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final offer in offers)
-                        ListTile(
-                          title: Text(
-                            '${offer['name']} · ${money(offer['unitPriceVnd'] as int)}',
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Bỏ cách đặt này',
-                            onPressed: () => extraOffers.value = offers
-                                .where((item) => item != offer)
-                                .toList(),
-                            icon: const Icon(Icons.close),
-                          ),
-                        ),
-                      if (offers.length < 31)
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.add),
-                          label: const Text('Thêm cách đặt khác'),
-                          onPressed: () async {
-                            final added = await Navigator.push<Json>(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DataForm(
-                                  api: widget.api,
-                                  title: 'Thêm cách đặt',
-                                  action: 'Dùng cách đặt này',
-                                  fields: offerFields,
-                                  referenceMetadata: {
-                                    'categoryId': category.value,
-                                  },
-                                  initial: const {
-                                    'participationMode': 'SHARED',
-                                    'pricingType': 'PER_PERSON',
-                                    'minParticipants': 1,
-                                    'maxParticipants': 10,
-                                    'unitPriceVnd': 0,
-                                    'isActive': true,
-                                  },
-                                  validatePayload: validateOffer,
-                                  save: (input) async => offerPayload(input),
-                                ),
-                              ),
-                            );
-                            if (added != null && context.mounted) {
-                              extraOffers.value = [...offers, added];
-                            }
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              DraftImagesField(images),
-            ],
-          ),
-          onReferenceChanged: (key, row) {
-            if (key == 'categoryId') category.value = row;
-          },
-          fields: [
-            ...resourceFields(kind, create: true),
-            if (service) ...initialServicePricingFields,
-          ],
-          initial: {
-            ...profileDefaults(
-              kind,
-              householdDetails: householdDetails,
-              placeId: placeId,
-            ),
-            if (service)
-              'quickOffer': const {
-                'pricingType': 'PER_PERSON',
-                'minParticipants': 1,
-                'maxParticipants': 10,
-              },
-          },
-          initialReferenceTitles: {
-            if (placeId != null)
-              (kind == ResourceKind.room ? 'placeId' : 'defaultPlaceId'):
-                  titleOf(place!),
-          },
-          description: switch (kind) {
-            ResourceKind.place when householdDetails['address'] != null => 'Bước 1/2 · Địa chỉ và liên hệ được điền từ hồ sơ hộ. Sửa lại nếu khách sẽ đến địa chỉ khác.',
-            ResourceKind.place =>
-              'Bước 1/2 · Nhập địa chỉ và cách khách tìm đến điểm phục vụ.',
-            ResourceKind.room => 'Bước 1/2 · Thêm một phòng cụ thể. Giá tính cho một phòng mỗi đêm.',
-            ResourceKind.service => 'Bước 1/2 · Giới thiệu hoạt động và nhập mức giá. Có thể chuẩn bị dịch vụ khi điểm tổ chức chưa công khai.',
-            ResourceKind.product =>
-              'Bước 1/2 · Mô tả sản phẩm, giá tham khảo và thêm ảnh thực tế.',
-          },
-          validatePayload: (input) {
-            final profileError = _validateForReview(input, kind);
-            if (profileError != null || !service) return profileError;
-            if (category.value['code'] != 'CUISINE' &&
-                extraOffers.value.any((offer) => offer['mealMode'] != null)) {
-              return 'Bỏ cách đặt món đã thêm hoặc chọn lại danh mục ẩm thực.';
-            }
-            final offer = initialServiceOffer(input);
-            return offer == null ? null : validateOffer(offer);
-          },
-          confirm: (context, _, _) async {
-            if (unresolvedServiceCreate == null) return true;
-            return showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Kiểm tra lần lưu trước'),
-                content: const Text(
-                  'Lần lưu trước chưa có phản hồi. Hệ thống sẽ kiểm tra bằng thông tin của lần đó để tránh tạo trùng. Bạn có thể sửa nội dung và giá ở bước xem lại.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Quay lại'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Kiểm tra bản đã lưu'),
-                  ),
-                ],
-              ),
-            );
-          },
-          save: (input) async {
-            if (savedDraft case final previous?) {
-              final id = object(previous[kind.root])['id'];
-              await images.upload(widget.api, '${kind.endpoint}/$id');
-              return previous;
-            }
-            final offer = initialServiceOffer(input);
-            final submitted = !service
-                ? profilePayload(kind, input)
-                : unresolvedServiceCreate ??
-                      {
-                        ...({...input}..remove('quickOffer')),
-                        'initialOffer': ?offer,
-                        if (extraOffers.value.isNotEmpty)
-                          'extraOffers': extraOffers.value,
-                        'idempotencyKey': draftKey,
-                      };
-            try {
-              savedDraft = await widget.api.request(
-                'POST',
-                kind.endpoint,
-                body: submitted,
-              );
-            } on ApiFailure catch (failure) {
-              if (const {
-                'TIMEOUT',
-                'NETWORK_ERROR',
-                'INVALID_RESPONSE',
-                'INTERNAL_ERROR',
-                'DATABASE_UNAVAILABLE',
-              }.contains(failure.code)) {
-                unresolvedServiceCreate = submitted;
-              } else if (failure.code != 'IDEMPOTENCY_CONFLICT') {
-                unresolvedServiceCreate = null;
-                draftKey = bookingKey();
-              }
-              rethrow;
-            }
-            final id = object(savedDraft?[kind.root])['id'];
-            await images.upload(widget.api, '${kind.endpoint}/$id');
-            return savedDraft!;
-          },
-        ),
-      ),
-    );
-    images.dispose();
-    extraOffers.dispose();
-    category.dispose();
-    if (result != null && mounted) {
-      setState(() => page = 1);
-      final id = object(result[widget.kind.root])['id'];
-      await _reviewSubmission(
-        context,
-        widget.api,
-        '${widget.kind.endpoint}/$id',
-        result,
-        kind: widget.kind,
-      );
-      if (!mounted) return;
-      await open(result);
-    } else if (mounted && unresolvedServiceCreate != null) {
-      setState(load);
     }
   }
 
@@ -1547,7 +1977,7 @@ class _ResourceListState extends State<ResourceList>
                           icon: const Icon(Icons.add),
                           label: Text(
                             preparing
-                                ? 'Đang kiểm tra điểm phục vụ…'
+                                ? 'Đang kiểm tra nơi đón khách…'
                                 : 'Thêm ${widget.kind.title.toLowerCase()}',
                           ),
                         )
@@ -1690,7 +2120,9 @@ class ResourceDetail extends StatefulWidget {
     required this.api,
     required this.kind,
     required this.id,
+    this.editOnOpen = false,
   });
+  final bool editOnOpen;
   final TourismApi api;
   final ResourceKind kind;
   final String id;
@@ -1710,6 +2142,22 @@ class _ResourceDetailState extends State<ResourceDetail>
     super.initState();
     sessionEpoch = widget.api.epoch;
     load();
+    if (widget.editOnOpen) {
+      future.then((data) {
+        final h = object(data['household']),
+            root = object(data[widget.kind.root]);
+        if (mounted &&
+            widget.api.epoch == sessionEpoch &&
+            ModalRoute.of(context)?.isCurrent == true &&
+            h['approvalStatus'] == 'APPROVED' &&
+            h['archivedAt'] == null &&
+            root['archivedAt'] == null &&
+            root['supplyStatus'] != 'RETIRED' &&
+            object(data['profile'])['status'] != 'PENDING') {
+          edit(data);
+        }
+      }, onError: (Object _) {});
+    }
     watchChanges(widget.api, {'profiles'}, () async {
       setState(load);
       await future;
@@ -1723,6 +2171,14 @@ class _ResourceDetailState extends State<ResourceDetail>
       widget.api.request('GET', '/households/me'),
     ]);
     final data = {...result[0], 'household': result[1]['household']};
+    if (widget.kind == ResourceKind.service ||
+        widget.kind == ResourceKind.product) {
+      data['categoryTitle'] = await _categoryTitle(
+        widget.api,
+        object(data['profile']),
+      );
+      data['ownerDetails'] = at(result[1], 'profile.details');
+    }
     if (widget.kind.usesVenue) {
       final profile = object(data['profile']);
       final placeId =
@@ -1756,10 +2212,10 @@ class _ResourceDetailState extends State<ResourceDetail>
               ? 'placeId'
               : 'defaultPlaceId'];
       if (placeId == null) {
-        issues.add('Chọn điểm phục vụ đã công khai.');
+        issues.add('Chọn nơi đón khách đã công khai.');
       } else if (!readyPlace(object(data['submissionPlace']))) {
         issues.add(
-          'Điểm phục vụ đang chọn cần đang cung cấp và bật hiển thị.',
+          'Nơi đón khách đang chọn cần đang cung cấp và bật hiển thị.',
         );
       }
     }
@@ -1769,7 +2225,7 @@ class _ResourceDetailState extends State<ResourceDetail>
           .toList();
       if (offers.isEmpty && data['publishedProfile'] == null) {
         issues.add(
-          'Thêm ít nhất một phương thức bán đang bật, có giá và phạm vi phục vụ.',
+          'Thêm ít nhất một cách đặt và tính tiền đang bật, có giá và phạm vi phục vụ.',
         );
       }
       for (final offer in offers) {
@@ -1830,11 +2286,16 @@ class _ResourceDetailState extends State<ResourceDetail>
           path: path,
           profile: object(data['profile']),
           kind: widget.kind,
+          inventory: object(data['inventory']),
         ),
       ),
     );
     if (saved != null && mounted && widget.api.epoch == sessionEpoch) {
-      await submit(saved);
+      if (widget.kind == ResourceKind.product) {
+        setState(load);
+      } else {
+        await submit(saved);
+      }
     }
   }
 
@@ -1844,11 +2305,31 @@ class _ResourceDetailState extends State<ResourceDetail>
     if (mounted) setState(load);
   }
 
+  Future<void> updateProductInventory(Json inventory) async {
+    await form(DataForm(
+      api: widget.api,
+      title: 'Cập nhật số lượng',
+      action: 'Lưu số lượng',
+      hostTools: true,
+      description: 'Giữ đủ số lượng đã dành cho các đơn hiện có.',
+      initial: {'quantity':productQuantity(inventory['physicalMinor'])},
+      fields: [FieldSpec('quantity','Số lượng đang có (${productUnitLabels[inventory['unit']]})',required:true)],
+      validatePayload: (input) => parseProductQuantity('${input['quantity']}', inventory['unit']) == null
+        ? 'Nhập số lượng hợp lệ.' : null,
+      save: (input) => widget.api.request('PUT','$path/inventory',body: {
+        'unit':inventory['unit'],
+        'physicalMinor':parseProductQuantity('${input['quantity']}',inventory['unit']),
+        'expectedPhysicalMinor':inventory['physicalMinor'],
+      }),
+    ));
+  }
+
   Future<void> price(Json data) async {
     final room = object(data['room']);
     await form(
       DataForm(
         api: widget.api,
+        hostTools: true,
         title: 'Giá phòng theo đêm',
         action: 'Cập nhật giá',
         initial: room,
@@ -1977,6 +2458,7 @@ class _ResourceDetailState extends State<ResourceDetail>
     await form(
       DataForm(
         api: widget.api,
+        hostTools: true,
         title: 'Tình trạng cung cấp',
         action: 'Lưu tình trạng',
         initial: {
@@ -2072,23 +2554,34 @@ class _ResourceDetailState extends State<ResourceDetail>
       await form(_newOfferForm(widget.api, path, category));
       return;
     }
-    final reason = await askReason(context, 'Lý do chỉnh sửa phương thức bán');
+    final reason = await askReason(
+      context,
+      'Lý do chỉnh sửa cách đặt và tính tiền',
+      scrollable: true,
+      quickReasons: true,
+    );
     if (reason == null || !mounted) return;
     await form(
       DataForm(
         api: widget.api,
-        title: 'Sửa phương thức bán',
-        action: 'Lưu phương thức',
+        hostTools: true,
+        title: 'Sửa cách đặt và tính tiền',
+        serviceImagesPath: path,
+        action: 'Lưu cách đặt',
         fields: offerFields,
         referenceMetadata: {'categoryId': category},
         initial: row,
         validatePayload: validateOffer,
-        description: 'Bạn tự cập nhật phương thức bán. Khi cách tính giá hoặc cách tham gia đã gắn lịch, hãy tạo phương thức thay thế để bảo toàn lịch hiện tại.',
+        description: 'Bạn tự cập nhật cách đặt và tính tiền. Khi cách tính giá hoặc cách tham gia đã gắn lịch, hãy tạo phương thức thay thế để bảo toàn lịch hiện tại.',
         save: (input) => widget.api.request(
           'PUT',
           '$path/offers/${row['id']}',
           body: {
-            'configuration': offerPayload(input),
+            'configuration': {
+              ...offerPayload(input),
+              if (row['rentalPeriod'] != null)
+                'rentalPeriod': row['rentalPeriod'],
+            },
             'expectedToken': row['token'],
             'reason': reason,
           },
@@ -2097,49 +2590,7 @@ class _ResourceDetailState extends State<ResourceDetail>
     );
   }
 
-  Future<void> editMenu(Json row) async {
-    await form(
-      DataForm(
-        api: widget.api,
-        title: 'Quản lý thực đơn',
-        action: 'Lưu thực đơn',
-        description: 'Thêm, sửa hoặc bỏ món. Thực đơn mới áp dụng cho lượt đặt tiếp theo; khách đã đặt giữ thông tin đã chốt.',
-        initial: row,
-        fields: const [
-          FieldSpec('addons', 'Thực đơn', kind: InputKind.addons, maxItems: 32),
-        ],
-        validatePayload: (input) => records(input['addons']).isEmpty
-            ? 'Thêm ít nhất một món vào thực đơn hoặc tạm ngừng mở bán.'
-            : null,
-        save: (input) => widget.api.request(
-          'PUT',
-          '$path/offers/${row['id']}',
-          body: {
-            'expectedToken': row['token'],
-            'reason': 'Cập nhật thực đơn',
-            'configuration': {
-              for (final key in [
-                'name',
-                'participationMode',
-                'pricingType',
-                'unitPriceVnd',
-                'unitLabel',
-                'minParticipants',
-                'maxParticipants',
-                'maxUnits',
-                'participantsPerUnit',
-                'terms',
-                'isActive',
-                'mealMode',
-              ])
-                if (row.containsKey(key)) key: row[key],
-              'addons': input['addons'],
-            },
-          },
-        ),
-      ),
-    );
-  }
+  Future<void> editMenu(Json row) => form(_menuEditor(widget.api, path, row));
 
   Future<void> offerPrice(Json row, bool approved) async {
     if (!approved) {
@@ -2163,25 +2614,31 @@ class _ResourceDetailState extends State<ResourceDetail>
     await form(
       DataForm(
         api: widget.api,
+        hostTools: true,
         title: 'Giá và tình trạng bán',
         action: 'Cập nhật giá',
         initial: {
           ...row,
           'addonPrices': {for (final a in addons) a['key']: a},
         },
-        description: 'Chỉ cập nhật giá hoặc bật/tắt phương thức và phụ phí đã có. Lịch sử đã gửi, phương án và booking cũ không đổi.',
+        description: row['mealMode'] == 'MENU'
+            ? 'Giá mới áp dụng cho lượt đặt tiếp theo. Các đơn đã đặt vẫn giữ giá cũ.'
+            : 'Cập nhật giá hoặc bật/tắt phương thức và phụ phí. Đơn cũ không đổi.',
         fields: [
-          const FieldSpec(
-            'unitPriceVnd',
-            'Đơn giá VND',
-            kind: InputKind.integer,
-            required: true,
-          ),
+          if (row['mealMode'] != 'MENU' || row['unitPriceVnd'] != 0)
+            const FieldSpec(
+              'unitPriceVnd',
+              'Đơn giá VND',
+              kind: InputKind.integer,
+              required: true,
+            ),
           const FieldSpec('isActive', 'Đang mở bán', kind: InputKind.toggle),
           for (final a in addons) ...[
             FieldSpec(
               'addonPrices.${a['key']}.unitPriceVnd',
-              'Giá phụ phí ${a['name']}',
+              row['mealMode'] == 'MENU'
+                  ? 'Giá ${a['name']} (${a['unit'] ?? 'phần'})'
+                  : 'Giá phụ phí ${a['name']}',
               kind: InputKind.integer,
               required: true,
             ),
@@ -2224,7 +2681,11 @@ class _ResourceDetailState extends State<ResourceDetail>
     listenable: widget.api,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: Text(widget.kind.title),
+        title: Text(
+          widget.kind == ResourceKind.product
+              ? 'Chi tiết sản phẩm'
+              : widget.kind.title,
+        ),
         actions: [
           IconButton(
             tooltip: 'Tải lại',
@@ -2266,29 +2727,421 @@ class _ResourceDetailState extends State<ResourceDetail>
                 final editable = approved && !archived && !retired,
                     mutable = editable && profile['status'] != 'PENDING';
                 final selfPublish = _canSelfPublish(data, widget.kind);
-                final canManageOffers = editable && (mutable || root['publishedRevisionId'] != null);
+                final canManageOffers =
+                    editable &&
+                    (mutable || root['publishedRevisionId'] != null);
                 final issues = submissionIssues(data);
+                final service = widget.kind == ResourceKind.service,
+                    product = widget.kind == ResourceKind.product;
+                final inventory = object(data['inventory']);
+                final isVisible =
+                    published.isNotEmpty &&
+                    root['visibility'] == 'VISIBLE' &&
+                    !archived &&
+                    h['visibility'] != 'HIDDEN';
+                Future<void> openSchedule(bool create) async {
+                  await _openServiceCalendar(
+                    context,
+                    widget.api,
+                    widget.id,
+                    published.isEmpty ? profile : published,
+                    create: create,
+                  );
+                  if (mounted) setState(load);
+                }
+
+                Widget action(IconData icon, String label, VoidCallback? run) =>
+                    ListTile(
+                      leading: Icon(icon, color: hostGreen, size: 21),
+                      title: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                      ),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      enabled: run != null,
+                      onTap: run,
+                    );
+
+                Future<void> manageImages() async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MediaManager(
+                        api: widget.api,
+                        path: path,
+                        profile: profile,
+                        editable: mutable,
+                        prepareDraft: mutable && profile['status'] != 'DRAFT'
+                            ? () =>
+                                  _prepareImageDraft(widget.api, path, profile)
+                            : null,
+                      ),
+                    ),
+                  );
+                  if (mounted) setState(load);
+                }
+
                 return RefreshIndicator(
                   onRefresh: () async {
                     setState(load);
                     await future;
                   },
                   child: ListView(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(12),
                     children: [
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          StatusBadge(profile['status']),
-                          StatusBadge(root['supplyStatus']),
-                          StatusBadge(root['visibility']),
-                        ],
-                      ),
+                      if (product) ...[
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          margin: EdgeInsets.zero,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _ReviewPhotos(
+                                api: widget.api,
+                                path: path,
+                                revision: profile['revisionId'],
+                                onAdd: busy || !mutable ? null : manageImages,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            data['categoryTitle']?.toString() ??
+                                                'Sản phẩm địa phương',
+                                            style: hostNote,
+                                          ),
+                                        ),
+                                        _CatalogBadge(
+                                          isVisible
+                                              ? 'Công khai'
+                                              : 'Chưa hiển thị',
+                                          public: isVisible,
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(titleOf(data), style: hostHeading),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      catalogPrice(widget.kind, data),
+                                      style: hostStrong.copyWith(
+                                        color: hostGreen,
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xfffff4df),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.info_outline,
+                                            size: 18,
+                                            color: hostAmber,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              productSupply[at(
+                                                    profile,
+                                                    'details.availability',
+                                                  )] ??
+                                                  'Cần hỏi trước',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (inventory.isNotEmpty) ...[
+                                      const SizedBox(height: 10),
+                                      Text("Còn ${productQuantity(inventory['availableMinor'])} ${productUnitLabels[inventory['unit']]} · Đang giữ ${productQuantity(inventory['heldMinor'])} · Đã cam kết ${productQuantity(inventory['committedMinor'])}"),
+                                      if (at(published.isEmpty ? profile : published,'details.pricingMode') == 'FIXED')
+                                        TextButton(
+                                          onPressed: busy || !mutable ? null : () => updateProductInventory(inventory),
+                                          child: const Text('Cập nhật số lượng'),
+                                        ),
+                                    ],
+                                    if (profile['status'] != 'APPROVED' ||
+                                        root['supplyStatus'] != 'AVAILABLE')
+                                      Wrap(
+                                        children: [
+                                          StatusBadge(profile['status']),
+                                          StatusBadge(root['supplyStatus']),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: busy || !mutable
+                                    ? null
+                                    : () => edit(data),
+                                icon: const Icon(Icons.edit_outlined),
+                                label: const Text('Chỉnh sửa'),
+                              ),
+                            ),
+                            if (isVisible &&
+                                root['supplyStatus'] == 'AVAILABLE') ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => PublicProductPage(
+                                        api: widget.api,
+                                        id: widget.id,
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.visibility_outlined),
+                                  label: const Text('Xem công khai'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Panel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Giới thiệu', style: hostStrong),
+                              const SizedBox(height: 8),
+                              Text(profile['body'] ?? ''),
+                              const Divider(height: 24),
+                              for (final entry in [
+                                (
+                                  Icons.location_on_outlined,
+                                  'Nơi nhận',
+                                  at(profile, 'details.pickup') ??
+                                      at(data, 'ownerDetails.address'),
+                                ),
+                                (
+                                  Icons.phone_outlined,
+                                  'Liên hệ',
+                                  at(data, 'ownerDetails.contactPhone'),
+                                ),
+                              ])
+                                if (entry.$3 != null)
+                                  ListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Icon(entry.$1, color: hostGreen),
+                                    title: Text(entry.$2, style: hostNote),
+                                    subtitle: Text(entry.$3.toString()),
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        if (widget.kind != ResourceKind.place)
+                          _ReviewPhotos(
+                            api: widget.api,
+                            path: path,
+                            revision: profile['revisionId'],
+                            onAdd: busy || !mutable ? null : manageImages,
+                          ),
+                        const SizedBox(height: 8),
+                        if (data['categoryTitle'] case final String name)
+                          Text(name, style: hostNote),
+                        Text(titleOf(data), style: hostHeading),
+                        const SizedBox(height: 8),
+                        if (widget.kind != ResourceKind.place)
+                          Text(
+                            catalogPrice(widget.kind, data),
+                            style: hostStrong.copyWith(color: hostGreen),
+                          ),
+                        if (service)
+                          Text(
+                            [
+                              if (profile['defaultDurationMinutes'] != null)
+                                '${profile['defaultDurationMinutes']} phút',
+                              if (at(profile, 'details.sessionCapacity')
+                                  case final int cap)
+                                'Tối đa $cap khách mỗi buổi',
+                            ].join(' · '),
+                            style: hostNote,
+                          ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            StatusBadge(profile['status']),
+                            _CatalogBadge(
+                              isVisible ? 'Đã công khai' : 'Chưa hiển thị',
+                              public: isVisible,
+                            ),
+                            StatusBadge(root['supplyStatus']),
+                          ],
+                        ),
+                      ],
+                      if (service && editable) ...[
+                        const SizedBox(height: 12),
+                        if (isVisible && root['supplyStatus'] == 'AVAILABLE')
+                          _PublicSchedule(
+                            key: ObjectKey(data),
+                            api: widget.api,
+                            id: widget.id,
+                            detailed: true,
+                          )
+                        else
+                          const Text(
+                            'Cần công khai và bật cung cấp để nhận khách.',
+                            style: hostNote,
+                          ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: busy ? null : () => openSchedule(true),
+                              icon: const Icon(Icons.add),
+                              label: Text(
+                                published.isEmpty
+                                    ? 'Chuẩn bị lịch nháp'
+                                    : 'Mở lịch',
+                              ),
+                            ),
+                            OutlinedButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => openSchedule(false),
+                              child: const Text('Xem lịch'),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (widget.kind == ResourceKind.room &&
+                          published.isNotEmpty)
+                        FilledButton.icon(
+                          icon: const Icon(Icons.calendar_month),
+                          label: const Text('Quản lý lịch phòng'),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(title: Text(titleOf(data))),
+                                body: HostAgendaPage(
+                                  api: widget.api,
+                                  roomId: widget.id,
+                                  roomTitle: titleOf(data),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       if (error != null) ErrorPanel(error!),
                       if (busy) const LinearProgressIndicator(),
+                      const SizedBox(height: 16),
+                      if (profile['status'] == 'DRAFT' ||
+                          profile['status'] == 'PENDING' && selfPublish)
+                        FilledButton.tonalIcon(
+                          onPressed: busy || !editable
+                              ? null
+                              : () => submit(data),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: const Text('Xem lại để công khai'),
+                        ),
                       const SizedBox(height: 12),
-                      ContentSummary(profile: profile, kind: widget.kind.root),
-                      if (!archived &&
+                      const Text('Quản lý', style: hostStrong),
+                      Card(
+                        child: Column(
+                          children: [
+                            if (product) ...[
+                              action(
+                                Icons.inventory_2_outlined,
+                                'Khả năng cung cấp',
+                                busy || !mutable ? null : () => edit(data),
+                              ),
+                              action(
+                                Icons.photo_library_outlined,
+                                'Quản lý hình ảnh',
+                                busy ? null : manageImages,
+                              ),
+                            ] else
+                              action(
+                                Icons.edit_outlined,
+                                product
+                                    ? 'Sửa sản phẩm và giá'
+                                    : 'Sửa thông tin',
+                                busy || !mutable ? null : () => edit(data),
+                              ),
+                            if (service && records(data['offers']).length == 1)
+                              if (records(data['offers']).single['mealMode'] ==
+                                  'MENU')
+                                action(
+                                  Icons.restaurant_menu,
+                                  'Quản lý thực đơn',
+                                  !editable || busy
+                                      ? null
+                                      : () => editMenu(
+                                          records(data['offers']).single,
+                                        ),
+                                )
+                              else
+                                action(
+                                  Icons.payments_outlined,
+                                  'Xem và sửa giá',
+                                  busy || archived
+                                      ? null
+                                      : () => offerPrice(
+                                          records(data['offers']).single,
+                                          editable,
+                                        ),
+                                ),
+                            if (widget.kind == ResourceKind.room)
+                              action(
+                                Icons.payments_outlined,
+                                'Đổi giá theo đêm',
+                                busy || !editable ? null : () => price(data),
+                              ),
+                            action(
+                              Icons.tune,
+                              'Hiển thị và tạm ngưng',
+                              busy || archived
+                                  ? null
+                                  : () => status(data, approved),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (!product)
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Thông tin giới thiệu'),
+                          children: [
+                            ContentSummary(
+                              profile: profile,
+                              kind: widget.kind.root,
+                            ),
+                          ],
+                        ),
+                      if (!product &&
+                          !archived &&
                           published.isNotEmpty &&
                           root['visibility'] == 'VISIBLE' &&
                           root['supplyStatus'] == 'AVAILABLE')
@@ -2298,9 +3151,9 @@ class _ResourceDetailState extends State<ResourceDetail>
                           onPressed: () {
                             final kind = widget.kind;
                             final page = switch (kind) {
-                              ResourceKind.product => PublicHouseholdPage(
+                              ResourceKind.product => PublicProductPage(
                                 api: widget.api,
-                                id: '${root['householdId']}',
+                                id: widget.id,
                               ),
                               _ => PublicDetail(
                                 api: widget.api,
@@ -2333,82 +3186,73 @@ class _ResourceDetailState extends State<ResourceDetail>
                           icon: const Icon(Icons.calendar_month_outlined),
                           label: const Text('Tạo lịch tại điểm này'),
                         ),
-                      if (widget.kind == ResourceKind.service &&
-                          editable &&
-                          published.isNotEmpty)
-                        FilledButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => _openServiceCalendar(
-                                  context,
-                                  widget.api,
-                                  widget.id,
-                                  published,
-                                ),
-                          icon: const Icon(Icons.calendar_month_outlined),
-                          label: const Text('Lịch của dịch vụ này'),
-                        ),
                       if (!archived &&
                           published.isNotEmpty &&
                           widget.kind.usesVenue)
-                        InformationConfirmation(
-                          api: widget.api,
-                          type: widget.kind == ResourceKind.room
-                              ? 'ROOM'
-                              : 'SERVICE',
-                          id: '${root['id']}',
+                        ExpansionTile(
+                          title: const Text('Xác nhận thông tin còn đúng'),
+                          children: [
+                            InformationConfirmation(
+                              api: widget.api,
+                              type: widget.kind == ResourceKind.room
+                                  ? 'ROOM'
+                                  : 'SERVICE',
+                              id: '${root['id']}',
+                            ),
+                          ],
                         ),
                       ...[
                         const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => MediaManager(
-                                        api: widget.api,
-                                        path: path,
-                                        profile: profile,
-                                        editable: mutable,
-                                        prepareDraft:
-                                            mutable &&
-                                                profile['status'] != 'DRAFT'
-                                            ? () => _prepareImageDraft(
-                                                widget.api,
-                                                path,
-                                                profile,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                  if (mounted) setState(load);
-                                },
-                          icon: const Icon(Icons.photo_library_outlined),
-                          label: const Text('Hình ảnh hồ sơ'),
-                        ),
+                        if (!product)
+                          OutlinedButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await manageImages();
+                                  },
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: const Text('Quản lý hình ảnh'),
+                          ),
                         if (root['archivedAt'] != null)
                           const Notice(
                             'Hồ sơ đã lưu trữ và không hiển thị công khai.',
                           ),
-                        ArchiveAction(
-                          api: widget.api,
-                          path: path,
-                          profile: profile,
-                          archived: root['archivedAt'] != null,
-                          enabled: !busy && h['archivedAt'] == null,
-                          onChanged: () => setState(load),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Lịch sử, lưu trữ và xóa'),
+                          children: [
+                            action(
+                              Icons.history,
+                              'Lịch sử phiên bản',
+                              () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => RevisionHistory(
+                                    api: widget.api,
+                                    path: '$path/revisions',
+                                    kind: widget.kind.root,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            ArchiveAction(
+                              api: widget.api,
+                              path: path,
+                              profile: profile,
+                              archived: root['archivedAt'] != null,
+                              enabled: !busy && h['archivedAt'] == null,
+                              onChanged: () => setState(load),
+                            ),
+                            if (!archived)
+                              OutlinedButton.icon(
+                                onPressed: busy || h['archivedAt'] != null
+                                    ? null
+                                    : () => discard(data, approved),
+                                icon: const Icon(Icons.delete_outline),
+                                label: const Text('Xóa'),
+                              ),
+                          ],
                         ),
-                        if (!archived)
-                          OutlinedButton.icon(
-                            onPressed: busy || h['archivedAt'] != null
-                                ? null
-                                : () => discard(data, approved),
-                            icon: const Icon(Icons.delete_outline),
-                            label: const Text('Xóa'),
-                          ),
                       ],
                       if (widget.kind == ResourceKind.room)
                         Padding(
@@ -2428,7 +3272,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                         ),
                       if (issues.isNotEmpty)
                         Notice(
-                          'Cần bổ sung trước khi gửi duyệt:\n${issues.map((issue) => '• $issue').join('\n')}',
+                          'Cần bổ sung trước khi công khai:\n${issues.map((issue) => '• $issue').join('\n')}',
                           error: true,
                           action: Wrap(
                             spacing: 8,
@@ -2459,77 +3303,27 @@ class _ResourceDetailState extends State<ResourceDetail>
                                           );
                                           if (mounted) setState(load);
                                         },
-                                  child: const Text('Mở điểm phục vụ'),
+                                  child: const Text('Mở nơi đón khách'),
                                 ),
                               if (widget.kind == ResourceKind.service)
                                 TextButton(
                                   onPressed: busy || !mutable
                                       ? null
                                       : () => offer(data),
-                                  child: const Text('Thêm phương thức bán'),
+                                  child: const Text(
+                                    'Thêm cách đặt và tính tiền',
+                                  ),
                                 ),
                             ],
                           ),
                         ),
                       if (profile['status'] == 'PENDING')
                         Notice(
-                          selfPublish ? 'Bạn có thể công khai nội dung này.' : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ Admin xử lý.',
+                          selfPublish ? 'Bạn có thể công khai nội dung này.' : 'Đã gửi xét duyệt thành công. Hồ sơ đang chờ quản trị viên xử lý.',
                         ),
-                      const SizedBox(height: 18),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: busy || !mutable
-                                ? null
-                                : () => edit(data),
-                            icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Sửa nội dung'),
-                          ),
-                          if (profile['status'] == 'DRAFT' || (profile['status'] == 'PENDING' && selfPublish))
-                            OutlinedButton.icon(
-                              onPressed:
-                                  busy ||
-                                      !editable ||
-                                      (issues.isNotEmpty &&
-                                          widget.kind != ResourceKind.service)
-                                  ? null
-                                  : () => submit(data),
-                              icon: const Icon(Icons.send_outlined),
-                              label: Text(selfPublish ? 'Công khai' : 'Tiếp tục'),
-                            ),
-                          if (widget.kind == ResourceKind.room)
-                            OutlinedButton(
-                              onPressed: busy || !editable
-                                  ? null
-                                  : () => price(data),
-                              child: const Text('Đổi giá theo đêm'),
-                            ),
-                          OutlinedButton(
-                            onPressed: busy || archived
-                                ? null
-                                : () => status(data, approved),
-                            child: const Text('Tình trạng cung cấp'),
-                          ),
-                          TextButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => RevisionHistory(
-                                  api: widget.api,
-                                  path: '$path/revisions',
-                                  kind: widget.kind.root,
-                                ),
-                              ),
-                            ),
-                            child: const Text('Lịch sử phiên bản'),
-                          ),
-                        ],
-                      ),
                       if (profile['status'] == 'PENDING' && !selfPublish)
                         const Notice(
-                          'Bản này đang chờ Admin duyệt. Nội dung đã gửi không sửa trực tiếp; giá hiện hành vẫn cập nhật được khi hộ đủ điều kiện.',
+                          'Bản này đang chờ quản trị viên duyệt. Nội dung đã gửi không sửa trực tiếp; giá hiện hành vẫn cập nhật được khi hộ đủ điều kiện.',
                         ),
                       if (published.isNotEmpty &&
                           published['revisionId'] != profile['revisionId'])
@@ -2546,20 +3340,20 @@ class _ResourceDetailState extends State<ResourceDetail>
                           ],
                         ),
                       if (widget.kind == ResourceKind.service) ...[
-                        const Divider(height: 36),
+                        const Divider(height: 16),
                         Row(
                           children: [
                             const Expanded(
                               child: Text(
-                                'Phương thức bán',
+                                'Giá và điều kiện phục vụ',
                                 style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Thêm phương thức bán',
+                              tooltip: 'Thêm cách đặt và tính tiền',
                               onPressed: busy || !canManageOffers
                                   ? null
                                   : () => offer(data),
@@ -2569,7 +3363,7 @@ class _ResourceDetailState extends State<ResourceDetail>
                         ),
                         if (records(data['offers']).isEmpty)
                           const EmptyPanel(
-                            'Tạo ít nhất một phương thức bán đang bật trước khi công khai dịch vụ.',
+                            'Tạo ít nhất một cách đặt và tính tiền đang bật trước khi công khai dịch vụ.',
                           ),
                         for (final row in records(data['offers']))
                           Padding(
@@ -2584,7 +3378,8 @@ class _ResourceDetailState extends State<ResourceDetail>
                                     spacing: 8,
                                     runSpacing: 8,
                                     children: [
-                                      if (row['mealMode'] == 'MENU')
+                                      if (row['mealMode'] == 'MENU' &&
+                                          records(data['offers']).length > 1)
                                         FilledButton.tonalIcon(
                                           onPressed: busy || !editable
                                               ? null
@@ -2598,7 +3393,9 @@ class _ResourceDetailState extends State<ResourceDetail>
                                         onPressed: busy || !canManageOffers
                                             ? null
                                             : () => offer(data, row: row),
-                                        child: const Text('Sửa cấu trúc'),
+                                        child: const Text(
+                                          'Điều kiện và cách đặt',
+                                        ),
                                       ),
                                       TextButton(
                                         onPressed: busy || archived
@@ -2644,7 +3441,7 @@ class OfferSummary extends StatelessWidget {
           spacing: 8,
           children: [
             StatusBadge(offer['participationMode']),
-            StatusBadge(offer['pricingType']),
+            if (offer['mealMode'] != 'MENU') StatusBadge(offer['pricingType']),
             if (offer.containsKey('isActive'))
               Chip(
                 label: Text(
@@ -2654,7 +3451,7 @@ class OfferSummary extends StatelessWidget {
           ],
         ),
         Text(
-          '${money(offer['unitPriceVnd'] as int)} / ${offer['unitLabel']}',
+          householdPrice(offer),
           style: const TextStyle(
             fontSize: 19,
             color: green,
@@ -2662,7 +3459,7 @@ class OfferSummary extends StatelessWidget {
           ),
         ),
         Text(
-          '${offer['minParticipants']}–${offer['maxParticipants']} người / hạng mục',
+          '${offer['minParticipants']}–${offer['maxParticipants']} khách mỗi đơn',
           style: const TextStyle(color: gray, height: 1.7),
         ),
         if (offer['pricingType'] == 'PER_UNIT')
@@ -2695,7 +3492,7 @@ class OfferSummary extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '${addon['name']}: ${money(addon['unitPriceVnd'] as int)}, tối đa ${addon['maxQuantity']}${addon['isActive'] == false ? ' · Đã tắt' : ''}',
+              '${addon['name']}: ${money(addon['unitPriceVnd'] as int)}${addon['unit'] == null ? '' : ' / ${addon['unit']}'}${addon['maxQuantity'] == null ? '' : ' · tối đa ${addon['maxQuantity']}'}${addon['isActive'] == false ? ' · Đã tắt' : ''}',
             ),
           ),
       ],

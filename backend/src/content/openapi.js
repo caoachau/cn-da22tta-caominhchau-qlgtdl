@@ -1,3 +1,4 @@
+import { productUnits } from './product-inventory.js';
 export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   const object = properties => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
   const text = maxLength => ({type:'string',maxLength});
@@ -75,6 +76,7 @@ export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   paths[`${product}/profile`] = {put: operation('save-product', 'Lưu phiên bản sản phẩm mới', 'ProductResponse', [parameter('resourceId')], 'ProductSaveRequest')};
   paths[`${product}/revisions`] = {get: operation('product-history', 'Lịch sử phiên bản sản phẩm', 'ProductHistoryResponse', [parameter('resourceId'), ...paging])};
   paths[`${product}/submissions`] = {post: operation('submit-product', 'Hộ đã duyệt tự công khai sản phẩm', 'ProductResponse', [parameter('resourceId')], 'ProductSubmissionRequest')};
+  paths[`${product}/inventory`] = {put:operation('product-stock','Cập nhật số lượng vật lý','ProductResponse',[parameter('resourceId')],'ProductStockRequest')};
   paths[`${product}/status`] = {patch: operation('product-status', 'Đổi trạng thái cung cấp hoặc hiển thị', 'ProductResponse', [parameter('resourceId')], 'ProductStatusRequest')};
   paths[submissions] = {get: operation('product-review-list', 'Danh sách phiên bản sản phẩm cần xét duyệt', 'ProductReviewListResponse', [...paging, household, {name:'status',in:'query',schema:{type:'string',enum:['PENDING','APPROVED','REJECTED']}}])};
   paths[submission] = {get: operation('product-review-detail', 'Xem phiên bản sản phẩm đã gửi', 'ProductResponse', [parameter('revisionId')])};
@@ -88,24 +90,33 @@ export function contentOpenApi({ reference, jsonResponse, successSchema }) {
   } };
   const date = {type:'string',format:'date-time',nullable:true};
   const price = {type:'integer',minimum:0,maximum:999999999999999};
+  const unit={type:'string',enum:productUnits};
+  const quantity={type:'integer',minimum:0,maximum:1_000_000_000_000};
+  const inventory={unit,physicalMinor:quantity};
+  const pricingMode={type:'string',enum:['FIXED','REFERENCE','CONTACT']};
   const profile = {title:{...text(200),minLength:3},body:{...text(20000),minLength:20},
-    details:{type:'object',additionalProperties:false,properties:{categoryId:reference('DatabaseId'),referencePriceVnd:price,priceUnit:text(60)}}};
+    details:{type:'object',additionalProperties:false,properties:{categoryId:reference('DatabaseId'),referencePriceVnd:price,priceUnit:text(60),availability:{type:"string",enum:["IN_STOCK","ASK","SEASONAL","OUT_OF_STOCK"]},pickup:text(300),pricingMode,fixedPriceVnd:price,saleUnit:unit,pickupPlaceId:reference('DatabaseId')}}};
   const status = {type:'string',enum:['DRAFT','PENDING','APPROVED','REJECTED']};
   const state = {supplyStatus:{type:'string',enum:['AVAILABLE','COMING_SOON','OUT_OF_SEASON','DISCONTINUED']},visibility:{type:'string',enum:['VISIBLE','HIDDEN']}};
   const root = {id:reference('DatabaseId'),householdId:reference('DatabaseId'),code:text(40),...state,archivedAt:date,publishedRevisionId:{type:'string',nullable:true}};
   const revision = object({...ref,...profile,status,submittedAt:date,reviewedAt:date,createdAt:date,reviewNote:{...text(2000),nullable:true}});
-  const productView = object({product:object(root),profile:revision,publishedProfile:{...revision,nullable:true}});
+  const productView = object({product:object(root),inventory:{...object({...inventory,heldMinor:quantity,committedMinor:quantity,availableMinor:quantity}),nullable:true},profile:revision,publishedProfile:{...revision,nullable:true}});
   const page = items => successSchema(object({items:{type:'array',items},total:{type:'integer',minimum:0},page:{type:'integer',minimum:1},pageSize:{type:'integer',minimum:1}}));
   const moderation = {kind:moderationKind,id:reference('DatabaseId'),householdId:reference('DatabaseId'),visibility:state.visibility,
     publishedRevisionId:{type:'string',nullable:true},archivedAt:date,hiddenByAdmin:{type:'boolean'},reason:{...text(2000),nullable:true},token};
-  const publicProduct = object({...root,title:text(200),body:text(20000),referencePriceVnd:{...price,nullable:true},
+  const publicProduct = object({...root,pricingMode,fixedPriceVnd:{...price,nullable:true},saleUnit:{...unit,nullable:true,enum:[...unit.enum,null]},availableMinor:quantity,pickupInfo:{type:'object',nullable:true,additionalProperties:true},purchaseState:text(20),availability:{...text(20),nullable:true},categoryName:{...text(150),nullable:true},contactPhone:{...text(32),nullable:true},pickup:{...text(300),nullable:true},title:text(200),body:text(20000),referencePriceVnd:{...price,nullable:true},
     priceUnit:{...text(60),nullable:true},publishedAt:date,householdTitle:text(200),locality:{...text(200),nullable:true}});
   return { paths, schemas: {
     ContentModerationRequest:object({expectedToken:token,hidden:{type:'boolean'},reason:{...text(2000),minLength:1}}),
-    ContentModerationListResponse:page(object({...moderation,revisionId:reference('DatabaseId'),title:text(200),body:text(20000),householdTitle:text(200),profileStatus:status})),
+    ContentModerationListResponse:page({
+      ...object({...moderation,revisionId:reference('DatabaseId'),title:text(200),body:text(20000),householdTitle:text(200),profileStatus:status}),
+      properties:{...moderation,revisionId:reference('DatabaseId'),title:text(200),body:text(20000),householdTitle:text(200),profileStatus:status,
+        sale:{type:'object',additionalProperties:true}},
+    }),
     ContentModerationResponse:successSchema(object({content:object(moderation),changed:{type:'boolean'}})),
-    ProductProfileRequest:{...object(profile),required:['title','body']},
-    ProductSaveRequest:{...object({...profile,...ref}),required:['title','body','revisionId','version']},
+    ProductStockRequest:object({...inventory,expectedPhysicalMinor:quantity}),
+    ProductProfileRequest:{...object({...profile,inventory:{...object(inventory),properties:{...inventory,expectedPhysicalMinor:quantity}}}),required:['title','body']},
+    ProductSaveRequest:{...object({...profile,...ref,inventory:{...object(inventory),properties:{...inventory,expectedPhysicalMinor:quantity}}}),required:['title','body','revisionId','version']},
     ProductSubmissionRequest:object(ref),
     ProductStatusRequest:object({...state,expectedState:object(state),reason:text(2000)}),
     ProductReviewRequest:{...object({version,decision:{type:'string',enum:['APPROVED','REJECTED']},reason:text(2000)}),required:['version','decision']},

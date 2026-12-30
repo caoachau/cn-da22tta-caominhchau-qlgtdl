@@ -14,6 +14,9 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
   const slot=object({...slotFields,id,token,readinessConfirmedAt:{...date,nullable:true},archivedAt:{...date,nullable:true}});
   slot.properties.serviceName=title;
   slot.properties.placeName=title;
+  slot.properties.bookability=choice(['AVAILABLE','UNLISTED','RENTAL_UNAVAILABLE','EQUIPMENT_UNAVAILABLE','EXCLUSIVE_BOOKED','EXCLUSIVE_UNAVAILABLE','FULL']);
+  slot.properties.remaining={type:'integer',minimum:0};
+  slot.properties.remainingSeats={type:'integer',minimum:0};
   const resource=object({...resourceFields,id,token,archivedAt:{...date,nullable:true}});
   resource.properties.uses=uses;
   const block=object({...blockFields,id,token,releasedAt:{...date,nullable:true}});
@@ -40,10 +43,15 @@ export function calendarOpenApi({reference,jsonResponse,successSchema}) {
     CalendarSlotList:successSchema(page(slot)),CalendarResourceList:successSchema(page(resource)),CalendarBlockList:successSchema(page(block)),
     PublicRoomAvailability:successSchema(object({roomId:id,startsAt:date,endsAt:date,timeZone:choice(['Asia/Ho_Chi_Minh']),available:{type:'boolean'},reason:choice(['AVAILABLE','PAST','CAPACITY','BLOCKED','OCCUPIED'])})),
   };
-  const publicSlot=object({id,serviceId:id,placeId:id,startsAt:date,endsAt:date,personCapacity:count,remainingCapacity:{type:'integer',minimum:0},available:{type:'boolean'},instantBooking:{type:'boolean'},
-    offers:{type:'array',items:object({offerId:id,pricingType:choice(['PER_PERSON','PER_GROUP','PER_TRIP','FIXED_PACKAGE','PER_HOUR','PER_UNIT']),participationMode:choice(['SHARED','EXCLUSIVE']),unitPriceVnd:reference('VndAmount'),available:{type:'boolean'},remainingCapacity:{type:'integer',minimum:0}})}});
-  schemas.PublicServiceSlots=successSchema(object({...page(publicSlot).properties,timeZone:choice(['Asia/Ho_Chi_Minh'])}));
+  const publicSlot=object({id,serviceId:id,placeId:id,startsAt:date,endsAt:date,personCapacity:count,remainingSeats:{type:'integer',minimum:0},remainingCapacity:{type:'integer',minimum:0},available:{type:'boolean'},instantBooking:{type:'boolean'},holdRequestUntil:date,
+    offers:{type:'array',items:object({offerId:id,pricingType:choice(['PER_PERSON','PER_GROUP','PER_TRIP','FIXED_PACKAGE','PER_HOUR','PER_UNIT']),participationMode:choice(['SHARED','EXCLUSIVE']),unitPriceVnd:reference('VndAmount'),available:{type:'boolean'},reservable:{type:'boolean'},unavailableReason:{type:'string',nullable:true},remainingCapacity:{type:'integer',minimum:0},rentalPeriod:choice(['HOUR','DAY','TRIP']),remainingUnits:{type:'integer',minimum:0}},['offerId','pricingType','participationMode','unitPriceVnd','available','remainingCapacity'])}});
+  schemas.PublicServiceSlots=successSchema(object({...page(publicSlot).properties,timeZone:choice(['Asia/Ho_Chi_Minh']),bankTransferAvailable:{type:'boolean'},directPublicBooking:{type:'boolean'}}));
   const paths={},base='/api/v1/households/me/calendar';
+  schemas.NightEdit=object({month:text(7),days:{type:'array',items:{type:'string',format:'date'},minItems:1,maxItems:31,uniqueItems:true},open:{type:'boolean'}});
+  schemas.RoomNights=successSchema(object({nightlyPriceVnd:reference('VndAmount'),maxGuests:count,nights:{type:'array',items:object({day:text(10),bookingId:nullableId,status:choice(['HELD','BOOKED','PAST','UNLISTED','CLOSED','BLOCKED','OPEN'])})}}));
+  paths[`${base}/rooms/{roomId}/nights`]={
+    get:operation('room-nights','Lịch phòng theo đêm','RoomNights',{parameters:[param('roomId'),{name:'month',in:'query',required:true,schema:text(7)}]}),
+    put:operation('edit-room-nights','Mở hoặc đóng các đêm đã chọn','RoomNights',{parameters:[param('roomId')],body:'NightEdit'})};
   schemas.ServiceBookingPreference=object({instantBooking:{type:'boolean'}});
   schemas.ServiceBookingPreferenceResponse=successSchema(reference('ServiceBookingPreference'));
   paths[`${base}/services/{serviceId}/booking-preference`]={

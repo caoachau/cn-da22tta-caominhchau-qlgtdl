@@ -40,6 +40,7 @@ export function catalogOpenApi({ reference, jsonResponse, successSchema }) {
   ];
   const param = name => ({ name,in:'path',required:true,schema:reference('DatabaseId') });
   const statusParam = { name:'status',in:'query',schema:{ type:'string',enum:['PENDING','APPROVED','REJECTED'],default:'PENDING' } };
+  const groupParam={name:'serviceGroup',in:'query',schema:{type:'string',enum:['MEAL','ACTIVITY']}};
   const kindParam = { name:'kind',in:'query',schema:kinds };
   const householdParam = { name:'householdId',in:'query',schema:reference('DatabaseId') };
   const operation = (operationId,summary,responseName,{ body,status=200,publicRoute=false,admin=false,parameters=[],description }={}) => ({
@@ -54,7 +55,7 @@ export function catalogOpenApi({ reference, jsonResponse, successSchema }) {
   const review = '/api/v1/admin/place-submissions';
   return {
     paths:{
-      '/api/v1/public/categories':{ get:operation('getPublicCategories','Danh mục đang hoạt động cho khách','CategoryListResponse',{ publicRoute:true,parameters:[...paging,kindParam],description:'Global taxonomy managed by ADMIN. No authentication required. Inactive categories are excluded; deactivation never deletes referenced records.' }) },
+      '/api/v1/public/categories':{ get:operation('getPublicCategories','Danh mục đang hoạt động cho khách','CategoryListResponse',{ publicRoute:true,parameters:[...paging,groupParam,kindParam],description:'Global taxonomy managed by ADMIN. No authentication required. Inactive categories are excluded; deactivation never deletes referenced records.' }) },
       '/api/v1/public/places':{ get:operation('getPublicPlaces','Tìm điểm phục vụ đã công khai','PublicPlaceListResponse',{
         publicRoute:true,parameters:[...paging,householdParam,{ name:'locality',in:'query',schema:text(200) },{ name:'q',in:'query',schema:text(100) }],
         description:'Only the approved published PLACE and HOUSEHOLD revisions are returned. Both roots must be visible, not archived; household approved, owner ACTIVE/HOUSEHOLD; place AVAILABLE. q searches the published title/address, treats %, _ and ! literally, and never searches drafts. Public data excludes account IDs, email, audit and review notes.',
@@ -70,7 +71,7 @@ export function catalogOpenApi({ reference, jsonResponse, successSchema }) {
       [`${owner}/{placeId}/revisions`]:{ get:operation('getPlaceRevisions','Lịch sử phiên bản điểm phục vụ của hộ','PlaceRevisionListResponse',{ parameters:[param('placeId'),...paging] }) },
       [`${owner}/{placeId}/status`]:{ patch:operation('setPlaceStatus','Ẩn, tạm ngừng hoặc ngừng hẳn điểm phục vụ','PlaceChangeResponse',{ body:'PlaceStatusRequest',parameters:[param('placeId')],description:'Reason and exact expectedState are mandatory. Stale state returns 409; unchanged state is a no-op. RETIRED cannot be reopened. Revoked/unapproved households may only set non-AVAILABLE and HIDDEN. Never deletes places or changes existing booking commitments. This status is not a resource calendar block.' }) },
       [adminCategory]:{
-        get:operation('getAdminCategories','ADMIN: danh mục dùng chung, kể cả đã ngừng','CategoryListResponse',{ admin:true,parameters:[...paging,kindParam,{ name:'isActive',in:'query',schema:{ type:'boolean' } }] }),
+        get:operation('getAdminCategories','ADMIN: danh mục dùng chung, kể cả đã ngừng','CategoryListResponse',{ admin:true,parameters:[...paging,groupParam,kindParam,{ name:'isActive',in:'query',schema:{ type:'boolean' } }] }),
         post:operation('createCategory','ADMIN: tạo danh mục SERVICE/PRODUCT/CONTENT','CategoryResponse',{ admin:true,body:'CategoryCreateRequest',status:201,description:'Code is trimmed and uppercased. (kind,code) is unique. Category fields are published directly by ADMIN; no household owner or separate content review applies.' }),
       },
       [`${adminCategory}/{categoryId}`]:{

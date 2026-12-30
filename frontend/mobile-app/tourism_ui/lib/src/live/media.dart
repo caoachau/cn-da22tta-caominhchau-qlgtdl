@@ -185,9 +185,14 @@ class DraftImages extends ChangeNotifier {
 }
 
 class DraftImagesField extends StatelessWidget {
-  const DraftImagesField(this.images, {super.key, this.showAvatar = false});
+  const DraftImagesField(
+    this.images, {
+    super.key,
+    this.showAvatar = false,
+    this.hostCover = false,
+  });
   final DraftImages images;
-  final bool showAvatar;
+  final bool showAvatar, hostCover;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -212,12 +217,40 @@ class DraftImagesField extends StatelessWidget {
             ),
           ),
         ],
-        Text(
-          'Hình ảnh · ${images.files.length + images.uploaded}/$_imageLimit',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
+        if (hostCover)
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonal(
+              onPressed:
+                  !images.canChange ||
+                      images.files.length + images.uploaded >= _imageLimit
+                  ? null
+                  : images.pick,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xffE4EFE5),
+                foregroundColor: const Color(0xff075B46),
+                minimumSize: const Size(48, 84),
+              ),
+              child: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_a_photo_outlined),
+                  SizedBox(height: 5),
+                  Text('Thêm ảnh từ thiết bị'),
+                ],
+              ),
+            ),
+          ),
+        if (!hostCover || images.files.isNotEmpty || images.uploaded > 0)
+          Text(
+            'Hình ảnh · ${images.files.length + images.uploaded}/$_imageLimit',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         const SizedBox(height: 4),
-        const Text('Gạt công tắc ở ảnh muốn làm bìa. Mặc định dùng ảnh số 1.'),
+        if (!hostCover || images.files.length > 1)
+          const Text(
+            'Gạt công tắc ở ảnh muốn làm bìa. Mặc định dùng ảnh số 1.',
+          ),
         if (images.busy) const LinearProgressIndicator(),
         if (images.error case final error?) ErrorPanel(error),
         if (images.uploaded > 0) Text('Đã tải ${images.uploaded} ảnh.'),
@@ -286,15 +319,16 @@ class DraftImagesField extends StatelessWidget {
               ],
             ),
           ),
-        OutlinedButton.icon(
-          onPressed:
-              !images.canChange ||
-                  images.files.length + images.uploaded >= _imageLimit
-              ? null
-              : images.pick,
-          icon: const Icon(Icons.add_photo_alternate_outlined),
-          label: const Text('Chọn ảnh từ thiết bị'),
-        ),
+        if (!hostCover)
+          OutlinedButton.icon(
+            onPressed:
+                !images.canChange ||
+                    images.files.length + images.uploaded >= _imageLimit
+                ? null
+                : images.pick,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: const Text('Chọn ảnh từ thiết bị'),
+          ),
         const SizedBox(height: 16),
       ],
     ),
@@ -408,7 +442,9 @@ class ApiPhoto extends StatefulWidget {
     this.width,
     this.label = 'Ảnh giới thiệu',
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
   });
+  final Alignment alignment;
   final TourismApi api;
   final String url, label;
   final bool authenticated;
@@ -462,6 +498,7 @@ class _ApiPhotoState extends State<ApiPhoto> {
           return Image.memory(
             snapshot.data!,
             fit: widget.fit,
+            alignment: widget.alignment,
             width: widget.width,
             height: widget.height,
             semanticLabel: widget.label,
@@ -538,7 +575,9 @@ class PublicCover extends StatefulWidget {
     required this.endpoint,
     required this.fallback,
     required this.height,
+    this.alignment = Alignment.center,
   });
+  final Alignment alignment;
   final TourismApi api;
   final String endpoint;
   final Widget fallback;
@@ -581,11 +620,17 @@ class _PublicCoverState extends State<PublicCover> {
         return SizedBox(
           height: widget.height,
           child: Center(
-            child: TextButton.icon(
-              onPressed: () => setState(() => load(retry: true)),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Tải lại ảnh'),
-            ),
+            child: widget.height <= 80
+                ? IconButton(
+                    tooltip: 'Tải lại ảnh',
+                    onPressed: () => setState(() => load(retry: true)),
+                    icon: const Icon(Icons.refresh_rounded, size: 19),
+                  )
+                : TextButton.icon(
+                    onPressed: () => setState(() => load(retry: true)),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tải lại ảnh'),
+                  ),
           ),
         );
       }
@@ -602,7 +647,8 @@ class _PublicCoverState extends State<PublicCover> {
         authenticated: false,
         height: widget.height,
         width: double.infinity,
-        label: 'Ảnh do hộ dân cung cấp',
+        alignment: widget.alignment,
+        label: 'Ảnh giới thiệu',
       );
     },
   );
@@ -632,10 +678,12 @@ class PublicGallery extends StatefulWidget {
     required this.endpoint,
     this.height = 210,
     this.fallback,
+    this.thumbnails = false,
   });
   final TourismApi api;
   final String endpoint;
   final double height;
+  final bool thumbnails;
   final Widget? fallback;
   @override
   State<PublicGallery> createState() => _PublicGalleryState();
@@ -751,6 +799,38 @@ class _PublicGalleryState extends State<PublicGallery> {
       final cover = images.indexWhere((image) => image['isCover'] == true);
       if (cover > 0) images.insert(0, images.removeAt(cover));
       final visible = index.clamp(0, images.length - 1);
+      if (widget.thumbnails) {
+        if (images.length < 2) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Row(
+            children: [
+              for (final (i, image) in images.take(3).indexed)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: i < images.length - 1 && i < 2 ? 8 : 0,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: GestureDetector(
+                        onTap: () => zoom(images, i),
+                        child: ApiPhoto(
+                          api: widget.api,
+                          url: image['url'].toString(),
+                          authenticated: false,
+                          height: widget.height,
+                          width: double.infinity,
+                          label: 'Xem ảnh ${i + 1}',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
       return SizedBox(
         height: widget.height,
         child: Stack(

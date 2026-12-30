@@ -51,19 +51,27 @@ export function offerAvailability(offer, slot, items, assignments, rules, usages
   const exclusive = items.some(item=>item.is_exclusive);
   let remainingCapacity = exclusive || (offer.participationMode === 'EXCLUSIVE' && items.length) ? 0 : Math.max(0, slot.person_capacity - occupiedPeople);
   remainingCapacity = Math.min(remainingCapacity,offer.maxParticipants);
+  const guestCapacity = remainingCapacity;
+  let limitedByEquipment = false;
   let available = !exclusive && participants <= remainingCapacity && participants >= offer.minParticipants && participants <= offer.maxParticipants &&
     (offer.participationMode !== 'EXCLUSIVE' || items.length === 0);
   if (offer.pricingType === 'PER_UNIT') available &&= units <= offer.maxUnits && participants <= units * offer.participantsPerUnit;
   const constraints = rules.filter(rule=>String(rule.offer_id)===offer.id);
   for (const rule of constraints) {
     const assignment = assignments.find(a=>String(a.id)===String(rule.assignment_id) && !a.released_at);
-    if (!assignment) { available = false; remainingCapacity = 0; continue; }
+    if (!assignment) { available = false; remainingCapacity = 0; limitedByEquipment = true; continue; }
     const used = usages.filter(u=>String(u.assignment_id)===String(assignment.id)).reduce((sum,u)=>sum+u.quantity,0);
     const free = Math.max(0,assignment.quantity-(rule.usage_basis==='SHARED_ONCE'?0:used));
     const needed = rule.units_required * (rule.usage_basis === 'PER_PERSON' ? participants : rule.usage_basis === 'PER_UNIT' ? units :
       rule.usage_basis === 'PER_GROUP' ? Math.ceil(participants / rule.max_people_per_unit) : 1);
-    if (needed > assignment.quantity - (rule.usage_basis === 'SHARED_ONCE' ? 0 : used)) available = false;
-    if (rule.max_people_per_unit && (rule.usage_basis === 'SHARED_ONCE' ? participants + occupiedPeople > rule.units_required * rule.max_people_per_unit : participants > needed * rule.max_people_per_unit)) available = false;
+    if (needed > assignment.quantity - (rule.usage_basis === 'SHARED_ONCE' ? 0 : used)) {
+      available = false;
+      limitedByEquipment = true;
+    }
+    if (rule.max_people_per_unit && (rule.usage_basis === 'SHARED_ONCE' ? participants + occupiedPeople > rule.units_required * rule.max_people_per_unit : participants > needed * rule.max_people_per_unit)) {
+      available = false;
+      limitedByEquipment = true;
+    }
     const freeGroups=Math.floor(free/rule.units_required);
     if(!freeGroups)remainingCapacity=0;
     if(rule.usage_basis==='PER_PERSON')remainingCapacity=Math.min(remainingCapacity,freeGroups);
@@ -73,5 +81,6 @@ export function offerAvailability(offer, slot, items, assignments, rules, usages
     if(rule.usage_basis==='SHARED_ONCE'&&rule.max_people_per_unit)remainingCapacity=Math.min(remainingCapacity,Math.max(0,rule.units_required*rule.max_people_per_unit-occupiedPeople));
   }
   available &&= participants <= remainingCapacity;
-  return { available, remainingCapacity, occupiedPeople };
+  return { available, remainingCapacity, occupiedPeople, guestCapacity, limitedByEquipment, exclusiveBooked:exclusive,
+    exclusiveUnavailable:!exclusive&&offer.participationMode==='EXCLUSIVE'&&items.length>0 };
 }

@@ -13,6 +13,8 @@ const householdOf = row => {
     details: { address: d.address ?? null, locality: d.locality ?? null, contactPhone: d.contact_phone ?? null, zaloContact: d.zalo_contact ?? null,
       aliases: Array.isArray(d.aliases) ? d.aliases.filter(x => typeof x === 'string') : [], introductionSections: d.introduction_sections ?? [] },
     ...(row.avatar_key ? {avatarUrl:`/media/${row.avatar_key}`} : {}),
+    ...(row.booking_count != null ? {bookingCount:Number(row.booking_count)} : {}),
+    ...(row.average_rating != null ? {averageRating:Number(row.average_rating),reviewCount:Number(row.review_count)} : {}),
     contentUpdatedAt: timestamp(row.created_at), publishedAt: timestamp(row.reviewed_at), canonicalPath: `/kham-pha/ho/${row.id}` };
 };
 export function createCustomerService({ repository, serviceService, roomService, catalogService, now = () => new Date() }) {

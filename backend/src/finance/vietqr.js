@@ -36,6 +36,21 @@ export async function verifyVietQrImage(bytes,{bankBin,accountNumber,amount,cont
       !/6304[A-Fa-f\d]{4}$/.test(payload)||crc16(payload.slice(0,-4))!==root.get('63')?.toUpperCase()){
     throw new Error('SEPAY_QR_INVALID');
   }
+  return payload;
+}
+
+async function renderVietQr(payload, parameters){
+  const bytes = await QRCode.toBuffer(payload,{
+    errorCorrectionLevel:'M',scale:8,margin:4,
+    color:{dark:'#000000ff',light:'#ffffffff'},
+  });
+  await verifyVietQrImage(bytes,parameters);
+  return bytes;
+}
+
+export async function normalizeVietQrImage(bytes, parameters){
+  const payload = await verifyVietQrImage(bytes, parameters);
+  return renderVietQr(payload, parameters);
 }
 
 export async function createVietQrImage({bankBin,accountNumber,amount,content}){
@@ -45,7 +60,5 @@ export async function createVietQrImage({bankBin,accountNumber,amount,content}){
   const beneficiary=tlv('00',bankBin)+tlv('01',accountNumber);
   const merchant=tlv('00','A000000727')+tlv('01',beneficiary)+tlv('02','QRIBFTTA');
   const prefix=tlv('00','01')+tlv('01','12')+tlv('38',merchant)+tlv('53','704')+tlv('54',String(amount))+tlv('58','VN')+tlv('62',tlv('08',content))+'6304';
-  const bytes=await QRCode.toBuffer(prefix+crc16(prefix),{errorCorrectionLevel:'M',width:320,margin:4});
-  await verifyVietQrImage(bytes,{bankBin,accountNumber,amount,content});
-  return bytes;
+  return renderVietQr(prefix+crc16(prefix),{bankBin,accountNumber,amount,content});
 }

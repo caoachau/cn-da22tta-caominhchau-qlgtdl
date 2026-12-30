@@ -97,6 +97,11 @@ export function createPaymentQueries(execute,rows,insert){
     sePayWebhookStats:accountId=>rows('SELECT status,COUNT(*) total FROM sepay_webhook_inbox WHERE account_id=? GROUP BY status',[accountId]),
     sePayWebhookReview:accountId=>rows(`SELECT webhook_id,bank_reference,amount_vnd,provider_at,status,last_error,verified_transaction_id
       FROM sepay_webhook_inbox WHERE account_id=? AND status<>'VERIFIED' ORDER BY created_at DESC LIMIT 20`,[accountId]),
+    reviewReceipt:(source,id,lock=false)=>first(`SELECT id,disposition,received_vnd,applied_vnd FROM payment_receipts
+      WHERE source=? AND id=?${lock?' FOR UPDATE':''}`,[source,id]),
+    receiptNotes:(id,before)=>rows(`SELECT a.id,a.created_at,a.reason,u.display_name
+      FROM activity_events a LEFT JOIN users u ON u.id=a.actor_user_id
+      WHERE a.entity_type='RECEIPT_REVIEW' AND a.entity_id=? AND a.id<? ORDER BY a.id DESC LIMIT 26`,[id,before]),
     recentPaymentReceipts:(source,before,needsReview)=>rows(`SELECT r.id,r.provider,r.provider_tx_id,r.bank_reference,
       r.payment_code,r.received_vnd,r.applied_vnd,r.disposition,r.provider_at,c.purpose,b.id booking_id,
       COALESCE(b.contact_name,hp.title,u.display_name) subject_name

@@ -108,7 +108,7 @@ export async function bookingProviderAttempt(tx,row,input,at,cancellation){
     Math.min(remainder,Math.max(0,Number(current.claim.amount_vnd)-applied(current.receipts)))});
 }
 
-export async function receiveProviderTransfer(tx,event,{intent=null,row=null,household=null,at,fee=null,debt=null}){
+export async function receiveProviderTransfer(tx,event,{intent=null,row=null,household=null,at,protectedHold=false,fee=null,debt=null}){
   if(+event.at>+at+60_000)throw new AppError('INVALID_REQUEST');
   const claim=intent?await tx.paymentClaim(intent.claim_id,event.source):null;
   const stamp=randomUUID();
@@ -131,7 +131,11 @@ export async function receiveProviderTransfer(tx,event,{intent=null,row=null,hou
   const feeClaim=claim?.purpose==='HOUSEHOLD_FEE'&&fee;
   const debtClaim=claim?.purpose==='DEBT_REPAYMENT'&&event.source==='DEMO'&&debt;
   if(booking||feeClaim||debtClaim){
-    const late=+at>=+intent.expires_at||+event.at>=+intent.expires_at;
+    const lateAtBank=+event.at>=+intent.expires_at;
+    const lateAtProcessing=+at>=+intent.expires_at;
+    const timelyProtectedAdvance=booking&&protectedHold&&row.status==='PENDING'&&
+      event.source==='PLATFORM_VERIFIED'&&claim.purpose==='BOOKING_ADVANCE'&&!lateAtBank;
+    const late=lateAtBank||(lateAtProcessing&&!timelyProtectedAdvance);
     const startedBeforeIntent=event.source!=='DEMO'&&+event.at<+intent.created_at-1000;
     const activeHousehold=household?.approval_status==='APPROVED'&&!household?.archived_at;
     if(booking){
@@ -147,7 +151,7 @@ export async function receiveProviderTransfer(tx,event,{intent=null,row=null,hou
       }else{
         const records=await bookingClaims(tx,row);
         previousPaid=applied(records.filter(record=>!record.adjustment||record.adjustment.status==='APPLIED').flatMap(record=>record.receipts));
-        if(!late&&!startedBeforeIntent&&activeHousehold&&!disputed&&eligible(row,claim,at,cancellation)){
+        if(!late&&!startedBeforeIntent&&activeHousehold&&!disputed&&eligible(row,claim,timelyProtectedAdvance?event.at:at,cancellation)){
           const limitedAdvance=row.status==='PENDING'&&(json(row.terms_snapshot)?.contract?.instantPaymentMode||
             (event.source==='PLATFORM_VERIFIED'&&intent.intent_mode!=='FULL'));
           const ceiling=limitedAdvance

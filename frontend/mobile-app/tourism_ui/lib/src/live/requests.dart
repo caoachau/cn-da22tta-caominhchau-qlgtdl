@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data.dart' show money;
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'realtime.dart';
 import 'common.dart';
-import 'calendar.dart' show calendarDay;
+import 'calendar.dart' show calendarDay, calendarTime;
 import 'bookings.dart';
 import 'proposals.dart';
 import 'recovery.dart';
@@ -48,17 +52,21 @@ Future<void> sendCustomerQuestion(
   TourismApi api, {
   required String householdId,
   String? serviceId,
+  int? participants,
 }) async {
   final key = bookingKey();
   final result = await Navigator.push<Json>(
     context,
     MaterialPageRoute(
+      settings: const CustomerFocusRoute(),
       builder: (_) => DataForm(
         api: api,
-        title: serviceId == null ? 'Hỏi lịch riêng' : 'Hỏi dịch vụ',
-        description: 'Hộ nhận câu hỏi và nhu cầu của bạn. Gửi yêu cầu chưa giữ chỗ, chưa xác nhận booking. Nếu gửi lỗi mạng, giữ nguyên nội dung để thử lại.',
+        title: serviceId == null ? 'Hỏi lịch riêng' : 'Gửi yêu cầu riêng',
+        description: 'Bạn có thể hỏi giờ khác, đổi nơi phục vụ hoặc trao đổi về món ăn. Hộ sẽ trả lời trước khi hai bên chốt lịch. Gửi yêu cầu chưa giữ chỗ.',
         action: 'Gửi yêu cầu',
         initial: {
+          if (participants != null)
+            'preferences': {'participants': participants},
           'contact': {
             'name': api.user?['displayName'],
             'phone': api.user?['phone'],
@@ -162,11 +170,12 @@ Future<void> sendCustomerComplaint(
   final result = await Navigator.push<Json>(
     context,
     MaterialPageRoute(
+      settings: const CustomerFocusRoute(),
       builder: (_) => DataForm(
         api: api,
         title: 'Gửi phản ánh',
         action: 'Gửi quản trị viên',
-        description: 'Nội dung gửi tới quản trị viên. Phản ánh không tự hủy booking hoặc hoàn tiền. Có thể gửi trước khi hoàn thành chuyến đi.',
+        description: 'Nội dung gửi tới quản trị viên. Gửi phản ánh không tự động hủy đơn hoặc hoàn tiền. Có thể gửi trước khi hoàn thành chuyến đi.',
         initial: {'subject': fixedSubject},
         fields: [
           FieldSpec(
@@ -563,7 +572,7 @@ class _CustomerRequestsPageState extends State<CustomerRequestsPage>
                           if (rows.isEmpty)
                             EmptyPanel(
                               widget.host
-                                  ? 'Chưa có câu hỏi hoặc đề nghị đổi/hủy. Đơn đặt mới nằm trong mục Đơn đặt.'
+                                  ? 'Chưa có câu hỏi hoặc đề nghị đổi lịch. Xem đơn mới và yêu cầu hủy ở Danh sách đơn.'
                                   : 'Chưa có yêu cầu. Bạn có thể hỏi dịch vụ từ trang giới thiệu hoặc gửi phản ánh trong booking.',
                             ),
                           for (final r in rows)
@@ -672,7 +681,9 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
     super.initState();
     load();
     watchChanges(widget.api, {'exchanges'}, () async {
-      setState(() => future = loadDetail(markRead: false));
+      setState(() {
+        future = loadDetail(markRead: false);
+      });
       await future;
     }, ready: () => !busy);
   }
@@ -692,6 +703,21 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
         await widget.api.markExchangeRead(widget.id, read: true);
       } on ApiFailure {
         // The request itself is still readable if the status update fails.
+      }
+    }
+    if (widget.host &&
+        !widget.complaint &&
+        object(data['request'])['kind'] == 'PRIVATE_SCHEDULE') {
+      try {
+        return {
+          ...data,
+          'offers': await widget.api.request(
+            'GET',
+            '$base/${widget.id}/proposals',
+          ),
+        };
+      } on ApiFailure catch (e) {
+        return {...data, 'offerError': e};
       }
     }
     return data;
@@ -733,7 +759,7 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
             api: widget.api,
             title: 'Phản hồi yêu cầu',
             action: 'Gửi phản hồi',
-            description: 'Khách xem được nội dung này. Trả lời trao đổi chưa xác nhận booking hoặc giữ chỗ.',
+            description: 'Khách xem được nội dung này. Trả lời chưa xác nhận đơn hoặc giữ chỗ.',
             initial: {
               'decision': request['kind'] == 'BOOKING_CHANGE'
                   ? 'DECLINED'
@@ -815,6 +841,289 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
     }
   }
 
+  Widget inquiry(Json data, Json r, Json pref) {
+    final contact = object(r['contact']),
+        phone = (contact['phone'] ?? '').toString();
+    final actions = data['allowedActions'] as List? ?? const [];
+    final schedule = r['kind'] == 'PRIVATE_SCHEDULE';
+    final proposals = records(at(data, 'offers.items'));
+    final proposal =
+        proposals
+            .where((p) => p['status'] == 'SENT' || p['status'] == 'ACCEPTED')
+            .firstOrNull ??
+        proposals.firstOrNull;
+    final sending =
+        proposal?['status'] == 'SENT' &&
+        (DateTime.tryParse('${proposal?['expiresAt']}')
+                ?.isAfter(DateTime.now()) ??
+            false);
+    final dates = [pref['preferredFrom'], pref['preferredTo']]
+        .whereType<String>()
+        .map((d) => d.split('-').reversed.join('/'))
+        .join(' – ');
+    const green = Color(0xff075b47),
+        tint = Color(0xffe8f2ea),
+        title = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+    Widget box(List<Widget> children, {Color color = Colors.white}) =>
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        );
+    Widget stat(IconData icon, String value, String label) => Expanded(
+      child: box([
+        Icon(icon, color: green, size: 18),
+        const SizedBox(height: 6),
+        Text(value, style: title),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ], color: const Color(0xffeff4ee)),
+    );
+    Future<void> view() async {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CustomerProposalsPage(
+            api: widget.api,
+            requestId: widget.id,
+            host: true,
+          ),
+        ),
+      );
+      if (mounted && widget.api.epoch == epoch) setState(load);
+    }
+
+    final buttons = <Widget>[
+      if (actions.contains('reply'))
+        OutlinedButton(
+          onPressed: busy ? null : () => act(r, 'reply'),
+          child: const Text('Trả lời khách'),
+        ),
+      if (schedule && proposals.isNotEmpty)
+        OutlinedButton(
+          onPressed: busy ? null : view,
+          child: const Text('Xem phương án'),
+        ),
+      if (actions.contains('propose'))
+        FilledButton(
+          onPressed: busy ? null : () => act(r, 'propose'),
+          child: Text(sending ? 'Cập nhật phương án' : 'Lập phương án'),
+        ),
+      if (actions.contains('withdraw'))
+        OutlinedButton(
+          onPressed: busy ? null : () => act(r, 'withdraw'),
+          child: const Text('Rút yêu cầu'),
+        ),
+    ];
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              box([
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: tint,
+                      child: Icon(Icons.person_outline, color: green),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(contact['name'] ?? 'Khách', style: title),
+                          Text(
+                            'Yêu cầu #${widget.id.padLeft(3, '0')}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tint,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          requestStatusLabel(r, host: true),
+                          style: const TextStyle(color: green, fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (phone.isNotEmpty) ...[
+                  const Divider(height: 20),
+                  Row(
+                    children: [
+                      const Icon(Icons.phone_outlined, color: green, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(child: SelectableText(phone)),
+                      TextButton(
+                        onPressed: () async {
+                          try {
+                            if (await launchUrl(
+                              Uri(scheme: 'tel', path: phone),
+                            ))
+                              return;
+                          } catch (_) {}
+                          if (mounted)
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Gọi theo số $phone')),
+                            );
+                        },
+                        child: const Text('Gọi khách'),
+                      ),
+                    ],
+                  ),
+                ],
+              ]),
+              box([
+                const Text('Nhu cầu của khách', style: title),
+                if (r['serviceTitle'] != null) Text(r['serviceTitle']),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    stat(
+                      Icons.people_outline,
+                      pref['participants'] == null
+                          ? 'Chưa chốt'
+                          : '${pref['participants']} khách',
+                      'Số người',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.calendar_today_outlined,
+                      dates.isEmpty ? 'Chưa chốt' : dates,
+                      'Ngày đến',
+                    ),
+                  ],
+                ),
+                if (pref['location'] != null) Text(pref['location']),
+                if (pref['notes'] != null) Text(pref['notes']),
+                Text(requestTitle(r), style: const TextStyle(color: green)),
+              ]),
+              const Text('Trao đổi', style: title),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 26),
+                child: box([
+                  const Text('Khách', style: TextStyle(color: green)),
+                  SelectableText('${r['message']}'),
+                ]),
+              ),
+              if (r['reply'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 26),
+                  child: box([
+                    const Text('Nhà mình', style: TextStyle(color: green)),
+                    SelectableText(r['reply']),
+                  ], color: tint),
+                ),
+              if (proposal != null)
+                box([
+                  const Text('Phương án', style: title),
+                  for (final line in records(proposal['items']))
+                    Text(
+                      [
+                        at(line, 'snapshot.title'),
+                        if (line['startsAt'] != null)
+                          calendarTime(line['startsAt']),
+                        if (line['participants'] != null)
+                          '${line['participants']} khách',
+                      ].whereType<String>().join(' · '),
+                    ),
+                  if (proposal['totalVnd'] case final num price)
+                    Text(money(price.toInt()), style: title),
+                  if (sending)
+                    Text('Hạn trả lời ${calendarTime(proposal['expiresAt'])}'),
+                ]),
+              if (data['offerError'] != null)
+                ErrorPanel(data['offerError'], retry: () => setState(load))
+              else
+                box([
+                  Row(
+                    children: [
+                      const Icon(Icons.info_outline, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          proposal?['status'] == 'ACCEPTED'
+                              ? 'Khách đã chấp nhận phương án'
+                              : sending
+                              ? 'Đang giữ chỗ, chờ khách trả lời'
+                              : 'Chưa giữ chỗ cho khách',
+                        ),
+                      ),
+                    ],
+                  ),
+                ], color: const Color(0xfffff3df)),
+              if (r['closedReason'] != null) Text(r['closedReason']),
+              if (r['bookingId'] != null)
+                TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BookingDetailPage(
+                        api: widget.api,
+                        id: '${r['bookingId']}',
+                        host: true,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Xem đơn liên quan'),
+                ),
+              if (error != null) ErrorPanel(error!),
+            ],
+          ),
+        ),
+        if (buttons.isNotEmpty)
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child:
+                  buttons.length == 2 &&
+                      MediaQuery.sizeOf(context).width >= 360 &&
+                      MediaQuery.textScalerOf(context).scale(14) <= 16
+                  ? Row(
+                      children: [
+                        Expanded(child: buttons.first),
+                        const SizedBox(width: 8),
+                        Expanded(child: buttons.last),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final b in buttons)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: b,
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.api,
@@ -831,9 +1140,17 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
           title: Text(
             widget.complaint
                 ? 'Phản ánh #${widget.id}'
+                : widget.host
+                ? 'Yêu cầu riêng'
                 : 'Yêu cầu #${widget.id}',
           ),
           actions: [
+            if (widget.host && !widget.complaint)
+              IconButton(
+                tooltip: 'Đánh dấu chưa đọc',
+                onPressed: busy ? null : markUnread,
+                icon: const Icon(Icons.mark_email_unread_outlined),
+              ),
             IconButton(
               tooltip: 'Tải lại',
               onPressed: busy ? null : () => setState(load),
@@ -854,6 +1171,10 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
                   s.data![widget.complaint ? 'complaint' : 'request'],
                 ),
                 preferences = object(r['preferences']);
+            if (widget.host &&
+                !widget.complaint &&
+                ['SERVICE_INQUIRY', 'PRIVATE_SCHEDULE'].contains(r['kind']))
+              return inquiry(s.data!, r, preferences);
             return Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -928,7 +1249,11 @@ class _CustomerRequestDetailState extends State<CustomerRequestDetail>
                             ),
                           ),
                         ),
-                        child: const Text('Xem booking liên quan'),
+                        child: Text(
+                          widget.host
+                              ? 'Xem đơn liên quan'
+                              : 'Xem booking liên quan',
+                        ),
                       ),
                     if (!widget.complaint &&
                         [

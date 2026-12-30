@@ -49,3 +49,7 @@ export const publicSlotQuerySchema = paginationSchema.extend({from:instant,to:in
 const day = z.iso.date();
 export const roomAvailabilitySchema = z.strictObject({checkInDate:day,checkOutDate:day,guests:queryInteger(1000).default(1)})
   .refine(v=>Date.parse(v.checkOutDate)>Date.parse(v.checkInDate)&&Date.parse(v.checkOutDate)-Date.parse(v.checkInDate)<=365*86400000);
+
+export const monthQuery=z.strictObject({month:z.string().regex(/^20[0-9]{2}-(0[1-9]|1[012])$/)});
+export const nightEdit=monthQuery.extend({days:z.array(z.iso.date()).min(1).max(31),open:z.boolean()})
+  .refine(v=>new Set(v.days).size===v.days.length&&v.days.every(d=>d.startsWith(v.month+'-')));

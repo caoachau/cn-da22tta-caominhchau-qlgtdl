@@ -116,11 +116,25 @@ export function BookingFulfillment({api,bookingId,data,onSaved}){
       options={state.reviewReason==='ARRIVAL_EXCEPTION'?['VERIFY_ARRIVAL']:state.reviewReason==='NO_SHOW'?['DECLINE_NO_SHOW','ACCEPT_NO_SHOW']:['CONFIRM_SERVICE']}
       onSubmit={body=>command('admin-review',body)} busy={busy} latestDecision={labels[state.reviewReason]}/>}
     {state.disputes.map(dispute=><article className="offer" key={dispute.id}>
-      <h4>{dispute.subject}</h4><p>{dispute.description}</p><p>Đề nghị: {dispute.requestedResolution}</p>
-      <p>Khoản tạm giữ theo hồ sơ {money(dispute.lockedVnd)} · Mốc phản hồi {date(dispute.firstResponseTarget)}</p>
-      {dispute.response&&<p>Phản hồi: {dispute.response}</p>}
-      {dispute.resolutionNote?<p>Kết quả: {dispute.resolutionNote}</p>:<DecisionForm
-        options={['RESTORE','FULL_REFUND','PARTIAL_REFUND']} refund settled={Boolean(data.outbound?.settlement)} busy={busy}
+      <h4>{dispute.subject}</h4>
+      <p>{dispute.reporterRole==='CUSTOMER'?'Khách':'Hộ dân'} · {dispute.reporterName} · {date(dispute.openedAt)}</p>
+      <p>{dispute.description}</p><p>Đề nghị của người gửi · {dispute.requestedResolution}</p>
+      <p>{dispute.itemId?data.items.find(i=>i.id===dispute.itemId)?.snapshot.title??'Hạng mục trong lịch sử đơn':'Toàn bộ đơn'}
+        {' · '}{dispute.resolutionNote?'Đã từng khóa':'Đang khóa'} {money(dispute.lockedVnd)}</p>
+      <p>Phụ trách · {dispute.handlerName??'Chưa ghi nhận người xử lý'}</p>
+      {!dispute.resolutionNote&&<p>{dispute.response?'Chờ Admin quyết định':dispute.reporterRole==='CUSTOMER'?'Chờ hộ dân phản hồi':'Chờ khách phản hồi'}
+        {' · '}Mốc phản hồi đầu tiên {date(dispute.firstResponseTarget)}</p>}
+      {dispute.response&&<p>Phản hồi · {dispute.response}</p>}
+      <details><summary>Minh chứng của đơn</summary>
+        {['CUSTOMER','HOUSEHOLD'].map(role=>{
+          const photos=state.events.filter(event=>event.details?.image&&event.submittedBy===role);
+          return <p key={role}>{role==='CUSTOMER'?'Khách':'Hộ dân'} · {photos.length===0?'Chưa thấy ảnh trong lịch sử hiện có':
+            photos.map(photo=><button type="button" key={photo.id} className="text-button" onClick={()=>showImage(photo.id)}>Xem ảnh {date(photo.at)}</button>)}</p>;
+        })}
+      </details>
+      {dispute.refundPolicyRequired&&!dispute.resolutionNote&&<p className="notice">Đơn đã quyết toán. Nếu cần hoàn, giữ hồ sơ mở đến khi có quyết định về nguồn tiền hoàn và trách nhiệm bù trừ.</p>}
+      {dispute.resolutionNote?<p>{decisions[dispute.decision]??'Đã xử lý'} · {dispute.resolutionNote}</p>:<DecisionForm
+        key={String(dispute.refundPolicyRequired)} options={dispute.refundPolicyRequired?['RESTORE']:['RESTORE','FULL_REFUND','PARTIAL_REFUND']} refund settled={Boolean(data.outbound?.settlement)} busy={busy}
         onSubmit={body=>command('dispute-resolve',{...body,complaintId:dispute.id})}/>}
     </article>)}
     {state.unallocatedRefunds?.length>0&&<article className="offer">

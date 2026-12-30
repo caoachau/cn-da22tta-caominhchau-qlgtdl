@@ -17,6 +17,7 @@ import {createHouseholdRepository} from '../../src/households/repository.js';
 import {createHouseholdService} from '../../src/households/service.js';
 import {createCatalogRepository} from '../../src/catalog/repository.js';
 import {createCatalogService} from '../../src/catalog/service.js';
+import {offerConfigSchema} from '../../src/services/schemas.js';
 import {createServiceRepository} from '../../src/services/repository.js';
 import {createServiceService} from '../../src/services/service.js';
 import {createRoomRepository} from '../../src/rooms/repository.js';
@@ -61,12 +62,14 @@ async function fixture() {
   await catalogService.submitPlace(host,place.place.id,ref(place),audit());place=await catalogService.reviewPlace(adminAuth,place.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const category=await catalogService.createCategory(adminAuth,{kind:'SERVICE',code:`CAL_${++sequence}`,name:'Trải nghiệm',isActive:true,reason:'Kiểm thử lịch'},audit());
   let s=await serviceService.create(host,{title:'Trải nghiệm theo khung giờ',body:'Hộ tổ chức trải nghiệm có kiểm soát sức chứa và tài nguyên.',categoryId:category.category.id,defaultPlaceId:place.place.id,defaultDurationMinutes:120},audit());
-  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED']])await serviceService.createOffer(host,s.service.id,{name,pricingType:type,participationMode:mode,unitPriceVnd:150000,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:1}:{})},audit());
+  // Historical multi-rate catalogue: seed persisted configurations directly.
+  // The creation API now rejects these combinations for new activities.
+  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED']])await createServiceRepository(databaseAccess(pool)).transaction(tx=>tx.createOffer(s.service.id,h.household.id,offerConfigSchema.parse({name,pricingType:type,participationMode:mode,unitPriceVnd:150000,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:1}:{})})));
   s=await serviceService.mine(host,s.service.id);await serviceService.submit(host,s.service.id,{...ref(s),offersToken:s.offersToken},audit());
   s=await serviceService.review(adminAuth,s.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   let room=await roomService.create(host,{title:'Phòng lịch phục vụ',body:'Phòng có điều hòa, phục vụ từng phòng theo từng đêm.',placeId:place.place.id,maxGuests:4,nightlyPriceVnd:400000},audit());
   await roomService.submit(host,room.room.id,{...ref(room),pricingToken:room.room.pricingToken},audit());room=await roomService.review(adminAuth,room.profile.revisionId,{version:1,decision:'APPROVED'},audit());
-  return {owner,auth:host,householdId:h.household.id,serviceId:s.service.id,placeId:place.place.id,roomId:room.room.id,offers:s.offers};
+  return {owner,auth:host,householdId:h.household.id,serviceId:s.service.id,placeId:place.place.id,roomId:room.room.id,offers:s.offers,categoryId:category.category.id};
 }
 async function resource(extra={},f=a) {
   const r=await request(`${prefix}/resources`,{method:'POST',session:f.owner,body:{code:`RES_${++sequence}`,name:'Tài nguyên phục vụ',resourceType:'POOL',totalQuantity:10,...extra}});
@@ -106,6 +109,34 @@ test('calendar resource CRUD and token conflict follow the Swagger contract',asy
   response=await request(`${prefix}/resources/${r.id}`,{method:'DELETE',body:command(response.data.resource)});assert.ok(response.data.resource.archivedAt);
   const listed=await request(`${prefix}/resources`);assert.ok(!listed.data.items.some(i=>i.id===r.id));
 });
+test('public calendar shows ongoing sessions but only future sessions can be booked',async()=>{
+  const startsAt = '2020-11-20T01:00:00.000Z';
+  const endsAt = '2020-11-20T01:30:00.000Z';
+  const saved = await slot({startsAt, endsAt, salesStatus:'OPEN', readinessStatus:'CONFIRMED'});
+  assert.equal(saved.startsAt, startsAt);
+  const query = {from:'2020-11-20T00:00:00Z', to:'2020-11-21T00:00:00Z'};
+  const hostCalendar = await request(`${prefix}/slots`, {query});
+  assert.ok(hostCalendar.data.items.some(item => item.id === saved.id));
+  const publicCalendar = await request(`/public/services/${a.serviceId}/slots`, {session:null, query});
+  assert.ok(!publicCalendar.data.items.some(item => item.id === saved.id));
+  const now = Math.floor(Date.now() / 60000) * 60000;
+  const ongoing = await slot({
+    startsAt:new Date(now - 600000).toISOString(), endsAt:new Date(now + 600000).toISOString(),
+    salesStatus:'OPEN', readinessStatus:'CONFIRMED',
+  });
+  const currentQuery = {from:ongoing.startsAt, to:ongoing.endsAt};
+  const current = await request(`/public/services/${a.serviceId}/slots`, {session:null, query:currentQuery});
+  const visible = current.data.items.find(item => item.id === ongoing.id);
+  assert.ok(visible);
+  assert.equal(visible.available, false);
+  assert.equal(visible.remainingCapacity, 10);
+  assert.ok(visible.offers.every(offer => !offer.available));
+  assert.equal(visible.holdRequestUntil, new Date(Date.parse(ongoing.startsAt) - 9000000).toISOString());
+  await request(`${prefix}/slots/${ongoing.id}/close`, {method:'POST', body:command(ongoing)});
+  const closed = await request(`/public/services/${a.serviceId}/slots`, {session:null, query:currentQuery});
+  assert.ok(!closed.data.items.some(item => item.id === ongoing.id));
+});
+
 test('slots require confirmed readiness and approved offers before opening; public data is restricted',async()=>{
   const s=await slot();assert.equal((await request(`/public/services/${a.serviceId}/slots`,{session:null,query:window})).data.items.some(i=>i.id===s.id),false);
   let response=await request(`${prefix}/slots/${s.id}`,{method:'PUT',body:update(s,{salesStatus:'OPEN'})});assert.equal(response.status,422);
@@ -120,6 +151,51 @@ test('adjacent resource reservations fit; overlap and preparation buffers confli
   await slot(base);await slot({...base,startsAt:base.endsAt,endsAt:'2035-12-01T11:00:00Z'});
   let response=await request(`${prefix}/slots`,{method:'POST',body:{serviceId:a.serviceId,personCapacity:10,...base}});assert.equal(response.code,'AVAILABILITY_CONFLICT');
   response=await request(`${prefix}/slots`,{method:'POST',body:{serviceId:a.serviceId,personCapacity:10,...base,startsAt:'2035-12-01T11:00:00Z',endsAt:'2035-12-01T12:00:00Z',assignments:[{...base.assignments[0],preparationMinutes:1}]}});assert.equal(response.code,'AVAILABILITY_CONFLICT');
+});
+
+test('different services contend only for equipment they share',async()=>{
+  const second=await serviceService.create(a.auth,{
+    title:'Second service',body:'A second service offered from the same venue.',categoryId:a.categoryId,
+    defaultPlaceId:a.placeId,defaultDurationMinutes:60,
+  },audit());
+  await serviceService.createOffer(a.auth,second.service.id,{
+    name:'Shared guests',pricingType:'PER_PERSON',participationMode:'SHARED',unitPriceVnd:150000,
+    minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Coverage for the entire selected session.'},
+  },audit());
+  const draft=await serviceService.mine(a.auth,second.service.id);
+  await serviceService.submit(a.auth,second.service.id,{...ref(draft),offersToken:draft.offersToken},audit());
+  const approved=await serviceService.review(await actor(admin),draft.profile.revisionId,{
+    version:draft.profile.version,decision:'APPROVED',
+  },audit());
+
+  const vehicle=await resource({totalQuantity:1}),independent=await resource({totalQuantity:1});
+  const assignment=(resourceId,offerId)=>({resourceId,quantity:1,allocationMode:'SESSION_SHARED',
+    rules:[{offerId,usageBasis:'SHARED_ONCE',unitsRequired:1}]});
+  const date={startsAt:'2036-08-14T04:00:00Z',endsAt:'2036-08-14T06:00:00Z'};
+  const first=await slot({...date,personCapacity:2,assignments:[assignment(vehicle.id,a.offers[0].id)],
+    salesStatus:'OPEN',readinessStatus:'CONFIRMED'});
+  const shared={
+    ...date,serviceId:approved.service.id,personCapacity:2,offers:[{offerId:approved.offers[0].id}],
+    visibility:'PRIVATE',salesStatus:'CLOSED',readinessStatus:'CONFIRMED',
+  };
+  const attempt=await request(`${prefix}/slots`,{
+    method:'POST',body:{...shared,assignments:[assignment(vehicle.id,approved.offers[0].id)]},
+  });
+  assert.equal(attempt.code,'AVAILABILITY_CONFLICT');
+  const separate=await slot({...shared,visibility:'PUBLIC',salesStatus:'OPEN',
+    assignments:[assignment(independent.id,approved.offers[0].id)]});
+  await reservation(first,{participants:2});
+  const internal=await request(`${prefix}/slots/${separate.id}`);
+  assert.equal(internal.status,200);
+  assert.equal(internal.data.slot.personCapacity,2);
+  assert.equal(internal.data.occupiedPeople,0);
+  const listed=await request(`/public/services/${approved.service.id}/slots`,{
+    session:null,query:{from:'2036-08-14T00:00:00Z',to:'2036-08-15T00:00:00Z',participants:2},
+  });
+  assert.equal(listed.status,200,listed.code);
+  const available=listed.data.items.find(item=>item.id===separate.id);
+  assert.equal(available?.remainingCapacity,2);
+  assert.equal(available.available,true);
 });
 test('household calendar identifies services, places and equipment without changing edit tokens',async()=>{
   const equipment=await resource({name:'Xe đạp đi vườn',maxPeoplePerUnit:1});

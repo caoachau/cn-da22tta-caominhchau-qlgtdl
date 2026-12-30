@@ -113,6 +113,8 @@ export function publishMutation(feed, request, actor, data) {
     emit(own, 'profiles');
     if (!path.includes('/images')) emit('admin', 'profiles');
     if (/^\/admin\/(?:categories|users)(?:\/|$)|\/(?:review|status|restore|pricing)$/.test(path) ||
+        /^\/households\/me\/(?:services|rooms|places|products)\/\d+\/submissions$/.test(path) ||
+        /^\/households\/me\/services\/\d+\/offers(?:\/\d+)?$/.test(path) ||
         (request.method === 'DELETE' && !path.includes('/images'))) emit('public', 'catalog', 'availability');
     if (path.startsWith('/admin/users/') && data?.user?.id) emit(userAudience(data.user.id), 'profiles', 'identity');
   }
@@ -126,7 +128,8 @@ export function publishMutation(feed, request, actor, data) {
     emit('admin', 'bookings');
     if (path === '/bookings' || path === '/households/me/bookings/offline' ||
         path.startsWith('/booking-proposals/') ||
-        /\/(?:confirm|reject|cancel|complete)$/.test(path)) emit('public', 'availability');
+        /\/(?:confirm|reject|cancel|complete)$/.test(path) ||
+        /\/cancellation-requests(?:\/|$)/.test(path)) emit('public', 'availability');
   }
   if (/^\/(?:households\/me\/)?schedule-requests(?:\/|$)|^\/(?:admin\/)?complaints(?:\/|$)/.test(path)) {
     emit(own, 'exchanges');

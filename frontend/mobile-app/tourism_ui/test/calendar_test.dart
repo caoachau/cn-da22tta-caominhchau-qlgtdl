@@ -50,6 +50,97 @@ Future<TourismApi> apiWith(
 
 void main() {
   testWidgets(
+    'calendar entry shows seven catalog items and routes a room directly',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 940);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final requests = <Uri>[];
+      const catalogs = <String, List<Json>>{
+        'services': [
+          {
+            'service': {'id': '11', 'categoryId': '9'},
+            'profile': {'title': 'Cơm nhà'},
+          },
+          {
+            'service': {'id': '12', 'categoryId': '9'},
+            'profile': {'title': 'Thực đơn vườn'},
+          },
+          {
+            'service': {'id': '13'},
+            'profile': {'title': 'Dạo vườn'},
+          },
+        ],
+        'rooms': [
+          {
+            'room': {'id': '21'},
+            'profile': {'title': 'Phòng tre'},
+          },
+          {
+            'room': {'id': '22'},
+            'profile': {'title': 'Phòng gỗ'},
+          },
+        ],
+        'products': [
+          {
+            'product': {'id': '31'},
+            'profile': {'title': 'Trà lá sen'},
+          },
+          {
+            'product': {'id': '32'},
+            'profile': {'title': 'Mứt dừa'},
+          },
+        ],
+        'categories': [
+          {'id': '9', 'code': 'CUISINE'},
+        ],
+      };
+      final api = await apiWith((request) async {
+        requests.add(request.url);
+        if (request.url.path.endsWith('/agenda')) {
+          return ok({'events': [], 'warnings': []});
+        }
+        if (request.url.path.endsWith('/rooms/21/nights')) {
+          return ok({'nightlyPriceVnd': 400000, 'maxGuests': 4, 'nights': []});
+        }
+        final rows = catalogs[request.url.pathSegments.last] ?? const <Json>[];
+        return ok({'items': rows, 'total': rows.length});
+      });
+      addTearDown(api.dispose);
+      await tester.pumpWidget(
+        MaterialApp(home: HostCalendarItemsPage(api: api)),
+      );
+      await tester.pumpAndSettle();
+      for (final title in [
+        'Cơm nhà',
+        'Thực đơn vườn',
+        'Dạo vườn',
+        'Phòng tre',
+        'Phòng gỗ',
+        'Trà lá sen',
+        'Mứt dừa',
+      ]) {
+        await tester.scrollUntilVisible(find.text(title), 100);
+        expect(find.text(title), findsOneWidget);
+      }
+      expect(find.textContaining('Không cần lịch'), findsOneWidget);
+      expect(find.textContaining('Chưa có nội dung được duyệt'), findsWidgets);
+      await tester.ensureVisible(find.text('Phòng tre'));
+      await tester.tap(find.text('Phòng tre'));
+      await tester.pumpAndSettle();
+      expect(
+        requests
+            .lastWhere((url) => url.path.endsWith('/agenda'))
+            .queryParameters['roomId'],
+        '21',
+      );
+      expect(find.text('Phòng tre'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'calendar labels each record and discards old rows during tab changes',
     (tester) async {
       tester.view.physicalSize = const Size(360, 760);
@@ -100,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(service), findsOneWidget);
       expect(find.text('Tối đa 8 khách'), findsOneWidget);
-      await tester.tap(find.text('Tất cả điểm phục vụ'));
+      await tester.tap(find.text('Tất cả nơi đón khách'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(place));
       await tester.pumpAndSettle();
@@ -139,7 +230,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Tạm ngưng'));
+      await tester.tap(find.text('Ngày nghỉ'));
       await tester.pump();
       expect(find.text('Xe đạp'), findsNothing);
       expect(find.textContaining('null'), findsNothing);
@@ -276,7 +367,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Tạo khung giờ'));
+      await tester.tap(find.text('Tạo buổi phục vụ'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('field-serviceId')), findsNothing);
       expect(find.byTooltip('Chọn ngày'), findsOneWidget);
@@ -288,10 +379,14 @@ void main() {
         find.byKey(const ValueKey('field-startTime')),
         '09:15',
       );
+      await tester.enterText(
+        find.byKey(const ValueKey('field-personCapacity')),
+        '10',
+      );
       await tester.tap(find.text('Xem lại lịch'));
       await tester.pumpAndSettle();
       expect(body, isNull);
-      expect(find.text('2035-11-20 09:15 → 2035-11-20 10:45'), findsOneWidget);
+      expect(find.textContaining('20/11/2035 · 09:15 – 10:45'), findsOneWidget);
       expect(find.text('Vé trải nghiệm'), findsOneWidget);
       expect(find.text('Nhà vườn An Bình'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Mở nhận đặt chỗ'));
@@ -346,7 +441,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sửa khung giờ và sức chứa'));
+      await tester.tap(find.text('Sửa buổi và số khách tối đa'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('field-personCapacity')),
@@ -501,7 +596,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Chọn'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Thêm dịch vụ'));
+      await tester.tap(find.text('Thêm vào giỏ'));
       await tester.pumpAndSettle();
       expect(requested, isNull);
       expect(find.textContaining('Chọn ít nhất một món'), findsOneWidget);
@@ -510,7 +605,7 @@ void main() {
         find.byType(TextField).last,
         'Một người dị ứng tôm',
       );
-      await tester.tap(find.text('Thêm dịch vụ'));
+      await tester.tap(find.text('Thêm vào giỏ'));
       await tester.pumpAndSettle();
       expect(requested?['participants'], 2);
       expect(requested?['addons'], [
@@ -603,7 +698,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Số người tham gia'), findsOneWidget);
       expect(find.text('Số thuyền muốn thuê'), findsOneWidget);
-      await tester.tap(find.text('Thêm dịch vụ'));
+      await tester.tap(find.text('Thêm vào giỏ'));
       await tester.pumpAndSettle();
       expect(submitted?['participants'], 3);
       expect(submitted?['units'], 2);
@@ -621,7 +716,8 @@ void main() {
       if (request.url.path.endsWith('/slots')) {
         final page = int.parse(request.url.queryParameters['page']!);
         pages.add(page);
-        final date = request.url.queryParameters['from']!.substring(0, 10);
+        final firstDay = DateTime.parse(request.url.queryParameters['from']!.substring(0, 10));
+        final date = firstDay.add(const Duration(days: 1)).toIso8601String().substring(0, 10);
         return ok({
           // A page may include filtered records on the server. Total still controls pagination.
           'total': 101,
@@ -634,6 +730,7 @@ void main() {
                 {
                   'offerId': '41',
                   'available': page == 2,
+                  'unavailableReason': page == 2 ? null : 'FULL',
                   'remainingCapacity': page == 2 ? 8 : 0,
                   'unitPriceVnd': 100000,
                 },
@@ -674,7 +771,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(pages, [1, 2]);
     expect(find.text('Còn 8 chỗ'), findsOneWidget);
-    expect(find.text('Không đủ chỗ cho nhóm'), findsOneWidget);
+    expect(find.text('Hết chỗ. Buổi này đã hết chỗ. Vui lòng chọn khung giờ khác.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

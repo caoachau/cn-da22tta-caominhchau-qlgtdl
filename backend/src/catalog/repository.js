@@ -49,6 +49,7 @@ export function createCatalogQueries(connection) {
     },
     async categories(input, publicOnly = false) {
       const predicates = [], values = [];
+      if(input.serviceGroup) predicates.push(input.serviceGroup==='MEAL'?"kind='SERVICE' AND code='CUISINE'":"kind='SERVICE' AND code<>'CUISINE'");
       if (input.kind) { predicates.push('kind=?'); values.push(input.kind); }
       if (publicOnly || input.isActive !== undefined) { predicates.push('is_active=?'); values.push(publicOnly ? 1 : Number(input.isActive)); }
       const where = predicates.length ? `WHERE ${predicates.join(' AND ')}` : '';

@@ -21,6 +21,7 @@ import {createHouseholdRepository} from '../../src/households/repository.js';
 import {createHouseholdService} from '../../src/households/service.js';
 import {createCatalogRepository} from '../../src/catalog/repository.js';
 import {createCatalogService} from '../../src/catalog/service.js';
+import {offerConfigSchema} from '../../src/services/schemas.js';
 import {createServiceRepository} from '../../src/services/repository.js';
 import {createServiceService} from '../../src/services/service.js';
 import {createRoomRepository} from '../../src/rooms/repository.js';
@@ -38,6 +39,8 @@ import {verifyVietQrImage} from '../../src/finance/vietqr.js';
 import {createCooperation,demoCooperationTerms} from '../../src/finance/cooperation.js';
 import {createFinanceRouter} from '../../src/finance/router.js';
 import {createCustomerRequestService} from '../../src/customers/requests.js';
+import {createContentRepository} from '../../src/content/repository.js';
+import {createContentService} from '../../src/content/service.js';
 import {createImageStorage} from '../../src/content/storage.js';
 import {demoFulfillmentPolicy,cancellationAmounts,fulfillmentPolicyTerms,guaranteedAmount} from '../../src/finance/fulfillment-policy.js';
 import demoFinanceTerms from '../../src/finance/demo-policy.json' with {type:'json'};
@@ -65,6 +68,13 @@ async function request(path,{session=customer,method='GET',body,query,origin=url
   assert.equal(validator(payload),true,JSON.stringify(validator.errors));assert.equal(response.headers.get('cache-control'),'no-store');
   return {status:response.status,data:payload.data,code:payload.error?.code,availability:payload.error?.availability};
 }
+let cuisineCategory,rentalCategory;
+async function rentalFixture(){
+  return rentalCategory??=(await catalog.createCategory(await actor(admin),{kind:'SERVICE',code:'EQUIPMENT_RENTAL',name:'Cho thuê thiết bị',isActive:true,reason:'Kiểm thử thuê'},audit())).category;
+}
+async function cuisineFixture(){
+  return cuisineCategory??=(await catalog.createCategory(await actor(admin),{kind:'SERVICE',code:'CUISINE',name:'Ẩm thực',isActive:true,reason:'Kiểm thử bữa ăn'},audit())).category;
+}
 async function fixture(){
   const owner=await account(),auth=await actor(owner),adminAuth=await actor(admin);
   let h=await households.open(auth,{title:'Hộ du lịch booking',body:'Gia đình cung cấp lưu trú và trải nghiệm tại nhà vườn.',details:{address:'Ấp Bình Hòa, xã An Bình',locality:'Vĩnh Long',contactPhone:'0901234567'}},audit());
@@ -74,7 +84,9 @@ async function fixture(){
   await catalog.submitPlace(host,place.place.id,ref(place),audit());place=await catalog.reviewPlace(adminAuth,place.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const category=await catalog.createCategory(adminAuth,{kind:'SERVICE',code:`BK_${++sequence}`,name:'Trải nghiệm',isActive:true,reason:'Kiểm thử booking'},audit());
   let s=await services.create(host,{title:'Trải nghiệm booking',body:'Trải nghiệm theo khung giờ, kiểm soát sức chứa và tài nguyên.',categoryId:category.category.id,defaultPlaceId:place.place.id,defaultDurationMinutes:90},audit());
-  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED'],['Theo giờ','PER_HOUR','SHARED']])await services.createOffer(host,s.service.id,{name,pricingType:type,participationMode:mode,unitPriceVnd:100001,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},addons:[{key:'drink',name:'Nước uống',unitPriceVnd:10000,maxQuantity:10,isActive:true,resourceFree:true}],...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:2}:{})},audit());
+  // Historical multi-rate catalogue: seed persisted configurations directly.
+  // The creation API now rejects these combinations for new activities.
+  for(const [name,type,mode]of [['Khách ghép','PER_PERSON','SHARED'],['Thuê riêng','PER_GROUP','EXCLUSIVE'],['Thuê xe','PER_UNIT','SHARED'],['Theo giờ','PER_HOUR','SHARED']])await createServiceRepository(databaseAccess(pool)).transaction(tx=>tx.createOffer(s.service.id,h.household.id,offerConfigSchema.parse({name,pricingType:type,participationMode:mode,unitPriceVnd:100001,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Toàn bộ hoạt động trong khung giờ đã chọn.'},addons:[{key:'drink',name:'Nước uống',unitPriceVnd:10000,maxQuantity:10,isActive:true,resourceFree:true}],...(type==='PER_UNIT'?{unitLabel:'xe',maxUnits:10,participantsPerUnit:2}:{})})));
   s=await services.mine(host,s.service.id);await services.submit(host,s.service.id,{...ref(s),offersToken:s.offersToken},audit());s=await services.review(adminAuth,s.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const roomIds=[];
   for(let i=0;i<2;i++){
@@ -88,13 +100,13 @@ async function slot(extra={},f=a){
   return (await calendar.createSlot(f.auth,{serviceId:f.serviceId,startsAt:`2035-11-${day}T07:00:00Z`,endsAt:`2035-11-${day}T08:30:00Z`,personCapacity:10,visibility:'PUBLIC',salesStatus:'OPEN',readinessStatus:'CONFIRMED',offers:f.offers.map(o=>({offerId:o.id})),...extra},audit())).slot;
 }
 const roomCart=(day='2035-12-01',f=a)=>({householdId:f.householdId,items:[{kind:'ROOM',roomId:f.roomIds[0],checkInDate:day,checkOutDate:new Date(Date.parse(day)+86400000).toISOString().slice(0,10),participants:2}]});
-const serviceCart=(s,{participants=2,offer=0,units=1,addons=[]}={})=>({householdId:a.householdId,items:[{kind:'SERVICE',slotId:s.id,offerId:a.offers[offer].id,participants,units,addons}]});
+const serviceCart=(s,{participants=2,offer=0,units=1,addons=[]}={},home=a)=>({householdId:home.householdId,items:[{kind:'SERVICE',slotId:s.id,offerId:home.offers[offer].id,participants,units,addons}]});
 async function held(cart,{session=customer,key=randomUUID()}={}){
   const q=await request('/bookings/quote',{session,method:'POST',body:cart});assert.equal(q.status,200,q.code);
   const body={...cart,contact:{name:'Khách kiểm thử',phone:'0901234567'},expectedQuoteToken:q.data.quote.token,idempotencyKey:key};
   const result=await request('/bookings',{session,method:'POST',body});assert.equal(result.status,201,result.code);return {...result.data,requestBody:body,quote:q.data.quote};
 }
-async function confirm(detail){const r=await request(`/households/me/bookings/${detail.booking.id}/confirm`,{session:a.owner,method:'POST',body:command(detail)});assert.equal(r.status,200,r.code);return r.data;}
+async function confirm(detail,owner=a.owner){const r=await request(`/households/me/bookings/${detail.booking.id}/confirm`,{session:owner,method:'POST',body:command(detail)});assert.equal(r.status,200,r.code);return r.data;}
 async function entry(detail,extra){return request(`/households/me/bookings/${detail.booking.id}/financial-entries`,{session:a.owner,method:'POST',body:{expectedToken:detail.booking.token,idempotencyKey:randomUUID(),occurredAt:atNow(),note:'Ghi nhận thực tế có chứng từ',...extra}});}
 
 before(async()=>{
@@ -103,7 +115,11 @@ before(async()=>{
   households=createHouseholdService({repository:createHouseholdRepository(access)});catalog=createCatalogService({repository:createCatalogRepository(access)});services=createServiceService({repository:createServiceRepository(access)});rooms=createRoomService({repository:createRoomRepository(access)});
   calendar=createCalendarService({repository:createCalendarRepository(access),serviceService:services,roomService:rooms});repository=createBookingRepository(access);booking=createBookingService({repository});
   contract=await SwaggerParser.dereference(structuredClone(openApiDocument),{resolve:{external:false}});
-  server=createApp({logger:createLogger({env:{LOG_LEVEL:'silent'}}),authService,bookingService:booking}).listen(0);await new Promise(resolve=>server.once('listening',resolve));url=`http://127.0.0.1:${server.address().port}`;
+  server=createApp({logger:createLogger({env:{LOG_LEVEL:'silent'}}),authService,
+    householdService:households,catalogService:catalog,serviceService:services,workspace:{database:access},bookingService:booking})
+    .listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  url=`http://127.0.0.1:${server.address().port}`;
   admin=await account('ADMIN');customer=await account();other=await account();a=await fixture();b=await fixture();
 });
 after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));await pool?.end();await database?.dispose();});
@@ -150,7 +166,7 @@ async function providerFixture(t,provider,clock,{cooperate=false,cutoff=null,ful
       expectedQuoteToken:quote.token,idempotencyKey:randomUUID()},audit());
     return service.transition(household.auth,held.booking.id,'confirm',command(held),audit());
   };
-  return {post,call,place,service,origin};
+  return {post,call,place,service,origin,cooperation};
 }
 
 test('instant slot issues exactly one advance or full intent and posts through the existing ledger',async t=>{
@@ -272,7 +288,7 @@ test('production transfer and household payment options use the current booking 
   const {quote}=await service.quote(auth,cart);
   assert.equal(quote.instant.fullVnd,500000);
   const held=await service.hold(auth,{...cart,contact:{name:'Test',phone:'0900000001'},expectedQuoteToken:quote.token,
-    idempotencyKey:randomUUID(),paymentMode:'ADVANCE'},audit());
+    idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
   const screen=await service.get(auth,held.booking.id);
   assert.equal(screen.payment.mode,'PLATFORM_VERIFIED');
   assert.equal(screen.payment.instructions.contentPrefix,'SEVQR ');
@@ -284,12 +300,16 @@ test('production transfer and household payment options use the current booking 
     transaction_content:`SEVQR ${held.payment.intents[0].referenceCode}`});
   assert.equal((await service.ingestPolledPayment(event)).applied,150000);
   assert.equal((await service.ingestPolledPayment(event)).replayed,true);
+  const partiallyPaid=await service.get(auth,held.booking.id);
+  assert.equal(partiallyPaid.booking.status,'PENDING');
+  assert.equal(partiallyPaid.payment.outstandingVnd,350000);
+  await service.ingestPolledPayment({...event,providerId:randomUUID(),amountVnd:350000});
   const confirmed=await service.get(auth,held.booking.id);
   assert.equal(confirmed.booking.status,'CONFIRMED');
-  assert.equal(confirmed.payment.outstandingVnd,350000);
+  assert.equal(confirmed.payment.outstandingVnd,0);
   const ledger=await service.financeLedger(await actor(admin),held.booking.id);
   assert.equal(ledger.source,'PLATFORM_VERIFIED');
-  assert.equal(ledger.ledger.accounts.PENDING_SERVICE,150000);
+  assert.equal(ledger.ledger.accounts.PENDING_SERVICE,500000);
 });
 
 test('production bank transfer starts immediately for rooms, meals, experiences and mixed carts without host confirmation',async t=>{
@@ -303,7 +323,7 @@ test('production bank transfer starts immediately for rooms, meals, experiences 
   await repository.transaction(tx=>appendFinancePolicy(tx,provider.source,{...demoFinanceTerms,advancePercent:100},new Date(+clock.now-1000)));
   const auth=await actor(customer);
   const scheduled=await slot({instantBooking:false,personCapacity:20,startsAt:'2038-03-03T07:00:00Z',endsAt:'2038-03-03T08:30:00Z'});
-  const profile=(await services.mine(a.auth,a.serviceId)).profile;
+  const profile={categoryId:(await cuisineFixture()).id};
   let meal=await services.create(a.auth,{title:'Bữa ăn kiểm thử thanh toán',body:'Bữa ăn gia đình theo thực đơn tại điểm phục vụ.',categoryId:profile.categoryId,defaultPlaceId:a.placeId,defaultDurationMinutes:90},audit());
   const offer=(await services.createOffer(a.auth,meal.service.id,{name:'Thực đơn gia đình',mealMode:'MENU',participationMode:'SHARED',pricingType:'PER_PERSON',unitPriceVnd:0,minParticipants:1,maxParticipants:20,
     terms:{scopeDescription:'Bữa ăn theo thực đơn tại nhà vườn.'},addons:[{key:'meal',name:'Phần cơm',unitPriceVnd:100000,maxQuantity:20,isActive:true,resourceFree:true}]},audit())).offer;
@@ -356,6 +376,50 @@ test('production bank transfer starts immediately for rooms, meals, experiences 
   }
   const householdQuote=await service.quote(auth,{...roomCart('2038-03-06'),paymentMethod:'AT_HOUSEHOLD'});
   assert.equal(householdQuote.quote.instant,undefined);
+});
+
+test('a timely bank transfer rechecks expired holds and never restores a released reservation',async t=>{
+  const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001';
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},{
+    fetchBank:async()=>{throw Error('External calls forbidden');},fetchQr:async()=>{throw Error('Use local QR');},
+  });
+  provider.verify({data:{id:accountId,account_number:accountNumber,bank_short_name:'VietinBank',bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const {service,post,call}=await providerFixture(t,provider,clock,{fulfillment:true});
+  const auth=await actor(customer);
+  for(const [day,releaseFirst] of [['2040-03-01',false],['2040-03-03',true]]){
+    clock.now=new Date();
+    const cart={...roomCart(day),paymentMethod:'BANK_TRANSFER'}, {quote}=await service.quote(auth,cart);
+    const held=await service.hold(auth,{...cart,expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),
+      contact:{name:'Khách đối soát',phone:'0900000001'},paymentMode:'FULL'},audit());
+    const intent=held.payment.intents[0],bankAt=new Date(Date.parse(intent.expiresAt)-3000);
+    clock.now=new Date(Date.parse(held.booking.holdExpiresAt)+2000);
+    if(releaseFirst)assert.equal((await service.get(auth,held.booking.id)).booking.status,'EXPIRED');
+    const event=provider.normalize({id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',
+      amount_in:quote.totalVnd,amount_out:0,transaction_date:new Date(+bankAt+7*3600_000).toISOString().slice(0,19).replace('T',' '),
+      transaction_content:'SEVQR '+intent.referenceCode});
+    const receipt=await service.ingestPolledPayment(event);
+    assert.equal(receipt.applied,releaseFirst?0:quote.totalVnd);
+    assert.equal((await service.get(auth,held.booking.id)).booking.status,releaseFirst?'EXPIRED':'CONFIRMED');
+    assert.equal((await service.ingestPolledPayment(event)).replayed,true);
+    const [[notice]]=await pool.execute("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND event_key=? AND event_type='PAYMENT_REVIEW'",
+      [admin.user.id,`receipt-review:${receipt.receiptId}`]);
+    assert.equal(Number(notice.n),releaseFirst?1:0);
+    const path=`/admin/finance/receipts/${receipt.receiptId}/notes`;
+    const body={note:'Đang đối chiếu chứng từ của người chuyển',idempotencyKey:randomUUID()};
+    assert.equal((await call(path,{session:customer})).status,403);
+    assert.equal((await post(path,body,a.owner)).status,403);
+    const saved=await post(path,body);
+    assert.equal(saved.status,releaseFirst?200:409,JSON.stringify(saved.payload));
+    if(releaseFirst){
+      assert.equal((await post(path,body)).payload.data.replayed,true);
+      assert.equal((await post(path,{...body,note:'Thay đổi căn cứ'})).status,409);
+      const notes=await call(path);
+      assert.equal(notes.payload.data.items.length,1);
+      assert.equal(notes.payload.data.items[0].note,body.note);
+      assert.equal((await service.get(auth,held.booking.id)).booking.status,'EXPIRED');
+    }
+  }
 });
 
 test('production household vouchers discount real QR totals, consume once and release expired holds',async t=>{
@@ -423,7 +487,7 @@ test('production instant booking accepts 09:33 for 10:15 and caps payment expiry
   assert.equal(quote.canHold,true);
   assert.equal(quote.holdExpiresAt,'2039-03-01T02:48:00.000Z');
   assert.equal(quote.holdPolicyVersion,'PRODUCTION_INSTANT_PAYMENT_V2');
-  assert.equal((await service.quote(auth,{...cart,paymentMethod:'AT_HOUSEHOLD'})).quote.canHold,false);
+  assert.equal((await service.quote(auth,{...cart,paymentMethod:'AT_HOUSEHOLD'})).quote.canHold,true);
   clock.now=new Date('2039-03-01T03:10:00Z');
   const near=(await service.quote(auth,cart)).quote;
   assert.equal(near.canHold,true);
@@ -432,11 +496,90 @@ test('production instant booking accepts 09:33 for 10:15 and caps payment expiry
   const input={...cart,contact:{name:'Khách gần giờ',phone:'0900000001'},expectedQuoteToken:near.token,idempotencyKey:randomUUID(),paymentMode:'FULL'};
   const held=await service.hold(auth,input,audit());
   assert.equal(held.booking.holdExpiresAt,schedule.startsAt);
+  const pending=await service.get(auth,held.booking.id);
+  const reference=pending.payment.intents[0].referenceCode;
+  const shortfall=provider.normalize({
+    id:randomUUID(),bank_account_id:accountId,account_number:accountNumber,transfer_type:'in',
+    amount_in:1,amount_out:0,
+    transaction_date:new Date(+clock.now+7*3600000).toISOString().slice(0,19).replace('T',' '),
+    transaction_content:`SEVQR ${reference}`,
+  });
+  assert.equal((await service.ingestPolledPayment(shortfall)).applied,1);
+  assert.equal((await service.ingestPolledPayment(shortfall)).replayed,true);
+  for(const viewer of [auth,a.auth,await actor(admin)]){
+    const current=await service.get(viewer,held.booking.id);
+    assert.equal(current.booking.status,'PENDING');
+    assert.equal(current.payment.appliedVnd,1);
+    assert.equal(current.payment.outstandingVnd,near.totalVnd-1);
+  }
   clock.now=new Date(schedule.startsAt);
-  assert.equal((await service.get(auth,held.booking.id)).booking.status,'EXPIRED');
+  for(const viewer of [auth,a.auth,await actor(admin)]){
+    assert.equal((await service.get(viewer,held.booking.id)).booking.status,'EXPIRED');
+  }
+});
+
+test('direct pay at household confirms once and records only actual receipts',async t=>{
+  const clock={now:new Date('2039-03-03T03:10:00Z')},accountId=randomUUID();
+  const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64)});
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  const schedule=await slot({personCapacity:2,startsAt:'2039-03-03T03:15:00Z',endsAt:'2039-03-03T04:35:00Z'});
+  const auth=await actor(customer),competing=await actor(other);
+  const cart={...serviceCart(schedule),paymentMethod:'AT_HOUSEHOLD'};
+  const {quote}=await service.quote(auth,cart);
+  assert.equal(quote.bankTransferAvailable,false);
+  assert.equal(quote.directConfirmation,true);
+  assert.equal(quote.holdExpiresAt,null);
+  const input={...cart,contact:{name:'Khách trả tại hộ',phone:'0900000001'},expectedQuoteToken:quote.token,idempotencyKey:randomUUID()};
+  const [first, second]=await Promise.all([service.hold(auth,input,audit()),service.hold(auth,input,audit())]);
+  assert.equal(first.booking.id,second.booking.id);
+  assert.equal(Number(first.replayed)+Number(second.replayed),1);
+  assert.equal(first.booking.status,'CONFIRMED');
+  assert.equal(first.booking.summary.receivedVnd,0);
+  assert.equal(first.booking.summary.balanceDueVnd,quote.totalVnd);
+  assert.equal(first.payment,undefined);
+  const [[set]]=await pool.execute('SELECT rs.status,rs.expires_at FROM bookings b JOIN reservation_sets rs ON rs.id=b.current_reservation_set_id WHERE b.id=?',[first.booking.id]);
+  assert.deepEqual(set,{status:'COMMITTED',expires_at:null});
+  const [[message]]=await pool.execute("SELECT COUNT(*) count FROM notifications WHERE event_key=? AND user_id=?",[`booking:${first.booking.id}:CONFIRMED`,a.owner.user.id]);
+  assert.equal(Number(message.count),1);
+  await assert.rejects(service.hold(competing,{...input,idempotencyKey:randomUUID()},audit()),{code:'AVAILABILITY_CONFLICT'});
+  const host=await service.get(a.auth,first.booking.id);
+  assert.ok(!host.allowedActions.includes('confirm'));
+  const received=await service.addEntry(a.auth,first.booking.id,{
+    type:'RECEIPT',receiptPurpose:'BALANCE',amountVnd:quote.totalVnd,paymentMethod:'CASH',
+    occurredAt:clock.now.toISOString(),expectedToken:host.booking.token,idempotencyKey:randomUUID(),note:'Hộ nhận đủ tiền',
+  },audit());
+  assert.equal(received.booking.summary.balanceDueVnd,0);
+  for(const viewer of [auth,a.auth,await actor(admin)]){
+    const result=await service.get(viewer,first.booking.id);
+    assert.equal(result.booking.status,'CONFIRMED');
+    assert.equal(result.booking.summary.receivedVnd,quote.totalVnd);
+  }
+});
+
+test('production webhook authenticates and deduplicates hints without confirming payment',async t=>{
+  const accountId=randomUUID(),webhookKey='isolated-webhook-test-key-123456789';
+  const provider=createSePayPollingProvider({
+    production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:'00000000001',webhookKey,
+  });
+  const {call}=await providerFixture(t,provider,{now:new Date()},{fulfillment:true});
+  const endpoint='/payments/sepay/webhook';
+  const event={id:432101,gateway:'VietinBank',accountNumber:'00000000001',transferType:'in',
+    transferAmount:1000,transactionDate:'2035-11-20 09:00:00',referenceCode:'ISOLATED-UNVERIFIED',
+    content:'SEVQR NEP0123456789ABCDEF01234567'};
+  const post=(body,authorization=`Apikey ${webhookKey}`)=>call(endpoint,{method:'POST',session:null,body,authorization});
+  assert.equal((await post(event,'Apikey invalid')).status,401);
+  assert.equal((await post({...event,accountNumber:'00000000002'})).status,403);
+  assert.equal((await post(event)).status,201);
+  assert.equal((await post(event)).status,201);
+  assert.equal((await post({...event,transferAmount:1001})).status,409);
+  const [hints]=await pool.execute('SELECT status,verified_transaction_id FROM sepay_webhook_inbox WHERE account_id=?',[accountId]);
+  assert.deepEqual(hints,[{status:'PENDING',verified_transaction_id:null}]);
+  const [[receipts]]=await pool.execute('SELECT COUNT(*) total FROM payment_receipts WHERE provider_tx_id=?',[String(event.id)]);
+  assert.equal(Number(receipts.total),0);
 });
 
 test('production settlement and payout require verified debit evidence and preserve source, recipient and idempotency',async t=>{
+  const a=await fixture();
   const clock={now:new Date()},accountId=randomUUID(),accountNumber='00000000001',bankRows=new Map();
   const provider=createSePayPollingProvider({production:true,accountId,token:'x'.repeat(64),expectedAccountNumber:accountNumber,expectedHolder:'TEST FIXTURE'},{
     fetchBank:async url=>new Response(JSON.stringify({status:'success',data:bankRows.get(url.pathname.split('/').at(-1))}),{headers:{'Content-Type':'application/json'}}),
@@ -448,7 +591,7 @@ test('production settlement and payout require verified debit evidence and prese
     outboundOptions:{key:randomBytes(32),permit:id=>String(id)===String(admin.user.id)}});
   await repository.transaction(tx=>appendFinancePolicy(tx,provider.source,{...demoFinanceTerms,advancePercent:100},new Date(+clock.now-500)));
   const auth=await actor(customer),adminActor=await actor(admin);
-  const cart={...roomCart('2039-04-01'),paymentMethod:'BANK_TRANSFER'};
+  const cart={...roomCart('2039-04-01',a),paymentMethod:'BANK_TRANSFER'};
   const quote=(await service.quote(auth,cart)).quote;
   const held=await service.hold(auth,{...cart,contact:{name:'Payout test',phone:'0900000001'},expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
   const id=held.booking.id,intent=held.payment.intents[0];
@@ -474,11 +617,35 @@ test('production settlement and payout require verified debit evidence and prese
   assert.equal((await service.outboundSettle(adminActor,id,settlement,audit())).replayed,true);
   const account={bank:'VietinBank',accountNumber:'00000000002',holder:'HOUSEHOLD FIXTURE'};
   const home=await ok(post('/households/me/cooperation/payout-account',account,a.owner,'PUT'));
+  const verification='/admin/cooperation/payout-verifications';
+  assert.ok((await ok(call(verification))).items.some(row=>row.householdId===a.householdId));
+  const revision={version:home.payout.version,last4:'0002',reason:'Đề nghị gửi lại tên chủ tài khoản'};
+  const supplement=await ok(post('/admin/cooperation/'+a.householdId+'/payout-supplement',revision));
+  assert.equal(supplement.payout.supplementReason,revision.reason);
+  assert.ok(!(await ok(call(verification))).items.some(row=>row.householdId===a.householdId));
+  const savedAgain=await ok(post('/households/me/cooperation/payout-account',account,a.owner,'PUT'));
+  assert.equal(savedAgain.payout.version,home.payout.version+1);
+  const blocked=await service.payoutOverview(adminActor);
+  assert.equal(blocked.groups.find(group=>group.householdId===a.householdId).blocked.find(row=>row.id===id).reason,'UNVERIFIED_ACCOUNT');
   await assert.rejects(service.outboundCreate(adminActor,{kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()}),{code:'INVALID_STATE'});
-  await ok(post('/admin/cooperation/'+a.householdId+'/verify-payout',{version:home.payout.version,last4:'0002'}));
-  const request={kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()};
+  await ok(post('/admin/cooperation/'+a.householdId+'/verify-payout',{version:savedAgain.payout.version,last4:'0002'}));
+  const preview=await service.payoutOverview(adminActor);
+  assert.equal(preview.groups.find(group=>group.householdId===a.householdId).eligible.find(row=>row.id===id).amountVnd,388000);
+  const plan=await service.savePayoutSchedule(adminActor,{enabled:true,weekday:1,time:'09:00'},audit());
+  assert.ok(plan.latestAt&&plan.nextAt);
+  await service.sweepPayoutReview();
+  await service.sweepPayoutReview();
+  const [[notice]]=await pool.execute("SELECT COUNT(*) total FROM notifications WHERE user_id=? AND event_key LIKE 'payout-week:%'",[admin.user.id]);
+  assert.equal(Number(notice.total),1);
+  assert.equal((await service.outboundQueue(adminActor,{kind:'PAYOUT'})).items.length,0);
+  const request={kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID(),expectedAmountVnd:388000,recipientVersion:savedAgain.payout.version};
+  await assert.rejects(service.outboundCreate(adminActor,{...request,expectedAmountVnd:388001}),{code:'STALE_VERSION'});
   const order=(await service.outboundCreate(adminActor,request)).order;
   assert.equal(order.source,'PLATFORM_VERIFIED');assert.equal(order.amountVnd,388000);
+  const listing=await ok(call('/admin/finance/outbound-orders?kind=PAYOUT&q=DC-'+id.padStart(6,'0')));
+  assert.deepEqual(listing.items.map(item=>item.id),[order.id]);
+  assert.ok(listing.items[0].householdName);
+  assert.equal((await ok(call('/admin/finance/outbound-orders?q=DC-999999'))).items.length,0);
   assert.equal((await service.outboundCreate(adminActor,request)).order.id,order.id);
   await assert.rejects(service.outboundCreate(adminActor,{...request,idempotencyKey:randomUUID()}),{code:'FINANCIAL_CONFLICT'});
   const started=(await service.outboundAdmin(adminActor,{orderId:order.id,action:'start'})).order;
@@ -501,7 +668,7 @@ test('production settlement and payout require verified debit evidence and prese
   const queue=await service.outboundBalances(adminActor,{},'payout');
   assert.ok(!queue.items.some(item=>item.id===id));
   await assert.rejects(service.outboundCreate(auth,{kind:'PAYOUT',bookingIds:[id],idempotencyKey:randomUUID()}),{code:'FORBIDDEN'});
-  const refundCart={...roomCart('2039-05-01'),paymentMethod:'BANK_TRANSFER'};
+  const refundCart={...roomCart('2039-05-01',a),paymentMethod:'BANK_TRANSFER'};
   const refundQuote=(await service.quote(auth,refundCart)).quote;
   const refundHeld=await service.hold(auth,{...refundCart,contact:{name:'Refund test',phone:'0900000001'},expectedQuoteToken:refundQuote.token,idempotencyKey:randomUUID(),paymentMode:'FULL'},audit());
   const refundId=refundHeld.booking.id,refundIntent=refundHeld.payment.intents[0];
@@ -510,7 +677,10 @@ test('production settlement and payout require verified debit evidence and prese
   const refundPaid=await service.get(a.auth,refundId);
   await service.transition(a.auth,refundId,'cancel',{...command(refundPaid),reason:'Hộ chủ động hủy và hoàn đủ tiền'},audit());
   const submitted=await service.outboundRecipient(auth,refundId,account,false,audit());
+  const refundQueue=()=>ok(call('/admin/finance/outbound-balances/refund'));
+  assert.equal((await refundQueue()).items.find(row=>row.id===refundId).recipientStatus,'PENDING');
   await service.outboundRecipient(adminActor,refundId,{version:submitted.version,last4:'0002',reason:'Đối chiếu thông tin người nhận hoàn'},true,audit());
+  assert.equal((await refundQueue()).items.find(row=>row.id===refundId).recipientStatus,'VERIFIED');
   const refundOrder=(await service.outboundCreate(adminActor,{kind:'REFUND',bookingIds:[refundId],idempotencyKey:randomUUID()})).order;
   assert.equal(refundOrder.amountVnd,400000);
   await service.outboundAdmin(adminActor,{orderId:refundOrder.id,action:'start'});
@@ -545,6 +715,9 @@ test('adjustment preserves old rooms until full supplement and archives unpaid p
       terms:'Lịch thay đổi theo yêu cầu, giữ nguyên thứ tự phòng.'};
     const quote=await data(post(path+'/quote',input,a.owner));
     const sent=await data(post(path,{...input,expectedQuoteToken:quote.quote.token,idempotencyKey:randomUUID()},a.owner));
+    const detail=await service.get(await actor(customer),id);
+    assert.deepEqual(detail.activeProposal,{id:sent.proposal.id,requestId:requested.request.id});
+    assert.equal((await service.get(adminActor,id)).activeProposal,undefined);
     return data(post(`/booking-proposals/${sent.proposal.id}/${accept?'accept':'reject'}`,
       {expectedToken:sent.proposal.token,idempotencyKey:randomUUID()},customer));
   }
@@ -613,6 +786,50 @@ test('private fulfillment images use storage validation and require booking owne
   assert.equal((await request(other,url)).status,403);
   const booking=await service.get(await actor(customer),created.booking.id);
   assert.deepEqual(booking.fulfillment.events[0].details,{image:true});
+});
+
+test('direct payments of 50k and 300k leave 50k due, with private per-entry evidence',async t=>{
+  const directory=await mkdtemp(join(tmpdir(),'nep-direct-evidence-'));
+  t.after(()=>rm(directory,{recursive:true,force:true}));
+  const clock={now:new Date()};
+  const storage=createImageStorage({NODE_ENV:'test',MEDIA_STORAGE_DIR:directory});
+  const {call,origin,service}=await providerFixture(t,createMockProvider(),clock,{fulfillment:true,fulfillmentStorage:storage});
+  const cart={items:roomCart('2040-04-01').items};
+  const quote=(await service.quoteOffline(a.auth,cart)).quote;
+  assert.equal(quote.totalVnd,400000);
+  let detail=await service.recordOffline(a.auth,{...cart,contact:{name:'Minh Anh',phone:'0000000000'},
+    agreementNote:'Hộ đã thống nhất thanh toán sau với khách.',paymentMethod:'BANK_TRANSFER',
+    expectedQuoteToken:quote.token,idempotencyKey:randomUUID()},audit());
+  const id=detail.booking.id;
+  const post=(amountVnd,paymentMethod,externalReference=null)=>service.addEntry(a.auth,id,{
+    expectedToken:detail.booking.token,idempotencyKey:randomUUID(),type:'RECEIPT',receiptPurpose:'BALANCE',amountVnd,
+    paymentMethod,externalReference,occurredAt:clock.now.toISOString(),note:'Đã nhận khoản thanh toán trực tiếp.'},audit());
+  clock.now=new Date(Date.now()+1000);
+  detail=await post(50000,'BANK_TRANSFER','BANK-50000');
+  await assert.rejects(post(50000,'BANK_TRANSFER','bank-50000'),{code:'IDEMPOTENCY_CONFLICT'});
+  const txId=detail.entry.id;
+  const image='/api/v1/bookings/'+id+'/financial-entries/'+txId+'/image';
+  const bytes=await sharp({create:{width:20,height:20,channels:3,background:'white'}}).png().toBuffer();
+  const proof=await fetch(origin+image.replace('/api/v1/bookings','/api/v1/households/me/bookings'),{
+    method:'POST',headers:{authorization:'Bearer '+a.owner.accessToken,'content-type':'application/octet-stream'},body:bytes,
+  });
+  assert.equal(proof.status,201);
+  const read=session=>fetch(origin+image,{headers:{authorization:'Bearer '+session.accessToken}});
+  assert.equal((await read(other)).status,403);
+  const authorized=await read(admin);
+  assert.equal(authorized.status,200);
+  assert.match(authorized.headers.get('content-type'),/^image\/webp/);
+  detail=await service.get(a.auth,id);
+  assert.equal(detail.entries.find(row=>row.id===txId).hasEvidence,true);
+  detail=await post(300000,'CASH');
+  assert.equal(detail.booking.summary.balanceDueVnd,50000);
+  clock.now=new Date(detail.booking.lastEndsAt);
+  detail=await service.transition(a.auth,id,'complete',command(detail),audit());
+  const report=await call('/households/me/workspace/receivables',{session:a.owner});
+  assert.equal(report.status,200);
+  assert.equal(report.payload.data.items.find(row=>row.bookingId===id).balanceDueVnd,50000);
+  detail=await post(50000,'CASH');
+  assert.equal(detail.booking.summary.balanceDueVnd,0);
 });
 
 test('fulfillment check-in, completion exceptions and dispute funds share a booking transaction',async t=>{
@@ -709,11 +926,17 @@ test('fulfillment check-in, completion exceptions and dispute funds share a book
   assert.equal((await service.financeLedger(adminActor,disputeId)).ledger.accounts.DISPUTED,400000);
   assert.equal((await service.financeLedger(adminActor,bothId)).ledger.accounts.DISPUTED,0);
   assert.equal((await host(disputeId,'dispute-reply',{complaintId,note:'Hộ cung cấp thông tin đối chiếu',idempotencyKey:randomUUID()})).status,200);
+  const [adminNotices]=await pool.execute("SELECT navigation FROM notifications WHERE user_id=? AND event_key LIKE ?",
+    [admin.user.id,`review:${disputeId}:dispute:${complaintId}:%`]);
+  assert.equal(adminNotices.length,2);
+  assert.equal((await get(disputeId)).fulfillment.disputes[0].reporterRole,'CUSTOMER');
+  assert.equal((await service.get(customerActor,disputeId)).fulfillment.disputes[0].reporterName,undefined);
   const refuse=await post(adminPath(disputeId)+'/dispute-resolve',{complaintId,decision:'PARTIAL_REFUND',refundVnd:400001,reason:'Có căn cứ xác định khoản hoàn'});
   assert.equal(refuse.payload.error.code,'FINANCIAL_CONFLICT');
   const resolved=await post(adminPath(disputeId)+'/dispute-resolve',{complaintId,decision:'PARTIAL_REFUND',refundVnd:90000,reason:'Có căn cứ xác định khoản hoàn'});
   assert.equal(resolved.status,200,JSON.stringify(resolved.payload));
   const amounts=(await service.financeLedger(adminActor,disputeId)).ledger.accounts;
+  assert.ok((await get(disputeId)).fulfillment.disputes[0].handlerName);
   assert.deepEqual([amounts.DISPUTED,amounts.REFUND_DUE,amounts.PENDING_SERVICE],[0,90000,310000]);
 
   await service.simulatePayment(adminActor,disputeId,dispute.payment.intents[0].id,
@@ -907,7 +1130,7 @@ test('Sandbox webhook uses a canonical provider transaction ID shared with recon
     await postProviderReceipt(tx,verified,fixtureReceipt,10000,'PENDING_SERVICE');
     await postProviderReceipt(tx,mock,{...fixtureReceipt,received_vnd:20000},20000,'PENDING_SERVICE');
     await assert.rejects(reserveObligation(tx,verified.id,{kind:'PAYOUT',amountVnd:1,idempotencyKey:'not-a-funded-order'},admin.user.id),
-      {code:'INVALID_REQUEST'});
+      {code:'FINANCIAL_CONFLICT'});
   });
   assert.equal((await service.financeLedger(await actor(admin),id)).ledger.receivedVnd,420000);
   const [totals]=await pool.execute(`SELECT b.source,
@@ -920,7 +1143,7 @@ test('Sandbox webhook uses a canonical provider transaction ID shared with recon
 
 test('Mock fee activation supports one month, early and late renewal, monthly revenue and existing booking rights',async t=>{
   const clock={now:new Date('2032-01-31T05:00:00Z')};
-  const {post,call,place,service}=await providerFixture(t,createMockProvider(),clock,{cooperate:true,cutoff:new Date(0)});
+  const {post,call,place,service,cooperation}=await providerFixture(t,createMockProvider(),clock,{cooperate:true,cutoff:new Date(0)});
   const mine='/households/me/cooperation',adminPath=`/admin/cooperation/${a.householdId}`;
   assert.equal((await call(mine,{session:customer})).status,403);
   await assert.rejects(place('2036-10-01'),{code:'COOPERATION_INACTIVE'});
@@ -959,6 +1182,11 @@ test('Mock fee activation supports one month, early and late renewal, monthly re
   assert.equal((await recognize()).payload.data.updated,0);
   clock.now=new Date('2033-03-02T03:00:00Z');
   assert.equal((await current()).status,'EXPIRED');
+  await cooperation.sweepRenewals();
+  await cooperation.sweepRenewals();
+  const [reminders]=await pool.execute("SELECT navigation FROM notifications WHERE user_id=? AND event_type='COOPERATION_RENEWAL'",[a.owner.user.id]);
+  assert.equal(reminders.length,1);
+  assert.equal(reminders[0].navigation.screen,'cooperation');
   await assert.rejects(place('2036-10-04'),{code:'COOPERATION_INACTIVE'});
   assert.equal((await service.get(a.auth,booked.booking.id)).booking.status,'CONFIRMED');
   await post(mine+'/agreement',{termsId:initial.terms.id},a.owner);
@@ -1214,7 +1442,7 @@ test('mounting booking routes preserves anonymous authentication and unrelated p
 });
 test('approved dining offers price dishes and keep dietary notes on the booked item',async()=>{
   const adminAuth=await actor(admin);
-  const profile=(await services.mine(a.auth,a.serviceId)).profile;
+  const profile={categoryId:(await cuisineFixture()).id};
   const draft=await services.create(a.auth,{title:'Bữa cơm nhà vườn',body:'Bữa cơm theo thực đơn của hộ, phục vụ tại nhà vườn.',
     categoryId:profile.categoryId,defaultPlaceId:a.placeId,defaultDurationMinutes:90},audit());
   const id=draft.service.id;
@@ -1294,6 +1522,10 @@ test('owner records an agreed direct booking without a guest account or money mo
   assert.equal(detail.booking.customerId,null);
   assert.equal(detail.booking.holdExpiresAt,null);
   assert.equal(detail.booking.totalVnd,700003);
+  await assert.rejects(
+    pool.execute("UPDATE bookings SET status='PENDING',confirmed_at=NULL,hold_expires_at=UTC_TIMESTAMP()+INTERVAL 15 MINUTE WHERE id=?",[detail.booking.id]),
+    e=>e.code==='ER_CHECK_CONSTRAINT_VIOLATED' && e.message.includes('ck_bookings_8')
+  );
   assert.equal(detail.items.length,2);
   assert.equal(detail.entries.length,0);
   assert.deepEqual(detail.allowedActions,['cancel']);
@@ -1317,7 +1549,7 @@ test('owner records an agreed direct booking without a guest account or money mo
 
   assert.equal((await request('/bookings/quote',{method:'POST',body:roomCart('2036-05-09')})).code,'AVAILABILITY_CONFLICT');
   const remaining = await request('/bookings/quote',{method:'POST',body:serviceCart(sail,{participants:2})});
-  assert.deepEqual(remaining.availability,{itemIndex:0,remainingCapacity:1});
+  assert.deepEqual(remaining.availability,{itemIndex:0,remainingCapacity:1,reason:'GROUP_SIZE'});
   const cancelled = await request(`/households/me/bookings/${detail.booking.id}/cancel`,{
     session:a.owner,method:'POST',body:command(detail),
   });
@@ -1371,16 +1603,15 @@ test('cart quotes do not reserve a slot and report the affected line after anoth
   await held(serviceCart(available, { participants: 2 }), { session: competitor });
   const partial = await quoteForCart();
   assert.equal(partial.status, 409);
-  assert.deepEqual(partial.availability, { itemIndex: 1, remainingCapacity: 2 });
+  assert.deepEqual(partial.availability, { itemIndex: 1, remainingCapacity: 2, reason:'GROUP_SIZE' });
   await held(serviceCart(available, { participants: 2 }), { session: competitor });
   const full = await quoteForCart();
   assert.equal(full.code, 'AVAILABILITY_CONFLICT');
-  assert.deepEqual(full.availability, { itemIndex: 1, remainingCapacity: 0 });
+  assert.deepEqual(full.availability, { itemIndex: 1, remainingCapacity: 0, reason:'FULL' });
   assert.equal((await request('/bookings/quote', { method: 'POST', body: roomCart('2036-04-16', b) })).status, 200);
 });
 test('atomic mixed basket snapshots two rooms, two slots, addons and server computed VND',async()=>{
-  const first=await services.mine(a.auth,a.serviceId);
-  let second=await services.create(a.auth,{title:'Dịch vụ thứ hai tính giờ',body:'Hoạt động riêng của cùng hộ, đặt chung trong một booking.',categoryId:first.service.categoryId,defaultPlaceId:a.placeId,defaultDurationMinutes:90},audit());
+  let second=await services.create(a.auth,{title:'Dịch vụ thứ hai tính giờ',body:'Hoạt động riêng của cùng hộ, đặt chung trong một booking.',categoryId:(await rentalFixture()).id,defaultPlaceId:a.placeId,defaultDurationMinutes:90},audit());
   await services.createOffer(a.auth,second.service.id,{name:'Theo giờ',pricingType:'PER_HOUR',participationMode:'SHARED',unitPriceVnd:100001,minParticipants:1,maxParticipants:10,terms:{scopeDescription:'Hoạt động riêng trọn khung giờ đã chọn.'}},audit());
   second=await services.mine(a.auth,second.service.id);await services.submit(a.auth,second.service.id,{...ref(second),offersToken:second.offersToken},audit());await services.review(await actor(admin),second.profile.revisionId,{version:1,decision:'APPROVED'},audit());
   const s1=await slot(),s2=await slot({}, {...a,serviceId:second.service.id,offers:second.offers}),cart=roomCart();
@@ -1452,6 +1683,16 @@ test('cash ledger is append only, idempotent, caps receipts/refunds and distingu
   assert.equal((await entry(d,{type:'REFUND',amountVnd:50000,paymentMethod:'CASH',agreementId})).code,'FINANCIAL_CONFLICT');
   r=await request(`/households/me/bookings/${d.booking.id}/financial-entries/${d.entry.id}/reverse`,{session:a.owner,method:'POST',body:{expectedToken:d.booking.token,idempotencyKey:randomUUID(),occurredAt:atNow(),note:'Ghi sai khoản hoàn, đảo chứng từ'}});assert.equal(r.status,201,r.code);assert.equal(r.data.booking.summary.refundedVnd,0);
   const [[count]]=await pool.execute('SELECT COUNT(*) total FROM financial_entries WHERE booking_id=?',[d.booking.id]);assert.equal(Number(count.total),4);
+  const page=await request('/households/me/financial-entries',{session:a.owner,query:{bookingId:d.booking.id,pageSize:1,page:2}});
+  assert.equal(page.status,200,page.code);
+  const [original]=page.data.items;
+  assert.equal(original.id,d.entry.id);
+  assert.equal(original.reversed,true);
+  assert.equal(original.customerName,d.booking.contact.name);
+  assert.ok(original.recordedByName);
+  const history=await request('/households/me/financial-entries',{session:a.owner,query:{bookingId:d.booking.id}});
+  assert.equal(history.status,200,history.code);
+  assert.deepEqual(history.data.items.map(item=>item.reversed),[false,true,false,false]);
 });
 test('only booking customer can review completed visits; moderation hides and restores public review',async()=>{
   let d=await confirm(await held(roomCart('2035-12-10'))),id=d.booking.id;
@@ -1754,6 +1995,60 @@ test('an outstanding asset handover prevents cancellation even without a recorde
   await insert(pool,'resource_handovers',{household_id:a.householdId,usage_id:usage.id,event_kind:'ISSUE',quantity:1,condition_note:'Xe đã giao',occurred_at:atNow().slice(0,19).replace('T',' '),recorded_by:a.owner.user.id,operation_key:randomUUID()});
   assert.equal((await request(cancellationPath(d,'confirm'),{session:a.owner,method:'POST',body:cancelCommand(d)})).code,'SERVICE_ALREADY_STARTED');
   d=(await request(`/bookings/${d.booking.id}`)).data;assert.ok(!d.allowedActions.includes('confirmCancellation'));assert.equal(d.booking.displayStatus,'CANCEL_REQUESTED');
+});
+
+test('outbound Mock completes a multi-booking payout with one household notification',async t=>{
+  const clock={now:new Date('2034-01-30T00:00:00Z')};
+  const a=await fixture();
+  const {post,call,place,service}=await providerFixture(t,createMockProvider(),clock,{fulfillment:true,cooperate:true,
+    outboundOptions:{key:randomBytes(32),permit:id=>String(id)===String(admin.user.id)}});
+  const ok=response=>{assert.equal(response.status,200,JSON.stringify(response.payload));return response.payload.data;};
+  const actorAdmin=await actor(admin);
+  const paid=[];
+  for(const day of ['2036-04-01','2036-04-09']){
+    const initial=await place(day,a,1);
+    paid.push(await service.simulatePayment(actorAdmin,initial.booking.id,initial.payment.intents[0].id,
+      {amountVnd:initial.booking.totalVnd,idempotencyKey:randomUUID()},audit()));
+  }
+  const mine='/households/me/cooperation';
+  const terms=ok(await call(mine,{session:a.owner})).terms;
+  ok(await post(mine+'/agreement',{termsId:terms.id},a.owner));
+  const {payout}=ok(await post(mine+'/payout-account',{bank:'Sandbox',holder:'Hộ kiểm thử',accountNumber:'0000000002'},a.owner,'PUT'));
+  ok(await post(`/admin/cooperation/${a.householdId}/verify-payout`,{version:payout.version,last4:'0002'}));
+  const bookingIds=[];
+  for(const {booking,items} of paid){
+    const id=booking.id;
+    bookingIds.push(id);
+    const path='/bookings/'+id+'/fulfillment/',host='/households/me'+path;
+    clock.now=new Date(booking.firstStartsAt);
+    const {code}=ok(await post(path+'issue-code',{},customer));
+    ok(await post(host+'check-in',{code},a.owner));
+    clock.now=new Date(booking.lastEndsAt);
+    ok(await post(host+'outcomes',{items:[{id:items[0].id,outcome:'SERVED'}]},a.owner));
+    ok(await post(host+'confirm',{},a.owner));
+    ok(await post(path+'confirm',{},customer));
+    ok(await post('/admin/bookings/'+id+'/settlement',{reason:'Đủ căn cứ phục vụ và thanh toán',idempotencyKey:randomUUID()}));
+  }
+  const base='/admin/finance/outbound-orders';
+  const {eligible}=ok(await call('/admin/finance/payout-overview')).groups.find(g=>g.householdId===String(a.householdId));
+  const expectedLines=eligible.map(line=>({bookingId:line.id,settlementId:line.settlementId,amountVnd:line.amountVnd}));
+  const body={kind:'PAYOUT',bookingIds,idempotencyKey:randomUUID(),expectedLines,expectedAmountVnd:776000,recipientVersion:payout.version};
+  const shifted=expectedLines.map((line,i)=>({...line,amountVnd:line.amountVnd+(i?1:-1)}));
+  assert.equal((await post(base,{...body,expectedLines:shifted})).payload.error.code,'STALE_VERSION');
+  const swapped=expectedLines.map((line,i)=>({...line,settlementId:expectedLines[1-i].settlementId}));
+  assert.equal((await post(base,{...body,expectedLines:swapped})).payload.error.code,'STALE_VERSION');
+  const {order}=ok(await post(base,body));
+  assert.equal(ok(await post(base,body)).order.id,order.id);
+  const act=(action,data={})=>post(base+'/'+order.id+'/'+action,data);
+  ok(await act('start'));
+  ok(await act('record',{outcome:'MATCH',reference:randomUUID()}));
+  assert.equal(ok(await act('reconcile')).order.status,'COMPLETED');
+  const [notifications]=await pool.execute('SELECT id,navigation FROM notifications WHERE event_key=? AND user_id=?',
+    ['outbound:'+order.id+':completed',a.owner.user.id]);
+  assert.equal(notifications.length,1);
+  const link=notifications[0].navigation;
+  assert.deepEqual(typeof link==='string'?JSON.parse(link):link,{audience:'host',screen:'payoutHistory',orderId:String(order.id)});
+  for(const id of bookingIds)assert.equal((await service.get(actorAdmin,id)).outbound.payoutSentVnd,388000);
 });
 
 test('outbound Mock settles, deduplicates payouts, protects execution, adjusts a paid order and recovers debt',async t=>{
@@ -2216,6 +2511,7 @@ test('Phase 07 reports reconcile to the ledger, preserve expense history and clo
   assert.equal(data.balances.REFUND_DUE,'120000');
   assert.equal(data.balances.REFUND_RESERVED,'0');
   assert.equal(data.includesPlatformExpenses,false);
+  assert.equal(data.reconciliation,null);
   const csv=await fetch(origin+`/api/v1/admin/finance/report.csv?${query}`,{headers:{Authorization:`Bearer ${admin.accessToken}`}});
   assert.equal(csv.status,200);assert.match(csv.headers.get('content-type'),/^text\/csv/);assert.match(await csv.text(),/"120000"/);
   const path='/admin/finance/platform-expenses';
@@ -2231,6 +2527,9 @@ test('Phase 07 reports reconcile to the ledger, preserve expense history and clo
   const global=await call(`/admin/finance/report?from=${actualDay}&to=${actualDay}&source=DEMO`);
   assert.equal(global.payload.data.period.expenseVnd,'10000000');
   assert.equal(global.payload.data.period.expensePaidVnd,'10000000');
+  const flow=global.payload.data.reconciliation;
+  assert.equal(BigInt(flow.openingVnd)+BigInt(flow.inboundVnd)-BigInt(flow.outboundVnd),BigInt(flow.closingVnd));
+  assert.equal(flow.inboundVnd,global.payload.data.period.bankInVnd);
   assert.equal((await call(`/admin/finance/report?${query}`,{session:customer})).status,403);
   t.diagnostic(`PHASE07_REPORT_EVIDENCE ${JSON.stringify({household:{period:data.period,balances:data.balances},
     expenses:{recognizedVnd:global.payload.data.period.expenseVnd,paidVnd:global.payload.data.period.expensePaidVnd},policyRace:versions.map(result=>result.status).sort()})}`);
@@ -2369,4 +2668,516 @@ test('local MySQL production-contract room checkout verifies full VietQR and app
   assert.equal((await call(`/bookings/${id}`, {session: other})).status, 403);
   const ledger = await service.financeLedger(await actor(admin), id);
   assert.equal(ledger.ledger.accounts.PENDING_SERVICE, intent.requiredVnd);
+});
+
+// Inline private slots need services without equipment bindings left by other tests.
+test('inline private preview is read only, commit shares seats and retries never duplicate slots',async()=>{
+  const home=await fixture();
+  const publicSlot=await slot({startsAt:'2037-05-11T04:00:00Z',endsAt:'2037-05-11T06:00:00Z',personCapacity:2},home);
+  const path='/households/me/bookings/offline';
+  const items=[{kind:'SERVICE',serviceId:home.serviceId,offerId:home.offers[0].id,participants:1,
+    startsAt:'2037-05-11T04:30:00Z',endsAt:'2037-05-11T05:30:00Z'}];
+  const count=async()=>Number((await pool.query("SELECT COUNT(*) n FROM service_slots WHERE visibility='PRIVATE' AND service_id=?",[home.serviceId]))[0][0].n);
+  const beforeCount=await count();
+  const post=(route,body,session=home.owner)=>request(route,{method:'POST',session,body});
+  assert.equal((await post(path+'/quote',{items},customer)).status,403);
+  const preview=await post(path+'/quote',{items});
+  assert.equal(preview.status,200,preview.code);
+  assert.equal(await count(),beforeCount);
+  const body={items,contact:{name:'Khách riêng',phone:'0901234567'},channel:'PHONE',agreementNote:'Đã đồng ý',
+    expectedQuoteToken:preview.data.quote.token,idempotencyKey:randomUUID()};
+  assert.equal((await post(path,{...body,expectedQuoteToken:'0'.repeat(64)})).code,'QUOTE_CHANGED');
+  assert.equal(await count(),beforeCount);
+  const [first,retry]=await Promise.all([post(path,body),post(path,body)]);
+  assert.equal(first.status,201,first.code);
+  assert.equal(first.data.booking.id,retry.data.booking.id);
+  assert.equal(await count(),beforeCount+1);
+  const hostView=await calendar.getSlot(home.auth,publicSlot.id);
+  assert.equal(hostView.occupiedPeople,1);
+  assert.equal(hostView.hasExclusiveReservation,false);
+  assert.equal(hostView.slot.remaining,1);
+  assert.equal((await post(path+'/quote', {items:serviceCart(publicSlot,{participants:1},home).items})).status,200);
+  assert.equal((await post(path+'/quote', {items:serviceCart(publicSlot,{participants:2},home).items})).code,'AVAILABILITY_CONFLICT');
+});
+
+test('inline private exclusive session without a public anchor prevents a second booking',async()=>{
+  const home=await fixture();
+  const item={kind:'SERVICE',serviceId:home.serviceId,offerId:home.offers[1].id,participants:2,
+    startsAt:'2037-05-12T04:30:00Z',endsAt:'2037-05-12T05:30:00Z'};
+  const post=(suffix,body)=>request('/households/me/bookings/offline'+suffix,{session:home.owner,method:'POST',body});
+  const q=await post('/quote',{items:[item]});
+  assert.equal(q.status,200,q.code);
+  const response=await post('',{items:[item],contact:{name:'Nhóm riêng',phone:'0901234567'},channel:'PHONE',agreementNote:'Đã đồng ý',
+    expectedQuoteToken:q.data.quote.token,idempotencyKey:randomUUID()});
+  assert.equal(response.status,201,response.code);
+  assert.equal(response.data.items[0].snapshot.slotVisibility,'PRIVATE');
+  assert.equal((await post('/quote',{items:[{...item,offerId:home.offers[0].id}]})).code,'AVAILABILITY_CONFLICT');
+});
+
+test('agenda distinguishes slot visibility from the source of persisted bookings', async () => {
+  const home=await fixture();
+  const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+  const publicSlot = await slot({
+    startsAt: `${day}T04:00:00Z`, endsAt: `${day}T05:30:00Z`,
+  },home);
+  const online = await confirm(await held(serviceCart(publicSlot, {participants:3},home)),home.owner);
+  await pool.execute(
+    "UPDATE booking_items SET snapshot=JSON_REMOVE(snapshot,'$.slotVisibility') WHERE slot_id=?",
+    [publicSlot.id],
+  );
+  const path = '/households/me/bookings/offline';
+  const items = [{
+    kind:'SERVICE', serviceId:home.serviceId, offerId:home.offers[0].id, participants:4,
+    startsAt:`${day}T02:00:00Z`, endsAt:`${day}T03:30:00Z`,
+  }];
+  const quote = await request(`${path}/quote`, {session:home.owner, method:'POST', body:{items}});
+  assert.equal(quote.status, 200, quote.code);
+  const privateBooking = await request(path, {session:home.owner, method:'POST', body:{
+    items, contact:{name:'Minh Anh', phone:'0901234567'}, channel:'OTHER',
+    agreementNote:'Kênh đặt: Zalo\nKhách dị ứng tôm. Vui lòng tách riêng dụng cụ chế biến.',
+    expectedQuoteToken:quote.data.quote.token, idempotencyKey:randomUUID(),
+  }});
+  assert.equal(privateBooking.status, 201, privateBooking.code);
+  const privateId = privateBooking.data.booking.id;
+  const agenda = await request('/households/me/workspace/agenda', {session:home.owner, query:{
+    from:`${day}T00:00:00+07:00`, to:`${day}T23:59:59+07:00`,
+  }});
+  assert.equal(agenda.status, 200, agenda.code);
+  const shows = agenda.data.events.filter(event => event.kind === 'ACTIVITY');
+  assert.deepEqual(shows.map(event => [event.bookingId,event.visibility,event.source,event.viaZalo]), [
+    [privateId,'PRIVATE','OFFLINE',true], [online.booking.id,'PUBLIC','ONLINE',undefined],
+  ]);
+  const detail = await request(`/households/me/bookings/${privateId}`, {session:home.owner});
+  assert.equal(detail.data.booking.viaZalo, true);
+  assert.equal(detail.data.items[0].snapshot.slotVisibility, 'PRIVATE');
+  const legacy = await request(`/households/me/bookings/${online.booking.id}`, {session:home.owner});
+  assert.equal(legacy.data.items[0].snapshot.slotVisibility, 'PUBLIC');
+});
+
+test('household meals: category, per-session cap, menu units and prices independent of guests',async()=>{
+  const cuisine=await cuisineFixture();
+  const profile={title:'Bữa cơm gia đình',body:'Cá kho, canh chua, rau vườn và cơm trắng.',categoryId:cuisine.id,
+    defaultPlaceId:a.placeId,defaultDurationMinutes:90,details:{serviceGroup:'MEAL',sessionCapacity:10}};
+  const initialOffer={name:profile.title,mealMode:'HOST_CHOICE',pricingType:'PER_PERSON',unitPriceVnd:170000,
+    participationMode:'SHARED',minParticipants:1,maxParticipants:10,terms:{scopeDescription:profile.body}};
+  const open=async input=>{
+    const draft=await services.create(a.auth,input,audit());
+    const serviceId=draft.service.id;
+    await services.submit(a.auth,serviceId,{...ref(draft),offersToken:draft.offersToken},audit());
+    return {...a,serviceId,offers:(await services.publicDetail(serviceId)).service.offers};
+  };
+  await assert.rejects(open({...profile,categoryId:(await services.mine(a.auth,a.serviceId)).profile.categoryId,initialOffer}),{code:'INVALID_SERVICE_CATEGORY'});
+  const family=await open({...profile,initialOffer});
+  const at=async (f,day,personCapacity)=>slot({startsAt:'2037-06-'+day+'T04:00:00Z',endsAt:'2037-06-'+day+'T05:30:00Z',personCapacity},f);
+  const cart=(f,s,participants,addons=[])=>({householdId:a.householdId,items:[{kind:'SERVICE',slotId:s.id,offerId:f.offers[0].id,participants,addons}]});
+  await assert.rejects(at(family,'02',11),{code:'AVAILABILITY_CONFLICT'});
+  const first=await at(family,'02',10), second=await at(family,'03',6);
+  assert.equal(second.personCapacity,6);
+  for(const n of [1,5]) assert.equal((await held(cart(family,first,n))).quote.totalVnd,n*170000);
+  const excess=await request('/bookings/quote',{method:'POST',session:customer,body:cart(family,first,5)});
+  assert.equal(excess.status,409);
+  const dishes=[['fish','Cá kho','phần',120000],['soup','Canh chua','tô',80000],['veg','Rau luộc','đĩa',30000]]
+    .map(([key,name,unit,unitPriceVnd])=>({key,name,unit,unitPriceVnd,isActive:true,resourceFree:true}));
+  const menu=await open({...profile,title:'Gọi món theo thực đơn',details:{serviceGroup:'MEAL',sessionCapacity:8},
+    initialOffer:{...initialOffer,mealMode:'MENU',unitPriceVnd:0,addons:dishes}});
+  assert.deepEqual(menu.offers[0].addons,dishes);
+  const categories=async serviceGroup=>(await request('/public/categories',{session:null,query:{kind:'SERVICE',serviceGroup}})).data.items;
+  assert.deepEqual((await categories('MEAL')).map(c=>c.id),[cuisine.id]);
+  assert.ok((await categories('ACTIVITY')).every(c=>c.id!==cuisine.id));
+  const list=async meals=>(await request('/public/services',{session:null,query:{meals,householdId:a.householdId}})).data.items.map(s=>s.id);
+  assert.ok((await list('true')).includes(menu.serviceId));
+  assert.ok(!(await list('false')).includes(family.serviceId));
+  assert.ok((await list('false')).includes(a.serviceId));
+  await assert.rejects(services.createOffer(a.auth,menu.serviceId,{...initialOffer,mealMode:'MENU',unitPriceVnd:0,addons:[{...dishes[0],photoKey:randomUUID()+'.webp'}]},audit()),{code:'INVALID_REQUEST'});
+  const third=await at(menu,'02',8);
+  const placed=await held(cart(menu,third,5,[{key:'fish',quantity:2},{key:'soup',quantity:1},{key:'veg',quantity:1}]));
+  assert.equal(placed.quote.totalVnd,350000);
+  const remaining=async f=>(await calendar.publicSlots(f.serviceId,{from:'2037-06-02T00:00:00Z',to:'2037-06-03T00:00:00Z',participants:1,units:1,page:1,pageSize:20})).items[0].remainingCapacity;
+  assert.equal(await remaining(menu),3);
+  assert.equal(await remaining(family),4);
+});
+
+test('activity category enforces per-person pricing, respects old rates and shares guest availability',async()=>{
+  const guest=await account();
+  const categoryId=(await services.mine(a.auth,a.serviceId)).profile.categoryId;
+  const profile={title:'Dạo vườn bằng xe đạp',body:'Đạp xe quanh vườn cùng người hướng dẫn.',categoryId,
+    defaultPlaceId:a.placeId,defaultDurationMinutes:120,details:{serviceGroup:'ACTIVITY',sessionCapacity:6}};
+  const initialOffer={name:'Tham quan',pricingType:'PER_PERSON',unitPriceVnd:50000,
+    participationMode:'SHARED',minParticipants:1,maxParticipants:6,terms:{scopeDescription:profile.body}};
+  const bad={...initialOffer,pricingType:'PER_HOUR'};
+  await assert.rejects(services.create(a.auth,{...profile,initialOffer:bad},audit()),{code:'SERVICE_OFFER_INVALID'});
+  await assert.rejects(services.create(a.auth,{...profile,initialOffer,extraOffers:[bad]},audit()),{code:'SERVICE_OFFER_INVALID'});
+  const draft=await services.create(a.auth,{...profile,initialOffer},audit()),serviceId=draft.service.id;
+  await assert.rejects(services.createOffer(a.auth,serviceId,bad,audit()),{code:'SERVICE_OFFER_INVALID'});
+  await assert.rejects(services.updateOffer(a.auth,serviceId,draft.offers[0].id,{configuration:bad,expectedToken:draft.offers[0].token,reason:'Thử chuyển sang giờ'},audit()),{code:'SERVICE_OFFER_INVALID'});
+  await services.submit(a.auth,serviceId,{...ref(draft),offersToken:draft.offersToken},audit());
+  const f={...a,serviceId,offers:(await services.publicDetail(serviceId)).service.offers};
+  const s=await slot({startsAt:'2037-06-06T04:00:00Z',endsAt:'2037-06-06T06:00:00Z',personCapacity:6},f);
+  const order=await held({householdId:a.householdId,items:[{kind:'SERVICE',slotId:s.id,offerId:f.offers[0].id,participants:5}]},{session:guest});
+  assert.equal(order.quote.totalVnd,250000);
+  assert.equal((await calendar.publicSlots(serviceId,{from:'2037-06-06T00:00:00Z',to:'2037-06-07T00:00:00Z',participants:1,units:1,page:1,pageSize:20})).items[0].remainingCapacity,1);
+  const old=await slot({startsAt:'2037-06-07T04:00:00Z',endsAt:'2037-06-07T06:00:00Z'},a);
+  const group=a.offers.find(o=>o.pricingType==='PER_GROUP');
+  assert.equal((await held({householdId:a.householdId,items:[{kind:'SERVICE',slotId:old.id,offerId:group.id,participants:5}]},{session:guest})).quote.totalVnd,group.unitPriceVnd);
+});
+
+test('equipment rental quotes use one basis per offer: selected units, slot hours or one trip',async()=>{
+  const home=await fixture();
+  const categoryId=(await rentalFixture()).id;
+  const profile={title:'Thuê xe tại vườn',body:'Thuê xe tham quan khu vườn trong khung giờ đăng ký.',categoryId,
+    defaultPlaceId:home.placeId,defaultDurationMinutes:120,details:{serviceGroup:'ACTIVITY',sessionCapacity:6}};
+  const base={name:'Thuê xe tại vườn',unitPriceVnd:30000,participationMode:'SHARED',minParticipants:1,
+    maxParticipants:6,terms:{scopeDescription:profile.body}};
+  await assert.rejects(services.create(home.auth,{...profile,initialOffer:{...base,pricingType:'PER_PERSON'}},audit()),{code:'SERVICE_OFFER_INVALID'});
+  for(const [pricingType,units,total] of [['PER_UNIT',3,90000],['PER_HOUR',1,60000],['PER_TRIP',1,30000]]){
+    const initialOffer={...base,pricingType,...(pricingType==='PER_UNIT'?{unitLabel:'xe',maxUnits:6,participantsPerUnit:1}:{})};
+    const draft=await services.create(home.auth,{...profile,initialOffer},audit()),serviceId=draft.service.id;
+    await services.submit(home.auth,serviceId,{...ref(draft),offersToken:draft.offersToken},audit());
+    const f={...home,serviceId,offers:(await services.publicDetail(serviceId)).service.offers};
+    const s=await slot({startsAt:'2037-06-11T04:00:00Z',endsAt:'2037-06-11T06:00:00Z',personCapacity:6},f);
+    const result=await request('/bookings/quote',{method:'POST',body:serviceCart(s,{participants:3,units},f)});
+    assert.equal(result.status,200,result.code);
+    assert.equal(result.data.quote.totalVnd,total,pricingType);
+  }
+});
+
+test('rental fleet shares five bikes across time rates, overlapping slots and concurrent holds', async()=>{
+  const home=await fixture();
+  const categoryId=(await rentalFixture()).id;
+  const rate=(rentalPeriod,unitPriceVnd)=>({
+    name:'Thuê xe '+rentalPeriod,pricingType:'PER_UNIT',unitLabel:'xe',unitPriceVnd,rentalPeriod,
+    minParticipants:1,maxParticipants:10,participantsPerUnit:2,maxUnits:5,participationMode:'SHARED',
+    terms:{scopeDescription:'Xe đạp đôi tại nhà vườn.'},
+  });
+  const input={title:'Thuê xe đạp đôi',body:'Thuê xe đạp đôi đi dọc con đường làng.',categoryId,
+    defaultPlaceId:home.placeId,defaultDurationMinutes:120,details:{serviceGroup:'ACTIVITY',sessionCapacity:10},
+    initialOffer:rate('HOUR',30000),extraOffers:[rate('DAY',100000),rate('TRIP',50000)]};
+  await assert.rejects(services.create(home.auth,{...input,extraOffers:[{...rate('DAY',100000),maxUnits:6}]},audit()),{code:'SERVICE_OFFER_INVALID'});
+  const draft=await services.create(home.auth,input,audit()),serviceId=draft.service.id;
+  await services.submit(home.auth,serviceId,{...ref(draft),offersToken:draft.offersToken},audit());
+  const f={...home,serviceId,offers:(await services.publicDetail(serviceId)).service.offers};
+  const first=await slot({startsAt:'2037-06-17T04:00:00Z',endsAt:'2037-06-17T06:00:00Z'},f);
+  const second=await slot({startsAt:'2037-06-17T05:00:00Z',endsAt:'2037-06-17T07:00:00Z'},f);
+  const later=await slot({startsAt:'2037-06-17T07:00:00Z',endsAt:'2037-06-17T09:00:00Z'},f);
+  const cart=(s,period,units)=>serviceCart(s,{participants:2,units,offer:f.offers.findIndex(o=>o.rentalPeriod===period)},f);
+  const result=await held(cart(first,'HOUR',2),{session:await account()});
+  assert.equal(result.quote.totalVnd,120000);
+  assert.equal(result.items[0].snapshot.offer.rentalPeriod,'HOUR');
+  const listing=await calendar.publicSlots(serviceId,{from:'2037-06-17T00:00:00Z',to:'2037-06-18T00:00:00Z',participants:2,units:4,page:1,pageSize:20});
+  for(const o of listing.items.find(s=>s.id===second.id).offers){assert.equal(o.remainingUnits,3);assert.equal(o.available,false);}
+  assert.equal(listing.items.find(s=>s.id===later.id).offers[0].remainingUnits,5);
+  const send=(body,session,path='/bookings/quote')=>request(path,{method:'POST',session,body});
+  const reserve=async period=>{
+    const session=await account(),body=cart(second,period,3);
+    const q=await send(body,session);
+    assert.equal(q.data.quote.totalVnd,period==='DAY'?300000:150000);
+    return ()=>send({...body,contact:{name:'Khách thuê xe',phone:'0901234567'},expectedQuoteToken:q.data.quote.token,idempotencyKey:randomUUID()},session,'/bookings');
+  };
+  const day=await reserve('DAY'),trip=await reserve('TRIP');
+  const results=await Promise.all([day(),trip()]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+  assert.equal((await send(cart(first,'HOUR',1),customer)).code,'AVAILABILITY_CONFLICT');
+});
+
+test('direct receipts confirm immediately, preserve separate payments and avoid double entry',async()=>{
+  const owner=await actor(a.owner);
+  for(const amountVnd of [0,255000,850000]){
+    const day=amountVnd===0?12:amountVnd===850000?10:11;
+    const schedule=await slot({startsAt:'2039-10-'+day+'T03:00:00Z',endsAt:'2039-10-'+day+'T05:00:00Z',personCapacity:5,offers:[{offerId:a.offers[0].id,priceOverrideVnd:170000}]});
+    const {items}=serviceCart(schedule,{participants:5});
+    const {quote}=await booking.quoteOffline(owner,{items});
+    assert.equal(quote.totalVnd,850000);
+    const input={items,contact:{name:'Test',phone:'0900000001'},
+      expectedQuoteToken:quote.token,idempotencyKey:randomUUID(),paymentMethod:'BANK_TRANSFER',
+      ...(amountVnd?{initialReceipt:{amountVnd,confirmed:true,externalReference:'fixture-'+day}}:{})};
+    await assert.rejects(booking.recordOffline(owner,{...input,initialReceipt:{amountVnd:100,confirmed:true}},audit()),e=>e.code==='INVALID_REQUEST');
+    await assert.rejects(booking.recordOffline(owner,{...input,initialReceipt:{amountVnd:850001,confirmed:true,externalReference:'over'}},audit()),e=>e.code==='FINANCIAL_CONFLICT');
+    const result=await booking.recordOffline(owner,input,audit());
+    assert.equal(result.booking.status,'CONFIRMED');
+    assert.ok(!result.booking.holdExpiresAt&&!result.payment);
+    assert.equal(result.booking.source,'OFFLINE');
+    assert.equal(result.booking.offlineChannel,'OTHER');
+    assert.equal(result.terms.customerRequest,undefined);
+    if(amountVnd){
+      const ledger=await booking.ledger(owner,{bookingId:result.booking.id});
+      assert.equal(ledger.items[0].source,'OFFLINE');
+    }
+    assert.equal(result.booking.summary.balanceDueVnd,850000-amountVnd);
+    const replay=await booking.recordOffline(owner,input,audit());
+    assert.equal(replay.replayed,true);
+    assert.equal(replay.entries.length,amountVnd?1:0);
+    if(amountVnd)assert.equal(replay.entries[0].paymentMethod,'BANK_TRANSFER');
+    if(amountVnd===255000){
+      const cash={amountVnd:595000,type:'RECEIPT',receiptPurpose:'BALANCE',paymentMethod:'CASH',note:'Cash on arrival',
+        occurredAt:new Date().toISOString(),expectedToken:result.booking.token,idempotencyKey:randomUUID()};
+      const paid=await booking.addEntry(owner,result.booking.id,cash,audit());
+      assert.equal(paid.booking.summary.balanceDueVnd,0);
+      assert.equal(paid.entry.paymentMethod,'CASH');
+      assert.equal((await booking.addEntry(owner,result.booking.id,cash,audit())).entries.length,2);
+    }
+  }
+});
+
+test('household night inventory closes two nights, protects bookings and reopens without checkout overlap',async()=>{
+  const id=a.roomIds[0],auth=a.auth,month='2038-12',days=['2038-12-29','2038-12-30'];
+  const change=open=>calendar.roomNights(auth,id,{month,days,open},audit());
+  const closed=await change(false);
+  assert.deepEqual(closed.nights.slice(-3).map(n=>n.status),['CLOSED','CLOSED','OPEN']);
+  const window={checkInDate:days[0],checkOutDate:'2038-12-31',guests:1};
+  assert.equal((await calendar.roomAvailability(id,window)).available,false);
+  await change(true);
+  assert.equal((await calendar.roomAvailability(id,window)).available,true);
+  const cart=roomCart(days[1]);await held(cart,{session:await account()});
+  await assert.rejects(change(false),e=>e.code==='AVAILABILITY_CONFLICT');
+  const after=await calendar.roomNights(auth,id,{month});
+  assert.deepEqual(after.nights.slice(-3).map(n=>n.status),['OPEN','HELD','OPEN']);
+});
+
+test('offline link enforces ownership, 24 hours, replacement, revoke, retry limits and one guest',async()=>{
+  const host=await actor(a.owner),guest=await actor(customer),second=await actor(other);
+  const {items}=roomCart('2039-11-17');
+  const {quote}=await booking.quoteOffline(host,{items});
+  const result=await booking.recordOffline(host,{items,contact:{name:'Khách riêng',phone:'0900000001'},
+    expectedQuoteToken:quote.token,idempotencyKey:randomUUID()},audit());
+  const id=result.booking.id;
+  const issue=async()=> (await request('/households/me/bookings/'+id+'/link/issue',{method:'POST',session:a.owner})).data.code;
+  const receive=(who,code)=>booking.receiveOrder(who,{code,password},audit());
+  const unavailable=e=>e.code==='LINK_UNAVAILABLE';
+  const snapshot=async()=>JSON.stringify(await Promise.all(['bookings','reservation_sets','financial_entries'].map(async t=>
+    (await pool.query('SELECT * FROM '+t+' WHERE '+(t==='bookings'?'id':'booking_id')+'=?',[id]))[0])));
+  const before=await snapshot();
+  await assert.rejects(booking.manageLink(await actor(b.owner),id,false,audit()),e=>e.code==='FORBIDDEN');
+  await assert.rejects(booking.get(guest,id),e=>e.code==='FORBIDDEN');
+  const old=await issue(),fresh=await issue();
+  assert.notEqual(old,fresh);
+  const [[timing]]=await pool.query('SELECT TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(6),expires_at) ttl FROM offline_booking_links WHERE booking_id=?',[id]);
+  assert.ok(timing.ttl>86380&&timing.ttl<=86400);
+  await assert.rejects(receive(guest,old),unavailable);
+  await assert.rejects(booking.manageLink(await actor(b.owner),id,true,audit()),e=>e.code==='FORBIDDEN');
+  await booking.manageLink(host,id,true,audit());
+  await assert.rejects(receive(guest,fresh),unavailable);
+  const expired=await issue();
+  await pool.query('UPDATE offline_booking_links SET expires_at=UTC_TIMESTAMP() WHERE booking_id=?',[id]);
+  await assert.rejects(receive(guest,expired),unavailable);
+  const blocked=await issue();
+  for(let i=0;i<5;i++)await assert.rejects(receive(guest,old),unavailable);
+  await assert.rejects(receive(guest,blocked),unavailable);
+  const code=await issue();
+  await assert.rejects(booking.receiveOrder(guest,{code,password:'wrong'},audit()),e=>e.code==='LINK_AUTH_FAILED');
+  const results=await Promise.allSettled([guest,second].map(who=>receive(who,code)));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const [winner,loser]=results[0].status==='fulfilled'?[guest,second]:[second,guest];
+  await assert.rejects(receive(winner,code),unavailable);
+  await assert.rejects(booking.manageLink(host,id,false,audit()),e=>e.code==='INVALID_STATE');
+  await assert.rejects(booking.get(loser,id),e=>e.code==='FORBIDDEN');
+  assert.equal((await booking.get(winner,id)).booking.referenceCode,result.booking.referenceCode);
+  assert.ok((await booking.list(winner,{source:'OFFLINE'})).items.some(item=>item.id===id));
+  assert.equal((await booking.get(host,id)).booking.accountLinked,true);
+  assert.equal(await snapshot(),before);
+});
+
+test('pickup purchases reserve inventory, preserve quote price, and share order and receipt APIs', async ()=>{
+  const products=createContentService({repository:createContentRepository(access)}).products;
+  const profile={title:'Mật ong chai',body:'Mật ong đóng chai, nhận trực tiếp tại nhà vườn.',
+    details:{pricingMode:'FIXED',fixedPriceVnd:120000,saleUnit:'BOTTLE',availability:'IN_STOCK',pickupPlaceId:a.placeId},
+    inventory:{unit:'BOTTLE',physicalMinor:3000}};
+  let product=await products.create(a.auth,profile,audit());
+  const id=product.product.id;
+  product=await products.submit(a.auth,id,ref(product),audit());
+  assert.equal((await products.publicDetail(id)).product.availableMinor,3000);
+  const line={productId:id,quantityMinor:2000};
+  const q=await request('/bookings/products/quote',{method:'POST',body:line});
+  assert.equal(q.status,200,q.code);
+  assert.equal(q.data.quote.totalVnd,240000);
+  assert.equal((await products.publicDetail(id)).product.availableMinor,3000);
+  const input={...line,paymentMethod:'AT_HOUSEHOLD',expectedQuoteToken:q.data.quote.token,
+    contact:{name:'Khách nhận tại hộ',phone:'0901234567'}};
+  const replies=await Promise.all([customer,other].map(session=>request('/bookings/products',
+    {method:'POST',session,body:{...input,idempotencyKey:randomUUID()}})));
+  const accepted=replies.find(r=>r.status===201),rejected=replies.find(r=>r.status===409);
+  assert.equal(rejected?.code,'PRODUCT_STOCK_LIMIT',JSON.stringify(replies));
+  assert.ok(accepted);
+  const {booking:order,productItems}=accepted.data;
+  assert.equal(order.firstStartsAt,null);
+  assert.equal(order.status,'CONFIRMED');
+  assert.equal(order.summary.receivedVnd,0);
+  assert.equal(productItems[0].quantityMinor,2000);
+  assert.equal((await products.detail(a.auth,id)).inventory.committedMinor,2000);
+  await assert.rejects(()=>products.inventory(a.auth,id,{unit:'BOTTLE',physicalMinor:1000,expectedPhysicalMinor:3000},audit()),
+    {code:'PRODUCT_STOCK_COMMITTED'});
+  product=await products.save(a.auth,id,{...profile,inventory:undefined,details:{...profile.details,fixedPriceVnd:150000},...ref(product)},audit());
+  await products.submit(a.auth,id,ref(product),audit());
+  for(const [path,session] of [[`/admin/bookings/${order.id}`,admin],[`/households/me/bookings/${order.id}`,a.owner],
+    [`/bookings/${order.id}`,replies[0]===accepted?customer:other]]){
+    const view=await request(path,{session});
+    assert.equal(view.status,200,view.code);
+    assert.equal(view.data.booking.referenceCode,order.referenceCode);
+    assert.equal(view.data.productItems[0].unitPriceVnd,120000);
+  }
+  const received=await entry(accepted.data,{type:'RECEIPT',amountVnd:240000,receiptPurpose:'BALANCE',paymentMethod:'CASH'});
+  assert.equal(received.status,201,received.code);
+  const outcome=await request(`/households/me/bookings/${order.id}/complete`,{session:a.owner,method:'POST',body:command(received.data)});
+  assert.equal(outcome.status,200,outcome.code);
+  assert.equal(outcome.data.booking.status,'COMPLETED');
+  assert.equal(outcome.data.booking.summary.receivedVnd,240000);
+  const paidProducts=await request('/admin/bookings',{session:admin,query:{orderKind:'PRODUCT',paymentStatus:'PAID',householdId:a.householdId}});
+  assert.equal(paidProducts.status,200,paidProducts.code);
+  assert.ok(paidProducts.data.items.some(row=>row.id===order.id&&row.status==='COMPLETED'));
+  assert.deepEqual((await products.detail(a.auth,id)).inventory,{unit:'BOTTLE',physicalMinor:1000,heldMinor:0,committedMinor:0,availableMinor:1000});
+  const retry=await request(`/households/me/bookings/${order.id}/complete`,{session:a.owner,method:'POST',body:command(outcome.data)});
+  assert.equal(retry.status,409);
+  assert.equal((await products.detail(a.auth,id)).inventory.physicalMinor,1000);
+});
+
+test('product purchase cancellation releases fractional inventory and keeps reference prices informational', async ()=>{
+  const products=createContentService({repository:createContentRepository(access)}).products;
+  const profile={title:'Trái cây tính theo kg',body:'Trái cây được nhận ngay tại nhà vườn của hộ.',
+    details:{pricingMode:'FIXED',fixedPriceVnd:50000,saleUnit:'KG',availability:'IN_STOCK'},
+    inventory:{unit:'KG',physicalMinor:1250}};
+  let product=await products.create(b.auth,profile,audit());
+  const {id}=product.product;
+  product=await products.submit(b.auth,id,ref(product),audit());
+  const customerAuth=await actor(customer);
+  const line={productId:id,quantityMinor:1250};
+  const {quote}=await booking.quoteProduct(customerAuth,line);
+  assert.equal(quote.totalVnd,62500);
+  const input={...line,contact:{name:'Khách kiểm thử',phone:'0901234567'},paymentMethod:'AT_HOUSEHOLD',
+    expectedQuoteToken:quote.token,idempotencyKey:randomUUID()};
+  const purchase=await booking.buyProduct(customerAuth,input,audit());
+  assert.equal((await booking.buyProduct(customerAuth,input,audit())).booking.id,purchase.booking.id);
+  assert.equal((await products.publicDetail(id)).product.purchaseState,'SOLD_OUT');
+  const cancelled=await booking.cancellation(customerAuth,purchase.booking.id,'request',null,
+      {...command(purchase),idempotencyKey:randomUUID()},audit());
+  assert.equal((await products.publicDetail(id)).product.availableMinor,0);
+  const after=await booking.cancellation(b.auth,purchase.booking.id,'confirm',cancelled.booking.pendingCancellation.id,
+      {...command(cancelled),idempotencyKey:randomUUID()},audit());
+  assert.equal(after.booking.status,'CANCELLED');
+  assert.equal((await products.publicDetail(id)).product.availableMinor,1250);
+  product=await products.save(b.auth,id,{title:profile.title,body:profile.body,...ref(product),
+    details:{referencePriceVnd:60000,priceUnit:'kg',availability:'IN_STOCK'}},audit());
+  await products.submit(b.auth,id,ref(product),audit());
+  const listing=(await products.publicDetail(id)).product;
+  assert.equal(listing.pricingMode,'REFERENCE');
+  assert.equal(listing.purchaseState,'CONTACT');
+  await assert.rejects(()=>booking.quoteProduct(customerAuth,line),{code:'PRODUCT_NOT_FOR_SALE'});
+});
+
+test('unpaid product bank checkout expires and releases stock without making a transfer', async t=>{
+  const provider=createSePayPollingProvider({production:true,accountId:randomUUID(),token:'x'.repeat(64),
+    expectedAccountNumber:'00000000001',expectedHolder:'TEST FIXTURE'});
+  provider.verify({data:{id:provider.accountId,account_number:'00000000001',bank_short_name:'VietinBank',
+    bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  provider.sync.status='HEALTHY';
+  const clock={now:new Date()};
+  const {service}=await providerFixture(t,provider,clock,{fulfillment:true});
+  const products=createContentService({repository:createContentRepository(access)}).products;
+  let product=await products.create(b.auth,{title:'Mật ong thử giữ hàng',body:'Dùng kiểm tra tạo đơn chưa thanh toán và hết hạn.',
+    details:{pricingMode:'FIXED',fixedPriceVnd:120000,saleUnit:'BOTTLE',availability:'IN_STOCK'},
+    inventory:{unit:'BOTTLE',physicalMinor:3000}},audit());
+  const productId=product.product.id;
+  product=await products.submit(b.auth,productId,ref(product),audit());
+  const auth=await actor(await account()),line={productId,quantityMinor:2000};
+  const {quote}=await service.quoteProduct(auth,line);
+  assert.equal(quote.bankTransferAvailable,true);
+  const pending=await service.buyProduct(auth,{...line,paymentMethod:'BANK_TRANSFER',expectedQuoteToken:quote.token,
+    idempotencyKey:randomUUID(),contact:{name:'Khách kiểm thử',phone:'0901234567'}},audit());
+  assert.equal(pending.booking.status,'PENDING');
+  assert.equal(pending.payment.intents[0].requiredVnd,240000);
+  assert.equal(pending.payment.intents[0].mode,'FULL');
+  assert.equal((await products.detail(b.auth,productId)).inventory.heldMinor,2000);
+  clock.now=new Date(Date.parse(pending.booking.holdExpiresAt)+1000);
+  const expired=await service.get(auth,pending.booking.id);
+  assert.equal(expired.booking.status,'EXPIRED');
+  assert.equal(expired.payment.transactions.length,0);
+  assert.equal((await products.publicDetail(productId)).product.availableMinor,3000);
+});
+
+test('eight-seat sessions distinguish shared occupancy from a reserved exclusive offer',async t=>{
+  const home=await fixture(), s=await slot({personCapacity:8},home);
+  const firstGuest=await account(), secondGuest=await account();
+  const readCapacity=async(target=s)=>{
+    const publicView=(await calendar.publicSlots(home.serviceId,{from:target.startsAt,to:target.endsAt},{slotId:target.id})).items[0];
+    const hostView=await calendar.getSlot(home.auth,target.id);
+    assert.equal(hostView.slot.remaining,publicView.remainingCapacity);
+    assert.equal(hostView.slot.remainingSeats,publicView.remainingSeats);
+    return {publicView,hostView};
+  };
+  const remaining=async(value)=>{
+    const {publicView}=await readCapacity();
+    assert.equal(publicView.remainingCapacity,value);
+    assert.equal(publicView.remainingSeats,value);
+  };
+  const one=await confirm(await held(serviceCart(s,{participants:1},home),{session:firstGuest}),home.owner);
+  assert.equal(one.items[0].isExclusive,false);
+  await remaining(7);
+  const three=await confirm(await held(serviceCart(s,{participants:3},home),{session:secondGuest}),home.owner);
+  assert.equal(three.items[0].isExclusive,false);
+  await remaining(4);
+  const exclusiveQuote=await request('/bookings/quote',{session:secondGuest,method:'POST',body:serviceCart(s,{offer:1,participants:1},home)});
+  assert.equal(exclusiveQuote.availability.reason,'EXCLUSIVE_UNAVAILABLE');
+  for(const [participants,session] of [[2,firstGuest],[2,secondGuest]]){
+    await confirm(await held(serviceCart(s,{participants},home),{session}),home.owner);
+  }
+  await remaining(0);
+  assert.equal((await readCapacity()).hostView.slot.bookability,'FULL');
+  const canceled=await request(`/households/me/bookings/${one.booking.id}/cancel`,
+    {session:home.owner,method:'POST',body:command(one)});
+  assert.equal(canceled.status,200,canceled.code);
+  await remaining(1);
+
+  const racing=serviceCart(s,{participants:1},home),holders=[firstGuest,secondGuest];
+  const quotes=await Promise.all(holders.map(async session=>(await booking.quote(await actor(session),racing)).quote));
+  const results=await Promise.all(holders.map(async (session,index)=>{
+    return {session,reply:await request('/bookings',{method:'POST',session,body:{...racing,expectedQuoteToken:quotes[index].token,
+      contact:{name:'Khách kiểm tra đồng thời',phone:'0901234567'},idempotencyKey:randomUUID()}})};
+  }));
+  assert.deepEqual(results.map(r=>r.reply.status).sort(),[201,409]);
+  await remaining(0);
+  const winner=results.find(r=>r.reply.status===201);
+  const bank=createSePayPollingProvider({production:true,accountId:randomUUID(),token:'x'.repeat(64),
+    expectedAccountNumber:'00000000001',expectedHolder:'TEST FIXTURE'});
+  bank.verify({data:{id:bank.accountId,account_number:'00000000001',bank_short_name:'VietinBank',
+    bank_bin:'970415',account_holder_name:'TEST FIXTURE',active:1}});
+  bank.sync.status='HEALTHY';
+  const clock={now:new Date()};
+  const {service}=await providerFixture(t,bank,clock,{fulfillment:true});
+  async function moveDeadlineToPast(bookingId){
+    await pool.execute('UPDATE bookings SET hold_expires_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?',[bookingId]);
+    await pool.execute('UPDATE reservation_sets SET hold_started_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 MINUTE),expires_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE booking_id=?',[bookingId]);
+  }
+  await moveDeadlineToPast(winner.reply.data.booking.id);
+  await remaining(1);
+  const bankCart={...racing,paymentMethod:'BANK_TRANSFER'};
+  const customerAuth=await actor(firstGuest), quote=(await service.quote(customerAuth,bankCart)).quote;
+  const pending=await service.hold(customerAuth,{...bankCart,expectedQuoteToken:quote.token,paymentMode:'FULL',
+    contact:{name:'Khách kiểm tra hạn',phone:'0901234567'},idempotencyKey:randomUUID()},audit());
+  assert.equal(pending.booking.status,'PENDING');
+  assert.equal(pending.payment.intents.length,1);
+  await remaining(0);
+  await moveDeadlineToPast(pending.booking.id);
+  await remaining(1);
+  assert.equal((await service.get(customerAuth,pending.booking.id)).booking.status,'EXPIRED');
+
+  const limitedOffer=(await services.createOffer(home.auth,home.serviceId,{
+    name:'Một khách mỗi đơn',pricingType:'PER_PERSON',unitPriceVnd:50000,minParticipants:1,maxParticipants:1,
+    terms:{scopeDescription:'Giá của một khách cho mỗi lượt đặt.'},
+  },audit())).offer;
+  assert.equal(limitedOffer.participationMode,'SHARED');
+  const limited=await slot({personCapacity:8,offers:[{offerId:limitedOffer.id}]},home);
+  const limitedCart={householdId:home.householdId,items:[{kind:'SERVICE',slotId:limited.id,offerId:limitedOffer.id,participants:1}]};
+  await confirm(await held(limitedCart,{session:firstGuest}),home.owner);
+  const limits=(await readCapacity(limited)).publicView;
+  assert.equal(limits.remainingSeats,7);
+  assert.equal(limits.remainingCapacity,1);
+
+  const reserved=await slot({personCapacity:8},home);
+  const dedicated=await confirm(await held(serviceCart(reserved,{offer:1,participants:1},home),{session:firstGuest}),home.owner);
+  assert.equal(dedicated.items[0].isExclusive,true);
+  const {publicView,hostView}=await readCapacity(reserved);
+  assert.equal(publicView.remainingCapacity,0);
+  assert.ok(publicView.offers.every(o=>o.unavailableReason==='EXCLUSIVE_BOOKED'));
+  assert.equal(hostView.slot.bookability,'EXCLUSIVE_BOOKED');
+  assert.equal(hostView.hasExclusiveReservation,true);
+  assert.equal((await request('/bookings/quote',{session:secondGuest,method:'POST',
+    body:serviceCart(reserved,{participants:1},home)})).availability.reason,'EXCLUSIVE_BOOKED');
 });

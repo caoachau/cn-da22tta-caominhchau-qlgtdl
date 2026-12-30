@@ -4,6 +4,8 @@ import { markChange, userAudience } from '../shared/realtime.js';
 import { createIdempotencyQueries } from '../shared/idempotency.js';
 import { publishedOfferMatchSql } from '../services/repository.js';
 import { moderationAction } from './moderation.js';
+import { createProductInventoryQueries } from './product-inventory.js';
+import { AppError } from '../shared/errors.js';
 
 export const contentKinds = Object.freeze({
   households: { table: 'households', column: 'household_profile_id', type: 'HOUSEHOLD' },
@@ -14,10 +16,13 @@ export const contentKinds = Object.freeze({
 });
 const definition = kind => { const item = contentKinds[kind]; if (!item) throw new TypeError('Unknown content kind'); return item; };
 const moderationDefinition=kind=>kind==='articles'?{table:'cultural_articles',column:'article_id',type:'ARTICLE'}:definition(kind);
-function queries(connection) {
+export function createContentQueries(connection,{productOrders=true}={}) {
   const execute = (sql, values = []) => connection.execute({ sql, timeout: 10000 }, values);
   const first = async (sql, values) => (await execute(sql, values))[0][0] ?? null;
+  const rows = async (sql, values) => (await execute(sql, values))[0];
   return {
+    ...createProductInventoryQueries(execute,rows,first),
+    ...(!productOrders?{productStock:async()=>null,saveProductStock:async()=>{throw new AppError('NOT_FOUND');}}:{}),
     ...createCatalogQueries(connection),
     ...createIdempotencyQueries(connection),
     async moderationTarget(kind,id,lock=false){
@@ -41,6 +46,7 @@ function queries(connection) {
       const [[count]]=await execute(`SELECT COUNT(*) total ${joins} ${where}`,values);
       const [rows]=await execute(`SELECT t.id,t.visibility,t.published_revision_id,t.archived_at,h.id household_id,
         r.id revision_id,r.title,r.body,r.status,COALESCE(hp.title,u.display_name) household_title,
+        ${kind==='products'?'r.details,t.supply_status,':''}
         m.id moderation_id,m.after_data,m.reason ${joins} ${where} ORDER BY t.id DESC LIMIT ${input.pageSize} OFFSET ${(input.page-1)*input.pageSize}`,values);
       return {rows,total:Number(count.total)};
     },
@@ -55,6 +61,11 @@ function queries(connection) {
       await execute('INSERT INTO notifications (user_id,event_key,event_type,title,body,navigation) VALUES (?,?,?,?,?,?)',
         [ownerId,`moderation:${requestId}`,'CONTENT_REVIEW',hidden?'Admin đã tạm ẩn nội dung':'Admin đã gỡ hạn chế nội dung',reason,JSON.stringify(navigation)]);
       markChange(connection,userAudience(ownerId),'profiles','notifications');
+    },
+    productAvailabilityChanged: ownerId=>{
+      markChange(connection,'public','catalog');
+      markChange(connection,userAudience(ownerId),'profiles');
+      markChange(connection,'admin','profiles');
     },
     productReviewed: ownerId => markChange(connection, userAudience(ownerId), 'profiles'),
     adminRevision: revisionId => first("SELECT * FROM content_revisions WHERE id=? AND content_type IN ('HOUSEHOLD','PLACE','ROOM','SERVICE','PRODUCT') AND submitted_at IS NOT NULL AND status<>'DRAFT'", [revisionId]),
@@ -93,6 +104,7 @@ function queries(connection) {
         WHERE r.${column}=?`, [resourceId]);
       await execute(`DELETE FROM content_revisions WHERE ${column}=?`, [resourceId]);
       if (kind === 'services') await execute('DELETE FROM service_offers WHERE service_id=?', [resourceId]);
+      if (kind === 'products'&&productOrders) await execute('DELETE FROM product_inventory WHERE product_id=?', [resourceId]);
       await execute(`DELETE FROM ${table} WHERE id=?`, [resourceId]);
       return true;
     },
@@ -112,6 +124,7 @@ function queries(connection) {
           AND ${publishedOfferMatchSql}))`;
       }
       if (kind === 'products') {
+        extra = "AND t.archived_at IS NULL AND t.visibility='VISIBLE'";
         joins += ' LEFT JOIN categories pc ON pc.id=t.category_id';
         extra += ' AND (t.category_id IS NULL OR pc.is_active=1)';
       }
@@ -144,6 +157,7 @@ function queries(connection) {
     },
     async setProductStatus(id, input) {
       await execute('UPDATE local_products SET supply_status=?,visibility=? WHERE id=?', [input.supplyStatus, input.visibility, id]);
+      markChange(connection,'public','catalog');
     },
     async publishProduct(id, revisionId, details) {
       await execute('UPDATE local_products SET published_revision_id=?,category_id=?,reference_price_vnd=?,price_unit=? WHERE id=?',
@@ -160,7 +174,7 @@ function queries(connection) {
         LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}`, [id]);
       return {rows, total: Number(total)};
     },
-    async productsPage(mode, input, householdId) {
+    async productsPage(mode, input, householdId, lock=false) {
       const scoped = householdId ?? input.householdId;
       const where = scoped ? ['p.household_id=?'] : [];
       const args = scoped ? [scoped] : [];
@@ -180,12 +194,17 @@ function queries(connection) {
       }
       if (mode === 'public') {
         const locality = "JSON_UNQUOTE(JSON_EXTRACT(hr.details,'$.locality')) COLLATE utf8mb4_0900_ai_ci";
-        columns = `p.*,r.title,r.body,r.reviewed_at,hr.title household_title,${locality} locality`;
+        columns = `p.*,r.title,r.body,r.details,r.reviewed_at,hr.title household_title,
+          pc.name category_name, JSON_UNQUOTE(JSON_EXTRACT(hr.details,'$.contact_phone')) contact_phone,
+          JSON_UNQUOTE(JSON_EXTRACT(r.details,'$.availability')) availability,
+          COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(r.details,'$.pickup')),''),JSON_UNQUOTE(JSON_EXTRACT(hr.details,'$.address'))) pickup,
+          JSON_UNQUOTE(JSON_EXTRACT(hr.details,'$.address')) household_address,
+          (SELECT cp.operation_status FROM cooperation_profiles cp WHERE cp.household_id=h.id) operation_status,${locality} locality`;
         from += ` JOIN content_revisions r ON r.id=p.published_revision_id AND r.status='APPROVED'
           JOIN households h ON h.id=p.household_id JOIN users u ON u.id=h.owner_user_id
           JOIN content_revisions hr ON hr.id=h.published_revision_id AND hr.status='APPROVED'
           LEFT JOIN categories pc ON pc.id=p.category_id`;
-        where.push("p.supply_status='AVAILABLE' AND p.visibility='VISIBLE' AND p.archived_at IS NULL",
+        where.push("p.supply_status IN ('AVAILABLE','COMING_SOON','OUT_OF_SEASON','DISCONTINUED') AND p.visibility='VISIBLE' AND p.archived_at IS NULL",
           "h.approval_status='APPROVED' AND h.visibility='VISIBLE' AND h.archived_at IS NULL",
           "u.status='ACTIVE' AND u.disabled_at IS NULL AND u.role='HOUSEHOLD'",
           '(p.category_id IS NULL OR pc.is_active=1)');
@@ -199,11 +218,11 @@ function queries(connection) {
       const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
       const [{ total }] = (await execute(`SELECT COUNT(*) total ${from} ${filter}`, args))[0];
       const order = mode === 'review' ? 'r.submitted_at DESC,r.id DESC' : 'p.id DESC';
-      const [rows] = await execute(`SELECT ${columns} ${from} ${filter} ORDER BY ${order} LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}`, args);
+      const [rows] = await execute(`SELECT ${columns} ${from} ${filter} ORDER BY ${order} LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}${lock?' FOR UPDATE':''}`, args);
       return {rows, total: Number(total)};
     },
   };
 }
-export function createContentRepository(database) {
-  return { read: work => database.withConnection(c => work(queries(c))), transaction: work => database.transaction(c => work(queries(c))) };
+export function createContentRepository(database,features) {
+  return { read: work => database.withConnection(c => work(createContentQueries(c,features))), transaction: work => database.transaction(c => work(createContentQueries(c,features))) };
 }

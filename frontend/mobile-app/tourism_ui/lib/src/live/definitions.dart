@@ -1,8 +1,9 @@
+import '../data.dart' show money;
 import 'api.dart';
 import 'common.dart';
 
 enum ResourceKind {
-  place('places', 'place', 'Điểm phục vụ'),
+  place('places', 'place', 'Nơi đón khách'),
   room('rooms', 'room', 'Phòng lưu trú'),
   service('services', 'service', 'Dịch vụ / trải nghiệm'),
   product('products', 'product', 'Sản phẩm địa phương');
@@ -99,8 +100,37 @@ const householdFields = [
     maxItems: 20,
   ),
 ];
+const productSupply = {
+  'IN_STOCK': 'Đang có sẵn',
+  'ASK': 'Cần hỏi trước',
+  'SEASONAL': 'Theo mùa',
+  'OUT_OF_STOCK': 'Tạm hết',
+};
 List<FieldSpec> resourceFields(ResourceKind kind, {bool create = false}) => [
-  ...profileFields,
+  if (kind == ResourceKind.place)
+    ...profileFields
+  else ...[
+    FieldSpec(
+      'title',
+      switch (kind) {
+        ResourceKind.product => 'Tên sản phẩm',
+        ResourceKind.room => 'Tên phòng',
+        _ => 'Tên dịch vụ',
+      },
+      required: true,
+      minLength: 3,
+      maxLength: 200,
+    ),
+    const FieldSpec(
+      'body',
+      'Mô tả',
+      kind: InputKind.paragraph,
+      required: true,
+      minLength: 20,
+      maxLength: 20000,
+      hint: 'Ít nhất 20 ký tự. Nêu những điều khách cần biết.',
+    ),
+  ],
   if (kind == ResourceKind.product) ...const [
     FieldSpec(
       'details.categoryId',
@@ -113,17 +143,52 @@ List<FieldSpec> resourceFields(ResourceKind kind, {bool create = false}) => [
       ),
     ),
     FieldSpec(
-      'details.referencePriceVnd',
-      'Giá tham khảo (đồng)',
-      kind: InputKind.integer,
-      min: 0,
-      max: 999999999999999,
+      'priceMode', 'Cách bán', kind: InputKind.choice, required: true,
+      choices: {'FIXED': 'Giá bán cố định', 'REFERENCE': 'Giá tham khảo', 'CONTACT': 'Liên hệ để biết giá'},
     ),
     FieldSpec(
-      'details.priceUnit',
-      'Đơn vị tính',
-      maxLength: 60,
-      hint: 'Ví dụ chai, kg, hộp',
+      'details.fixedPriceVnd', 'Giá bán (đồng)', kind: InputKind.integer,
+      showWhenKey: 'priceMode', showWhenValue: 'FIXED', required: true,
+      min: 1, max: 999999999999999,
+    ),
+    FieldSpec(
+      'details.saleUnit', 'Đơn vị bán', kind: InputKind.choice,
+      showWhenKey: 'priceMode', showWhenValue: 'FIXED', required: true,
+      choices: productUnitLabels,
+    ),
+    FieldSpec(
+      'physicalCount', 'Số lượng vật lý đang có',
+      showWhenKey: 'priceMode', showWhenValue: 'FIXED',
+      hint: 'Kg hoặc lít có thể nhập đến 3 chữ số lẻ, ví dụ 1,25.',
+    ),
+    FieldSpec(
+      'details.referencePriceVnd', 'Giá tham khảo (đồng)',
+      showWhenKey: 'priceMode', showWhenValue: 'REFERENCE', required: true,
+      kind: InputKind.integer, min: 1, max: 999999999999999,
+    ),
+    FieldSpec(
+      'details.priceUnit', 'Đơn vị tham khảo',
+      showWhenKey: 'priceMode', showWhenValue: 'REFERENCE', required: true,
+      maxLength: 60, suggestions: ['chai', 'kg', 'hộp', 'lít', 'gói'],
+    ),
+    FieldSpec(
+      'details.availability',
+      'Khả năng cung cấp',
+      kind: InputKind.choice,
+      choices: productSupply,
+    ),
+    FieldSpec('pickupMode','Nơi nhận',kind:InputKind.choice,choices:{'HOME':'Tại địa chỉ hộ','PLACE':'Tại nơi đón khách','OTHER':'Địa điểm đã nhập'}),
+    FieldSpec(
+      'details.pickupPlaceId','Điểm nhận sản phẩm',
+      kind: InputKind.reference, source: ReferenceSource('/households/me/places'),
+      showWhenKey:'pickupMode', showWhenValue:'PLACE', required:true,
+    ),
+    FieldSpec(
+      'details.pickup',
+      'Nơi nhận',
+      showWhenKey:'pickupMode',showWhenValue:'OTHER',required:true,
+      maxLength: 300,
+      hint: 'Nhập địa điểm nhận sản phẩm.',
     ),
   ],
   if (kind == ResourceKind.place) ...const [
@@ -260,7 +325,8 @@ List<FieldSpec> resourceFields(ResourceKind kind, {bool create = false}) => [
     ),
     FieldSpec(
       'details.participationConditions',
-      'Điều kiện tham gia',
+      'Yêu cầu đối với khách',
+      hint: 'Ví dụ, trẻ em cần có người lớn đi cùng.',
       kind: InputKind.lines,
       advanced: true,
       maxItems: 20,
@@ -268,7 +334,8 @@ List<FieldSpec> resourceFields(ResourceKind kind, {bool create = false}) => [
     ),
     FieldSpec(
       'details.preparationNotes',
-      'Khách cần chuẩn bị',
+      'Những thứ khách cần mang theo',
+      hint: 'Ví dụ, nón và nước uống.',
       kind: InputKind.lines,
       advanced: true,
       maxItems: 20,
@@ -278,6 +345,9 @@ List<FieldSpec> resourceFields(ResourceKind kind, {bool create = false}) => [
 ];
 
 const _basicPricingTypes = {
+  'PER_UNIT',
+  'PER_HOUR',
+  'PER_TRIP',
   'PER_PERSON',
   'PER_GROUP',
   'TOUR_GROUP',
@@ -293,57 +363,63 @@ const initialServicePricingFields = [
     required: true,
     mealChoices: true,
     choices: {
-      'PER_PERSON': 'Khách ghép · tính theo người',
-      'PER_GROUP': 'Thuê riêng · tính cho cả nhóm',
-      'TOUR_GROUP': 'Đoàn khách · giá trọn gói cho đoàn',
-      'OTHER': 'Khác · tự nhập tên và giá',
-      'MENU': 'Đặt món · khách chọn theo thực đơn',
-      'HOST_CHOICE': 'Đặt món · hộ lên món cho cả nhóm',
+      'PER_PERSON': 'Tính tiền theo từng người',
+      'PER_UNIT': 'Theo đơn vị thuê',
+      'PER_HOUR': 'Theo giờ sử dụng',
+      'PER_TRIP': 'Theo chuyến',
+      'MENU': 'Khách gọi món nào, tính món đó',
+      'HOST_CHOICE': 'Hộ lên món cho cả nhóm',
     },
   ),
   FieldSpec(
-    'quickOffer.customName',
-    'Tên cách đặt',
-    required: true,
-    maxLength: 150,
+    'quickOffer.exclusive',
+    'Chỉ phục vụ một nhóm mỗi buổi',
+    kind: InputKind.toggle,
+    hint: 'Chỉ bật khi muốn khách đặt riêng cả buổi.',
     showWhenKey: 'quickOffer.pricingType',
-    showWhenValue: 'OTHER',
+    showWhenValue: {'PER_PERSON', 'PER_GROUP', 'TOUR_GROUP', 'OTHER', 'MENU', 'HOST_CHOICE'},
   ),
   FieldSpec(
-    'quickOffer.customBasis',
-    'Tính tiền theo',
-    kind: InputKind.choice,
+    'quickOffer.unitLabel',
+    'Đơn vị thuê (xe, bộ, thuyền)',
     required: true,
-    choices: {
-      'PER_PERSON': 'Mỗi khách',
-      'PER_GROUP': 'Mỗi nhóm',
-      'FIXED_PACKAGE': 'Trọn gói',
-    },
+    maxLength: 60,
     showWhenKey: 'quickOffer.pricingType',
-    showWhenValue: 'OTHER',
+    showWhenValue: 'PER_UNIT',
+  ),
+  FieldSpec(
+    'quickOffer.maxUnits',
+    'Số đơn vị có thể cho thuê',
+    kind: InputKind.integer,
+    required: true,
+    min: 1,
+    max: 100000,
+    showWhenKey: 'quickOffer.pricingType',
+    showWhenValue: 'PER_UNIT',
+  ),
+  FieldSpec(
+    'quickOffer.participantsPerUnit',
+    'Số người tối đa mỗi đơn vị',
+    kind: InputKind.integer,
+    required: true,
+    min: 1,
+    max: 100000,
+    showWhenKey: 'quickOffer.pricingType',
+    showWhenValue: 'PER_UNIT',
   ),
   FieldSpec(
     'quickOffer.unitPriceVnd',
     'Mức giá (VND)',
     kind: InputKind.integer,
     required: true,
-    hint: 'Với thực đơn tính tiền theo từng món, nhập 0 nếu không thu thêm theo người.',
-    showWhenKey: 'quickOffer.pricingType',
-    showWhenValue: _basicPricingTypes,
-  ),
-  FieldSpec(
-    'quickOffer.minParticipants',
-    'Số khách ít nhất mỗi lượt đặt',
-    kind: InputKind.integer,
-    required: true,
-    min: 1,
-    max: 100000,
+
     showWhenKey: 'quickOffer.pricingType',
     showWhenValue: _basicPricingTypes,
   ),
   FieldSpec(
     'quickOffer.maxParticipants',
-    'Số khách nhiều nhất mỗi lượt đặt',
+    'Số khách tối đa mỗi buổi',
+
     kind: InputKind.integer,
     required: true,
     min: 1,
@@ -353,9 +429,9 @@ const initialServicePricingFields = [
   ),
   FieldSpec(
     'quickOffer.scopeDescription',
-    'Mức giá bao gồm những gì?',
+    'Nội dung phục vụ',
+    hint: 'Nếu đã ghi trong mô tả, có thể để trống.',
     kind: InputKind.paragraph,
-    required: true,
     minLength: 10,
     maxLength: 2000,
     showWhenKey: 'quickOffer.pricingType',
@@ -374,18 +450,22 @@ const initialServicePricingFields = [
 Json? initialServiceOffer(Json input) {
   final quick = object(input['quickOffer']), pricing = quick['pricingType'];
   if (!_basicPricingTypes.contains(pricing)) return null;
-  final group = pricing == 'PER_GROUP' || pricing == 'TOUR_GROUP';
+  final exclusive = quick['exclusive'] == true &&
+      !const {'PER_UNIT', 'PER_HOUR', 'PER_TRIP'}.contains(pricing);
   final meal = pricing == 'MENU' || pricing == 'HOST_CHOICE';
   return {
     'name': switch (pricing) {
-      'MENU' => 'Tự chọn món theo thực đơn',
-      'HOST_CHOICE' => 'Hộ lên món cho cả nhóm',
-      'PER_GROUP' => 'Thuê riêng theo nhóm',
+      'MENU' => 'Gọi món theo thực đơn',
+      'HOST_CHOICE' => 'Bữa ăn gia đình',
+      'PER_GROUP' => exclusive ? 'Thuê riêng theo nhóm' : 'Tính giá theo nhóm',
       'TOUR_GROUP' => 'Đoàn khách trọn gói',
       'OTHER' => quick['customName'],
-      _ => 'Khách ghép theo người',
+      'PER_UNIT' => 'Thuê theo ${quick['unitLabel']}',
+      'PER_HOUR' => 'Thuê theo giờ',
+      'PER_TRIP' => 'Theo chuyến',
+      _ => 'Tham gia theo người',
     },
-    'participationMode': group ? 'EXCLUSIVE' : 'SHARED',
+    'participationMode': exclusive ? 'EXCLUSIVE' : 'SHARED',
     'pricingType': meal
         ? 'PER_PERSON'
         : pricing == 'TOUR_GROUP'
@@ -393,10 +473,22 @@ Json? initialServiceOffer(Json input) {
         : pricing == 'OTHER'
         ? quick['customBasis']
         : pricing,
-    'unitPriceVnd': quick['unitPriceVnd'],
-    'minParticipants': quick['minParticipants'],
+    'unitPriceVnd': pricing == 'MENU' ? 0 : quick['unitPriceVnd'],
+    if (pricing == 'PER_UNIT') ...{
+      for (final key in ['unitLabel', 'maxUnits', 'participantsPerUnit'])
+        key: quick[key],
+    },
+    'minParticipants': 1,
     'maxParticipants': quick['maxParticipants'],
-    'terms': {'scopeDescription': quick['scopeDescription']},
+    'terms': {
+      'scopeDescription':
+          quick['scopeDescription'] ??
+          (pricing == 'MENU'
+              ? 'Tính tiền theo các món khách chọn.'
+              : String.fromCharCodes(
+                  (input['body'] as String? ?? '').runes.take(1000),
+                )),
+    },
     if (meal) 'mealMode': pricing,
     if (pricing == 'MENU') 'addons': records(quick['addons']),
     'isActive': true,
@@ -410,36 +502,65 @@ Json profileDefaults(
 }) => {
   if (kind == ResourceKind.place)
     'details': {
-      for (final key in ['address', 'locality', 'contactPhone'])
+      for (final key in ['address', 'locality', 'contactPhone', 'directions'])
         if (householdDetails[key] != null) key: householdDetails[key],
     },
+  if (kind == ResourceKind.product) ...{
+    'priceMode': 'CONTACT','pickupMode':'HOME',
+    'details': {'availability': 'ASK'},
+  },
   if (kind == ResourceKind.room) ...{
     'placeId': ?placeId,
-    'maxGuests': 2,
+
     'checkInTime': '14:00',
     'checkOutTime': '12:00',
   },
-  if (kind == ResourceKind.service) ...{
-    'defaultPlaceId': ?placeId,
-    'defaultDurationMinutes': 120,
-  },
+  if (kind == ResourceKind.service) ...{'defaultPlaceId': ?placeId},
 };
-Json profilePayload(
-  ResourceKind kind,
-  Json input, {
-  Json previous = const {},
-}) => kind == ResourceKind.place && at(previous, 'details.coordinates') != null
-    ? {
-        ...input,
-        'details': {
-          ...object(input['details']),
-          'coordinates': at(previous, 'details.coordinates'),
+Json profilePayload(ResourceKind kind, Json input, {Json previous = const {}}) {
+  if (kind == ResourceKind.product) {
+    final details = {...object(input['details'])}
+      ..removeWhere((_, v) => v == null);
+    final pricing = input['priceMode']?.toString() ?? 'CONTACT';
+    details['pricingMode'] = pricing;
+    if (input['pickupMode'] != 'OTHER' || pricing == 'FIXED') details.remove('pickup');
+    if (input['pickupMode'] != 'PLACE') details.remove('pickupPlaceId');
+    if (pricing != 'REFERENCE') {
+      details.remove('priceUnit');
+      details.remove('referencePriceVnd');
+    }
+    if (pricing != 'FIXED') {
+      details.remove('saleUnit');
+      details.remove('fixedPriceVnd');
+    }
+    final unit = details['saleUnit'];
+    final count = input['physicalCount'];
+    final current = object(previous['inventory']);
+    final physical = parseProductQuantity(count?.toString() ?? '', unit);
+    return {
+      ...({...input}..remove('priceMode')..remove('pickupMode')..remove('physicalCount')),
+      if (pricing == 'FIXED' && physical != null &&
+          (current['physicalMinor'] != physical || current['unit'] != unit))
+        'inventory': {'unit': unit, 'physicalMinor': physical,
+          if (current['physicalMinor'] != null) 'expectedPhysicalMinor': current['physicalMinor'],
         },
-      }
-    : input;
+      'details': details,
+    };
+  }
+  return kind == ResourceKind.place &&
+          at(previous, 'details.coordinates') != null
+      ? {
+          ...input,
+          'details': {
+            ...object(input['details']),
+            'coordinates': at(previous, 'details.coordinates'),
+          },
+        }
+      : input;
+}
 
 const offerFields = [
-  FieldSpec('name', 'Tên phương thức bán', required: true, maxLength: 150),
+  FieldSpec('name', 'Tên cách khách đặt', required: true, maxLength: 150),
   FieldSpec(
     'mealMode',
     'Cách đặt món',
@@ -546,7 +667,8 @@ Json offerPayload(Json input) =>
 
 String? validateOffer(Json input) {
   final addons = records(input['addons']);
-  if (input['mealMode'] == 'MENU' && addons.isEmpty) {
+  if (input['mealMode'] == 'MENU' &&
+      !addons.any((a) => a['isActive'] == true)) {
     return 'Thêm ít nhất một món vào thực đơn.';
   }
   if (input['mealMode'] == 'HOST_CHOICE' && addons.isNotEmpty) {
@@ -561,4 +683,33 @@ String? validateOffer(Json input) {
     return 'Số người tối đa vượt khả năng phục vụ của số đơn vị đã cấu hình.';
   }
   return null;
+}
+
+const productUnitLabels = {
+  'KG':'kg', 'GRAM':'gram', 'LITRE':'lít', 'BOTTLE':'chai', 'BOX':'hộp',
+  'PACK':'gói', 'FRUIT':'quả', 'PIECE':'cái', 'OTHER':'đơn vị',
+};
+
+bool fractionalProductUnit(Object? unit) => unit == 'KG' || unit == 'LITRE';
+
+int? parseProductQuantity(String value, Object? unit) {
+  final match = RegExp(r'^([0-9]{1,10})(?:[,.]([0-9]{1,3}))?$').firstMatch(value.trim());
+  if (match == null || !productUnitLabels.containsKey(unit)) return null;
+  final fraction = match[2];
+  if (fraction != null && !fractionalProductUnit(unit)) return null;
+  final minor = int.parse(match[1]!) * 1000 + int.parse((fraction ?? '').padRight(3, '0'));
+  return minor <= 1000000000000 ? minor : null;
+}
+
+String productQuantity(Object? quantity) {
+  final minor = (quantity as num?)?.toInt() ?? 0;
+  final fraction = (minor % 1000).toString().padLeft(3, '0').replaceFirst(RegExp(r'0+$'), '');
+  return fraction.isEmpty ? '${minor ~/ 1000}' : '${minor ~/ 1000},$fraction';
+}
+
+String publicProductPrice(Json product) {
+  final price = product['fixedPriceVnd'] ?? product['referencePriceVnd'];
+  if (price is! num) return 'Liên hệ để biết giá';
+  final unit = productUnitLabels[product['saleUnit']] ?? product['priceUnit'];
+  return "${product['fixedPriceVnd'] == null ? 'Tham khảo · ' : ''}${money(price.toInt())}${unit == null ? '' : '/$unit'}";
 }

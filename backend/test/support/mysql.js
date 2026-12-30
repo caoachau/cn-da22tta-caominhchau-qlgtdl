@@ -26,7 +26,7 @@ export function migrationStatements(source) {
   return statements;
 }
 
-export async function createTestDatabase(env = process.env, { schema = 'legacy' } = {}) {
+export async function createTestDatabase(env = process.env, { schema = 'legacy', through022 = false } = {}) {
   if (!['legacy', 'current', 'survey'].includes(schema)) throw new HarnessError('INVALID_TEST_SCHEMA_VERSION');
   const options = testDatabaseOptions(env);
   const name = `ctp_test_${process.pid}_${randomBytes(8).toString('hex')}`;
@@ -91,8 +91,8 @@ export async function createTestDatabase(env = process.env, { schema = 'legacy' 
     marked = true;
     // Preserve the legacy fixture baseline. Auth uses the current DDL in a new,
     // empty owned schema; never concatenate a replacement after the old DDL.
-    const files = (await readdir(migrationsDirectory)).filter((file) => schema === 'survey'
-      ? ['002_compact_v3.sql', '003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql', '006_household_workspace.sql', '007_customer_home.sql', '008_booking_demo_payments.sql', '009_finance_ledger.sql', '010_provider_payments.sql', '011_household_cooperation.sql', '012_fulfillment_and_claims.sql', '013_booking_adjustments.sql', '014_settlement_disbursements.sql', '015_finance_reporting.sql', '016_finance_vouchers.sql', '017_sepay_polling.sql', '018_sepay_webhook.sql', '019_production_outbound.sql'].includes(file)
+    const files = (await readdir(migrationsDirectory)).filter((file) => !(through022&&file==='023_product_pickup.sql')).filter((file) => schema === 'survey'
+      ? ['002_compact_v3.sql', '003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql', '006_household_workspace.sql', '007_customer_home.sql', '008_booking_demo_payments.sql', '009_finance_ledger.sql', '010_provider_payments.sql', '011_household_cooperation.sql', '012_fulfillment_and_claims.sql', '013_booking_adjustments.sql', '014_settlement_disbursements.sql', '015_finance_reporting.sql', '016_finance_vouchers.sql', '017_sepay_polling.sql', '018_sepay_webhook.sql', '019_production_outbound.sql', '020_offline_payment.sql', '021_restore_online_hold.sql', '022_offline_booking_links.sql', '023_product_pickup.sql'].includes(file)
       : file === (schema === 'current' ? '002_compact_v3.sql' : '001_initial_schema.sql')).sort();
     if (!files.length) throw new HarnessError('NO_TEST_MIGRATIONS_FOUND');
     const hash = createHash('sha256');
@@ -100,7 +100,7 @@ export async function createTestDatabase(env = process.env, { schema = 'legacy' 
     for (const file of files) {
       const source = await readFile(new URL(file, migrationsDirectory), 'utf8');
       hash.update(file).update(source);
-      for (const sql of schema !== 'legacy' ? parseMigration(source, { jsonLiterals: true, evolution: ['003_survey_schema.sql','004_household_operations.sql','005_review_moderation.sql','010_provider_payments.sql','014_settlement_disbursements.sql','016_finance_vouchers.sql', '019_production_outbound.sql'].includes(file) }) : migrationStatements(source)) {
+      for (const sql of schema !== 'legacy' ? parseMigration(source, { jsonLiterals: true, evolution: ['003_survey_schema.sql','004_household_operations.sql','005_review_moderation.sql','010_provider_payments.sql','014_settlement_disbursements.sql','016_finance_vouchers.sql', '019_production_outbound.sql', '020_offline_payment.sql', '021_restore_online_hold.sql', '023_product_pickup.sql'].includes(file) }) : migrationStatements(source)) {
         try { await connection.query(sql); } catch (error) {
           // No credentials, full SQL or input row values in the surfaced error.
           throw new HarnessError(`TEST_MIGRATION_FAILED_${file}_${statementCount + 1}_${error.code ?? 'UNKNOWN'}`);

@@ -301,9 +301,11 @@ class _HostArticlePageState extends State<HostArticlePage>
       });
       if (mounted) setState(load);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(displayError(error))),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(displayError(error))),
+        );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }

@@ -8,7 +8,7 @@ import { AppError } from '../shared/errors.js';
 import { archiveSchema, imageReferenceSchema, imageOrderSchema, uploadQuerySchema, batchUploadQuerySchema, imageListSchema } from './schemas.js';
 import { MAX_UPLOAD_BYTES, MAX_BATCH_BYTES } from './images.js';
 import { revisionReferenceSchema, reviewSchema } from '../households/schemas.js';
-import { productProfile, productReviewQuery, productSave, productStatus, publicProductQuery } from './products.js';
+import { productInventoryUpdate, productProfile, productReviewQuery, productSave, productStatus, publicProductQuery } from './products.js';
 import { moderationTypes } from './moderation.js';
 
 export const contentPaths = [
@@ -38,6 +38,8 @@ export function createContentRouter(service, authService) {
     ['get', '/households/me/products/:resourceId/revisions', {params: id, query: paginationSchema}, (a, v) => products.history(a, v.params.resourceId, v.query)],
     ['put', '/households/me/products/:resourceId/profile', {params: id, body: productSave}, (a, v, req) => products.save(a, v.params.resourceId, v.body, req)],
     ['post', '/households/me/products/:resourceId/submissions', {params: id, body: revisionReferenceSchema}, (a, v, req) => products.submit(a, v.params.resourceId, v.body, req)],
+    ['put', '/households/me/products/:resourceId/inventory', {params:id,body:productInventoryUpdate},
+      (a,v,req)=>products.inventory(a,v.params.resourceId,v.body,req)],
     ['patch', '/households/me/products/:resourceId/status', {params: id, body: productStatus}, (a, v, req) => products.status(a, v.params.resourceId, v.body, req)],
     ['get', '/admin/product-submissions', {query: productReviewQuery}, (a, v) => products.submissions(a, v.query)],
     ['get', '/admin/product-submissions/:revisionId', {params: revision}, (a, v) => products.review(a, v.params.revisionId)],

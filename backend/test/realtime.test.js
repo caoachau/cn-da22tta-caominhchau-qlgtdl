@@ -64,3 +64,18 @@ test('transaction-scoped invalidation runs after commit and discards rolled-back
   await database.transaction(async c=>markChange(c,userAudience('2'),'profiles'));
   assert.deepEqual(observed,['rollback','commit',[{audience:userAudience('2'),topics:['profiles']}]]);
 });
+
+test('publishing a service and changing its offer invalidates the public catalogue and availability', () => {
+  const actor={id:'2',role:'HOUSEHOLD',status:'ACTIVE'};
+  const changes=[];
+  const feed={publish:entries=>changes.push(...entries)};
+  for(const [method,path] of [
+    ['POST','/households/me/services/4/submissions'],
+    ['PUT','/households/me/services/4/offers/9'],
+    ['PATCH','/households/me/services/4/offers/9/pricing'],
+  ]){
+    changes.length=0;
+    publishMutation(feed,{method,originalUrl:'/api/v1'+path},actor,{});
+    assert.deepEqual(changes.find(entry=>entry.audience==='public')?.topics,['catalog','availability']);
+  }
+});

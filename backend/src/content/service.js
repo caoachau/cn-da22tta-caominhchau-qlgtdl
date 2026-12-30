@@ -7,6 +7,7 @@ import { archiveSchema, imageReferenceSchema, imageOrderSchema } from './schemas
 import { contentKinds } from './repository.js';
 import { MAX_IMAGES, AVATAR_POSITION, galleryRows, imageOf, mediaToken } from './images.js';
 import { normalizeImage, validObjectKey } from './storage.js';
+import { productPrice, stockView } from './product-inventory.js';
 import { createProductService } from './products.js';
 import { moderationAction,moderationTypes } from './moderation.js';
 import { digest,json } from '../services/models.js';
@@ -67,8 +68,13 @@ export function createContentService({ repository, storage }) {
       return repository.transaction(async tx=>{
         await readCurrentActor(tx,auth,['ADMIN']);
         const {rows,total}=await tx.moderationPage(kind,input);
-        return {items:rows.map(row=>({...moderationView(kind,row,{id:row.moderation_id,after_data:row.after_data,reason:row.reason}),
-          revisionId:String(row.revision_id),title:row.title,body:row.body,householdTitle:row.household_title,profileStatus:row.status})),total,page:input.page,pageSize:input.pageSize};
+        const items=await Promise.all(rows.map(async row=>({...moderationView(kind,row,{id:row.moderation_id,after_data:row.after_data,reason:row.reason}),
+          revisionId:String(row.revision_id),title:row.title,body:row.body,householdTitle:row.household_title,profileStatus:row.status,
+          ...(kind==='products'?{sale:{...productPrice(json(row.details)??{}),
+            unitLabel:json(row.details)?.priceUnit??null,availability:json(row.details)?.availability??null,
+            referencePriceVnd:json(row.details)?.referencePriceVnd??null,
+            supplyStatus:row.supply_status,availableMinor:(await stockView(tx,row.id))?.availableMinor??0}}:{})})));
+        return {items,total,page:input.page,pageSize:input.pageSize};
       });
     },
     async moderate(auth,kind,id,input,correlation){

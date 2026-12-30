@@ -13,8 +13,9 @@ const categories={INFRASTRUCTURE:'Hạ tầng',SERVERS:'Máy chủ',STORAGE:'Lư
   SUPPORT:'Hỗ trợ vận hành',PAYMENT:'Ngân hàng và thanh toán',OTHER:'Khác'};
 const bookingLabels={PENDING:'Giữ chỗ',CONFIRMED:'Đã xác nhận',COMPLETED:'Hoàn thành',CANCELLED:'Đã hủy',REJECTED:'Từ chối',EXPIRED:'Hết hạn',NO_SHOW:'Vắng mặt',INTERRUPTED:'Gián đoạn'};
 const orderLabels={READY:'Chờ thực hiện',EXECUTING:'Đang xử lý',RECONCILING:'Chờ đối soát',UNKNOWN:'Chưa rõ kết quả',MISMATCH:'Sai lệch',BLOCKED:'Tạm khóa'};
-const periodLabels={bookingVnd:'GMV theo đơn tạo trong kỳ',serviceVnd:'Dịch vụ đủ điều kiện tính phí',customerPaidVnd:'Tiền khách chuyển vào',
-  refundSentVnd:'Đã hoàn Mock',payoutSentVnd:'Đã giải ngân Mock',periodicPaidVnd:'Thực thu phí định kỳ',periodicRevenueVnd:'Doanh thu phí định kỳ',
+const periodLabels={bookingVnd:'Giá trị đơn tạo trong kỳ',serviceVnd:'Dịch vụ đủ điều kiện tính phí',customerPaidVnd:'Tiền vào theo đơn',
+  bankInVnd:'Tổng tiền ngân hàng ghi nhận',unmatchedBankInVnd:'Tiền vào chưa khớp',
+  refundSentVnd:'Đã hoàn và đối soát',payoutSentVnd:'Đã giải ngân và đối soát',periodicPaidVnd:'Thực thu phí định kỳ',periodicRevenueVnd:'Doanh thu phí định kỳ',
   transactionRevenueVnd:'Phí giao dịch ghi nhận',revenueReductionVnd:'Giảm doanh thu phí',netRevenueVnd:'Doanh thu thuần',expenseVnd:'Chi phí ghi nhận',
   expensePaidVnd:'Chi phí đã thanh toán',profitVnd:'Lợi nhuận trước thuế',debtRecoveredVnd:'Công nợ đã thu hồi'};
 const stockLabels={UNALLOCATED:'Tiền chưa phân bổ',PENDING_SERVICE:'Chờ phục vụ xong',PENDING_SETTLEMENT:'Chờ quyết toán',REFUND_DUE:'Phải hoàn khách',
@@ -149,7 +150,7 @@ export function FinanceDashboard({api,source,onQueue,onFulfillment}){
   const operating={periodicPaidVnd:periodLabels.periodicPaidVnd,periodicRevenueVnd:periodLabels.periodicRevenueVnd,
     transactionRevenueVnd:periodLabels.transactionRevenueVnd,revenueReductionVnd:periodLabels.revenueReductionVnd,netRevenueVnd:periodLabels.netRevenueVnd,
     ...(report?.includesPlatformExpenses?{expenseVnd:periodLabels.expenseVnd,expensePaidVnd:periodLabels.expensePaidVnd,profitVnd:periodLabels.profitVnd}:{})};
-  const cashKeys=['bookingVnd','serviceVnd','customerPaidVnd','refundSentVnd','payoutSentVnd','debtRecoveredVnd'];
+  const cashKeys=['bookingVnd','serviceVnd','bankInVnd','unmatchedBankInVnd','customerPaidVnd','refundSentVnd','payoutSentVnd','debtRecoveredVnd'];
   return <section ref={scope} aria-label="Tổng quan tài chính">
     <form className="finance-filter-grid" onSubmit={filter}>
       <Field label="Khoảng thời gian" as="select" name="preset" defaultValue="month" onChange={event=>{if(event.target.value!=='range')setRange(dateRange(event.target.value));}}>
@@ -161,7 +162,7 @@ export function FinanceDashboard({api,source,onQueue,onFulfillment}){
       <Field label="Môi trường" name="source" as="select" defaultValue={source}>{Object.entries(sourceLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</Field>
       <Field label="Mã hộ" name="householdId" pattern="[1-9][0-9]{0,19}"/>
       <Field label="Địa phương" name="locality" maxLength={120}/>
-      <Field label="Loại hạng mục" name="itemType" as="select"><option value="">Tất cả</option><option value="ROOM">Lưu trú</option><option value="SERVICE">Dịch vụ</option></Field>
+      <Field label="Loại hạng mục" name="itemType" as="select"><option value="">Tất cả</option><option value="ROOM">Lưu trú</option><option value="SERVICE">Dịch vụ</option><option value="PRODUCT">Sản phẩm</option></Field>
       <Field label="Trạng thái đơn" name="status" as="select"><option value="">Tất cả</option>{Object.entries(bookingLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</Field>
       <div className="toolbar"><button className="primary">Áp dụng</button><button type="button" className="secondary" disabled={!report||data.loading} onClick={exportReport}>Tải toàn bộ CSV theo bộ lọc</button></div>
     </form>
@@ -179,11 +180,19 @@ export function FinanceDashboard({api,source,onQueue,onFulfillment}){
       {report.expenses.length>0&&<details><summary>Chi phí theo nhóm</summary><Figures data={Object.fromEntries(report.expenses.map(item=>[item.category,item.recognizedVnd]))}
         labels={Object.fromEntries(report.expenses.map(item=>[item.category,categories[item.category]]))}/></details>}
       <h3>Dòng tiền trong kỳ</h3>
+      {report.reconciliation&&<details className="offer">
+        <summary>Đối chiếu thu qua Nếp và lệnh chi đã hoàn tất</summary>
+        <p>Số lũy kế từ giao dịch vào đã ghi nhận và lệnh hoàn, giải ngân đã đối soát. Không bao gồm thu trực tiếp tại hộ, chi phí nội bộ hoặc số dư ngân hàng ngoài hệ thống.</p>
+        <Figures data={report.reconciliation} labels={{openingVnd:'Lũy kế đầu kỳ',inboundVnd:'Tiền vào',outboundVnd:'Lệnh chi đã đối soát',
+          closingVnd:'Lũy kế cuối kỳ',differenceVnd:'Chênh lệch với sổ chi'}}/>
+        {BigInt(report.reconciliation.differenceVnd)!==0n&&<p role="status">Kiểm tra lại thời điểm chốt lệnh và sổ hoàn tiền, giải ngân trong kỳ.</p>}
+      </details>}
       <Figures data={report.period} labels={Object.fromEntries(cashKeys.map(key=>[key,periodLabels[key]]))}
-        links={onQueue?{customerPaidVnd:()=>onQueue({},'receipts'),refundSentVnd:()=>onQueue({kind:'REFUND',status:'COMPLETED'}),
+        links={onQueue?{bankInVnd:()=>onQueue({},'receipts'),unmatchedBankInVnd:()=>onQueue({needsReview:'true'},'receipts'),
+          customerPaidVnd:()=>onQueue({},'receipts'),refundSentVnd:()=>onQueue({kind:'REFUND',status:'COMPLETED'}),
           payoutSentVnd:()=>onQueue({kind:'PAYOUT',status:'COMPLETED'}),debtRecoveredVnd:()=>onQueue({},'debt')}:undefined}/>
       {report.bookingKinds.length>0&&<Figures data={Object.fromEntries(report.bookingKinds.map(item=>[item.kind,item.amountVnd]))}
-        labels={Object.fromEntries(report.bookingKinds.map(item=>[item.kind,item.kind==='ROOM'?'Giá trị hạng mục lưu trú':'Giá trị hạng mục dịch vụ']))}/>}
+        labels={Object.fromEntries(report.bookingKinds.map(item=>[item.kind,({ROOM:'Giá trị phòng lưu trú',SERVICE:'Giá trị dịch vụ',PRODUCT:'Giá trị sản phẩm'})[item.kind]]))}/>}
       <details><summary>Hoàn tiền, giải ngân và thu hồi công nợ theo kỳ</summary>
         <FinanceTrends series={report.series} keys={['refundSentVnd','payoutSentVnd','debtRecoveredVnd']} label="Dòng tiền ra và thu hồi công nợ"/>
       </details>

@@ -73,3 +73,6 @@ export const paginationSchema = z.strictObject({
   page: pageNumber(100_000, 1),
   pageSize: pageNumber(100, 20),
 });
+
+// Transport and MySQL JSON limit for one booking line, independent of household policy.
+export const bookingLineLimit = 100000;

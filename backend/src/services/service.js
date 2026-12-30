@@ -39,15 +39,41 @@ export function createServiceService({repository}){
     const latest=revision??await tx.latestService(root.id);const published=root.published_revision_id?await tx.serviceRevision(root.published_revision_id,root.id):null;
     return loadedView(root,latest,published,await tx.offers([root.id]));
   }
+  // A category describes the activity, not the equipment used during it.
+  // Previous offers may retain an older basis, but cannot introduce a new one.
+  // One fleet per rental service. All rates describe the very same units.
+  function checkFleet(offers) {
+    const rates=offers.filter(Boolean);
+    const first=rates.find(o=>o.rentalPeriod);
+    if(!first)return;
+    if(rates.some(o=>!o.rentalPeriod || o.maxUnits!==first.maxUnits || o.unitLabel!==first.unitLabel ||
+      o.participantsPerUnit!==first.participantsPerUnit) ||
+      new Set(rates.map(o=>o.rentalPeriod)).size!==rates.length) throw new AppError('SERVICE_OFFER_INVALID');
+  }
+  function checkBasis(code, offer, previous) {
+    if (!offer) return;
+    if ((code==='EQUIPMENT_RENTAL'||offer.rentalPeriod)&&offer.participationMode==='EXCLUSIVE'&&
+        previous?.participationMode!=='EXCLUSIVE') throw new AppError('SERVICE_OFFER_INVALID');
+    if (offer.rentalPeriod && code!=='EQUIPMENT_RENTAL') throw new AppError('SERVICE_OFFER_INVALID');
+    if (previous && previous.pricingType===offer.pricingType && previous.mealMode===offer.mealMode &&
+        (offer.mealMode!=='MENU' || previous.unitPriceVnd===offer.unitPriceVnd)) return;
+    const allowed = code==='EQUIPMENT_RENTAL' ? ['PER_UNIT','PER_HOUR','PER_TRIP']
+      : code==='TRANSPORT' ? ['PER_PERSON','PER_TRIP','PER_UNIT'] : ['PER_PERSON'];
+    if ((code==='CUISINE')!==Boolean(offer.mealMode) || !allowed.includes(offer.pricingType) ||
+        (offer.mealMode==='MENU' && offer.unitPriceVnd!==0)) throw new AppError('SERVICE_OFFER_INVALID');
+  }
   async function validateReferences(tx,householdId,profile,publication=false){
     const category=await tx.category(profile.categoryId,true);
     if(!category||category.kind!=='SERVICE'||!category.is_active)throw new AppError('INVALID_SERVICE_CATEGORY');
+    if(profile.details.serviceGroup && (profile.details.serviceGroup==='MEAL') !== (category.code==='CUISINE'))
+      throw new AppError('INVALID_SERVICE_CATEGORY');
     if(profile.defaultPlaceId){
       const place=await tx.place(profile.defaultPlaceId,true);
       if(!place||String(place.household_id)!==String(householdId))throw new AppError('FORBIDDEN');
       if(place.archived_at||place.supply_status==='RETIRED')throw new AppError('INVALID_STATE');
     }
     if(publication&&(!profile.defaultPlaceId||!await tx.readyPlace(profile.defaultPlaceId,householdId)))throw new AppError('SERVICE_PLACE_NOT_READY');
+    return category;
   }
   async function target(auth,revisionId){
     assertRoles(auth,['ADMIN']);id(revisionId);const row=await repository.read(tx=>tx.serviceReviewTarget(revisionId));if(!row)throw new AppError('NOT_FOUND');
@@ -63,8 +89,18 @@ export function createServiceService({repository}){
     if(token&&offerOf(row).token!==token)throw new AppError('STALE_VERSION');return row;
   }
   const offerResponse=async(tx,root,row,changed)=>({offer:offerOf(row),offersToken:offersToken(await tx.offers([root.id])),...(changed!==undefined?{changed}:{})});
+  async function checkDishPhotos(tx,revision,offer,previous){
+    const changed=offer.addons.filter(a=>a.photoKey && !previous?.addons.some(p=>p.key===a.key && p.photoKey===a.photoKey));
+    if(!changed.length)return;
+    const keys=await tx.galleryKeys(revision.id);
+    if(changed.some(a=>!keys.has(a.photoKey)))throw new AppError('INVALID_REQUEST');
+  }
   function publicOf(row,rows,filters){
-    const offers=approvedOffers({details:row.details},rows,filters);if(!offers.length&&row.supply_status==='AVAILABLE')return null;
+    const offers=approvedOffers({details:row.details},rows,{...filters,meals:filters.meals==='true'&&row.category_code!=='CUISINE'}).filter(o=>filters.meals!=='false'||!o.mealMode);if(!offers.length&&row.supply_status==='AVAILABLE')return null;
+    const gallery=new Set(json(row.gallery_keys)??[]);
+    for(const offer of offers)for(const dish of offer.addons){
+      if(dish.photoKey&&!gallery.has(dish.photoKey))delete dish.photoKey;
+    }
     return {id:String(row.id),code:row.code,householdId:String(row.household_id),householdName:row.household_name,
       revisionId:String(row.revision_id),version:row.revision_version,title:row.title,body:row.body,details:profileInput(row,row).details,
       defaultDurationMinutes:row.default_duration_minutes,supplyStatus:row.supply_status,category:{id:String(row.category_id),code:row.category_code,name:row.category_name},place:publicLocation(row),offers,publishedAt:timestamp(row.published_at)};
@@ -87,11 +123,17 @@ export function createServiceService({repository}){
             return view(tx,root);
           }
         }
-        await validateReferences(tx,household.id,profile);
+        if(profile.details.serviceGroup==='ACTIVITY' && [initialOffer,...extraOffers].some(o=>o?.mealMode))
+          throw new AppError('INVALID_SERVICE_CATEGORY');
+        const category=await validateReferences(tx,household.id,profile);
+        checkFleet([initialOffer,...extraOffers]);
+        for (const offer of [initialOffer,...extraOffers]) checkBasis(category.code,offer);
+        profile.details.serviceGroup=category.code==='CUISINE'?'MEAL':'ACTIVITY';
         const root=await tx.createRoot(household.id,`SV-${randomBytes(12).toString('hex').toUpperCase()}`,profile);
         const revision=await tx.createServiceRevision(root.id,1,profile,actor.id);
         await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:root.id,action:'SERVICE_CREATED',to:'DRAFT',requestId,after:{revisionId:String(revision.id),version:1}});
         for(const configuration of [...(initialOffer ? [initialOffer] : []), ...extraOffers]){
+          await checkDishPhotos(tx,revision,configuration);
           const offer=await tx.createOffer(root.id,household.id,configuration);
           await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offer.id,action:'SERVICE_OFFER_CREATED',requestId,after:offerOf(offer)});
         }
@@ -109,7 +151,14 @@ export function createServiceService({repository}){
     async save(auth,serviceId,input,requestId){
       id(serviceId);input=parse(serviceSaveSchema,input);correlation(requestId);
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const latest=await tx.latestService(serviceId,true);match(latest,input);
-        if(latest.status==='PENDING'||latest.version===4294967295)throw new AppError('INVALID_STATE');await validateReferences(tx,household.id,input);
+        if(latest.status==='PENDING'||latest.version===4294967295)throw new AppError('INVALID_STATE');
+        const previous=profileInput(latest,root).details;
+        if(previous.serviceGroup)input.details.serviceGroup=previous.serviceGroup;
+        if(previous.sessionCapacity)input.details.sessionCapacity??=previous.sessionCapacity;
+        const category=await validateReferences(tx,household.id,input);
+        if(String(input.categoryId)!==String(profileInput(latest,root).categoryId)){
+          for(const row of await tx.offers([serviceId],true)) if(row.is_active) checkBasis(category.code,offerConfiguration(row));
+        }
         const revision=await tx.createServiceRevision(serviceId,latest.version+1,input,actor.id);
         await tx.copyRevisionImages(latest.id,revision.id);
         await tx.event({householdId:household.id,actor,entityType:'SERVICE',entityId:serviceId,action:'SERVICE_PROFILE_SAVED',requestId,before:{revisionId:String(latest.id)},after:{revisionId:String(revision.id),version:revision.version}});
@@ -145,14 +194,29 @@ export function createServiceService({repository}){
     async createOffer(auth,serviceId,input,requestId){
       id(serviceId);input=parse(offerConfigSchema,input);correlation(requestId);
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const latest=await tx.latestService(serviceId,true),ownerPublished=Boolean(root.published_revision_id);if(latest?.status==='PENDING'&&!ownerPublished)throw new AppError('INVALID_STATE');
+        await checkDishPhotos(tx,latest,input);
+        const category=await tx.category(profileInput(latest,root).categoryId,true);
+        checkBasis(category.code,input);
+        if(ownerPublished)checkBasis((await tx.category(root.category_id,true)).code,input);
         if(ownerPublished&&input.isActive&&!completeOffer(input))throw new AppError('SERVICE_OFFER_INVALID');
-        const offers=await tx.offers([serviceId],true);activeLimit(offers,input);const offer=await tx.createOffer(serviceId,household.id,input,{ownerPublished});
+        const offers=await tx.offers([serviceId],true);checkFleet([...offers.map(offerConfiguration),input]);activeLimit(offers,input);const offer=await tx.createOffer(serviceId,household.id,input,{ownerPublished});
         await tx.event({householdId:household.id,actor,entityType:'SERVICE_OFFER',entityId:offer.id,action:'SERVICE_OFFER_CREATED',requestId,after:offerOf(offer)});return offerResponse(tx,root,offer);});
     },
     async getOffer(auth,serviceId,offerId){id(serviceId);id(offerId);return repository.transaction(async tx=>{const {root}=await context(tx,auth,serviceId);return offerResponse(tx,root,await fetchOffer(tx,root,offerId));});},
     async updateOffer(auth,serviceId,offerId,input,requestId){
       id(serviceId);id(offerId);input=parse(offerUpdateSchema,input);correlation(requestId);
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);editable(household,root);const row=await fetchOffer(tx,root,offerId,input.expectedToken);const current=offerConfiguration(row),next=input.configuration;
+        if(next.addons.some(a=>a.photoKey)) await checkDishPhotos(tx,await tx.latestService(serviceId,true),next,current);
+        if(current.rentalPeriod!==next.rentalPeriod)throw new AppError('SERVICE_OFFER_INVALID');
+        if(next.rentalPeriod){
+          if(next.pricingType!=='PER_UNIT')throw new AppError('SERVICE_OFFER_INVALID');
+          checkFleet([...(await tx.offers([serviceId],true)).filter(o=>String(o.id)!==offerId).map(offerConfiguration),next]);
+        }
+        if(current.pricingType!==next.pricingType || current.participationMode!==next.participationMode || current.mealMode!==next.mealMode || next.mealMode==='MENU'){
+          const latest=await tx.latestService(serviceId,true);
+          checkBasis((await tx.category(profileInput(latest,root).categoryId,true)).code,next,current);
+          if(root.published_revision_id)checkBasis((await tx.category(root.category_id,true)).code,next,current);
+        }
         const ownerPublished=Boolean(root.published_revision_id),structural=approvalStructureToken(current)!==approvalStructureToken(next);
         if(ownerPublished){
           if(next.isActive&&!completeOffer(next))throw new AppError('SERVICE_OFFER_INVALID');
@@ -167,6 +231,7 @@ export function createServiceService({repository}){
       return repository.transaction(async tx=>{const {actor,household,root}=await context(tx,auth,serviceId);writable(household,root);const row=await fetchOffer(tx,root,offerId,input.expectedToken);const current=offerConfiguration(row);
         if((household.approval_status!=='APPROVED'||root.supply_status==='RETIRED')&&(input.isActive!==false||input.addonPrices!==undefined||(input.unitPriceVnd!==undefined&&input.unitPriceVnd!==current.unitPriceVnd)))throw new AppError('HOUSEHOLD_NOT_APPROVED');
         const next={...current,unitPriceVnd:input.unitPriceVnd??current.unitPriceVnd,isActive:input.isActive??current.isActive,addons:current.addons.map(item=>({...item}))};
+        if(current.mealMode==='MENU' && next.unitPriceVnd!==current.unitPriceVnd && next.unitPriceVnd!==0)throw new AppError('SERVICE_OFFER_INVALID');
         for(const update of input.addonPrices??[]){const addon=next.addons.find(item=>item.key===update.key);if(!addon)throw new AppError('INVALID_REQUEST');if(update.unitPriceVnd!==undefined)addon.unitPriceVnd=update.unitPriceVnd;if(update.isActive!==undefined)addon.isActive=update.isActive;}
         const ownerPublished=Boolean(root.published_revision_id)&&household.approval_status==='APPROVED'&&root.supply_status!=='RETIRED'&&next.isActive;
         if(ownerPublished&&!completeOffer(next))throw new AppError('SERVICE_OFFER_INVALID');

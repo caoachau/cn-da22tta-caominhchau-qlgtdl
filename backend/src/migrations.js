@@ -124,7 +124,7 @@ export async function loadMigrations(directory = new URL('../migrations/', impor
     if (!match || Number(match[1]) !== migrations.length + 1) fail('INVALID_MIGRATION_SEQUENCE');
     const source = normalize(await readFile(new URL(file, directory), 'utf8'));
     const replacement = file === '002_compact_v3.sql';
-    const evolution = ['003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql', '010_provider_payments.sql', '014_settlement_disbursements.sql', '016_finance_vouchers.sql', '019_production_outbound.sql'].includes(file);
+    const evolution = ['003_survey_schema.sql', '004_household_operations.sql', '005_review_moderation.sql', '010_provider_payments.sql', '014_settlement_disbursements.sql', '016_finance_vouchers.sql', '019_production_outbound.sql', '020_offline_payment.sql', '021_restore_online_hold.sql', '023_product_pickup.sql'].includes(file);
     migrations.push({ version: Number(match[1]), file, checksum: digest(source),
       ...(replacement ? { mode: 'REPLACE_EMPTY' } : {}),
       ...(evolution ? { mode: file === '003_survey_schema.sql' ? 'SURVEY_UPGRADE' : 'ADDITIVE_UPGRADE' } : {}),

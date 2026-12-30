@@ -5,6 +5,14 @@ import '../data.dart' show money;
 import '../widgets.dart' show green, gray, Panel;
 import 'api.dart';
 import 'address_input.dart';
+import 'media.dart' show ApiPhoto, DraftImages;
+import 'host_daybook.dart'
+    show hostGreen, hostTint, hostNote, hostStrong, householdPrice;
+
+// Marker for a task with its own navigation. Does not change deep-link URLs.
+class CustomerFocusRoute extends RouteSettings {
+  const CustomerFocusRoute();
+}
 
 const mealValues = {'MENU', 'HOST_CHOICE'};
 
@@ -258,10 +266,32 @@ class PageButtons extends StatelessWidget {
   );
 }
 
+Widget hostReasonChips(ValueChanged<String>? select) => Wrap(
+  spacing: 6,
+  children: [
+    for (final reason in [
+      'Nhà có việc',
+      'Thời tiết không thuận lợi',
+      'Điều chỉnh giờ phục vụ',
+      'Điều chỉnh số khách',
+      'Điều chỉnh giá',
+      'Đồ dùng chưa sẵn sàng',
+      'Lý do khác',
+    ])
+      ActionChip(
+        label: Text(reason),
+        onPressed: select == null
+            ? null
+            : () => select(reason == 'Lý do khác' ? '' : reason),
+      ),
+  ],
+);
 Future<String?> askReason(
   BuildContext context,
   String title, {
   String action = 'Xác nhận',
+  bool scrollable = false,
+  bool quickReasons = false,
   String? description,
 }) async {
   final controller = TextEditingController(), form = GlobalKey<FormState>();
@@ -269,6 +299,7 @@ Future<String?> askReason(
     context: context,
     builder: (dialog) => AlertDialog(
       title: Text(title),
+      scrollable: scrollable,
       content: Form(
         key: form,
         child: Column(
@@ -279,9 +310,10 @@ Future<String?> askReason(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Text(description),
               ),
+            if (quickReasons) hostReasonChips((text) => controller.text = text),
             TextFormField(
               controller: controller,
-              autofocus: true,
+              autofocus: !quickReasons,
               maxLines: 4,
               maxLength: 2000,
               decoration: const InputDecoration(labelText: 'Lý do'),
@@ -369,6 +401,7 @@ class FieldSpec {
     this.maxItems = 32,
     this.itemLength = 500,
     this.hint,
+    this.suggestions = const [],
     this.choices = const {},
     this.source,
     this.mealChoices = false,
@@ -382,6 +415,7 @@ class FieldSpec {
   });
   final String key, label;
   final InputKind kind;
+  final List<String> suggestions;
   final bool required, readOnly, advanced, pickerOnly, allowPastPickerDate;
   final bool mealChoices;
   final num min, max;
@@ -393,7 +427,105 @@ class FieldSpec {
   final Object? showWhenValue;
 }
 
+class _DishPhotoSelector extends StatefulWidget {
+  const _DishPhotoSelector({
+    required this.api,
+    required this.path,
+    required this.initial,
+    required this.onChanged,
+  });
+  final TourismApi api;
+  final String path;
+  final String? initial;
+  final ValueChanged<String?> onChanged;
+  @override
+  State<_DishPhotoSelector> createState() => _DishPhotoSelectorState();
+}
+
+class _DishPhotoSelectorState extends State<_DishPhotoSelector> {
+  late String? selected = widget.initial;
+  late Future<Json> gallery = load();
+  Future<Json> load() => widget.api.request('GET', '${widget.path}/images');
+  void choose(String? value) {
+    setState(() => selected = value);
+    widget.onChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Json>(
+    future: gallery,
+    builder: (context, snapshot) {
+      if (snapshot.hasError)
+        return ErrorPanel(
+          snapshot.error!,
+          retry: () => setState(() {
+            gallery = load();
+          }),
+        );
+      if (!snapshot.hasData) return const LinearProgressIndicator();
+      final images = records(snapshot.data?['images']);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            images.isEmpty
+                ? 'Chưa có ảnh để chọn lại.'
+                : 'Ảnh món · Chọn từ ảnh dịch vụ',
+            style: hostNote,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, row) in images.indexed)
+                if (row['url'] case final String url)
+                  Semantics(
+                    button: true,
+                    label: 'Ảnh món ${i + 1}',
+                    selected: url == '/media/$selected',
+                    child: InkWell(
+                      onTap: () => choose(url.split('/').last),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: ApiPhoto(
+                              api: widget.api,
+                              url: url,
+                              width: 76,
+                              height: 76,
+                            ),
+                          ),
+                          if (url == '/media/$selected')
+                            const CircleAvatar(
+                              radius: 14,
+                              backgroundColor: hostGreen,
+                              child: Icon(
+                                Icons.check,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+          if (selected != null)
+            TextButton(
+              onPressed: () => choose(null),
+              child: const Text('Bỏ chọn ảnh món'),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 class DataForm extends StatefulWidget {
+  final bool? mealsOnly;
   const DataForm({
     super.key,
     required this.api,
@@ -404,8 +536,19 @@ class DataForm extends StatefulWidget {
     this.description,
     this.initialReferenceTitles = const {},
     this.beforeActions,
+    this.hostIntro,
+    this.serviceImagesPath,
+    this.dishFiles,
+    this.hostNext,
+    this.hostSlot,
+    this.hostIntroduction,
+    this.hostDirty,
+    this.hasExtraOffers,
+    this.hostSaveDraft = false,
+    this.hostTools = false,
     this.emptyReferenceAction,
     this.referenceMetadata = const {},
+    this.mealsOnly,
     this.onReferenceChanged,
     this.action = 'Lưu nháp',
     this.validatePayload,
@@ -418,7 +561,12 @@ class DataForm extends StatefulWidget {
   final List<FieldSpec> fields;
   final Json initial;
   final Map<String, String> initialReferenceTitles;
-  final Widget? beforeActions;
+  final Widget? beforeActions, hostIntro;
+  final String? hostNext, hostIntroduction, serviceImagesPath;
+  final Map<String, DraftImages>? dishFiles;
+  final Widget? hostSlot;
+  final bool Function()? hostDirty, hasExtraOffers;
+  final bool hostSaveDraft, hostTools;
   final Widget? Function(BuildContext, String)? emptyReferenceAction;
   final Map<String, Json> referenceMetadata;
   final void Function(String, Json)? onReferenceChanged;
@@ -440,12 +588,94 @@ class _DataFormState extends State<DataForm> {
   final _referenceMetadata = <String, Json>{};
   bool _busy = false;
   bool _showPassword = false;
+  bool _changed = false;
+  bool _details = false;
+  final _scroll = ScrollController();
+  bool get _steps => widget.hostNext != null;
+  bool get _intro => _steps && !_details;
+  bool inIntro(FieldSpec f) => const {
+    'title',
+    'body',
+    'categoryId',
+    'placeId',
+    'defaultPlaceId',
+    'details.categoryId',
+    'defaultDurationMinutes',
+    'details.locality',
+    'details.contactPhone',
+    'details.address',
+    'details.initialPlaceName',
+  }.contains(f.key);
+  void page(bool details) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _details = details;
+      _validationMessage = null;
+      _error = null;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  bool _checkingExit = false;
+  bool get _protectDraft =>
+      (widget.api.isHousehold || widget.hostTools) &&
+      widget.memberOnly &&
+      (_changed ||
+          widget.hostDirty?.call() == true ||
+          widget.fields.any(
+            (f) => _values[f.key] != at(widget.initial, f.key),
+          ));
+
+  Future<void> _onBack(bool popped, Object? result) async {
+    if (popped || _checkingExit || _busy) return;
+    if (_steps && _details) {
+      page(false);
+      return;
+    }
+    if (!_protectDraft) {
+      Navigator.pop(context);
+      return;
+    }
+    _checkingExit = true;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Bỏ thay đổi?'),
+        content: const Text('Thông tin vừa nhập chưa được lưu.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Tiếp tục nhập'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Bỏ thay đổi'),
+          ),
+        ],
+      ),
+    );
+    _checkingExit = false;
+    if (mounted &&
+        leave == true &&
+        !_busy &&
+        widget.api.epoch == sessionEpoch) {
+      Navigator.of(context).pop();
+    }
+  }
+
   Object? _error;
   String? _validationMessage;
   final _fieldErrors = <String, String>{};
   final _advanced = ExpansibleController();
+  String? get categoryCode =>
+      _referenceMetadata['categoryId']?['code']?.toString();
+  final rentalRates = <String, String>{};
+  static const periods = {'HOUR': 'giờ', 'DAY': 'ngày', 'TRIP': 'chuyến'};
+  bool get rental => categoryCode == 'EQUIPMENT_RENTAL';
+  bool get transport => categoryCode == 'TRANSPORT';
   bool get mealCategory =>
-      _referenceMetadata['categoryId']?['code'] == 'CUISINE';
+      widget.mealsOnly ??
+      (_referenceMetadata['categoryId']?['code'] == 'CUISINE');
   @override
   void initState() {
     super.initState();
@@ -462,7 +692,12 @@ class _DataFormState extends State<DataForm> {
         InputKind.sections,
       ].contains(f.kind)) {
         _controllers[f.key] = TextEditingController(
-          text: f.kind == InputKind.lines
+          text:
+              widget.hostSlot != null &&
+                  f.kind == InputKind.date &&
+                  value != null
+              ? value.toString().split('-').reversed.join('/')
+              : f.kind == InputKind.lines
               ? (value is List ? value.join('\n') : '')
               : value?.toString() ?? '',
         );
@@ -505,12 +740,15 @@ class _DataFormState extends State<DataForm> {
     for (final c in _controllers.values) {
       c.dispose();
     }
+    _scroll.dispose();
     _advanced.dispose();
     super.dispose();
   }
 
   String? _validate(FieldSpec f, String? input) {
-    final value = f.kind == InputKind.password
+    final value = widget.hostSlot != null && f.kind == InputKind.date
+        ? (input ?? '').trim().split('/').reversed.join('-')
+        : f.kind == InputKind.password
         ? (input ?? '')
         : (input?.trim() ?? '');
     if (value.isEmpty) {
@@ -570,6 +808,33 @@ class _DataFormState extends State<DataForm> {
   }
 
   bool visible(FieldSpec field) {
+    if (field.key == 'unitPriceVnd' &&
+        _values['mealMode'] == 'MENU' &&
+        (widget.initial['unitPriceVnd'] ?? 0) == 0)
+      return false;
+    if (field.key == 'quickOffer.scopeDescription' && !mealCategory)
+      return false;
+    if (rental && field.key == 'quickOffer.unitPriceVnd') return false;
+    if (field.key == 'quickOffer.scopeDescription' &&
+        _values['quickOffer.pricingType'] == 'MENU')
+      return false;
+    if (field.key == 'mealMode' &&
+        !mealCategory &&
+        !mealValues.contains(_values[field.key]))
+      return false;
+    if (field.key == 'addons' &&
+        _values['mealMode'] == 'HOST_CHOICE' &&
+        records(_values['addons']).isEmpty)
+      return false;
+    if (mealCategory &&
+        field.key == 'details.participationConditions' &&
+        at(widget.initial, field.key) == null)
+      return false;
+    if (widget.hostTools &&
+        field.key == 'quickOffer.unitPriceVnd' &&
+        _values['quickOffer.pricingType'] == 'MENU') {
+      return false;
+    }
     if (field.showWhenKey == null) return true;
     final value = _values[field.showWhenKey], expected = field.showWhenValue;
     return expected is Set ? expected.contains(value) : value == expected;
@@ -595,7 +860,7 @@ class _DataFormState extends State<DataForm> {
         value = switch (f.kind) {
           InputKind.integer => int.tryParse(trimmed),
           InputKind.decimal => double.tryParse(trimmed),
-          InputKind.date when f.pickerOnly =>
+          InputKind.date when f.pickerOnly || widget.hostSlot != null =>
             trimmed.split('/').reversed.join('-'),
           InputKind.lines =>
             trimmed
@@ -621,10 +886,21 @@ class _DataFormState extends State<DataForm> {
       if (value == null && f.kind != InputKind.reference) continue;
       put(result, f.key, value);
     }
+    if (_values['mealMode'] == 'MENU' &&
+        widget.fields.any((f) => f.key == 'unitPriceVnd'))
+      result['unitPriceVnd'] ??= 0;
+    if (rental && result['quickOffer'] != null && rentalRates.isNotEmpty) {
+      result['quickOffer']['rates'] = {
+        for (final e in rentalRates.entries) e.key: int.tryParse(e.value),
+      };
+      result['quickOffer']['unitPriceVnd'] = int.tryParse(
+        rentalRates.values.first,
+      );
+    }
     return result;
   }
 
-  Future<void> submit() async {
+  Future<void> submit({bool draft = false, bool slotDraft = false}) async {
     if (widget.memberOnly && widget.api.epoch != sessionEpoch) {
       return;
     }
@@ -641,13 +917,55 @@ class _DataFormState extends State<DataForm> {
       )) {
         _advanced.expand();
       }
+      if (widget.hostTools && invalid.first.mounted) {
+        Scrollable.ensureVisible(invalid.first.context, alignment: .2);
+      }
       return;
     }
-    final data = payload(), message = widget.validatePayload?.call(data);
+    if (_intro && !draft) {
+      page(true);
+      return;
+    }
+    if (draft &&
+        (widget.hasExtraOffers?.call() == true ||
+            _controllers['quickOffer.scopeDescription']?.text.isNotEmpty ==
+                true ||
+            _controllers['quickOffer.unitPriceVnd']?.text.isNotEmpty == true ||
+            records(_values['quickOffer.addons']).isNotEmpty ||
+            _controllers['quickOffer.maxParticipants']?.text.isNotEmpty ==
+                true)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Lưu nháp chưa có giá?'),
+          content: const Text(
+            'Giá và thực đơn bạn vừa nhập chưa được lưu. Chọn Tiếp tục để giữ các thông tin này.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Quay lại'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Chỉ lưu giới thiệu'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true || sessionEpoch != widget.api.epoch) {
+        return;
+      }
+    }
+    final data = payload();
+    if (draft) data.remove('quickOffer');
+    if (slotDraft) data['publishMode'] = 'DRAFT';
+    final message = widget.validatePayload?.call(data);
     if (message != null) {
       setState(() {
         _error = null;
         _validationMessage = message;
+        if (widget.hostTools && _scroll.hasClients) _scroll.jumpTo(0);
       });
       return;
     }
@@ -670,14 +988,26 @@ class _DataFormState extends State<DataForm> {
         }
       }
       final result = await widget.save(data);
-      if (mounted) Navigator.pop(context, result);
+      if (mounted) {
+        Navigator.pop(
+          context,
+          draft ? {...result, "_draftOnly": true} : result,
+        );
+      }
     } catch (error) {
       if (mounted) {
         if (error is ApiFailure) {
           for (final issue in error.issues) {
             final path = issue['path'];
             if (path is List) {
-              _fieldErrors[path.join('.')] = 'Vui lòng kiểm tra lại thông tin';
+              final key = path
+                  .join('.')
+                  .replaceFirst('initialOffer.', 'quickOffer.');
+              if (_steps &&
+                  widget.fields.any((f) => f.key == key && inIntro(f))) {
+                _details = false;
+              }
+              _fieldErrors[key] = 'Vui lòng kiểm tra lại thông tin';
             }
           }
           if (widget.fields.any(
@@ -687,6 +1017,7 @@ class _DataFormState extends State<DataForm> {
           }
         }
         setState(() => _error = error);
+        if (widget.hostTools && _scroll.hasClients) _scroll.jumpTo(0);
         _form.currentState?.validate();
       }
     } finally {
@@ -713,25 +1044,37 @@ class _DataFormState extends State<DataForm> {
               ),
             FieldSpec(
               'name',
-              menu ? 'Tên món' : 'Tên phụ phí',
+              menu ? 'Tên món ăn' : 'Tên phụ phí',
+
               required: true,
               maxLength: 150,
             ),
-            const FieldSpec(
-              'unitPriceVnd',
-              'Giá VND',
-              kind: InputKind.integer,
-              required: true,
-            ),
             FieldSpec(
-              'maxQuantity',
-              menu ? 'Số phần tối đa mỗi lượt đặt' : 'Số lượng tối đa',
+              'unitPriceVnd',
+              menu ? 'Giá bán (đ)' : 'Giá VND',
               kind: InputKind.integer,
               required: true,
-              min: 1,
-              max: 100000,
             ),
-            const FieldSpec('isActive', 'Đang áp dụng', kind: InputKind.toggle),
+            if (menu) ...const [
+              FieldSpec('description', 'Mô tả món', maxLength: 500),
+              FieldSpec('note', 'Lưu ý về nguyên liệu', maxLength: 500),
+            ],
+            if (!menu || index != null && rows[index]['maxQuantity'] != null)
+              FieldSpec(
+                'maxQuantity',
+                menu ? 'Giới hạn mỗi đơn (nếu cần)' : 'Số lượng tối đa',
+                kind: InputKind.integer,
+                advanced: menu,
+
+                required: !menu,
+                min: 1,
+                max: 100000,
+              ),
+            FieldSpec(
+              'isActive',
+              menu ? 'Đang bán món này' : 'Đang áp dụng',
+              kind: InputKind.toggle,
+            ),
           ]
         : const [
             FieldSpec(
@@ -748,21 +1091,136 @@ class _DataFormState extends State<DataForm> {
               maxLength: 4000,
             ),
           ];
+    final dishKey = menu
+        ? (index == null
+              ? 'dish_${DateTime.now().microsecondsSinceEpoch}'
+              : rows[index]['key'].toString())
+        : '';
+    DraftImages? picked = widget.dishFiles?[dishKey];
+    Object? pickError;
+    bool choosing = false;
+    String? photoKey = menu && index != null
+        ? rows[index]['photoKey'] as String?
+        : null;
     final result = await Navigator.push<Json>(
       context,
       MaterialPageRoute(
         builder: (_) => DataForm(
           api: widget.api,
           title: menu
-              ? 'Món trong thực đơn'
+              ? (index == null ? 'Thêm món ăn' : 'Chỉnh sửa món ăn')
               : addon
               ? 'Khoản phụ phí'
               : 'Phần giới thiệu',
           action: menu ? 'Lưu món' : 'Lưu phần này',
+          hostIntro: !menu
+              ? null
+              : StatefulBuilder(
+                  builder: (context, refresh) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.dishFiles != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Row(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: SizedBox.square(
+                                  dimension: 80,
+                                  child: picked == null
+                                      ? const ColoredBox(
+                                          color: hostTint,
+                                          child: Icon(
+                                            Icons.add_a_photo_outlined,
+                                            color: hostGreen,
+                                          ),
+                                        )
+                                      : FutureBuilder(
+                                          future: picked!.files.first
+                                              .readAsBytes(),
+                                          builder: (_, s) => s.hasData
+                                              ? Image.memory(
+                                                  s.data!,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const Icon(
+                                                        Icons
+                                                            .image_not_supported_outlined,
+                                                      ),
+                                                )
+                                              : const Center(
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                ),
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextButton.icon(
+                                  icon: const Icon(Icons.camera_alt_outlined),
+                                  label: Text(
+                                    choosing
+                                        ? 'Đang chọn…'
+                                        : picked == null
+                                        ? 'Thêm ảnh món'
+                                        : 'Đổi ảnh',
+                                  ),
+                                  onPressed: choosing
+                                      ? null
+                                      : () async {
+                                          refresh(() {
+                                            choosing = true;
+                                            pickError = null;
+                                          });
+                                          final selection = DraftImages();
+                                          await selection.pick(forAvatar: true);
+                                          if (!context.mounted) return;
+                                          refresh(() {
+                                            choosing = false;
+                                            pickError = selection.error;
+                                            if (selection.avatar != null) {
+                                              selection.files.add(
+                                                selection.avatar!,
+                                              );
+                                              selection.avatar = null;
+                                              picked = selection;
+                                              photoKey = null;
+                                            }
+                                          });
+                                        },
+                                ),
+                              ),
+                              if (picked != null)
+                                IconButton(
+                                  tooltip: 'Bỏ ảnh',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => refresh(() => picked = null),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (pickError != null) ErrorPanel(pickError!),
+                      ],
+                      if (widget.serviceImagesPath != null && picked == null)
+                        _DishPhotoSelector(
+                          api: widget.api,
+                          path: widget.serviceImagesPath!,
+                          initial: photoKey,
+                          onChanged: (value) => photoKey = value,
+                        ),
+                    ],
+                  ),
+                ),
           fields: fields,
-          initial: index == null ? {'isActive': true} : rows[index],
+          hostTools: menu,
+          initial: {
+            if (menu) 'unit': 'phần',
+            if (index == null) 'isActive': true else ...rows[index],
+          },
           description: addon && !menu
-              ? 'Chỉ thêm khoản không cần giữ tài nguyên riêng. Xe đạp, thuyền hoặc thiết bị hữu hạn phải được kiểm tra khả dụng.'
+              ? 'Chỉ thêm khoản không cần giữ đồ dùng riêng. Xe đạp, thuyền hoặc thiết bị hữu hạn phải được kiểm tra khả dụng.'
               : null,
           validatePayload: (data) =>
               addon &&
@@ -775,10 +1233,11 @@ class _DataFormState extends State<DataForm> {
               : null,
           save: (data) async => {
             ...data,
-            if (menu)
-              'key': index == null
-                  ? 'dish_${DateTime.now().microsecondsSinceEpoch}'
-                  : rows[index]['key'],
+            if (menu) ...{
+              'key': dishKey,
+              'unit': index == null ? 'phần' : rows[index]['unit'] ?? 'phần',
+            },
+            if (menu && photoKey != null) 'photoKey': photoKey,
             if (addon) 'resourceFree': true,
           },
         ),
@@ -786,6 +1245,12 @@ class _DataFormState extends State<DataForm> {
     );
     if (result != null && mounted) {
       setState(() {
+        if (menu && widget.dishFiles != null) {
+          if (picked != null)
+            widget.dishFiles![dishKey] = picked!;
+          else
+            widget.dishFiles!.remove(dishKey);
+        }
         if (index == null) {
           rows.add(result);
         } else {
@@ -805,7 +1270,7 @@ class _DataFormState extends State<DataForm> {
           : DateTime(2000);
       final last = DateTime(2099, 12, 31);
       final initial = DateTime.tryParse(
-        field.pickerOnly
+        field.pickerOnly || widget.hostSlot != null
             ? controller.text.split('/').reversed.join('-')
             : controller.text,
       );
@@ -826,9 +1291,16 @@ class _DataFormState extends State<DataForm> {
       );
       if (picked != null && mounted) {
         final iso = picked.toIso8601String().substring(0, 10);
-        controller.text = field.pickerOnly
-            ? iso.split('-').reversed.join('/')
-            : iso;
+        if (widget.hostSlot != null) {
+          setState(() {
+            controller.text = iso.split('-').reversed.join('/');
+            _changed = true;
+          });
+        } else {
+          controller.text = field.pickerOnly
+              ? iso.split('-').reversed.join('/')
+              : iso;
+        }
       }
       return;
     }
@@ -886,6 +1358,149 @@ class _DataFormState extends State<DataForm> {
             : (v) => setState(() => _values[f.key] = v),
       );
     }
+    if (f.key == 'quickOffer.pricingType' && widget.hostTools) {
+      if (rental)
+        return FormField<bool>(
+          validator: (_) =>
+              rentalRates.isEmpty ? 'Chọn ít nhất một hình thức thuê' : null,
+          builder: (state) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Hình thức cho thuê', style: hostStrong),
+              const SizedBox(height: 8),
+              for (final p in periods.entries)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    children: [
+                      CheckboxListTile(
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                        ),
+                        title: Text('Thuê theo ${p.value}'),
+                        value: rentalRates.containsKey(p.key),
+                        onChanged: _busy
+                            ? null
+                            : (on) => setState(() {
+                                if (on == true) {
+                                  rentalRates[p.key] = '';
+                                } else {
+                                  rentalRates.remove(p.key);
+                                }
+                                state.didChange(true);
+                              }),
+                      ),
+                      if (rentalRates.containsKey(p.key))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          child: TextFormField(
+                            key: ValueKey(p.key),
+                            initialValue: rentalRates[p.key],
+                            keyboardType: TextInputType.number,
+                            decoration: InputDecoration(
+                              labelText: 'Giá mỗi đơn vị / ${p.value}',
+                              suffixText: 'đ',
+                              helperText: p.key == 'DAY'
+                                  ? 'Mỗi 24 giờ, làm tròn lên'
+                                  : p.key == 'HOUR'
+                                  ? 'Tính theo số phút của buổi'
+                                  : null,
+                            ),
+                            onChanged: (v) => rentalRates[p.key] = v.replaceAll(
+                              RegExp(r'[., ]'),
+                              '',
+                            ),
+                            validator: (_) {
+                              final n = int.tryParse(rentalRates[p.key] ?? '');
+                              return n == null || n < 1 || n > 999999999999999
+                                  ? 'Nhập giá hợp lệ'
+                                  : null;
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              if (state.hasError)
+                Text(
+                  state.errorText!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
+        );
+      if (!mealCategory && !rental && !transport)
+        return const SizedBox.shrink();
+      return FormField<String>(
+        key: ValueKey('field-${f.key}'),
+        initialValue: _values[f.key],
+        validator: (_) =>
+            _values[f.key] == null ? 'Chọn cách tính tiền hoặc lưu nháp' : null,
+        builder: (state) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              mealCategory ? 'Hình thức phục vụ' : 'Đơn vị tính giá',
+              style: hostStrong,
+            ),
+            const SizedBox(height: 8),
+            if (mealCategory) ...[
+              pricingChoice(
+                state,
+                f,
+                'HOST_CHOICE',
+                'Bữa ăn gia đình',
+                Icons.restaurant_outlined,
+              ),
+              pricingChoice(
+                state,
+                f,
+                'MENU',
+                'Gọi món theo thực đơn',
+                Icons.restaurant_menu,
+              ),
+            ] else ...[
+              if (transport)
+                pricingChoice(
+                  state,
+                  f,
+                  'PER_PERSON',
+                  'Theo người',
+                  Icons.person_outline,
+                ),
+              pricingChoice(
+                state,
+                f,
+                'PER_UNIT',
+                'Theo xe hoặc dụng cụ',
+                Icons.pedal_bike_outlined,
+              ),
+              if (rental)
+                pricingChoice(
+                  state,
+                  f,
+                  'PER_HOUR',
+                  'Theo giờ sử dụng',
+                  Icons.schedule_outlined,
+                ),
+              pricingChoice(
+                state,
+                f,
+                'PER_TRIP',
+                'Theo chuyến',
+                Icons.route_outlined,
+              ),
+            ],
+            if (state.hasError)
+              Text(
+                state.errorText!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
+      );
+    }
     if (f.kind == InputKind.choice) {
       final value = _values[f.key]?.toString();
       final choices = {
@@ -893,6 +1508,48 @@ class _DataFormState extends State<DataForm> {
         if (value != null && !f.choices.containsKey(value))
           value: 'Giá trị đã lưu',
       };
+      if (f.key == 'priceMode' && choices.containsKey('FIXED')) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(f.label, style: Theme.of(context).textTheme.titleMedium),
+            RadioGroup<String>(
+              groupValue: value,
+              onChanged: (next) => setState(() => _values[f.key] = next),
+              child: Column(children: [
+                for (final choice in choices.entries)
+                  RadioListTile<String>(
+                    key: ValueKey('product-price-${choice.key}'),
+                    contentPadding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    title: Text(choice.value),
+                    value: choice.key,
+                    enabled: !_busy && !f.readOnly,
+                  ),
+              ]),
+            ),
+          ],
+        );
+      }
+      if (f.key == 'pricingType' &&
+          widget.fields.any((f) => f.key == 'participationMode')) {
+        // Keep an older contract selectable without offering it for new rates.
+        final allowed = rental
+            ? {'PER_UNIT', 'PER_HOUR', 'PER_TRIP'}
+            : transport
+            ? {'PER_PERSON', 'PER_UNIT', 'PER_TRIP'}
+            : {'PER_PERSON'};
+        choices.removeWhere(
+          (key, _) => key != widget.initial[f.key] && !allowed.contains(key),
+        );
+        if (choices.length == 1)
+          return Text(
+            'Giá ${choices.values.first.toLowerCase()}',
+            style: hostNote,
+          );
+      }
+      if (f.key == 'mealMode' && mealCategory && mealValues.contains(value))
+        choices.remove('NONE');
       if (f.mealChoices && !mealCategory && !mealValues.contains(value)) {
         choices.removeWhere((key, _) => mealValues.contains(key));
       }
@@ -938,6 +1595,15 @@ class _DataFormState extends State<DataForm> {
                             api: widget.api,
                             title: f.label,
                             source: f.source!,
+                            mealsOnly: f.key == 'categoryId'
+                                ? widget.mealsOnly ??
+                                      (widget.hostTools &&
+                                              _referenceMetadata.containsKey(
+                                                'categoryId',
+                                              )
+                                          ? mealCategory
+                                          : null)
+                                : null,
                             nullable: !f.required,
                             emptyAction: widget.emptyReferenceAction?.call(
                               context,
@@ -952,12 +1618,17 @@ class _DataFormState extends State<DataForm> {
                           _referenceTitles[f.key] = row['title'];
                           _referenceMetadata[f.key] = row;
                           widget.onReferenceChanged?.call(f.key, row);
+                          if (f.key == 'categoryId' &&
+                              mealCategory &&
+                              !mealValues.contains(
+                                _values['quickOffer.pricingType'],
+                              )) {
+                            _values['quickOffer.pricingType'] = 'HOST_CHOICE';
+                          }
                           if (f.key == 'categoryId' && !mealCategory) {
-                            if (mealValues.contains(
-                              _values['quickOffer.pricingType'],
-                            )) {
-                              _values['quickOffer.pricingType'] = 'PER_PERSON';
-                            }
+                            _values['quickOffer.pricingType'] = rental
+                                ? 'PER_UNIT'
+                                : 'PER_PERSON';
                           }
                           state.didChange(row['id']);
                         });
@@ -968,7 +1639,8 @@ class _DataFormState extends State<DataForm> {
                 '${f.label}: ${_referenceTitles[f.key] ?? (_values[f.key] != null ? 'Đã lưu lựa chọn' : 'Chưa chọn')}',
               ),
             ),
-            if (f.hint != null)
+            if (f.hint != null &&
+                (widget.hostSlot == null || _values[f.key] == null))
               Text(f.hint!, style: const TextStyle(color: gray, fontSize: 12)),
             if (state.errorText != null)
               Text(
@@ -995,7 +1667,15 @@ class _DataFormState extends State<DataForm> {
               title: Text((row['name'] ?? row['heading']).toString()),
               subtitle: Text(
                 f.kind == InputKind.addons
-                    ? '${money(row['unitPriceVnd'] as int)} · tối đa ${row['maxQuantity']}'
+                    ? [
+                        '${money(row['unitPriceVnd'] as int)}${row['unit'] == null ? '' : '/${row['unit']}'}',
+                        if (widget.dishFiles?.containsKey(row['key']) == true ||
+                            row['photoKey'] != null)
+                          '· Có ảnh',
+                        if (row['maxQuantity'] != null)
+                          '· tối đa ${row['maxQuantity']}',
+                        if (row['isActive'] == false) '· Tạm ngưng',
+                      ].join(' ')
                     : row['text'].toString(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -1031,7 +1711,11 @@ class _DataFormState extends State<DataForm> {
       obscureText: f.kind == InputKind.password && !_showPassword,
       autocorrect: f.kind != InputKind.password,
       enableSuggestions: f.kind != InputKind.password,
-      maxLines: [InputKind.paragraph, InputKind.lines].contains(f.kind) ? 4 : 1,
+      maxLines: f.key == 'quickOffer.scopeDescription'
+          ? 2
+          : [InputKind.paragraph, InputKind.lines].contains(f.kind)
+          ? 4
+          : 1,
       keyboardType: switch (f.kind) {
         InputKind.integer => TextInputType.numberWithOptions(signed: f.min < 0),
         InputKind.decimal => const TextInputType.numberWithOptions(
@@ -1055,8 +1739,42 @@ class _DataFormState extends State<DataForm> {
             ]
           : null,
       decoration: InputDecoration(
-        labelText: '${f.label}${f.required ? ' *' : ''}',
+        labelText:
+            widget.hostTools &&
+                [
+                  'personCapacity',
+                  'maxGuests',
+                  'maxParticipants',
+                  'minParticipants',
+                  'totalQuantity',
+                  'quantity',
+                ].contains(f.key.split('.').last)
+            ? (f.required ? 'Số lượng *' : 'Số lượng')
+            : switch (f.key) {
+                'quickOffer.unitPriceVnd'
+                    when [
+                      'HOST_CHOICE',
+                      'PER_PERSON',
+                    ].contains(_values['quickOffer.pricingType']) =>
+                  'Giá mỗi khách (đồng) *',
+                'quickOffer.unitPriceVnd' =>
+                  switch (_values['quickOffer.pricingType']) {
+                    'PER_UNIT' => 'Giá mỗi đơn vị thuê (đồng) *',
+                    'PER_HOUR' => 'Giá mỗi giờ (đồng) *',
+                    _ => 'Giá mỗi chuyến (đồng) *',
+                  },
+                'quickOffer.scopeDescription' when mealCategory =>
+                  'Thực đơn dự kiến',
+                'title' when widget.mealsOnly == false => 'Tên trải nghiệm *',
+                'details.preparationNotes' when mealCategory =>
+                  'Lưu ý về bữa ăn',
+                _ => '${f.label}${f.required ? ' *' : ''}',
+              },
         helperText: f.hint,
+        helperMaxLines: widget.hostTools ? 5 : null,
+        contentPadding: widget.hostSlot == null
+            ? null
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         suffixIcon: f.kind == InputKind.password
             ? IconButton(
                 tooltip: _showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu',
@@ -1087,10 +1805,273 @@ class _DataFormState extends State<DataForm> {
     );
   }
 
+  Widget pricingChoice(
+    FormFieldState<String> state,
+    FieldSpec field,
+    String key,
+    String title,
+    IconData icon,
+  ) {
+    final selected = _values[field.key] == key;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Card(
+        color: selected ? hostTint : Colors.white,
+        child: ListTile(
+          leading: Icon(icon, color: hostGreen),
+          title: Text(title, style: hostStrong.copyWith(fontSize: 15)),
+          subtitle: switch (key) {
+            'HOST_CHOICE' => const Text(
+              'Nhà mình lên món, tính theo số khách.',
+              style: hostNote,
+            ),
+            'MENU' => const Text(
+              'Tính theo món và số lượng khách chọn.',
+              style: hostNote,
+            ),
+            _ => null,
+          },
+          trailing: selected
+              ? const Icon(Icons.check_circle, color: hostGreen)
+              : const Icon(Icons.circle_outlined),
+          selected: selected,
+          onTap: _busy
+              ? null
+              : () => setState(() {
+                  _values[field.key] = key;
+                  state.didChange(key);
+                }),
+        ),
+      ),
+    );
+  }
+
+  bool customSlotLength = false;
+  bool otherUnit = false;
+
+  Widget slotDuration(
+    FieldSpec fieldSpec,
+    TextEditingController controller,
+    void Function(String) change,
+  ) {
+    final minutes = int.tryParse(controller.text);
+    final choices = {30: '30 phút', 60: '1 giờ', 90: '90 phút', 120: '2 giờ'};
+    final initial = widget.initial['durationMinutes'];
+    if (initial is int && !choices.containsKey(initial))
+      choices[initial] = '$initial phút';
+    final custom = customSlotLength || !choices.containsKey(minutes);
+    final date = _controllers['startDay']?.text.split('/').reversed.join('-');
+    final time = _controllers['startTime']?.text;
+    final start = DateTime.tryParse('${date ?? ''}T${time ?? ''}:00Z');
+    final end =
+        start == null || minutes == null || minutes < 1 || minutes > 10080
+        ? null
+        : start.add(Duration(minutes: minutes));
+    String two(int n) => n.toString().padLeft(2, '0');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Thời lượng', style: hostStrong),
+        if (custom) ...[
+          const SizedBox(height: 8),
+          field(fieldSpec),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () {
+                    customSlotLength = false;
+                    change('90');
+                  },
+            child: const Text('Chọn lại thời lượng có sẵn'),
+          ),
+        ] else
+          Wrap(
+            spacing: 6,
+            runSpacing: 3,
+            children: [
+              for (final option in choices.entries)
+                ChoiceChip(
+                  label: Text(option.value),
+                  selected: !custom && option.key == minutes,
+                  showCheckmark: false,
+                  onSelected: _busy
+                      ? null
+                      : (_) {
+                          customSlotLength = false;
+                          change('${option.key}');
+                        },
+                ),
+              ChoiceChip(
+                label: const Text('Tùy chỉnh'),
+                selected: custom,
+                showCheckmark: false,
+                onSelected: _busy
+                    ? null
+                    : (_) => setState(() => customSlotLength = true),
+              ),
+            ],
+          ),
+
+        if (end != null)
+          Text(
+            'Kết thúc lúc ${two(end.hour)}:${two(end.minute)}${end.day == start!.day ? '' : ', ${two(end.day)}/${two(end.month)}'}',
+            style: hostNote,
+          ),
+      ],
+    );
+  }
+
+  Widget tools(FieldSpec f) {
+    final c = _controllers[f.key];
+    if (c == null) return field(f);
+    void change(String text) {
+      c.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      setState(() => _changed = true);
+    }
+
+    if (widget.hostSlot != null && f.key == 'durationMinutes') {
+      return slotDuration(f, c, change);
+    }
+    if (['durationMinutes', 'defaultDurationMinutes'].contains(f.key)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final m in [30, 60, 120, 180])
+                ActionChip(
+                  label: Text(m == 30 ? '30 phút' : '${m ~/ 60} giờ'),
+                  onPressed: _busy ? null : () => change('$m'),
+                ),
+              ActionChip(
+                label: const Text('Tùy chỉnh'),
+                onPressed: _busy ? null : () => change(''),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          field(f),
+        ],
+      );
+    }
+    if ([
+      'personCapacity',
+      'maxGuests',
+      'maxParticipants',
+      'minParticipants',
+      'totalQuantity',
+      'quantity',
+    ].contains(f.key.split('.').last)) {
+      void adjust(int delta) {
+        final value = (int.tryParse(c.text) ?? 0) + delta;
+        if (value >= f.min && value <= f.max) change('$value');
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(f.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Giảm',
+                onPressed: _busy ? null : () => adjust(-1),
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              Expanded(child: field(f)),
+              IconButton(
+                tooltip: 'Tăng',
+                onPressed: _busy ? null : () => adjust(1),
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    if (f.key == 'unit' && widget.title == 'Món trong thực đơn') {
+      final custom = otherUnit || !f.suggestions.contains(c.text);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(f.label, style: hostNote),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final value in [...f.suggestions, 'Khác'])
+                ChoiceChip(
+                  showCheckmark: false,
+                  label: Text(value[0].toUpperCase() + value.substring(1)),
+                  selected: value == 'Khác'
+                      ? custom
+                      : !custom && c.text == value,
+                  onSelected: _busy
+                      ? null
+                      : (_) {
+                          if (value == 'Khác' && custom) return;
+                          otherUnit = value == 'Khác';
+                          change(otherUnit ? '' : value);
+                        },
+                ),
+            ],
+          ),
+          if (custom)
+            Padding(padding: const EdgeInsets.only(top: 10), child: field(f)),
+        ],
+      );
+    }
+    if (f.suggestions.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final value in f.suggestions)
+                ChoiceChip(
+                  label: Text(value),
+                  selected: c.text == value,
+                  onSelected: _busy ? null : (_) => change(value),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          field(f),
+        ],
+      );
+    }
+    if (f.key == 'reason') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          hostReasonChips(_busy ? null : change),
+          const SizedBox(height: 8),
+          field(f),
+        ],
+      );
+    }
+    return field(f);
+  }
+
   Widget paddedField(FieldSpec fieldSpec) => Padding(
     key: ValueKey('row-${fieldSpec.key}'),
-    padding: const EdgeInsets.only(bottom: 20),
-    child: field(fieldSpec),
+    padding: EdgeInsets.only(
+      bottom: widget.hostSlot != null
+          ? 13
+          : widget.hostIntroduction != null
+          ? 12
+          : widget.hostTools
+          ? 16
+          : 20,
+    ),
+    child: widget.hostTools ? tools(fieldSpec) : field(fieldSpec),
   );
 
   @override
@@ -1103,42 +2084,222 @@ class _DataFormState extends State<DataForm> {
           body: Center(child: Text('Vui lòng đăng nhập lại.')),
         );
       }
-      final visibleFields = widget.fields.where(visible);
+      final visibleFields = widget.fields.where(
+        (f) => visible(f) && (!_steps || inIntro(f) == _intro),
+      );
       final advanced = visibleFields.where((f) => f.advanced).toList();
       return PopScope(
-        canPop: !_busy,
+        canPop: !_busy && !_protectDraft && !_steps && widget.hostDirty == null,
+        onPopInvokedWithResult: widget.api.isHousehold || widget.hostTools
+            ? _onBack
+            : null,
         child: Scaffold(
-          appBar: AppBar(title: Text(widget.title)),
+          appBar: AppBar(
+            toolbarHeight:
+                widget.hostTools &&
+                    (MediaQuery.sizeOf(context).width < 360 ||
+                        MediaQuery.textScalerOf(context).scale(16) > 19)
+                ? 88
+                : null,
+            titleSpacing: widget.hostTools ? 4 : null,
+            title: Text(widget.title, maxLines: widget.hostTools ? 2 : 1),
+            actions: [
+              if (_steps && widget.hostIntroduction != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Center(
+                    child: Text(_intro ? '1/2' : '2/2', style: hostNote),
+                  ),
+                ),
+            ],
+          ),
           bottomNavigationBar: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: FilledButton(
-                onPressed: _busy ? null : submit,
-                child: Text(_busy ? 'Đang lưu…' : widget.action),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                widget.hostTools
+                    ? MediaQuery.viewInsetsOf(context).bottom + 8
+                    : 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilledButton(
+                    onPressed: _busy ? null : submit,
+                    child: Text(
+                      _busy
+                          ? 'Đang xử lý…'
+                          : _intro
+                          ? (widget.hostIntroduction != null
+                                ? 'Tiếp tục thiết lập giá'
+                                : 'Tiếp tục')
+                          : widget.action,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  if (_intro && widget.hostSaveDraft)
+                    TextButton(
+                      onPressed: _busy ? null : () => submit(draft: true),
+                      child: const Text('Lưu nháp, thêm giá sau'),
+                    ),
+                  if (widget.hostSlot != null &&
+                      widget.initial['publishMode'] == 'OPEN')
+                    TextButton(
+                      onPressed: _busy ? null : () => submit(slotDraft: true),
+                      child: const Text('Lưu lịch để mở sau'),
+                    ),
+                ],
               ),
             ),
           ),
+          resizeToAvoidBottomInset: !widget.hostTools,
           body: Form(
             key: _form,
+            onChanged:
+                (!widget.api.isHousehold && !widget.hostTools) ||
+                    (_changed && widget.hostSlot == null)
+                ? null
+                : () => setState(() => _changed = true),
             child: SingleChildScrollView(
+              controller: _scroll,
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (widget.description != null) Notice(widget.description!),
+                  if (_steps) ...[
+                    LinearProgressIndicator(value: _intro ? .5 : 1),
+                    const SizedBox(height: 12),
+                    Text(
+                      _intro
+                          ? widget.hostIntroduction ?? 'Thông tin giới thiệu'
+                          : widget.hostNext!,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (widget.description != null && (!_steps || _intro))
+                    Notice(widget.description!),
+                  if (widget.hostTools && widget.title == 'Mở hồ sơ hộ dân')
+                    const Text(
+                      'Thông tin giới thiệu và liên hệ',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
                   if (_validationMessage != null)
                     Notice(_validationMessage!, error: true),
                   if (_error != null) ErrorPanel(_error!),
-                  for (final f in visibleFields)
-                    if (!f.advanced) paddedField(f),
-                  ?widget.beforeActions,
+                  if (widget.hostSlot != null) ...[
+                    Card(
+                      color: hostTint,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            widget.hostSlot!,
+                            for (final f in visibleFields.where(
+                              (f) => f.key == 'placeId',
+                            ))
+                              paddedField(f),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Ngày và giờ', style: hostStrong),
+                    const SizedBox(height: 8),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            for (final f in visibleFields.where(
+                              (f) =>
+                                  !f.advanced &&
+                                  const {
+                                    'startDay',
+                                    'startTime',
+                                    'durationMinutes',
+                                  }.contains(f.key),
+                            ))
+                              paddedField(f),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    for (final f in visibleFields.where(
+                      (f) => f.key == 'personCapacity',
+                    ))
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: paddedField(f),
+                        ),
+                      ),
+                  ] else if (_intro && widget.hostIntroduction != null) ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ?widget.hostIntro,
+                            for (final f in visibleFields.where(
+                              (f) =>
+                                  !f.advanced &&
+                                  const {'title', 'body'}.contains(f.key),
+                            ))
+                              paddedField(f),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    for (final f in visibleFields.where(
+                      (f) =>
+                          !f.advanced &&
+                          !const {'title', 'body'}.contains(f.key),
+                    ))
+                      paddedField(f),
+                  ] else ...[
+                    if (widget.hostIntro != null && (_intro || !_steps))
+                      widget.hostIntro!,
+                    for (final f in visibleFields)
+                      if (!f.advanced) paddedField(f),
+
+                    if (!_intro && widget.beforeActions != null)
+                      widget.beforeActions!,
+                  ],
+
                   if (advanced.isNotEmpty)
                     ExpansionTile(
                       controller: _advanced,
-                      title: const Text('Thêm thông tin tùy chọn'),
+                      title: Text(
+                        widget.hostSlot != null
+                            ? 'Tùy chọn thêm'
+                            : widget.hostTools
+                            ? 'Lưu ý dành cho khách'
+                            : 'Thêm thông tin tùy chọn',
+                      ),
                       maintainState: true,
                       tilePadding: EdgeInsets.zero,
-                      children: [for (final f in advanced) paddedField(f)],
+                      children: [
+                        if (widget.hostSlot != null)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'Cần giá riêng hoặc xếp đồ dùng? Lưu lịch để mở sau, rồi thiết lập trong chi tiết buổi.',
+                              style: hostNote,
+                            ),
+                          ),
+                        for (final f in advanced) paddedField(f),
+                      ],
                     ),
                 ],
               ),
@@ -1159,11 +2320,14 @@ class ReferencePicker extends StatefulWidget {
     this.nullable = false,
     this.emptyChoiceLabel = 'Không chọn',
     this.emptyAction,
+    this.hostServiceCards = false,
+    this.mealsOnly,
   });
   final TourismApi api;
   final String title;
   final ReferenceSource source;
-  final bool nullable;
+  final bool nullable, hostServiceCards;
+  final bool? mealsOnly;
   final String emptyChoiceLabel;
   final Widget? emptyAction;
   @override
@@ -1183,6 +2347,45 @@ class _ReferencePickerState extends State<ReferencePicker> {
   void initState() {
     super.initState();
     load();
+  }
+
+  void _choose(Json row) => Navigator.pop(context, {
+    'id': objectId(row, widget.source.root),
+    'title': titleOf(row),
+    'code': row['code'],
+    if (widget.api.isHousehold && widget.source.root == 'service')
+      'serviceData': row,
+  });
+
+  String _serviceSummary(Json row) {
+    final service = object(row['service']);
+    final approval = object(row['publishedProfile'])['status'];
+    final duration = service['defaultDurationMinutes'];
+    final prices = records(row['offers'])
+        .where((o) => o['isActive'] == true)
+        .map(householdPrice)
+        .toSet();
+    final ready =
+        approval == 'APPROVED' &&
+        service['supplyStatus'] == 'AVAILABLE' &&
+        service['visibility'] == 'VISIBLE' &&
+        service['archivedAt'] == null &&
+        prices.isNotEmpty;
+    return [
+      if (prices.isNotEmpty) prices.first,
+      if (duration is num) '$duration phút',
+      if (ready)
+        'Chọn dịch vụ này để thiết lập buổi phục vụ'
+      else if (service['archivedAt'] != null)
+        'Khôi phục dịch vụ trước khi mở lịch'
+      else if (approval != 'APPROVED')
+        'Hoàn tất và công khai dịch vụ trước khi mở bán'
+      else if (service['supplyStatus'] != 'AVAILABLE' ||
+          service['visibility'] != 'VISIBLE')
+        'Vào Dịch vụ, bật hiển thị và cung cấp'
+      else
+        'Thêm cách tính giá trước khi mở bán',
+    ].join(' · ');
   }
 
   Future<Json> fetchPage(int number, int size) => widget.api.request(
@@ -1205,7 +2408,9 @@ class _ReferencePickerState extends State<ReferencePicker> {
       if (!mounted || epoch != widget.api.epoch) break;
       rows.addAll(records((await fetchPage(number, size))['items']));
     }
-    return {...first, 'items': rows};
+    if (widget.mealsOnly != null)
+      rows.removeWhere((r) => (r['code'] == 'CUISINE') != widget.mealsOnly);
+    return {...first, 'items': rows, 'total': rows.length};
   }
 
   @override
@@ -1245,7 +2450,9 @@ class _ReferencePickerState extends State<ReferencePicker> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (searchable && items.isNotEmpty)
+            if (searchable &&
+                items.isNotEmpty &&
+                (!widget.hostServiceCards || items.length > 5))
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: TextField(
@@ -1271,28 +2478,57 @@ class _ReferencePickerState extends State<ReferencePicker> {
                     : 'Không tìm thấy kết quả. Thử tên khác.',
                 action: items.isEmpty ? widget.emptyAction : null,
               ),
-            for (final row in rows)
-              ListTile(
-                title: Text(titleOf(row)),
-                subtitle: Text(
-                  widget.source.subtitle?.call(row) ??
-                      (widget.source.root.isEmpty
-                          ? label(row['kind'])
-                          : !widget.source.selectable(row)
-                          ? (widget.source.acceptPlaceDraft
-                                ? 'Điểm này đã ngừng cung cấp hoặc lưu trữ.'
-                                : 'Chưa đủ điều kiện: cần được Admin duyệt, đang cung cấp và bật hiển thị.')
-                          : '${label(object(row['publishedProfile'])['status'] ?? object(row['profile'])['status'])} · ${label(object(row[widget.source.root])['supplyStatus'])}'),
+            if (widget.hostServiceCards)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Chỉ mở buổi cho ăn uống và trải nghiệm. Để quản lý phòng, vào Thêm → Phòng nghỉ → Lịch phòng. Sản phẩm giới thiệu không cần mở lịch.',
+                  style: hostNote,
                 ),
-                enabled: widget.source.selectable(row),
-                onTap: !widget.source.selectable(row)
-                    ? null
-                    : () => Navigator.pop(context, {
-                        'id': objectId(row, widget.source.root),
-                        'title': titleOf(row),
-                        'code': row['code'],
-                      }),
               ),
+            for (final row in rows)
+              if (widget.hostServiceCards)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Card(
+                    child: ListTile(
+                      leading: HostThumbnail(
+                        api: widget.api,
+                        url: row['coverUrl'],
+                        label: titleOf(row),
+                        size: 54,
+                      ),
+                      title: Text(titleOf(row), style: hostStrong),
+                      subtitle: Text(_serviceSummary(row), style: hostNote),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: hostGreen,
+                      ),
+                      enabled: widget.source.selectable(row),
+                      onTap: !widget.source.selectable(row)
+                          ? null
+                          : () => _choose(row),
+                    ),
+                  ),
+                )
+              else
+                ListTile(
+                  title: Text(titleOf(row)),
+                  subtitle: Text(
+                    widget.source.subtitle?.call(row) ??
+                        (widget.source.root.isEmpty
+                            ? label(row['kind'])
+                            : !widget.source.selectable(row)
+                            ? (widget.source.acceptPlaceDraft
+                                  ? 'Điểm này đã ngừng cung cấp hoặc lưu trữ.'
+                                  : 'Chưa đủ điều kiện: cần công khai và đang cung cấp.')
+                            : '${label(object(row['publishedProfile'])['status'] ?? object(row['profile'])['status'])} · ${label(object(row[widget.source.root])['supplyStatus'])}'),
+                  ),
+                  enabled: widget.source.selectable(row),
+                  onTap: !widget.source.selectable(row)
+                      ? null
+                      : () => _choose(row),
+                ),
             if (!searchable)
               PageButtons(
                 page: page,
@@ -1339,11 +2575,20 @@ class ContentSummary extends StatelessWidget {
       'Số liên hệ': details['contactPhone'],
       'Zalo': details['zaloContact'],
       'Dự định kinh doanh': details['businessPlan'],
-      'Điểm phục vụ đầu tiên': details['initialPlaceName'],
+      'Nơi đón khách đầu tiên': details['initialPlaceName'],
       if (kind == 'product' && details['referencePriceVnd'] is num)
         'Giá tham khảo':
             '${money((details['referencePriceVnd'] as num).toInt())} ${details['priceUnit'] == null ? '' : '/ ${details['priceUnit']}'}'
                 .trim(),
+      if (kind == 'product' && details['referencePriceVnd'] == null)
+        'Giá': 'Liên hệ để biết giá',
+      'Nguồn hàng': const {
+        'IN_STOCK': 'Đang có sẵn',
+        'ASK': 'Cần hỏi trước',
+        'SEASONAL': 'Theo mùa',
+      }[details['availability']],
+      'Nơi nhận': details['pickup'],
+      'Khách mỗi buổi': details['sessionCapacity'],
       'Hướng dẫn đến': details['directions'],
       'Số khách tối đa': profile['maxGuests'],
       'Nhận phòng': profile['checkInTime'],
@@ -1419,4 +2664,40 @@ class ContentSummary extends StatelessWidget {
       ],
     );
   }
+}
+
+class HostThumbnail extends StatelessWidget {
+  const HostThumbnail({
+    super.key,
+    required this.api,
+    required this.url,
+    required this.label,
+    this.icon = Icons.park_outlined,
+    this.size = 76,
+  });
+  final TourismApi api;
+  final Object? url;
+  final String label;
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: SizedBox.square(
+      dimension: size,
+      child: url is String && (url as String).isNotEmpty
+          ? ApiPhoto(
+              api: api,
+              url: url as String,
+              label: label,
+              height: size,
+              width: size,
+            )
+          : ColoredBox(
+              color: hostTint,
+              child: Icon(icon, color: hostGreen, size: 26),
+            ),
+    ),
+  );
 }

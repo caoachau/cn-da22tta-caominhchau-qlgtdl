@@ -1,23 +1,39 @@
 part of 'app.dart';
 
 const _customerGreen = Color(0xFF0C503E);
-const _customerMint = Color(0xFFE5EDE6);
-const _customerCanvas = Color(0xFFFFFCF7);
-const _customerInk = Color(0xFF1C2E27);
-const _customerMuted = Color(0xFF616B63);
-const _customerBorder = Color(0xFFE1E6E0);
-const _customerWarm = Color(0xFFC8A46B);
+const _customerMint = Color(0xffe3f4eb);
+const _customerCanvas = Color(0xfff7f9fa);
+const _customerInk = Color(0xff142134);
+const _customerMuted = Color(0xff53677a);
+const _customerBorder = Color(0xffe2e9ef);
 
 ThemeData _customerTheme(ThemeData base) {
-  final buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
-  );
+  const buttonShape = StadiumBorder();
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(12),
     borderSide: const BorderSide(color: _customerBorder),
   );
   return base.copyWith(
     scaffoldBackgroundColor: _customerCanvas,
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: Colors.white,
+      selectedColor: _customerGreen,
+      showCheckmark: false,
+      side: const BorderSide(color: _customerBorder),
+      shape: const StadiumBorder(),
+      labelStyle: WidgetStateTextStyle.resolveWith(
+        (s) => TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: s.contains(WidgetState.selected) ? Colors.white : _customerInk,
+        ),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _customerGreen,
+    ),
+
     colorScheme: base.colorScheme.copyWith(
       primary: _customerGreen,
       primaryContainer: _customerMint,
@@ -96,9 +112,17 @@ class _CustomerWorkspaceState extends State<_CustomerWorkspace> {
   Widget page(int index) {
     final api = widget.api;
     return switch (index) {
-      0 => PublicCatalog(api: api, onTrips: () => widget.onSelect(2)),
+      0 => PublicCatalog(
+        key: context.findAncestorStateOfType<_LiveShellState>()?.catalogKey,
+        api: api,
+        onTrips: () => widget.onSelect(2),
+      ),
       1 => SavedCatalogPage(api: api, onBrowse: () => widget.onSelect(0)),
-      2 => _CustomerTrips(api: api, onBrowse: () => widget.onSelect(0)),
+      2 => _CustomerTrips(
+        key: context.findAncestorStateOfType<_LiveShellState>()?.customerTrips,
+        api: api,
+        onBrowse: () => widget.onSelect(0),
+      ),
       3 when api.signedIn => ChatInboxPage(api: api),
       3 => _CustomerSignInPage(
         api: api,
@@ -106,9 +130,11 @@ class _CustomerWorkspaceState extends State<_CustomerWorkspace> {
         icon: Icons.forum_outlined,
         message: 'Đăng nhập để trao đổi với hộ dân và xem lại cuộc trò chuyện.',
       ),
+      4 when !api.signedIn => Scaffold(
+        body: CustomerSignIn(api: api, onBack: () => widget.onSelect(0)),
+      ),
       _ => Scaffold(
-        appBar: AppBar(title: const Text('Cá nhân')),
-        body: LiveAccount(api: api),
+        body: SafeArea(child: LiveAccount(api: api)),
       ),
     };
   }
@@ -164,7 +190,7 @@ class _CustomerSignInPage extends StatelessWidget {
 enum _TripGroup {
   attention('Cần xử lý'),
   upcoming('Sắp tới'),
-  underway('Theo lịch hôm nay'),
+  underway('Đang phục vụ'),
   requests('Yêu cầu'),
   history('Lịch sử');
 
@@ -237,19 +263,39 @@ class _CustomerActivity {
 
 _CustomerActivity _bookingActivity(Json row, DateTime now) {
   final state = row['displayStatus'] ?? row['status'];
+  final terminal = const {
+    'COMPLETED',
+    'CANCELLED',
+    'REJECTED',
+    'EXPIRED',
+    'NO_SHOW',
+  }.contains(state);
   final start = DateTime.tryParse(row['firstStartsAt']?.toString() ?? '');
   final end = DateTime.tryParse(row['lastEndsAt']?.toString() ?? '');
   final active =
       start != null && end != null && !now.isBefore(start) && now.isBefore(end);
   return switch (state) {
-    _ when object(row['financeStatus'])['refund'] == 'NEEDS_RECIPIENT' =>
+    _
+        when [
+              'READY',
+              'PROCESSING',
+              'NEEDS_RECIPIENT',
+            ].contains(object(row['financeStatus'])['refund']) ||
+            (object(row['summary'])['refundDueVnd'] as num? ?? 0) > 0 =>
       _CustomerActivity.booking(row, _TripGroup.attention, 1),
-    _ when (object(row['paymentOverview'])['dueVnd'] as num? ?? 0) > 0 =>
+    _
+        when !terminal &&
+            (object(row['paymentOverview'])['dueVnd'] as num? ?? 0) > 0 =>
       _CustomerActivity.booking(row, _TripGroup.attention, 0),
     'CONFIRMED' when row['customerActionRequired'] == true =>
       _CustomerActivity.booking(row, _TripGroup.attention, 1),
     'CANCEL_REQUESTED' ||
     'PENDING' => _CustomerActivity.booking(row, _TripGroup.upcoming, 10),
+    'CONFIRMED' when row['orderKind'] == 'PRODUCT' => _CustomerActivity.booking(
+      row,
+      _TripGroup.upcoming,
+      3,
+    ),
     'CONFIRMED' when active => _CustomerActivity.booking(
       row,
       _TripGroup.underway,
@@ -257,7 +303,7 @@ _CustomerActivity _bookingActivity(Json row, DateTime now) {
     ),
     'CONFIRMED' when start != null && now.isBefore(start) =>
       _CustomerActivity.booking(row, _TripGroup.upcoming, 3),
-    'CONFIRMED' => _CustomerActivity.booking(row, _TripGroup.underway, 10),
+    'CONFIRMED' => _CustomerActivity.booking(row, _TripGroup.attention, 10),
     'COMPLETED' when row['hasReview'] == false => _CustomerActivity.booking(
       row,
       _TripGroup.history,
@@ -267,23 +313,52 @@ _CustomerActivity _bookingActivity(Json row, DateTime now) {
   };
 }
 
-Future<List<_CustomerActivity>> _loadCustomerActivities(TourismApi api) async {
-  final lists = await Future.wait([
-    api.request(
+Future<List<_CustomerActivity>> _loadCustomerActivities(
+  TourismApi api, {
+  String source = '',
+  DateTime? day,
+}) async {
+  final epoch = api.epoch;
+  final start = day == null
+      ? null
+      : DateTime.utc(
+          day.year,
+          day.month,
+          day.day,
+        ).subtract(const Duration(hours: 7));
+  final pendingRequests = api
+      .request('GET', '/schedule-requests', query: {'page': 1, 'pageSize': 20})
+      .then((data) => records(data['items']), onError: (Object _) => <Json>[]);
+  final byId = <String, Json>{};
+  for (var page = 1; api.epoch == epoch; page++) {
+    const limit = 20;
+    final data = await api.request(
       'GET',
       '/bookings',
-      query: {'page': 1, 'pageSize': 20, 'sort': 'ACTION'},
-    ),
-    api.request(
-      'GET',
-      '/schedule-requests',
-      query: {'page': 1, 'pageSize': 20},
-    ),
-  ]);
+      query: {
+        'page': page,
+        'pageSize': limit,
+        'sort': 'ACTION',
+        if (source.isNotEmpty) 'source': source,
+        if (start != null) ...{
+          'from': start.toIso8601String(),
+          'to': start.add(const Duration(days: 1)).toIso8601String(),
+        },
+      },
+    );
+    final previous = byId.length;
+    for (final row in records(data['items'])) {
+      byId['${row['id']}'] = row;
+    }
+    if (byId.length == previous || page * limit >= (data['total'] as num? ?? 0))
+      break;
+  }
+  final requests = await pendingRequests;
+  if (api.epoch != epoch) return [];
   final now = DateTime.now();
   return [
-    for (final row in records(lists[0]['items'])) _bookingActivity(row, now),
-    for (final row in records(lists[1]['items']))
+    for (final row in byId.values) _bookingActivity(row, now),
+    for (final row in requests)
       if (row['kind'] != 'BOOKING_CANCEL')
         _CustomerActivity.exchange(row, _requestPriority(row, now)),
   ]..sort((a, b) {
@@ -312,9 +387,16 @@ int _requestPriority(Json request, DateTime now) {
 }
 
 class _CustomerActivityCard extends StatelessWidget {
-  const _CustomerActivityCard(this.entry, this.api);
+  const _CustomerActivityCard(
+    this.entry,
+    this.api, {
+    this.onVisibility,
+    this.hidden = false,
+  });
   final _CustomerActivity entry;
   final TourismApi api;
+  final VoidCallback? onVisibility;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -335,171 +417,160 @@ class _CustomerActivityCard extends StatelessWidget {
       'EXPIRED' => (const Color(0xFFF9E9E6), const Color(0xFF873629)),
       _ => (_customerMint, _customerGreen),
     };
-    return MergeSemantics(
-      child: Card(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => entry.open(context, api),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Icon(
-                      entry.request
-                          ? Icons.event_note_outlined
-                          : Icons.event_available_outlined,
-                      color: _customerGreen,
-                      size: 20,
-                    ),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: statusBackground,
-                        borderRadius: BorderRadius.circular(8),
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      semanticContainer: false,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => entry.open(context, api),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Icon(
+                        entry.request
+                            ? Icons.event_note_outlined
+                            : Icons.event_available_outlined,
+                        color: _customerGreen,
+                        size: 20,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 5,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: statusBackground,
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
-                          entry.label,
-                          style: TextStyle(
-                            color: statusForeground,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          child: Text(
+                            entry.label,
+                            style: TextStyle(
+                              color: statusForeground,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                Text(entry.title, style: theme.titleMedium),
-                if (entry.title != entry.reference || entry.household != null)
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Row(
+                    children: [
+                      if (!entry.request &&
+                          entry.data['householdId'] != null) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox.square(
+                            dimension: 56,
+                            child: PublicCover(
+                              api: api,
+                              endpoint:
+                                  '/public/households/${entry.data['householdId']}/images',
+                              height: 56,
+                              fallback: const Icon(Icons.cottage_outlined),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          entry.title,
+                          style: theme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     [
                       if (entry.title != entry.reference) entry.reference,
                       ?entry.household,
+                      if (!entry.request) ?hostOrderSource(entry.data),
                     ].join(' · '),
                     style: const TextStyle(color: _customerMuted),
                   ),
-                if (date != null)
-                  Text(
-                    '${entry.request ? 'Phản hồi trước' : 'Lịch phục vụ'} ${calendarTime(date)}',
-                  ),
-                if (!entry.request &&
-                    entry.state == 'PENDING' &&
-                    deadline != null &&
-                    object(entry.data['paymentOverview']).isEmpty)
-                  Text(
-                    '${entry.data['paymentStage'] == 'AWAITING_ADVANCE' ? 'Hạn thanh toán' : 'Giữ chỗ đến'} ${calendarTime(deadline)}',
-                  ),
-                if (!entry.request) BookingPaymentProgress(booking: entry.data),
-                if (refundAmount > 0)
-                  Text('Đã hoàn ${money(refundPaid)} / ${money(refundAmount)}')
-                else if (refund is num && refund > 0)
-                  Text('Còn cần hoàn ${money(refund.toInt())}'),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.action,
-                        style: const TextStyle(
-                          color: _customerGreen,
-                          fontWeight: FontWeight.w700,
+                  if (date != null)
+                    Text(
+                      '${entry.request ? 'Phản hồi trước' : 'Lịch phục vụ'} ${calendarTime(date)}',
+                    ),
+                  if (!entry.request &&
+                      entry.state == 'PENDING' &&
+                      deadline != null &&
+                      object(entry.data['paymentOverview']).isEmpty)
+                    Text(
+                      '${entry.data['paymentStage'] == 'AWAITING_ADVANCE' ? 'Hạn thanh toán' : 'Giữ chỗ đến'} ${calendarTime(deadline)}',
+                    ),
+                  if (!entry.request) ...[
+                    TripMilestones(booking: entry.data),
+                    BookingPaymentProgress(booking: entry.data),
+                  ],
+                  if (refundAmount > 0)
+                    Text(
+                      'Đã hoàn ${money(refundPaid)} / ${money(refundAmount)}',
+                    )
+                  else if (refund is num && refund > 0)
+                    Text('Còn cần hoàn ${money(refund.toInt())}'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.action,
+                          style: const TextStyle(
+                            color: _customerGreen,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: _customerGreen,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ],
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: _customerGreen,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+          if (onVisibility != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onVisibility,
+                  icon: Icon(
+                    hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  label: Text(hidden ? 'Hiện lại' : 'Ẩn khỏi lịch sử'),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _CustomerActivityStrip extends StatefulWidget {
-  const _CustomerActivityStrip({required this.api, required this.onTrips});
-  final TourismApi api;
-  final VoidCallback onTrips;
-
-  @override
-  State<_CustomerActivityStrip> createState() => _CustomerActivityStripState();
-}
-
-class _CustomerActivityStripState extends State<_CustomerActivityStrip>
-    with RefreshOnChanges<_CustomerActivityStrip> {
-  late Future<List<_CustomerActivity>> future;
-
-  void load() => future = _loadCustomerActivities(widget.api);
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-    watchChanges(widget.api, {'bookings', 'exchanges'}, () async {
-      setState(load);
-      await future;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: future,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return ErrorPanel(snapshot.error!, retry: () => setState(load));
-      }
-      final entries = snapshot.data?.where((e) => e.priority <= 1).toList();
-      if (entries == null || entries.isEmpty) return const SizedBox.shrink();
-      final urgent = entries.first.priority == 0;
-      return Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SectionTitle(
-              urgent ? 'Cần bạn xử lý' : 'Hoạt động của bạn',
-              onTap: widget.onTrips,
-            ),
-            _CustomerGrid(
-              minWidth: 300,
-              maxColumns: 2,
-              children: [
-                for (final entry in entries.take(2))
-                  _CustomerActivityCard(entry, widget.api),
-              ],
-            ),
-            if (entries.length > 2)
-              TextButton(
-                onPressed: widget.onTrips,
-                child: Text('Xem thêm ${entries.length - 2} hoạt động gần đây'),
-              ),
-          ],
-        ),
-      );
-    },
-  );
-}
-
 class _CustomerTrips extends StatefulWidget {
-  const _CustomerTrips({required this.api, required this.onBrowse});
+  const _CustomerTrips({super.key, required this.api, required this.onBrowse});
   final TourismApi api;
   final VoidCallback onBrowse;
   @override
@@ -508,19 +579,43 @@ class _CustomerTrips extends StatefulWidget {
 
 class _CustomerTripsState extends State<_CustomerTrips>
     with RefreshOnChanges<_CustomerTrips> {
+  bool pickedGroup = false;
   late Future<List<_CustomerActivity>> future;
   _TripGroup group = _TripGroup.attention;
+  String orderSource = '';
   final search = TextEditingController();
   DateTime? day;
 
-  void load() => future = widget.api.signedIn
-      ? _loadCustomerActivities(widget.api)
-      : Future.value(const []);
+  void openGroup(_TripGroup target) => setState(() {
+    pickedGroup = true;
+    group = target;
+    showHidden = false;
+    day = null;
+    orderSource = '';
+    search.clear();
+    load();
+  });
+
+  void load() {
+    future = widget.api.signedIn
+        ? _loadCustomerActivities(widget.api, source: orderSource, day: day)
+        : Future.value(const []);
+    final current = future;
+    current.then((rows) {
+      if (!mounted || current != future || pickedGroup || rows.isEmpty) return;
+      final best = rows.first;
+      final suggested = best.request && best.priority == 0
+          ? _TripGroup.attention
+          : best.group;
+      if (group != suggested) setState(() => group = suggested);
+    }, onError: (Object _) {});
+  }
 
   @override
   void initState() {
     super.initState();
     load();
+    if (widget.api.signedIn) loadHidden();
     watchChanges(widget.api, {'bookings', 'exchanges'}, () async {
       setState(load);
       await future;
@@ -533,35 +628,145 @@ class _CustomerTripsState extends State<_CustomerTrips>
     super.dispose();
   }
 
-  Future<void> chooseDay() async {
-    final today = DateTime.now().toUtc().add(const Duration(hours: 7));
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: day ?? DateTime(today.year, today.month, today.day),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-      helpText: 'Xem các đơn phục vụ trong ngày',
+  bool showHidden = false;
+  Set<String> hidden = {};
+  late final String hiddenKey = 'nep.trips.hidden.${widget.api.user?['id']}';
+
+  Future<void> loadHidden() async {
+    final values = (await SharedPreferences.getInstance()).getStringList(
+      hiddenKey,
     );
-    if (!mounted || picked == null) return;
-    setState(() => day = picked);
+    if (mounted && values != null) setState(() => hidden = values.toSet());
   }
 
-  Widget dayOrders() {
-    final selected = day!;
-    final start = DateTime.utc(
-      selected.year,
-      selected.month,
-      selected.day,
-    ).subtract(const Duration(hours: 7));
-    return BookingListPage(
-      key: ValueKey(start),
-      api: widget.api,
-      embedded: true,
-      dateRange: DateTimeRange(
-        start: start,
-        end: start.add(const Duration(days: 1)),
+  Future<void> toggleHidden(String id) async {
+    final values = {...hidden};
+    if (!values.remove(id)) values.add(id);
+    await (await SharedPreferences.getInstance()).setStringList(
+      hiddenKey,
+      values.toList(),
+    );
+    if (mounted) setState(() => hidden = values);
+  }
+
+  Future<void> editFilters() async {
+    var source = orderSource;
+    var date = day;
+    var keyword = search.text;
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, update) => SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              0,
+              20,
+              20 + MediaQuery.viewInsetsOf(sheet).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Lọc chuyến đi',
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: source,
+                  decoration: const InputDecoration(labelText: 'Nguồn đơn'),
+                  items: const [
+                    DropdownMenuItem(value: '', child: Text('Tất cả nguồn')),
+                    DropdownMenuItem(value: 'ONLINE', child: Text('Qua Nếp')),
+                    DropdownMenuItem(
+                      value: 'OFFLINE',
+                      child: Text('Hộ tự ghi'),
+                    ),
+                  ],
+                  onChanged: (value) => update(() => source = value ?? ''),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: Text(
+                    date == null ? 'Mọi ngày phục vụ' : calendarDay(date!),
+                  ),
+                  trailing: date == null
+                      ? null
+                      : IconButton(
+                          tooltip: 'Bỏ lọc ngày',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => update(() => date = null),
+                        ),
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: sheet,
+                      initialDate: date ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null && sheet.mounted)
+                      update(() => date = picked);
+                  },
+                ),
+                TextFormField(
+                  initialValue: search.text,
+                  decoration: const InputDecoration(
+                    labelText: 'Tên dịch vụ hoặc mã đơn',
+                  ),
+                  onChanged: (value) => keyword = value,
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: () => Navigator.pop(sheet, true),
+                  child: const Text('Áp dụng'),
+                ),
+                TextButton(
+                  onPressed: () {
+                    source = '';
+                    date = null;
+                    keyword = '';
+                    Navigator.pop(sheet, true);
+                  },
+                  child: const Text('Xóa bộ lọc'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
+    if (applied != true || !mounted) return;
+    setState(() {
+      orderSource = source;
+      day = date;
+      search.text = keyword;
+      load();
+    });
+  }
+
+  Future<void> receiveOrder() async {
+    final epoch = widget.api.epoch;
+    final id = await showDialog<String>(
+      context: context,
+      builder: (_) => _ReceiveOrder(api: widget.api),
+    );
+    if (id == null || !mounted || widget.api.epoch != epoch) return;
+    setState(() {
+      day = null;
+      orderSource = '';
+      group = _TripGroup.upcoming;
+      load();
+    });
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => BookingDetailPage(api: widget.api, id: id),
+      ),
+    );
+    if (mounted && widget.api.epoch == epoch) setState(load);
   }
 
   @override
@@ -579,36 +784,58 @@ class _CustomerTripsState extends State<_CustomerTrips>
       appBar: AppBar(
         title: const Text('Chuyến đi'),
         actions: [
-          IconButton(
-            tooltip: day != null
-                ? 'Về danh sách chuyến đi'
-                : 'Xem đơn theo ngày',
-            onPressed: day != null
-                ? () => setState(() => day = null)
-                : chooseDay,
-            icon: Icon(
-              day != null
-                  ? Icons.view_list_outlined
-                  : Icons.date_range_outlined,
+          if (group != _TripGroup.requests && !showHidden)
+            IconButton(
+              tooltip: 'Lọc chuyến đi',
+              onPressed: editFilters,
+              icon: Badge(
+                isLabelVisible:
+                    orderSource.isNotEmpty ||
+                    day != null ||
+                    search.text.trim().isNotEmpty,
+                child: const Icon(Icons.tune_rounded),
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: 'Tất cả đơn đặt và kiểm tra thao tác',
-            onPressed: () => _push(context, BookingListPage(api: api)),
-            icon: const Icon(Icons.receipt_long_outlined),
+          PopupMenuButton<String>(
+            tooltip: 'Quản lý chuyến đi',
+            onSelected: (value) {
+              if (value == 'receive') {
+                receiveOrder();
+              } else {
+                setState(() {
+                  showHidden = !showHidden;
+                  pickedGroup = true;
+                  group = _TripGroup.history;
+                  orderSource = '';
+                  day = null;
+                  search.clear();
+                  load();
+                });
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: 'receive',
+                child: Text('Nhập mã đơn hộ gửi'),
+              ),
+              PopupMenuItem(
+                value: 'hidden',
+                child: Text(
+                  showHidden ? 'Về lịch sử chuyến đi' : 'Chuyến đi đã ẩn',
+                ),
+              ),
+            ],
           ),
         ],
       ),
       body: Column(
         children: [
-          if (day != null) ...[
-            TextButton.icon(
-              onPressed: chooseDay,
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text(calendarDay(day!)),
-            ),
-            Expanded(child: dayOrders()),
-          ] else ...[
+          if (showHidden)
+            const ListTile(
+              title: Text('Chuyến đi đã ẩn'),
+              subtitle: Text('Chỉ ẩn trên thiết bị này.'),
+            )
+          else
             SizedBox(
               width: double.infinity,
               child: SingleChildScrollView(
@@ -625,87 +852,94 @@ class _CustomerTripsState extends State<_CustomerTrips>
                         child: ChoiceChip(
                           label: Text(filter.label),
                           selected: group == filter,
-                          onSelected: (_) => setState(() => group = filter),
+                          onSelected: (_) => setState(() {
+                            pickedGroup = true;
+                            group = filter;
+                          }),
                         ),
                       ),
                   ],
                 ),
               ),
             ),
-            Expanded(
-              child: group == _TripGroup.requests
-                  ? CustomerRequestsPage(api: api, embedded: true)
-                  : FutureBuilder(
-                      future: future,
-                      builder: (context, snapshot) => RefreshIndicator(
-                        onRefresh: () async {
-                          setState(load);
-                          try {
-                            await future;
-                          } catch (_) {}
-                        },
-                        child: ListView(
-                          key: PageStorageKey(group),
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(16),
-                          children: [
-                            if (snapshot.hasError)
-                              ErrorPanel(
-                                snapshot.error!,
-                                retry: () => setState(load),
-                              )
-                            else if (!snapshot.hasData)
-                              const _CatalogSkeleton()
-                            else ...[
-                              if (group == _TripGroup.history) ...[
-                                TextField(
-                                  controller: search,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Tìm trong các đơn gần đây',
-                                    prefixIcon: Icon(Icons.search_rounded),
+          Expanded(
+            child: group == _TripGroup.requests && !showHidden
+                ? CustomerRequestsPage(api: api, embedded: true)
+                : FutureBuilder(
+                    future: future,
+                    builder: (context, snapshot) => RefreshIndicator(
+                      onRefresh: () async {
+                        setState(load);
+                        try {
+                          await future;
+                        } catch (_) {}
+                      },
+                      child: ListView(
+                        key: PageStorageKey(group),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          if (snapshot.hasError)
+                            ErrorPanel(
+                              snapshot.error!,
+                              retry: () => setState(load),
+                            )
+                          else if (!snapshot.hasData)
+                            const _CatalogSkeleton()
+                          else ...[
+                            if (orderSource.isNotEmpty)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: InputChip(
+                                  label: Text(
+                                    hostOrderSource({'source': orderSource})!,
                                   ),
-                                  onChanged: (_) => setState(() {}),
+                                  onDeleted: () => setState(() {
+                                    orderSource = '';
+                                    load();
+                                  }),
                                 ),
-                                const SizedBox(height: 12),
-                              ],
-                              _entries(snapshot.data!),
-                            ],
+                              ),
+                            _entries(snapshot.data!),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-            ),
-          ],
+                  ),
+          ),
         ],
       ),
     );
   }
 
   Widget _entries(List<_CustomerActivity> items) {
-    final keyword = search.text.trim().toLowerCase();
-    final shown = items
-        .where(
-          (entry) =>
-              (entry.group == group ||
-                  (group == _TripGroup.attention &&
-                      entry.request &&
-                      entry.priority == 0)) &&
-              (group != _TripGroup.history ||
-                  keyword.isEmpty ||
-                  '${entry.reference} ${entry.title} ${entry.household ?? ''}'
-                      .toLowerCase()
-                      .contains(keyword)),
-        )
-        .toList();
+    final keyword = foldSearchText(search.text.trim());
+    final shown = items.where((entry) {
+      final archived = !entry.request && hidden.contains('${entry.data['id']}');
+      if (showHidden) return archived;
+      if (archived || (day != null && entry.request)) return false;
+      return (entry.group == group ||
+              (group == _TripGroup.attention &&
+                  orderSource.isEmpty &&
+                  entry.request &&
+                  entry.priority == 0)) &&
+          foldSearchText(
+            '${entry.reference} ${entry.title} ${entry.household ?? ''}',
+          ).contains(keyword);
+    }).toList();
     return Column(
       children: [
         if (shown.isEmpty)
           EmptyPanel(
-            'Chưa có chuyến đi gần đây trong nhóm này.',
-            action: TextButton(
-              onPressed: widget.onBrowse,
-              child: const Text('Khám phá dịch vụ'),
-            ),
+            showHidden
+                ? 'Chưa có chuyến đi đã ẩn.'
+                : 'Chưa có chuyến đi phù hợp.',
+            action: showHidden
+                ? null
+                : TextButton(
+                    onPressed: widget.onBrowse,
+                    child: const Text('Khám phá dịch vụ'),
+                  ),
           )
         else
           _CustomerGrid(
@@ -713,14 +947,17 @@ class _CustomerTripsState extends State<_CustomerTrips>
             maxColumns: 3,
             children: [
               for (final entry in shown)
-                _CustomerActivityCard(entry, widget.api),
+                _CustomerActivityCard(
+                  entry,
+                  widget.api,
+                  onVisibility:
+                      !entry.request && entry.group == _TripGroup.history
+                      ? () => toggleHidden('${entry.data['id']}')
+                      : null,
+                  hidden: showHidden,
+                ),
             ],
           ),
-        TextButton.icon(
-          onPressed: () => _push(context, BookingListPage(api: widget.api)),
-          icon: const Icon(Icons.receipt_long_outlined),
-          label: const Text('Xem tất cả đơn đặt'),
-        ),
       ],
     );
   }
@@ -745,15 +982,122 @@ class _CustomerGrid extends StatelessWidget {
           math.max(1, MediaQuery.textScalerOf(context).scale(1) / 1.25);
       final columns = ((box.maxWidth + gap) / (readableWidth + gap))
           .floor()
-          .clamp(1, maxColumns);
+          .clamp(
+            1,
+            children.length == 1 && box.maxWidth < 550 ? 1 : maxColumns,
+          );
       final width = (box.maxWidth - (columns - 1) * gap) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
+      return SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final child in children) SizedBox(width: width, child: child),
+          ],
+        ),
       );
     },
+  );
+}
+
+class _ReceiveOrder extends StatefulWidget {
+  const _ReceiveOrder({required this.api});
+  final TourismApi api;
+  @override
+  State<_ReceiveOrder> createState() => _ReceiveOrderState();
+}
+
+class _ReceiveOrderState extends State<_ReceiveOrder> {
+  final code = TextEditingController(), password = TextEditingController();
+  bool busy = false;
+  String? message;
+  @override
+  void dispose() {
+    code.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> submit() async {
+    if (busy) return;
+    final value = code.text.trim().toUpperCase();
+    if (!RegExp(r'^DC-[0-9]{6,19}-[A-F0-9]{24}$').hasMatch(value) ||
+        password.text.isEmpty) {
+      setState(
+        () => message = 'Dán đầy đủ mã hộ gửi và nhập mật khẩu Nếp của bạn.',
+      );
+      return;
+    }
+    setState(() {
+      busy = true;
+      message = null;
+    });
+    try {
+      final result = await widget.api.request(
+        'POST',
+        '/bookings/receive-order',
+        body: {'code': value, 'password': password.text},
+      );
+      if (mounted) Navigator.pop(context, result['bookingId'].toString());
+    } catch (e) {
+      if (!mounted) return;
+      password.clear();
+      setState(() {
+        busy = false;
+        message = e is ApiFailure
+            ? e.message
+            : 'Hãy kiểm tra Chuyến đi trước khi thử lại.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: AlertDialog(
+      title: const Text('Nhập mã đơn hộ gửi'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Nếu hộ đã đặt giúp bạn ngoài Nếp, hãy nhập mã họ gửi để thêm đơn có sẵn vào Chuyến đi. Mã dùng một lần trong 24 giờ. Chỉ nhập mật khẩu tại Nếp.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: code,
+            enabled: !busy,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Mã nhận đơn'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: password,
+            enabled: !busy,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Mật khẩu Nếp'),
+          ),
+          if (message != null)
+            Text(
+              message!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: busy ? null : () => Navigator.pop(context),
+          child: const Text('Để sau'),
+        ),
+        FilledButton(
+          onPressed: busy ? null : submit,
+          child: Text(busy ? 'Đang xác minh…' : 'Nhận đơn'),
+        ),
+      ],
+    ),
   );
 }

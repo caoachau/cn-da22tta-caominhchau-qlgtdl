@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {servicePrice} from '../src/bookings/pricing.js';
 import {offerConfigSchema,offerUpdateSchema,offerPriceSchema,serviceProfileSchema,serviceSubmitSchema,quantityRules,publicServiceQuerySchema} from '../src/services/schemas.js';
 import {structureToken,digest,encodeOffer,offerOf,snapshotsOf,approvedOffers,snapshotOf} from '../src/services/models.js';
 
@@ -38,4 +39,33 @@ test('service profile fields are typed and prevent operational/ownership input i
   for(const extra of [{categoryId:'0'},{ownerUserId:'1'},{householdId:'1'},{publishedRevisionId:'1'},{defaultDurationMinutes:0},{defaultDurationMinutes:10081},{details:{price:100}}])assert.equal(serviceProfileSchema.safeParse({...draft,...extra}).success,false);
   assert.equal(serviceSubmitSchema.safeParse({revisionId:'1',version:1}).success,false);assert.equal(serviceSubmitSchema.safeParse({revisionId:'1',version:1,offersToken:'a'.repeat(64)}).success,true);
   assert.equal(publicServiceQuerySchema.safeParse({status:'DRAFT'}).success,false);
+});
+
+test('legacy fixed package and group rates remain a single charge for six guests',()=>{
+  for(const pricingType of ['FIXED_PACKAGE','PER_GROUP']){
+    const legacy=row(offerConfigSchema.parse({...input,pricingType,unitPriceVnd:500000,participationMode:'EXCLUSIVE'}));
+    const price=servicePrice(offerOf(legacy),{participants:6});
+    assert.equal(price.quantity,1);
+    assert.equal(price.baseAmountVnd,500000);
+  }
+});
+
+test('dish metadata survives persistence while explicit limits and paused dishes remain enforced',()=>{
+  const dish={key:'soup',name:'Canh',unitPriceVnd:50000,unit:'tô',isActive:true,resourceFree:true,
+    photoKey:'11223344-1122-1122-1122-112233445566.webp',description:'Canh chua',note:'Có cá'};
+  const menu=offerOf(row(offerConfigSchema.parse({...input,mealMode:'MENU',unitPriceVnd:0,addons:[
+    dish,{...dish,key:'rice',maxQuantity:2},{...dish,key:'fish',isActive:false}
+  ]})));
+  assert.deepEqual(menu.addons[0],dish);
+  const charge=(key,quantity)=>servicePrice(menu,{participants:5,addons:[{key,quantity}]}).addonsAmountVnd;
+  assert.equal(charge('soup',3),150000);
+  assert.equal(charge('rice',2),100000);
+  assert.throws(()=>charge('rice',3),{code:'INVALID_REQUEST'});
+  assert.throws(()=>charge('fish',1),{code:'INVALID_REQUEST'});
+});
+
+test('an omitted participation mode defaults per-person pricing to shared',()=>{
+  const {participationMode,...settings}=input;
+  assert.equal(offerConfigSchema.parse(settings).participationMode,'SHARED');
+  assert.equal(offerConfigSchema.parse({...settings,participationMode:'EXCLUSIVE'}).participationMode,'EXCLUSIVE');
 });

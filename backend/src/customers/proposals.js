@@ -7,15 +7,15 @@ import { fulfillmentPolicyOf, guaranteedAmount } from '../finance/fulfillment-po
 import { assertNoDispute, recordAdjustmentRefund } from '../finance/fulfillment-money.js';
 import { databaseIdSchema as id } from '../shared/validation.js';
 import { AppError } from '../shared/errors.js';
-import { cart, key, token } from '../bookings/schemas.js';
+import { hostItems, key, token } from '../bookings/schemas.js';
 import { createAvailabilityService } from '../bookings/availability-service.js';
 import { holdWindow } from '../bookings/hold-policy.js';
-import { writeQuotedItems } from '../bookings/reservation-writer.js';
+import { writeQuotedItems, commitPrivateSlots } from '../bookings/reservation-writer.js';
 import { bookingVoucher,distributeVoucher } from '../finance/vouchers.js';
 import { amount, bookingOf, itemOf, ledgerSummary } from '../bookings/models.js';
 import { digest, json, timestamp } from '../services/models.js';
 
-export const proposalQuoteInput=z.strictObject({expectedRequestToken:token,items:cart.shape.items,sourceItemIds:z.array(id.nullable()).min(1).max(20).optional(),terms:z.string().trim().min(1).max(4000)});
+export const proposalQuoteInput=z.strictObject({expectedRequestToken:token,items:hostItems,sourceItemIds:z.array(id.nullable()).min(1).max(20).optional(),terms:z.string().trim().min(1).max(4000)});
 export const proposalSendInput=proposalQuoteInput.extend({expectedQuoteToken:token,idempotencyKey:key});
 export const proposalDecision=z.strictObject({expectedToken:token,idempotencyKey:key});
 export const changeRequestInput=z.strictObject({expectedToken:token,idempotencyKey:key,message:z.string().trim().min(1).max(4000),
@@ -83,7 +83,8 @@ export function proposalMethods({transaction,actorContext,requestContext,request
     const supplement=isSupplement(state.row);
     const excludeSetIds=[...active.map(r=>String(r.id)),...(base&&!supplement?[String(base.current_reservation_set_id)]:[])];
     if(supplement&&(!base||input.sourceItemIds||input.items.some(item=>item.kind!=='SERVICE')))throw new AppError('INVALID_REQUEST');
-    const gross=await availability.quote(tx,state.household,{householdId:String(state.household.id),items:input.items},state.at,{allowPrivate:true,excludeSetIds});
+    if(base&&input.items.some(item=>item.serviceId))throw new AppError('INVALID_REQUEST');
+    const gross=await availability.quote(tx,state.household,{householdId:String(state.household.id),items:input.items},state.at,{allowPrivate:true,inlinePrivate:!base,excludeSetIds});
     if(supplement){
       const existing=await tx.bookingItems(base.current_reservation_set_id);
       if(existing.length+gross.items.length>20||!gross.totalVnd)throw new AppError('INVALID_REQUEST');
@@ -216,11 +217,13 @@ export function proposalMethods({transaction,actorContext,requestContext,request
         const proposalId=await tx.insert('booking_proposals',{household_id:state.household.id,request_id:requestId,booking_id:base?.id??null,version,created_by:state.actor.id,status:'SENT',sent_at:state.at,expires_at:expiresAt,total_vnd:quote.totalVnd,terms_snapshot:JSON.stringify(contract)});
         const currentVersion=base?Number((await tx.first('SELECT MAX(version) version FROM reservation_sets WHERE booking_id=?',[base.id])).version)+1:1;
         const setId=await tx.createSet({household_id:state.household.id,proposal_id:proposalId,booking_id:base?.id??null,version:currentVersion,purpose:base?'RESCHEDULE':'INITIAL',base_set_id:base?.current_reservation_set_id??null,status:'HELD',hold_started_at:state.row.first_hold_started_at??state.at,expires_at:expiresAt,total_vnd:quote.totalVnd,terms_snapshot:JSON.stringify(contract),first_starts_at:new Date(quote.firstStartsAt),last_ends_at:new Date(quote.lastEndsAt)});
+        await commitPrivateSlots(tx,state,quote.items);
         await writeQuotedItems(tx,state.household.id,setId,quote.items,input.sourceItemIds);
         await tx.execute("UPDATE schedule_requests SET status='PROPOSED',first_hold_started_at=COALESCE(first_hold_started_at,?),initial_hold_deadline=LEAST(COALESCE(initial_hold_deadline,?),?),closed_at=NULL,closed_by=NULL,closed_reason=NULL WHERE id=?",[state.at,expiresAt,expiresAt,requestId]);
         const result={proposal:await proposalView(tx,await tx.first('SELECT * FROM booking_proposals WHERE id=?',[proposalId]),state.at)};
         await audit(tx,state,'BOOKING_PROPOSAL',proposalId,'PROPOSAL_SENT',correlationId,{requestId,version,totalVnd:quote.totalVnd});
         await notify(tx,state.row.customer_user_id,`proposal:${proposalId}:SENT`,'Hộ đã gửi phương án','Xem lịch, giá và điều kiện; trả lời trước hạn giữ chỗ.',{screen:'request',requestId,audience:'customer'});
+        if(base)tx.changeUser(state.row.customer_user_id,'bookings');
         await tx.saveIdempotency(state.actor.id,action,input.idempotencyKey,digest(input),result,state.at,201);return result;
       });
     },

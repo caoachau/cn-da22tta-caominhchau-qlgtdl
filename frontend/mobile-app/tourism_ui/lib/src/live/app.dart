@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,12 +14,13 @@ import '../motion.dart';
 import '../theme.dart';
 import '../widgets.dart' show Photo;
 import 'api.dart';
+import 'authentication.dart' show CustomerSignIn;
 import 'common.dart';
 import 'definitions.dart';
 import 'host_chat.dart';
 import 'host_business.dart';
+import 'host_daybook.dart';
 import 'host_cooperation.dart';
-import 'booking_outbound.dart' show HostOutboundEntry;
 import 'host_vouchers.dart';
 import 'host_content.dart';
 import 'management.dart';
@@ -34,24 +37,33 @@ import 'realtime.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'reference_widgets.dart';
+part 'customer_art.dart';
 part 'discovery_pages.dart';
 part 'detail_booking_pages.dart';
 part 'account_pages.dart';
 part 'map_page.dart';
 part 'customer_pages.dart';
+part 'product_checkout.dart';
 part 'live_header.dart';
-part 'guest_welcome.dart';
 part 'host_workspace.dart';
+part 'host_start_guide.dart';
 part 'customer_workspace.dart';
 
-class ConnectedTourismApp extends StatefulWidget {
-  const ConnectedTourismApp({
+class ProvinceLocator extends InheritedWidget {
+  const ProvinceLocator({
     super.key,
-    this.initialHost = false,
-    this.api,
-    this.showWelcome = true,
+    required this.locate,
+    required super.child,
   });
-  final bool initialHost, showWelcome;
+  final Future<String?> Function(bool request) locate;
+  @override
+  bool updateShouldNotify(ProvinceLocator oldWidget) =>
+      locate != oldWidget.locate;
+}
+
+class ConnectedTourismApp extends StatefulWidget {
+  const ConnectedTourismApp({super.key, this.initialHost = false, this.api});
+  final bool initialHost;
   final TourismApi? api;
   @override
   State<ConnectedTourismApp> createState() => _ConnectedTourismAppState();
@@ -172,7 +184,6 @@ class _ConnectedTourismAppState extends State<ConnectedTourismApp> {
       return LiveShell(
         api: api,
         initialHost: publicTarget == null && widget.initialHost,
-        showWelcome: widget.showWelcome && publicTarget == null,
         publicTarget: publicTarget,
       );
     },
@@ -184,11 +195,10 @@ class LiveShell extends StatefulWidget {
     super.key,
     required this.api,
     this.initialHost = false,
-    this.showWelcome = false,
     this.publicTarget,
   });
   final TourismApi api;
-  final bool initialHost, showWelcome;
+  final bool initialHost;
   final Map<String, String>? publicTarget;
   @override
   State<LiveShell> createState() => _LiveShellState();
@@ -196,10 +206,22 @@ class LiveShell extends StatefulWidget {
 
 class _LiveShellState extends State<LiveShell>
     with WidgetsBindingObserver, RefreshOnChanges<LiveShell> {
+  final catalogKey = GlobalKey<_PublicCatalogState>();
+  final provinceLabel = ValueNotifier<String>('Vị trí của bạn');
   final hostTab = ValueNotifier<int>(0);
   final hostOrdersFocus = ValueNotifier<String?>(null);
   int hostActionCount = 0;
   final customerTab = ValueNotifier<int>(0);
+  final customerTrips = GlobalKey<_CustomerTripsState>();
+
+  Future<void> openTrips(_TripGroup group) async {
+    await select(2);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && customerTab.value == 2)
+        customerTrips.currentState?.openGroup(group);
+    });
+  }
+
   final hostNavigator = GlobalKey<NavigatorState>();
   late final hostRoutes = _HostRouteObserver((inDetail) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -207,19 +229,25 @@ class _LiveShellState extends State<LiveShell>
         setState(() => hostDetailOpen = inDetail);
       }
     });
-  });
+  }, pagesOnly: true);
   bool hostDetailOpen = false;
   String? hostAvatarUrl;
   int? hostAvatarEpoch;
   final customerNavigator = GlobalKey<NavigatorState>();
-  late final customerRoutes = _HostRouteObserver((inDetail) {
+  late final _HostRouteObserver customerRoutes = _HostRouteObserver((inDetail) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && customerDetailOpen != inDetail) {
-        setState(() => customerDetailOpen = inDetail);
+      if (mounted) {
+        setState(() {
+          customerDetailOpen = inDetail;
+          customerFocus =
+              inDetail &&
+              customerRoutes.topRoute?.settings is CustomerFocusRoute;
+        });
       }
     });
-  });
+  }, pagesOnly: true);
   bool customerDetailOpen = false;
+  bool customerFocus = false;
   final headerRoutes = <_HeaderAction, Route<void>>{};
   Timer? unreadTimer, notificationTimer;
   late final StreamSubscription<Set<String>> identityChanges;
@@ -243,7 +271,13 @@ class _LiveShellState extends State<LiveShell>
       return true;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Vui lòng chờ thao tác hiện tại hoàn tất.')),
+      SnackBar(
+        content: Text(
+          showingHost
+              ? 'Hãy hoàn tất thao tác hoặc bấm quay lại trước khi chuyển mục.'
+              : 'Vui lòng chờ thao tác hiện tại hoàn tất.',
+        ),
+      ),
     );
     return false;
   }
@@ -365,6 +399,7 @@ class _LiveShellState extends State<LiveShell>
     notificationTimer?.cancel();
     hostTab.dispose();
     hostOrdersFocus.dispose();
+    provinceLabel.dispose();
     customerTab.dispose();
     super.dispose();
   }
@@ -395,17 +430,22 @@ class _LiveShellState extends State<LiveShell>
       if (!widget.api.signedIn || showingHost != host) return;
     }
     if (!mounted) return;
-    (host ? hostNavigator : customerNavigator).currentState?.popUntil(
-      (route) => route.isFirst,
+    final stack = (host ? hostNavigator : customerNavigator).currentState;
+    stack?.popUntil(
+      (route) =>
+          route.isFirst ||
+          (host && route.popDisposition == RoutePopDisposition.doNotPop),
     );
+    if (host && !allowNavigation()) return;
     setState(() {
       (host ? hostTab : customerTab).value = value;
     });
   }
 
   void openHostOrders(String filter) {
+    hostOrdersFocus.value = null;
     hostOrdersFocus.value = filter;
-    select(1);
+    select(_HostTab.orders.index);
   }
 
   void updateHostActionCount(int count) {
@@ -452,9 +492,6 @@ class _LiveShellState extends State<LiveShell>
       _HeaderAction.notifications when api.signedIn => BookingNotificationsPage(
         api: api,
       ),
-      _HeaderAction.trips when !host && api.signedIn => BookingListPage(
-        api: api,
-      ),
       _HeaderAction.requests when !host && api.signedIn => CustomerRequestsPage(
         api: api,
       ),
@@ -466,7 +503,13 @@ class _LiveShellState extends State<LiveShell>
       _ => null,
     };
     if (page == null || headerRoutes[action]?.isCurrent == true) return;
-    final route = MaterialPageRoute<void>(builder: (_) => page);
+    final route = MaterialPageRoute<void>(
+      settings:
+          !host && (action != _HeaderAction.cart || api.bookingCart.isNotEmpty)
+          ? const CustomerFocusRoute()
+          : null,
+      builder: (_) => page,
+    );
     headerRoutes[action] = route;
     try {
       await navigator.push(route);
@@ -514,6 +557,9 @@ class _LiveShellState extends State<LiveShell>
     final host = showingHost, target = widget.publicTarget;
     final hostDetail = host && widget.api.isHousehold && hostDetailOpen;
     final detail = host ? hostDetail : customerDetailOpen;
+    final authScreen = host
+        ? !widget.api.isHousehold
+        : !widget.api.signedIn && customerTab.value == 4 && !detail;
     final customerTabBack = !host && !detail && customerTab.value != 0;
     Widget navigation() => _BottomNavigation(
       selected: host ? hostTab.value : customerTab.value,
@@ -522,29 +568,27 @@ class _LiveShellState extends State<LiveShell>
       actionCount: hostActionCount,
       onSelect: select,
     );
-    return PopScope(
+    final shell = PopScope(
       canPop: !customerTabBack,
       onPopInvokedWithResult: (popped, _) {
         if (!popped && customerTabBack) select(0);
       },
       child: Scaffold(
-        appBar: _LiveHeader(
-          api: widget.api,
-          host: host,
-          hostTitle: _hostDestinations[hostTab.value].$2,
-          hostAvatarUrl: widget.api.epoch == hostAvatarEpoch
-              ? hostAvatarUrl
-              : null,
-          onHome: () {
-            if (!allowNavigation()) return;
-            if (host && !widget.api.signedIn) {
-              activeNavigator?.popUntil((route) => route.isFirst);
-            } else {
-              select(0);
-            }
-          },
-          onAction: headerAction,
-        ),
+        appBar:
+            hostDetail ||
+                authScreen ||
+                (!host && customerFocus) ||
+                (!host && !detail && customerTab.value != 0)
+            ? null
+            : _LiveHeader(
+                api: widget.api,
+                host: host,
+                hostTitle: _hostDestinations[hostTab.value].$2,
+                hostAvatarUrl: widget.api.epoch == hostAvatarEpoch
+                    ? hostAvatarUrl
+                    : null,
+                onAction: headerAction,
+              ),
         body: SafeArea(
           bottom: detail,
           child: Column(
@@ -554,7 +598,11 @@ class _LiveShellState extends State<LiveShell>
                   onPopWithResult: (result) {
                     final navigator = activeNavigator;
                     if (navigator != null && navigator.canPop()) {
-                      navigator.pop(result);
+                      if (host) {
+                        navigator.maybePop(result);
+                      } else {
+                        navigator.pop(result);
+                      }
                     }
                   },
                   child: Navigator(
@@ -569,6 +617,7 @@ class _LiveShellState extends State<LiveShell>
                       return [
                         root,
                         MaterialPageRoute<void>(
+                          settings: const CustomerFocusRoute(),
                           builder: (_) => _publicTargetPage(
                             widget.api,
                             target['type']!,
@@ -583,25 +632,39 @@ class _LiveShellState extends State<LiveShell>
             ],
           ),
         ),
-        bottomNavigationBar: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: navigation(),
-        ),
+        bottomNavigationBar:
+            hostDetail ||
+                authScreen ||
+                (!host &&
+                    (customerFocus ||
+                        (!detail &&
+                            MediaQuery.viewInsetsOf(context).bottom > 0)))
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: navigation(),
+              ),
       ),
     );
+    return host
+        ? Theme(data: hostTheme(Theme.of(context)), child: shell)
+        : shell;
   }
 }
 
 class _HostRouteObserver extends NavigatorObserver {
-  _HostRouteObserver(this.changed);
+  _HostRouteObserver(this.changed, {this.pagesOnly = false});
+  final bool pagesOnly;
   final ValueChanged<bool> changed;
   Route<dynamic>? topRoute;
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
     this.topRoute = topRoute;
-    changed(!topRoute.isFirst);
+    if (!pagesOnly || topRoute is PageRoute<dynamic>) {
+      changed(!topRoute.isFirst);
+    }
   }
 }

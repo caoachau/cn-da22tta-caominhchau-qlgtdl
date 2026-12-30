@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tourism_ui/src/live/api.dart';
 import 'package:tourism_ui/src/live/app.dart';
+import 'package:tourism_ui/src/live/nep_brand.dart';
 
 import 'live_screens_test.dart' show Vault, ok, empty;
 
@@ -126,7 +127,13 @@ void main() {
     expect(find.text('Khám phá').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Cá nhân'));
     await tester.pumpAndSettle();
-    expect(find.text('Khách vãng lai'), findsWidgets);
+    expect(find.text('Chào bạn trở lại'), findsOneWidget);
+    expect(find.text('Cá nhân'), findsNothing);
+    expect(find.byType(NepBrand), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Cá nhân').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(
@@ -218,20 +225,20 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Chọn lịch'));
+      await tester.tap(find.text('Đặt ngay'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Phòng còn trống'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Email *'), findsNothing);
       await tester.tap(find.byTooltip('Tăng số khách ở phòng'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Thêm phòng'));
+      await tester.tap(find.text('Thêm vào giỏ'));
       await tester.pumpAndSettle();
       expect(find.text('Đăng nhập để thêm vào giỏ'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.textContaining('Phòng còn trống'), findsOneWidget);
       expect(api.bookingCart, isEmpty);
-      await tester.tap(find.text('Thêm phòng'));
+      await tester.tap(find.text('Thêm vào giỏ'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Đăng nhập'));
       await tester.pumpAndSettle();

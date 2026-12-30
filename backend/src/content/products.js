@@ -6,14 +6,34 @@ import { revisionReferenceSchema } from '../households/schemas.js';
 import { AppError } from '../shared/errors.js';
 import { databaseIdSchema, paginationSchema, vndAmountSchema } from '../shared/validation.js';
 
+import { inventoryInput, inventoryUpdate, isProductQuantity, pickupPlaceId, productPurchaseState,
+  productPrice, productUnit, stockView, updateStock } from './product-inventory.js';
+
+export const productInventoryUpdate=inventoryUpdate;
 const text = max => z.string().trim().min(1).max(max);
 const fields = z.strictObject({
   categoryId: databaseIdSchema.optional(),
   referencePriceVnd: vndAmountSchema.optional(),
   priceUnit: text(60).optional(),
+  availability: z.enum(['IN_STOCK','ASK','SEASONAL','OUT_OF_STOCK']).optional(),
+  pricingMode: z.enum(['FIXED','REFERENCE','CONTACT']).optional(),
+  fixedPriceVnd: vndAmountSchema.refine(price=>price>0).optional(),
+  saleUnit: productUnit.optional(),
+  pickupPlaceId: pickupPlaceId.optional(),
+  pickup: text(300).optional(),
 });
-export const productProfile = z.strictObject({title: text(200).min(3), body: text(20000).min(20), details: fields.default({})});
-export const productSave = productProfile.extend(revisionReferenceSchema.shape);
+export const productProfile = z.strictObject({
+  title:text(200).min(3), body:text(20000).min(20), details:fields.default({}), inventory:inventoryInput.extend({expectedPhysicalMinor:inventoryInput.shape.physicalMinor.optional()}).optional(),
+}).refine(({details,inventory})=>{
+  if(details.pricingMode==='FIXED'){
+    return Boolean(details.fixedPriceVnd&&details.saleUnit&&!details.referencePriceVnd&&!details.pickup&&
+      (!inventory||(inventory.unit===details.saleUnit&&isProductQuantity(inventory.unit,inventory.physicalMinor))));
+  }
+  return !details.fixedPriceVnd&&!details.saleUnit&&!inventory&&
+    (details.pricingMode!=='REFERENCE'||Boolean(details.referencePriceVnd&&details.priceUnit))&&
+    (details.pricingMode!=='CONTACT'||details.referencePriceVnd===undefined);
+});
+export const productSave = productProfile.safeExtend(revisionReferenceSchema.shape);
 export const productQuery = paginationSchema.extend({householdId: databaseIdSchema.optional()});
 export const publicProductQuery = productQuery.extend({q: text(100).optional()});
 export const productReviewQuery = productQuery.extend({status: z.enum(['PENDING', 'APPROVED', 'REJECTED']).default('PENDING')});
@@ -35,10 +55,16 @@ const productOf = row => ({
   supplyStatus: row.supply_status, visibility: row.visibility, archivedAt: iso(row.archived_at),
   publishedRevisionId: row.published_revision_id ? String(row.published_revision_id) : null,
 });
+async function publicView(tx,row){
+  const {pickup,...purchase}=await productPurchaseState(tx,row);
+  return {...publicProductOf(row),...purchase,pickupInfo:pickup};
+}
 const page = (items, total, {page, pageSize}) => ({items, total, page, pageSize});
 const publicProductOf = row => ({
   ...productOf(row), title: row.title, body: row.body,
   referencePriceVnd: row.reference_price_vnd == null ? null : Number(row.reference_price_vnd),
+  availability: row.availability ?? null, pickup: row.pickup ?? null,
+  categoryName: row.category_name ?? null, contactPhone: row.contact_phone ?? null,
   priceUnit: row.price_unit, publishedAt: iso(row.reviewed_at),
   householdTitle: row.household_title, locality: row.locality,
 });
@@ -63,6 +89,7 @@ export function createProductService(repository, context) {
   async function view(tx, row, revision) {
     return {
       product: productOf(row),
+      inventory: await stockView(tx,row.id,true),
       profile: revisionOf(revision ?? await tx.contentRevision('products', row.id)),
       publishedProfile: row.published_revision_id ? revisionOf(await tx.contentRevision('products', row.id, row.published_revision_id)) : null,
     };
@@ -90,6 +117,7 @@ export function createProductService(repository, context) {
       await checkCategory(tx, input.details);
       const root = await tx.createProduct(state.household.id, `PD-${randomBytes(12).toString('hex').toUpperCase()}`);
       const revision = await tx.productRevision(root.id, 1, input, state.actor.id);
+      if(input.inventory)await updateStock(tx,root,input.inventory);
       await record(tx, {...state, root}, 'PRODUCT_CREATED', requestId);
       return view(tx, root, revision);
     }),
@@ -102,6 +130,7 @@ export function createProductService(repository, context) {
       await checkCategory(tx, input.details);
       const revision = await tx.productRevision(id, previous.version + 1, input, state.actor.id);
       await tx.copyRevisionImages(previous.id, revision.id);
+      if(input.inventory)await updateStock(tx,state.root,input.inventory);
       await record(tx, state, 'PRODUCT_PROFILE_SAVED', requestId);
       return view(tx, state.root, revision);
     }),
@@ -118,6 +147,18 @@ export function createProductService(repository, context) {
       state.root=await tx.publishProduct(id,revision.id,revisionOf(revision).details);
       await record(tx, state, 'PRODUCT_OWNER_PUBLISHED', requestId, null, revision);
       return view(tx, state.root);
+    }),
+    inventory: (auth, id, input, requestId) => repository.transaction(async tx => {
+      const state=await context(tx,auth,'products',id);
+      writable(state);
+      const published=state.root.published_revision_id;
+      const profile=revisionOf(await tx.contentRevision('products',id,published??undefined));
+      const price=productPrice(profile?.details??{});
+      if(price.pricingMode!=='FIXED'||price.saleUnit!==input.unit)throw new AppError('INVALID_STATE');
+      await updateStock(tx,state.root,input);
+      await record(tx,state,'PRODUCT_STOCK_UPDATED',requestId);
+      tx.productAvailabilityChanged(state.household.owner_user_id);
+      return view(tx,state.root);
     }),
     status: (auth, id, input, requestId) => repository.transaction(async tx => {
       const state = await context(tx, auth, 'products', id);
@@ -173,12 +214,12 @@ export function createProductService(repository, context) {
     },
     publicList: query => repository.read(async tx => {
       const {rows, total} = await tx.productsPage('public', query);
-      return page(rows.map(publicProductOf), total, query);
+      return page(await Promise.all(rows.map(row=>publicView(tx,row))), total, query);
     }),
     publicDetail: id => repository.read(async tx => {
       const {rows: [row]} = await tx.productsPage('public', {id, page: 1, pageSize: 1});
       if (!row) throw new AppError('NOT_FOUND');
-      return {product: publicProductOf(row)};
+      return {product: await publicView(tx,row)};
     }),
   };
 }

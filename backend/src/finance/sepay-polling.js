@@ -4,7 +4,7 @@ import { z } from 'zod';
 import QRCode from 'qrcode';
 import { bankDate, paymentCode } from './payment-providers.js';
 import { AppError } from '../shared/errors.js';
-import { createVietQrImage,verifyVietQrImage } from './vietqr.js';
+import { createVietQrImage,normalizeVietQrImage } from './vietqr.js';
 
 const uuid = z.string().regex(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i);
 const vnd = z.number().int().min(0).max(999_999_999_999_999);
@@ -116,8 +116,8 @@ export function createSePayPollingProvider(config, { fetchBank = fetch, fetchQr 
           }
           const bytes=Buffer.concat(chunks);
           if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('SEPAY_QR_UNAVAILABLE');
-          await verifyVietQrImage(bytes,parameters);
-          return bytes.toString('base64');
+          const normalized=await normalizeVietQrImage(bytes,parameters);
+          return normalized.toString('base64');
         }catch{
           // Generate the same real VietQR transfer locally if the image service fails.
           return (await createVietQrImage(parameters)).toString('base64');
@@ -302,15 +302,18 @@ export function createSePayPoller({config, provider, store, ingest, now = Date.n
   }
   async function scan(state, overlap, useCursor = true) {
     const scanAt = now();
-    const start = overlap ? scanAt - DAY : Math.max(scanAt - 7 * DAY, +(state.last_success_at ?? 0) - DAY);
+    const start = overlap ? scanAt - DAY : !useCursor ? scanAt - 7 * DAY
+      : Math.max(scanAt - 7 * DAY, +(state.last_success_at ?? 0) - DAY);
     const query = {bank_account_id: config.accountId, transaction_date_sort: 'asc', per_page: '100',
       transaction_date_to: localDate(scanAt),
       ...(state.cursor_id && !overlap && useCursor ? {since_id: state.cursor_id} : {transaction_date_from: localDate(start)})};
     let cursor;
+    let hasRows = false;
     for (let page = 1; page <= MAX_PAGES; page++) {
       const result = pageSchema.safeParse(await request('transactions', {...query, page}));
       if (!result.success || result.data.meta.pagination.current_page !== page ||
           (result.data.meta.pagination.has_more && !result.data.data.length)) throw new Error('SEPAY_INVALID_PAGE');
+      hasRows ||= result.data.data.length > 0;
       for (const value of result.data.data) {
         signal?.throwIfAborted();
         const idResult = uuid.safeParse(value?.id);
@@ -329,10 +332,21 @@ export function createSePayPoller({config, provider, store, ingest, now = Date.n
       }
       if (!result.data.meta.pagination.has_more) {
         await store.checkpoint(cursor, {overlap, reset:!useCursor});
-        return;
+        return hasRows;
       }
     }
     throw new Error('SEPAY_PAGE_LIMIT');
+  }
+  async function cursorExists(cursorId) {
+    try {
+      const {data} = await request(`transactions/${cursorId}`);
+      if (!uuid.safeParse(data?.id).success || data.id.toLowerCase() !== cursorId ||
+          !uuid.safeParse(data.bank_account_id).success) throw new Error('SEPAY_INVALID_TRANSACTION');
+      return data.bank_account_id.toLowerCase() === config.accountId;
+    } catch (error) {
+      if (error.status === 404) return false;
+      throw error;
+    }
   }
   async function processWebhooks(){
     if(!config.production||!store.dueWebhooks)return;
@@ -376,14 +390,24 @@ export function createSePayPoller({config, provider, store, ingest, now = Date.n
           verified = true;
         }
         const state = await store.state();
+        const reviewCursor = state.cursor_id && now() - +(state.last_overlap_at ?? 0) >= 15 * 60_000;
+        let cursorMissing = false;
+        let hasRows = false;
         try {
-          await scan(state, false);
+          hasRows = await scan(state, false);
         } catch (error) {
           if (!state.cursor_id || ![400,422].includes(error.status)) throw error;
+          cursorMissing = true;
+        }
+        // SePay also returns a successful empty list for an unknown since_id.
+        if (reviewCursor && !hasRows && !cursorMissing) {
+          cursorMissing = !await cursorExists(state.cursor_id);
+        }
+        if (cursorMissing) {
           report('SEPAY_CURSOR_RECHECK');
           await scan(state, false, false);
-        }
-        if (state.cursor_id && now() - +(state.last_overlap_at ?? 0) >= 15 * 60_000) {
+          await store.checkpoint(undefined, {overlap:true});
+        } else if (reviewCursor) {
           await scan(state, true);
         }
         await processWebhooks();

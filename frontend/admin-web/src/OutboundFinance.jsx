@@ -4,12 +4,14 @@ import {useGSAP} from '@gsap/react';
 import {date,Empty,ErrorNotice,Field,Loading,money} from './components.jsx';
 import {useRemote} from './pages.jsx';
 import {FinanceExportButtons} from './FinanceDashboard.jsx';
+import {mergePayoutResults,payoutTotal,preparePayouts,summarizePayout} from './payout-batch.js';
 
 gsap.registerPlugin(useGSAP);
 const orderPath='/admin/finance/outbound-orders';
 const statusLabels={READY:'Chờ thực hiện',EXECUTING:'Đang thực hiện',RECONCILING:'Chờ đối soát',BLOCKED:'Tạm khóa',
   UNKNOWN:'Chưa rõ kết quả',MISMATCH:'Sai lệch cần xử lý',FAILED:'Thất bại',COMPLETED:'Đã đối soát mô phỏng',CANCELLED:'Đã hủy lệnh'};
 const kindLabels={PAYOUT:'Giải ngân',REFUND:'Hoàn tiền'};
+const orderStatus=row=>row.status==='COMPLETED'&&row.source==='PLATFORM_VERIFIED'?'Đã đối soát':statusLabels[row.status];
 const bookingCode=id=>`DC-${id.padStart(6,'0')}`;
 const pastDisbursementDeadline=order=>!['COMPLETED','CANCELLED','FAILED'].includes(order.status)&&Date.parse(order.dueAt)<Date.now();
 
@@ -32,7 +34,7 @@ function Pager({state,history,setHistory}){
   </div>;
 }
 
-export function OutboundFinance({api,onBooking,initialFilters,initialTab='settlements',independent=false}){
+export function OutboundFinance({api,onBooking,onNavigate,initialFilters,initialTab='settlements',independent=false}){
   const [tab,setTab]=useState(initialTab),scope=useRef(null);
   useGSAP(()=>{
     const media=gsap.matchMedia();
@@ -45,13 +47,144 @@ export function OutboundFinance({api,onBooking,initialFilters,initialTab='settle
         <button key={id} className={id===tab?'primary':'secondary'} aria-pressed={id===tab} onClick={()=>setTab(id)}>{label}</button>)}
     </div>}
     <div className="outbound-content" key={tab}>
+      {tab==='orders'&&initialFilters?.kind==='PAYOUT'&&<PayoutWorklist api={api} onBooking={onBooking} onNavigate={onNavigate}/>}
+      {tab==='orders'&&initialFilters?.kind==='REFUND'&&!initialFilters.status&&<>
+        <h3>Khoản cần hoàn cho khách</h3>
+        <BookingQueue api={api} tab="refund" onBooking={onBooking}/>
+        <h3>Lệnh hoàn tiền</h3>
+      </>}
       {['orders','exceptions'].includes(tab)?<OutboundOrders api={api} onBooking={onBooking} exceptions={tab==='exceptions'} initialFilters={initialFilters}/>:<BookingQueue api={api} tab={tab} onBooking={onBooking}/>}
     </div>
   </section>;
 }
 
+function PayoutAdjustments({summary}){
+  return <>
+    {summary.compensation!==0n&&<span> · Bồi hoàn {money(summary.compensation)}</span>}
+    {summary.offset!==0n&&<span> · Đã bù trừ {money(summary.offset)}</span>}
+    {summary.other!==0n&&<span> · Chênh lệch khác so với quyết toán {money(summary.other)}</span>}
+  </>;
+}
+
+function PayoutBreakdown({row,onBooking}){
+  return <div>
+    <button type="button" className="text-button" onClick={()=>onBooking(row.id)}>{bookingCode(row.id)}</button>
+    {' · '}Dịch vụ {money(row.serviceVnd)} · Phí {money(row.feeVnd)}
+    <PayoutAdjustments summary={summarizePayout([row])}/>
+    {' · '}{row.reason?'Tạm giữ':'Chuyển'} {money(row.amountVnd)}
+    {row.reason&&<small>{row.reason==='DISPUTED'?'Đang tranh chấp':'Tài khoản chưa xác minh'}</small>}
+  </div>;
+}
+
+function PayoutWorklist({api,onBooking,onNavigate}){
+  const [latest,setLatest]=useState(false);
+  const state=useRemote(api,'/admin/finance/payout-overview',latest?{period:'LATEST'}:{});
+  const [selected,setSelected]=useState([]),[pending,setPending]=useState(null),[result,setResult]=useState([]);
+  const [busy,setBusy]=useState(false),inFlight=useRef(false);
+  const scheduleAction=useAction(api,state.reload);
+  const groups=state.data?.groups??[];
+  const eligible=groups.filter(group=>group.eligible.length>0);
+  const total=groups=>groups.reduce((sum,group)=>sum+payoutTotal(group.eligible),0n);
+  const choose=householdId=>setSelected(values=>values.includes(householdId)?values.filter(id=>id!==householdId):[...values,householdId]);
+  const selectedGroups=eligible.filter(group=>selected.includes(group.householdId));
+  const retrying=Boolean(pending&&result.length);
+  function prepare(){
+    setResult([]);
+    setPending(preparePayouts(selectedGroups));
+  }
+  async function create(){
+    if(inFlight.current||!pending?.length)return;
+    inFlight.current=true;setBusy(true);
+    const retry=[],results=[];
+    try{
+      for(const item of pending){
+        try{
+          const {order}=await api.request('POST',orderPath,{body:item.body});
+          results.push({id:item.body.idempotencyKey,text:`${item.name} · Đã lập ${order.code} · ${money(order.amountVnd)}`});
+        }catch(error){
+          const conflict=['STALE_VERSION','FINANCIAL_CONFLICT','BOOKING_DISPUTED','INVALID_STATE','FORBIDDEN'].includes(error.code);
+          if(!conflict)retry.push(item);
+          results.push({id:item.body.idempotencyKey,text:`${item.name} · ${conflict?'Thông tin đã thay đổi. Hãy xem lại danh sách.':'Chưa nhận được kết quả. Có thể kiểm tra lại yêu cầu.'}`});
+        }
+      }
+      setResult(previous=>mergePayoutResults(previous,results));
+      setPending(retry.length?retry:null);
+      setSelected([]);
+      state.reload();
+    }finally{inFlight.current=false;setBusy(false);}
+  }
+  return <section aria-label="Khoản chờ chuyển cho hộ">
+    <h2>Khoản chờ chuyển cho hộ</h2>
+    {state.data&&<p>{state.data.source==='PLATFORM_VERIFIED'
+      ?'Lập lệnh chỉ dành tiền. Admin chuyển tại ngân hàng và đối soát từng lệnh.'
+      :'Môi trường mô phỏng. Lệnh chi tại đây không chuyển tiền tại ngân hàng.'}</p>}
+    <ErrorNotice error={state.error} onRetry={state.reload}/>
+    {state.data?.schedule.nextAt&&<p>Kỳ tổng hợp dự kiến {date(state.data.schedule.nextAt)} (giờ Việt Nam).</p>}
+    {state.data?.schedule.latestAt&&<label><input type="checkbox" checked={latest} disabled={busy||Boolean(pending)}
+      onChange={event=>{setLatest(event.target.checked);setSelected([]);}}/> Chỉ xem khoản đến kỳ {date(state.data.schedule.latestAt)}</label>}
+    {state.data?.canConfigure&&<details className="offer">
+      <summary>Lịch tổng hợp hằng tuần</summary>
+      <form className="inline-filter" key={JSON.stringify(state.data.schedule)} onSubmit={event=>{
+        event.preventDefault();
+        const data=new FormData(event.currentTarget);
+        scheduleAction.run('PUT','/admin/finance/payout-schedule',{
+          enabled:data.has('enabled'),weekday:Number(data.get('weekday')),time:data.get('time'),
+        });
+      }}>
+        <label><input type="checkbox" name="enabled" defaultChecked={state.data.schedule.enabled}/> Bật nhắc kỳ tổng hợp</label>
+        <Field label="Ngày trong tuần" name="weekday" as="select" defaultValue={state.data.schedule.weekday??1}>
+          {['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'].map((label,index)=>
+            <option key={index} value={index+1}>{label}</option>)}
+        </Field>
+        <Field label="Giờ Việt Nam" name="time" type="time" defaultValue={state.data.schedule.time??'09:00'} required/>
+        <button className="secondary" disabled={scheduleAction.busy}>Lưu lịch tổng hợp</button>
+        <ErrorNotice error={scheduleAction.error}/>
+      </form>
+      <p className="muted">Lịch gửi nhắc và chuẩn bị danh sách. Lệnh chi vẫn theo thời hạn đã áp dụng.</p>
+    </details>}
+    {state.loading?<Loading/>:groups.length===0?(retrying?null:<Empty>Chưa có khoản chờ chuyển.</Empty>):<>
+      <p><strong>{eligible.length} hộ đủ điều kiện · {eligible.reduce((sum,row)=>sum+row.eligible.length,0)} đơn · {money(total(eligible))}</strong></p>
+      {state.data.canCreate&&eligible.length>0&&<label><input type="checkbox" disabled={busy||Boolean(pending)}
+        checked={selectedGroups.length===eligible.length}
+        onChange={event=>setSelected(event.target.checked?eligible.map(group=>group.householdId):[])}/> Chọn tất cả hộ đủ điều kiện</label>}
+      <div className="table-wrap"><table><thead><tr><th>Hộ dân</th><th>Tài khoản</th><th>Trạng thái đơn</th><th>Giá trị dịch vụ</th><th>Phí và điều chỉnh</th><th>Số tiền lập lệnh</th><th>Bảng kê</th></tr></thead>
+        <tbody>{groups.map(group=>{
+          const summary=summarizePayout(group.eligible);
+          return <tr key={group.householdId}>
+          <td>{state.data.canCreate&&<input type="checkbox" checked={selected.includes(group.householdId)}
+            disabled={!group.eligible.length||busy||Boolean(pending)} aria-label={`Chọn ${group.name}`} onChange={()=>choose(group.householdId)}/>} {group.name}</td>
+          <td>{group.last4?`${group.bank} · •••• ${group.last4}`:'Chưa thiết lập'}
+            {onNavigate&&group.blocked.some(row=>row.reason==='UNVERIFIED_ACCOUNT')&&
+              <button type="button" className="text-button" onClick={()=>onNavigate('cooperation',{payoutHouseholdId:group.householdId})}>Kiểm tra tài khoản</button>}</td>
+          <td>{group.eligible.length} đủ điều kiện{group.blocked.length>0&&<small>{group.blocked.length} cần xử lý</small>}</td>
+          <td>{money(summary.service)}</td>
+          <td>{money(summary.fee)}<PayoutAdjustments summary={summary}/></td>
+          <td>{money(summary.amount)}</td>
+          <td><details><summary>Xem các đơn</summary>{[...group.eligible,...group.blocked].map(row=>
+            <PayoutBreakdown key={row.id} row={row} onBooking={onBooking}/>)}</details></td>
+        </tr>})}</tbody></table></div>
+      {selectedGroups.length>0&&!pending&&<div className="toolbar"><strong>{selectedGroups.length} hộ · {money(total(selectedGroups))}</strong>
+        <button className="primary" onClick={prepare}>Xem lại trước khi lập lệnh</button></div>}
+    </>}
+    {pending&&<section aria-label="Xem lại lệnh giải ngân"><h3>Xác nhận thông tin nhận tiền</h3>
+      {retrying&&<p className="notice">Gửi lại bằng mã yêu cầu ban đầu. Nếu lệnh đã được tạo, hệ thống trả về lệnh cũ. Nếu chưa, hệ thống sẽ lập lệnh sau khi kiểm tra điều kiện.</p>}
+      {state.data?.source==='DEMO'&&<small>Mô phỏng · Không chuyển tiền thật</small>}
+      <p>{new Set(pending.map(item=>item.householdId)).size} hộ · {pending.length} lệnh · {money(payoutTotal(pending.flatMap(item=>item.rows)))}</p>
+      {pending.map(item=><article className="offer" key={item.body.idempotencyKey}>
+        <strong>{item.name} · {item.bank} •••• {item.last4} · {item.rows.length} đơn · {money(item.body.expectedAmountVnd)}</strong>
+        {item.rows.map(row=><PayoutBreakdown key={row.id} row={row} onBooking={onBooking}/>)}
+      </article>)}
+      <div className="toolbar"><button className="secondary" disabled={busy} onClick={()=>setPending(null)}>Quay lại</button>
+        <button className="primary" disabled={busy} onClick={create}>{busy?'Đang xử lý…':retrying?'Gửi lại yêu cầu lập lệnh':'Xác nhận lập lệnh'}</button></div>
+    </section>}
+    {result.length>0&&<ul role="status">{result.map((item,index)=><li key={item.id+'-'+index}>{item.text}</li>)}</ul>}
+  </section>;
+}
+
 function BookingQueue({api,tab,onBooking}){
   const [history,setHistory]=useState([]),[selected,setSelected]=useState([]),[order,setOrder]=useState(null);
+  const [showBatch,setShowBatch]=useState(false),[batchBusy,setBatchBusy]=useState(false),[batchResult,setBatchResult]=useState([]);
+  const batch=useRef(new Map()),batchInFlight=useRef(false);
   const attempt=useRef(null),first=selected[0];
   const path=tab==='settlements'?'/admin/finance/settlements':`/admin/finance/outbound-balances/${tab}`;
   const state=useRemote(api,path,{
@@ -65,21 +198,45 @@ function BookingQueue({api,tab,onBooking}){
     if(attempt.current?.signature!==signature)attempt.current={signature,idempotencyKey:crypto.randomUUID()};
     action.run('POST',orderPath,{kind:'PAYOUT',bookingIds,idempotencyKey:attempt.current.idempotencyKey});
   }
+  async function settleSelected(){
+    if(batchInFlight.current||!selected.length)return;
+    batchInFlight.current=true;setBatchBusy(true);
+    const results=[],retry=[];
+    try{
+      for(const row of selected){
+        if(!batch.current.has(row.id))batch.current.set(row.id,crypto.randomUUID());
+        try{
+          await api.request('POST',`/admin/bookings/${row.id}/settlement`,{body:{
+            idempotencyKey:batch.current.get(row.id),reason:'Admin kiểm tra và chốt các đơn đã có đủ kết quả phục vụ.',itemAwards:[],
+          }});
+          results.push({id:row.id,message:'Đã quyết toán'});
+          batch.current.delete(row.id);
+        }catch(error){
+          if(!['STALE_VERSION','INVALID_STATE','FINANCIAL_CONFLICT','BOOKING_DISPUTED','FORBIDDEN'].includes(error.code))retry.push(row);
+          results.push({id:row.id,message:'Chưa chốt được. Mở đơn để kiểm tra hoặc thử lại yêu cầu.'});
+        }
+      }
+      setBatchResult(results);setSelected(retry);setShowBatch(retry.length>0);state.reload();
+    }finally{batchInFlight.current=false;setBatchBusy(false);}
+  }
   return <section>
     <ErrorNotice error={state.error??action.error} onRetry={state.error?state.reload:undefined}/>
     {order&&<p role="status">Đã lập lệnh {order.code} · {money(order.amountVnd)}.</p>}
-    {!state.loading&&<FinanceExportButtons name={`nep-${tab}-demo.csv`} items={state.data?.items}
-      columns={[[ 'Môi trường',()=> 'DEMO'],['Đơn',row=>bookingCode(row.id)],['Hộ dân',row=>row.householdId],
+    {!state.loading&&<FinanceExportButtons name={`nep-${tab}.csv`} items={state.data?.items}
+      columns={[[ 'Môi trường',()=> state.data?.source],['Đơn',row=>bookingCode(row.id)],['Hộ dân',row=>row.householdId],
         ['Trạng thái đơn',row=>row.status],['Số tiền (đ)',row=>row.totalVnd??row.amountVnd]]}
       loadPage={before=>api.request('GET',path,{query:{before}})}/>}
     {state.loading?<Loading/>:!state.data?.items.length?<Empty>Chưa có đơn cần xử lý trong trang này.</Empty>:
-      <div className="table-wrap"><table><thead><tr>{tab==='payout'&&<th scope="col">Chọn đơn</th>}<th scope="col">Đơn</th>
-        <th scope="col">Hộ dân</th><th scope="col">Số tiền</th>{tab==='debt'&&<><th>Căn cứ</th><th>Hạn thanh toán</th><th>Người chốt</th></>}<th scope="col">Chi tiết</th></tr></thead>
+      <div className="table-wrap"><table><thead><tr>{['payout','settlements'].includes(tab)&&<th scope="col">Chọn đơn</th>}<th scope="col">Đơn</th>
+        <th scope="col">Hộ dân</th><th scope="col">Số tiền</th>{tab==='refund'&&<th scope="col">Việc cần làm</th>}{tab==='debt'&&<><th>Căn cứ</th><th>Hạn thanh toán</th><th>Người chốt</th></>}<th scope="col">Chi tiết</th></tr></thead>
         <tbody>{state.data.items.map(row=><tr key={row.id}>
+          {tab==='settlements'&&<td><input type="checkbox" aria-label={`Chọn ${bookingCode(row.id)}`}
+            disabled={!row.canBatch||batchBusy||showBatch} checked={selected.some(item=>item.id===row.id)} onChange={()=>toggle(row)}/></td>}
           {tab==='payout'&&<td><input type="checkbox" aria-label={`Chọn ${bookingCode(row.id)}`}
             checked={selected.some(item=>item.id===row.id)} disabled={Boolean(first&&first.householdId!==row.householdId)||
               (selected.length>=20&&!selected.some(item=>item.id===row.id))} onChange={()=>toggle(row)}/></td>}
           <td>{bookingCode(row.id)}</td><td>Hộ #{row.householdId}</td><td>{money(row.totalVnd??row.amountVnd)}</td>
+          {tab==='refund'&&<td>{{MISSING:'Chờ khách cung cấp tài khoản',PENDING:'Xác minh tài khoản nhận hoàn',VERIFIED:'Kiểm tra và lập lệnh hoàn'}[row.recipientStatus]??'Kiểm tra khoản hoàn'}</td>}
           {tab==='debt'&&<><td>{row.basis??'Phát sinh trên sổ công nợ'}</td><td>{row.dueAt?date(row.dueAt):'Chưa phát hành yêu cầu trả'}</td><td>{row.reviewedBy?`Quản trị #${row.reviewedBy}`:'Chưa có'}</td></>}
           <td><button className="text-button" onClick={()=>onBooking(row.id)}>Xem đơn</button></td>
         </tr>)}</tbody></table></div>}
@@ -87,6 +244,13 @@ function BookingQueue({api,tab,onBooking}){
       <strong>{selected.length} đơn · {money(selected.reduce((sum,row)=>sum+row.amountVnd,0))}</strong>
       <button className="primary" disabled={action.busy} onClick={create}>Dành tiền và lập lệnh giải ngân</button>
     </div>}
+    {tab==='settlements'&&selected.length>0&&<div className="toolbar">
+      <strong>{selected.length} đơn đã chọn</strong>
+      {showBatch?<><button className="secondary" disabled={batchBusy} onClick={()=>setShowBatch(false)}>Xem lại</button>
+        <button className="primary" disabled={batchBusy} onClick={settleSelected}>Xác nhận chốt các đơn đã chọn</button></>:
+        <button className="primary" onClick={()=>setShowBatch(true)}>Chuẩn bị chốt quyết toán</button>}
+    </div>}
+    {batchResult.length>0&&<ul role="status">{batchResult.map(row=><li key={row.id}>{bookingCode(row.id)} · {row.message}</li>)}</ul>}
     <Pager state={state} history={history} setHistory={setHistory}/>
   </section>;
 }
@@ -103,26 +267,28 @@ function OutboundOrders({api,onBooking,exceptions=false,initialFilters={}}){
   }
   return <section>
     <form className="inline-filter" onSubmit={search}>
-      <Field label="Loại lệnh" name="kind" as="select" defaultValue={initialFilters.kind??''}><option value="">Tất cả</option>
+      {initialFilters.kind?<input type="hidden" name="kind" value={initialFilters.kind}/>:<Field label="Loại lệnh" name="kind" as="select" defaultValue=""><option value="">Tất cả</option>
         {Object.entries(kindLabels).map(([key,label])=><option value={key} key={key}>{label}</option>)}
-      </Field>
+      </Field>}
       <Field label="Trạng thái" name="status" as="select" defaultValue={initialFilters.status??''}><option value="">Tất cả</option>
-        {Object.entries(statusLabels).map(([key,label])=><option value={key} key={key}>{label}</option>)}
+        {Object.entries(statusLabels).map(([key,label])=><option value={key} key={key}>{key==='COMPLETED'?'Đã đối soát':label}</option>)}
       </Field>
-      <Field label="Mã lệnh" name="code"/><Field label="Mã hộ dân" name="householdId" pattern="[1-9][0-9]{0,19}"/>
+      <Field label="Tên hộ, mã đơn hoặc mã lệnh" name="q" maxLength={120}/>
+      <Field label="Lập từ ngày" name="from" type="date"/>
+      <Field label="Đến ngày" name="to" type="date"/>
       <label><input type="checkbox" name="overdue" value="true" defaultChecked={initialFilters.overdue==='true'}/> Chỉ lệnh quá hạn</label>
       <button type="submit" className="secondary">Lọc lệnh</button>
     </form>
-    {!state.loading&&<FinanceExportButtons name="nep-lenh-chi-demo.csv" items={state.data?.items}
+    {!state.loading&&<FinanceExportButtons name="nep-lenh-chi.csv" items={state.data?.items}
       columns={[[ 'Môi trường',row=>row.source],['Mã lệnh',row=>row.code],['Hộ dân',row=>row.householdId],
-        ['Loại lệnh',row=>kindLabels[row.kind]],['Trạng thái',row=>statusLabels[row.status]],['Hạn xử lý',row=>date(row.dueAt)],
+        ['Loại lệnh',row=>kindLabels[row.kind]],['Trạng thái',orderStatus],['Hạn xử lý',row=>date(row.dueAt)],
         ['Đã đối soát lúc',row=>row.completedAt?date(row.completedAt):null],['Số tiền (đ)',row=>row.amountVnd]]}
       loadPage={before=>api.request('GET',orderPath,{query:{...query,before}})}/>}
     <ErrorNotice error={state.error} onRetry={state.reload}/>
     {state.loading?<Loading/>:!state.data?.items.length?<Empty>Chưa có lệnh phù hợp.</Empty>:
-      <div className="table-wrap"><table><thead><tr><th>Mã lệnh</th><th>Loại lệnh</th><th>Trạng thái</th><th>Hạn xử lý</th><th>Số tiền</th>{exceptions&&<><th>Căn cứ gần nhất</th><th>Người nhận xử lý</th></>}<th></th></tr></thead>
-        <tbody>{state.data.items.map(row=><tr key={row.id}><td>{row.code}<small>Hộ #{row.householdId}</small></td>
-          <td>{kindLabels[row.kind]}</td><td>{statusLabels[row.status]}</td><td>{date(row.dueAt)}{pastDisbursementDeadline(row)&&<small>Quá hạn xử lý</small>}</td><td>{money(row.amountVnd)}</td>
+      <div className="table-wrap"><table><thead><tr><th>Hộ dân / mã lệnh</th><th>Loại lệnh</th><th>Trạng thái</th><th>Hạn xử lý</th><th>Số tiền</th>{exceptions&&<><th>Căn cứ gần nhất</th><th>Người nhận xử lý</th></>}<th></th></tr></thead>
+        <tbody>{state.data.items.map(row=><tr key={row.id}><td>{row.householdName??`Hộ #${row.householdId}`}<small>{row.code}</small></td>
+          <td>{kindLabels[row.kind]}</td><td>{orderStatus(row)}</td><td>{date(row.dueAt)}{pastDisbursementDeadline(row)&&<small>Quá hạn xử lý</small>}</td><td>{money(row.amountVnd)}</td>
           {exceptions&&<><td>{row.basis??'Xem nhật ký lệnh'}</td><td>{row.claimedBy?`Quản trị #${row.claimedBy}`:'Chưa nhận xử lý'}</td></>}
           <td><button className="text-button" onClick={()=>setSelected(row.id)}>Xem lệnh</button></td></tr>)}</tbody></table></div>}
     <Pager state={state} history={history} setHistory={setHistory}/>
@@ -148,7 +314,7 @@ function OutboundOrder({api,id,onBooking,onChanged}){
     <ErrorNotice error={state.error??action.error}/>
     {!order?<Loading/>:<>
       <h4>{kindLabels[order.kind]} {order.code}</h4>
-      <p>{money(order.amountVnd)} · {statusLabels[order.status]} · Hạn {date(order.dueAt)}</p>
+      <p>{money(order.amountVnd)} · {orderStatus(order)} · Hạn {date(order.dueAt)}</p>
       <p>Tài khoản kết thúc bằng {order.recipientLast4}</p>
       {order.recipient&&<div className="notice"><strong>{order.recipient.holder}</strong> · {order.recipient.bank} · {order.recipient.accountNumber}</div>}
       {order.source==='PLATFORM_VERIFIED'&&order.transferContent&&<p className="notice">Chuyển đúng số tiền và tài khoản đã xác minh bằng ứng dụng ngân hàng. Nội dung chuyển khoản <strong>{order.transferContent}</strong>. Sau khi chuyển, nhập UUID giao dịch SePay để đối soát.</p>}
@@ -189,7 +355,7 @@ function OutboundOrder({api,id,onBooking,onChanged}){
         <button className="secondary" disabled={action.busy}>Ghi lịch sử xác minh</button>
       </form></details>}
       <details><summary>Lịch sử lệnh ({order.events.length})</summary>
-        {order.events.map((event,index)=><p key={index}>{date(event.at)} · {statusLabels[event.type]??'Lập lệnh'}{event.reason&&` · ${event.reason}`}</p>)}
+        {order.events.map((event,index)=><p key={index}>{date(event.at)} · {orderStatus({source:order.source,status:event.type})??'Lập lệnh'}{event.reason&&` · ${event.reason}`}</p>)}
       </details>
     </>}
   </article>;
@@ -197,6 +363,7 @@ function OutboundOrder({api,id,onBooking,onChanged}){
 
 export function BookingOutbound({api,data,onSaved}){
   const id=data.booking.id,view=data.outbound,bookingPath=`/admin/bookings/${id}`;
+  const production=data.payment?.mode==='PLATFORM_VERIFIED';
   const [recipient,setRecipient]=useState(null);
   const [downloadError,setDownloadError]=useState(null);
   const attempt=useRef(null);
@@ -231,10 +398,10 @@ export function BookingOutbound({api,data,onSaved}){
     <ErrorNotice error={action.error??downloadError}/>
     {view.settlement&&<><p>Quyết toán lần {view.settlement.version} · Dịch vụ hợp lệ {money(view.settlement.serviceVnd)}</p>
       <p>Phí {view.settlement.feeBps/100}% · {money(view.settlement.feeVnd)} · Hộ được hưởng {money(view.settlement.householdVnd)}</p></>}
-    <p>Chờ hoàn có nguồn {money(view.refundDueVnd)} · Đã hoàn mô phỏng {money(view.refundPaidVnd)}</p>
-    <p>Chờ giải ngân {money(view.payoutDueVnd)} · Đã dành {money(view.payoutReservedVnd)} · Đã chi mô phỏng {money(view.payoutSentVnd)}</p>
+    <p>Chờ hoàn có nguồn {money(view.refundDueVnd)} · {production?'Đã hoàn và đối soát':'Đã hoàn mô phỏng'} {money(view.refundPaidVnd)}</p>
+    <p>Chờ giải ngân {money(view.payoutDueVnd)} · Đã dành {money(view.payoutReservedVnd)} · {production?'Đã chuyển và đối soát':'Đã chi mô phỏng'} {money(view.payoutSentVnd)}</p>
     {(view.debtVnd>0||view.refundUnfundedVnd>0)&&<p className="notice">Công nợ {money(view.debtVnd)} · Thiếu nguồn hoàn {money(view.refundUnfundedVnd)}</p>}
-    {data.payment?.mode!=='PLATFORM_VERIFIED'&&(view.debtVnd>0||view.platformRefundUnfundedVnd>0)&&view.refundUnfundedVnd>0&&<details>
+    {!production&&(view.debtVnd>0||view.platformRefundUnfundedVnd>0)&&view.refundUnfundedVnd>0&&<details>
       <summary>Ứng từ nguồn dự phòng</summary>
       <form className="form-stack" onSubmit={event=>{event.preventDefault();const form=new FormData(event.currentTarget);
         withKey(`${bookingPath}/debt/fund-refund`,{amountVnd:Number(form.get('amountVnd')),reason:form.get('reason'),responsibility:form.get('responsibility')});}}>
@@ -262,7 +429,7 @@ export function BookingOutbound({api,data,onSaved}){
         <Field label="Căn cứ giá trị hạng mục" name={`reason-${item.id}`} minLength={5} maxLength={2000} required/>
       </fieldset>)}
       <Field label="Căn cứ quyết toán" name="reason" as="textarea" minLength={5} maxLength={2000} required/>
-      <button className="primary" disabled={action.busy}>Chốt quyết toán mô phỏng</button>
+      <button className="primary" disabled={action.busy}>{production?'Chốt quyết toán':'Chốt quyết toán mô phỏng'}</button>
     </form>}
     {view.refundDueVnd>0&&<>
       <p>{view.refundRecipient?.verifiedAt?`Tài khoản hoàn đã xác minh · ${view.refundRecipient.last4}`:

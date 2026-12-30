@@ -51,7 +51,7 @@ test('OpenAPI is valid with resolved references and documents implemented system
     '/api/v1/chat/unread-count', '/api/v1/chat/threads', '/api/v1/chat/threads/{threadId}',
     '/api/v1/chat/threads/{threadId}/read', '/api/v1/chat/threads/{threadId}/messages',
     '/api/v1/chat/threads/{threadId}/images', '/api/v1/chat/threads/{threadId}/images/{messageId}',
-    '/api/v1/households/me/workspace/agenda', '/api/v1/households/me/workspace/report',
+    '/api/v1/households/me/workspace/agenda', '/api/v1/households/me/workspace/report', '/api/v1/households/me/workspace/receivables',
     '/api/v1/households/me/workspace/preferences', '/api/v1/households/me/workspace/expenses',
     '/api/v1/households/me/workspace/expenses/{expenseId}/void',
     '/api/v1/households/me/articles', '/api/v1/households/me/articles/{articleId}',
@@ -89,7 +89,7 @@ test('OpenAPI is valid with resolved references and documents implemented system
     '/api/v1/public/rooms','/api/v1/public/rooms/{roomId}',
     '/api/v1/households/me/products','/api/v1/households/me/products/{resourceId}','/api/v1/public/products',
     '/api/v1/admin/product-submissions','/api/v1/admin/product-submissions/{revisionId}','/api/v1/admin/product-submissions/{revisionId}/review',
-    ...['profile','status','revisions','submissions'].map(part=>`/api/v1/households/me/products/{resourceId}/${part}`),
+    ...['profile','status','revisions','submissions','inventory'].map(part=>`/api/v1/households/me/products/{resourceId}/${part}`),
     ...['/api/v1/households/me','/api/v1/households/me/places/{placeId}','/api/v1/households/me/rooms/{roomId}','/api/v1/households/me/services/{serviceId}','/api/v1/households/me/products/{resourceId}']
       .flatMap(base=>[`${base}/restore`,`${base}/images`,`${base}/images/batch`,`${base}/images/order`,`${base}/images/{imageId}`]),
     ...['places/{placeId}','rooms/{roomId}','services/{serviceId}','products/{resourceId}'].flatMap(path => [
@@ -100,6 +100,7 @@ test('OpenAPI is valid with resolved references and documents implemented system
     ...[['slots','slotId'],['resources','resourceId'],['blocks','blockId']].flatMap(([path,key])=>[
       `/api/v1/households/me/calendar/${path}`,`/api/v1/households/me/calendar/${path}/{${key}}`]),
     '/api/v1/households/me/calendar/slots/{slotId}/close',
+    '/api/v1/households/me/calendar/rooms/{roomId}/nights',
     '/api/v1/households/me/calendar/services/{serviceId}/booking-preference',
     '/api/v1/households/me/calendar/slots/{slotId}/cancel',
     '/api/v1/public/services/{serviceId}/slots','/api/v1/public/rooms/{roomId}/availability',

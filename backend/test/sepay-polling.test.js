@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createSePayPollingProvider,createSePayPoller,sePayPollingConfig} from '../src/finance/sepay-polling.js';
 import {vietQrFixture} from './support/vietqr-fixture.js';
+import sharp from 'sharp';
+import jsQR from 'jsqr';
+import {verifyVietQrImage} from '../src/finance/vietqr.js';
 
 const accountId='e7eb21d0-4589-45b2-90be-4cc205362986';
 const env={NEP_PAYMENT_MODE:'SEPAY_SANDBOX',SEPAY_SYNC_MODE:'POLLING',SEPAY_API_TOKEN:'a'.repeat(64),
@@ -18,10 +21,16 @@ function fixture(handler,{pending=true}={}){
   const config=sePayPollingConfig(env);
   let now=Date.parse('2026-12-20T08:00:00Z');
   const calls=[],rows=new Map(),quarantine=[],reports=[];
-  const state={cursor_id:null,last_success_at:null,next_request_at:null};
+  const state={cursor_id:null,last_success_at:null,last_overlap_at:null,next_request_at:null};
   const store={state:async()=>({...state}),reserveRequest:async date=>{state.next_request_at=date;},
     pending:async()=>pending,quarantine:async(...args)=>quarantine.push(args),
-    checkpoint:async(cursor,{overlap})=>{if(!overlap){state.cursor_id=cursor??state.cursor_id;state.last_success_at=new Date(now);}}};
+    checkpoint:async(cursor,{overlap,reset})=>{
+      if(overlap)state.last_overlap_at=new Date(now);
+      else{
+        state.cursor_id=reset?(cursor??null):(cursor??state.cursor_id);
+        state.last_success_at=new Date(now);
+      }
+    }};
   const provider=createSePayPollingProvider(config,{now:()=>now,fetchBank:async(url,options)=>{
     assert.equal(url.origin,'https://userapi-sandbox.sepay.vn');
     assert.equal(options.redirect,'error');
@@ -58,6 +67,44 @@ test('201 rows, page 2 failure and restart keep cursor behind durable rows',asyn
   assert.equal(f.rows.size,201);
   assert.equal(f.state.cursor_id,credit(201).id);
   for(let i=1;i<f.calls.length;i++)assert.ok(f.calls[i].now-f.calls[i-1].now>=1000);
+});
+
+test('a deleted since_id returning an empty list is recovered with a bounded rescan',async()=>{
+  const missing=credit(1).id;
+  const recovered=credit(2);
+  const f=fixture(url=>{
+    if(url.pathname.endsWith('/'+missing))return new Response('',{status:404});
+    if(url.searchParams.get('since_id')===missing)return page(1,[],false);
+    assert.equal(url.searchParams.get('since_id'),null);
+    const from=Date.parse(url.searchParams.get('transaction_date_from').replace(' ','T')+'+07:00');
+    const to=Date.parse(url.searchParams.get('transaction_date_to').replace(' ','T')+'+07:00');
+    assert.equal(to-from,7*86400000);
+    return page(1,[recovered],false);
+  });
+  f.state.cursor_id=missing;
+  f.state.last_success_at=new Date('2026-12-20T07:55:00Z');
+  await f.worker.tick();
+  assert.equal(f.state.cursor_id,recovered.id);
+  assert.deepEqual([...f.rows.keys()],[recovered.id]);
+  assert.ok(f.reports.includes('SEPAY_CURSOR_RECHECK'));
+  assert.ok(f.state.last_overlap_at);
+  assert.equal(f.provider.sync.status,'HEALTHY');
+});
+
+test('an empty result for an existing cursor does not rewind the checkpoint',async()=>{
+  const anchor=credit(1);
+  const f=fixture(url=>{
+    if(url.pathname.endsWith('/'+anchor.id))return ok({data:anchor});
+    return page(1,[],false);
+  });
+  f.state.cursor_id=anchor.id;
+  await f.worker.tick();
+  assert.equal(f.state.cursor_id,anchor.id);
+  assert.equal(f.reports.includes('SEPAY_CURSOR_RECHECK'),false);
+  assert.equal(f.calls.filter(({url})=>url.pathname.endsWith('/'+anchor.id)).length,1);
+  f.advance(10000);
+  await f.worker.tick();
+  assert.equal(f.calls.filter(({url})=>url.pathname.endsWith('/'+anchor.id)).length,1);
 });
 
 test('global cooldown respects Retry-After, with no call from a queued tick',async()=>{
@@ -150,7 +197,19 @@ test('VietinBank production contract isolates personal credits and creates an ex
   assert.equal(wrapped.code,credit(1).code);
   assert.equal(provider.normalize(credit(1,{transaction_content:`CT DEN: SEVQR OTHER ${credit(1).code}`})).code,null);
   assert.equal(await provider.sandboxQr(event.code,150000),null);
-  await Promise.all([provider.paymentQr(event.code,150000),provider.paymentQr(event.code,150000)]);
+  const [qr, cached] = await Promise.all([provider.paymentQr(event.code,150000),provider.paymentQr(event.code,150000)]);
+  assert.equal(qr,cached);
   assert.equal(qrCalls,1);
+  const groundTruth={bankBin:bank.bank_bin,accountNumber:bank.account_number,amount:150000,content:`SEVQR ${event.code}`};
+  const png=Buffer.from(qr,'base64');
+  const {data,info}=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const decoded=jsQR(new Uint8ClampedArray(data),info.width,info.height,{inversionAttempts:'dontInvert'});
+  assert.ok(decoded);
+  assert.equal(info.width,(17+4*decoded.version+8)*8);
+  for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++){
+    if(x>=32&&x<info.width-32&&y>=32&&y<info.height-32)continue;
+    assert.equal(data.readUInt32BE((y*info.width+x)*4),0xffffffff);
+  }
+  await verifyVietQrImage(await sharp(png).resize(256,256).png().toBuffer(),groundTruth);
   assert.throws(()=>provider.verify({data:{...bank,account_number:'00000000002'}}),/SEPAY_ACCOUNT_MISMATCH/);
 });

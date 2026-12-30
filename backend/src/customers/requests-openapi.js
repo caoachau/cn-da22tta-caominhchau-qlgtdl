@@ -21,7 +21,7 @@ export function customerRequestsOpenApi({reference:r,jsonResponse,successSchema}
   proposal.properties.previousTotalVnd=r('VndAmount');
   proposal.properties.differenceVnd={type:'integer'};
   proposal.properties.awaitingPayment={type:'boolean'};
-  const quoteInput=obj({expectedRequestToken:token,items:{$ref:'#/components/schemas/BookingCart/properties/items'},sourceItemIds:{type:'array',minItems:1,maxItems:20,
+  const quoteInput=obj({expectedRequestToken:token,items:{$ref:'#/components/schemas/OfflineBookingQuote/properties/items'},sourceItemIds:{type:'array',minItems:1,maxItems:20,
     items:{type:'string',pattern:'^[1-9][0-9]{0,19}$',nullable:true}},terms:bounded(4000)},['expectedRequestToken','items','terms']);
   const proposalDescription='Household and request ownership checked under live user/household/booking/request locks. Private CLOSED, confirmed-ready slots may be proposed. Quote only previews; send atomically holds capacity. Replacements never extend the initial 24h/2h/30m deadline. Date/time changes preserve all item identities, people, duration, quantities and addons; the old commitment remains until customer acceptance. A new total below recorded gross receipts is rejected until the ledger contract supports reconciliation, never silently refunded.';
   const paths={};

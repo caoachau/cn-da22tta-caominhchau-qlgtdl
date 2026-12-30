@@ -51,6 +51,16 @@ async function opened(owner=undefined){
   assert.equal(result.status,201);return {owner,data:result.data};
 }
 async function pending(){const result=await opened();const submitted=await request('/households/me/submissions',{token:result.owner.accessToken,method:'POST',body:reference(result.data)});assert.equal(submitted.status,200);return {...result,data:submitted.data};}
+async function legacyPendingEdit(data,token){
+  await householdRepository.transaction(async tx=>{
+    const revision=await tx.latestRevision(data.household.id,true);
+    assert.equal(revision.status,'DRAFT');
+    await tx.submit(revision.id,data.household.id,'APPROVED');
+  });
+  const response=await request('/households/me',{token});
+  assert.equal(response.status,200);assert.equal(response.data.profile.status,'PENDING');
+  return response;
+}
 async function approve(fixture,reviewer=admin){const result=await request(reviewUrl(fixture.data),{token:reviewer.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}});assert.equal(result.status,200);return {...fixture,data:result.data};}
 
 before(async()=>{
@@ -110,14 +120,15 @@ test('rejection requires a reason; editing and resubmitting preserves the reject
   await approve({...fixture,data:submitted.data});
 });
 
-test('an approved revision remains public during draft/pending/rejected edits; a later accepted edit switches the pointer',async()=>{
+test('draft and legacy rejected edits preserve the public household until the owner publishes an update',async()=>{
   const fixture=await approve(await pending());const original=fixture.data.profile;const token=fixture.owner.accessToken;
   let result=await request('/households/me/profile',{token,method:'PUT',body:{...complete,title:'Tên hộ được cập nhật',...reference(fixture.data)}});assert.equal(result.status,200);assert.equal(result.data.household.approvalStatus,'APPROVED');assert.equal(result.data.publishedProfile.title,original.title);
-  result=await request('/households/me/submissions',{token,method:'POST',body:reference(result.data)});assert.equal(result.data.household.approvalStatus,'APPROVED');assert.equal(result.data.publishedProfile.revisionId,original.revisionId);
+  result=await legacyPendingEdit(result.data,token);assert.equal(result.data.household.approvalStatus,'APPROVED');assert.equal(result.data.publishedProfile.revisionId,original.revisionId);
   const rejected=await request(reviewUrl(result.data),{token:admin.accessToken,method:'POST',body:{version:result.data.profile.version,decision:'REJECTED',reason:'Bổ sung thông tin giới thiệu'}});assert.equal(rejected.status,200);assert.equal(rejected.data.user.role,'HOUSEHOLD');assert.equal(rejected.data.household.approvalStatus,'APPROVED');assert.equal(rejected.data.publishedProfile.revisionId,original.revisionId);
   result=await request('/households/me/profile',{token,method:'PUT',body:{...complete,title:'Tên hộ được cập nhật',...reference(rejected.data)}});
   result=await request('/households/me/submissions',{token,method:'POST',body:reference(result.data)});
-  const accepted=await approve({...fixture,data:result.data});assert.equal(accepted.data.publishedProfile.title,'Tên hộ được cập nhật');
+  assert.equal(result.status,200);assert.equal(result.data.publishedProfile.title,'Tên hộ được cập nhật');
+  assert.notEqual(result.data.publishedProfile.revisionId,original.revisionId);
   await sql(async c=>{const [[old]]=await c.execute('SELECT status,title FROM content_revisions WHERE id=?',[original.revisionId]);assert.equal(old.status,'APPROVED');assert.equal(old.title,original.title);});
 });
 
@@ -175,7 +186,7 @@ test('two admins deciding approve vs reject produce one final decision without d
 test('stale revision/version cannot be reviewed and pending queue includes edits of approved households',async()=>{
   const fixture=await approve(await pending());const old=fixture.data.profile;
   let result=await request('/households/me/profile',{token:fixture.owner.accessToken,method:'PUT',body:{...complete,...reference(fixture.data)}});
-  result=await request('/households/me/submissions',{token:fixture.owner.accessToken,method:'POST',body:reference(result.data)});
+  result=await legacyPendingEdit(result.data,fixture.owner.accessToken);
   const stale=await request(`/admin/household-applications/${old.revisionId}/review`,{token:admin.accessToken,method:'POST',body:{version:old.version,decision:'APPROVED'}});assert.equal(stale.status,409);assert.equal(stale.body.error.code,'STALE_VERSION');
   const wrongVersion=await request(reviewUrl(result.data),{token:admin.accessToken,method:'POST',body:{version:999,decision:'APPROVED'}});assert.equal(wrongVersion.status,409);
   const list=await request('/admin/household-applications?status=PENDING&pageSize=100',{token:admin.accessToken});const item=list.data.items.find(i=>i.revisionId===result.data.profile.revisionId);assert.ok(item);assert.equal(item.approvalStatus,'APPROVED');

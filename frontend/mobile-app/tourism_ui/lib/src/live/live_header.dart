@@ -1,12 +1,33 @@
 part of 'app.dart';
 
+class _CustomerCartButton extends StatelessWidget {
+  const _CustomerCartButton(this.api);
+  final TourismApi api;
+  @override
+  Widget build(BuildContext context) {
+    final shell = context.findAncestorStateOfType<_LiveShellState>();
+    if (shell == null || shell.showingHost) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: api,
+      builder: (context, _) {
+        final count = api.bookingCart.length;
+        return _HeaderIcon(
+          icon: Icons.shopping_bag_outlined,
+          label: count == 0 ? 'Mở giỏ đặt chỗ' : 'Mở giỏ đặt chỗ, $count mục',
+          count: count,
+          onPressed: () => shell.headerAction(_HeaderAction.cart),
+        );
+      },
+    );
+  }
+}
+
 enum _HeaderAction {
   search,
   households,
   saved,
   cart,
   notifications,
-  trips,
   requests,
   chat,
   account,
@@ -22,7 +43,6 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.host,
     required this.hostTitle,
     required this.hostAvatarUrl,
-    required this.onHome,
     required this.onAction,
   });
 
@@ -30,7 +50,6 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
   final bool host;
   final String hostTitle;
   final String? hostAvatarUrl;
-  final VoidCallback onHome;
   final ValueChanged<_HeaderAction> onAction;
 
   @override
@@ -101,11 +120,6 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
           (_HeaderAction.households, Icons.cottage_outlined, 'Tìm hộ dân'),
         ],
         if (api.signedIn && !host) ...const [
-          (
-            _HeaderAction.trips,
-            Icons.event_available_outlined,
-            'Chuyến đi của tôi',
-          ),
           (_HeaderAction.requests, Icons.forum_outlined, 'Yêu cầu đã gửi'),
         ],
         if (api.signedIn)
@@ -131,7 +145,7 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
     final cart = api.bookingCart.length;
     if (host && api.isHousehold) {
       return Material(
-        color: Colors.white,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: SafeArea(
           bottom: false,
           child: Padding(
@@ -141,11 +155,18 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
                 Expanded(
                   child: Semantics(
                     headingLevel: 1,
-                    child: Text(
-                      hostTitle,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          hostTitle,
+                          style: const TextStyle(
+                            color: hostInk,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -193,7 +214,7 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
         ),
       );
     }
-    final showBrandIcon = MediaQuery.sizeOf(context).width >= 305;
+    final shell = context.findAncestorStateOfType<_LiveShellState>();
     return Material(
       color: Colors.white,
       child: DecoratedBox(
@@ -203,61 +224,74 @@ class _LiveHeader extends StatelessWidget implements PreferredSizeWidget {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+            padding: MediaQuery.sizeOf(context).width < 360
+                ? const EdgeInsets.only(left: 8)
+                : const EdgeInsets.fromLTRB(12, 0, 8, 0),
             child: Row(
               children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Tooltip(
-                      message: host ? 'Về Việc cần làm' : 'Về trang Khám phá',
-                      child: InkWell(
-                        onTap: onHome,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (showBrandIcon) ...[
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: uiMint,
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(7),
-                                    child: Icon(
-                                      Icons.eco_outlined,
-                                      color: uiGreen,
-                                      size: 21,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              Flexible(
-                                child: Text(
-                                  'nếp.',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: uiGreen,
-                                    fontSize: 23,
-                                    letterSpacing: -1,
-                                    height: 1.15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                if (!host && shell != null)
+                  Expanded(
+                    child: ValueListenableBuilder<String>(
+                      valueListenable: shell.provinceLabel,
+                      builder: (context, label, _) => TextButton(
+                        style: TextButton.styleFrom(
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                        ),
+                        onPressed: () =>
+                            shell.catalogKey.currentState?.chooseLocality(),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircleAvatar(
+                              radius: 14,
+                              backgroundColor: Color(0xffe9f9f2),
+                              child: Icon(
+                                Icons.location_on_rounded,
+                                size: 18,
+                                color: Color(0xff06946d),
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                label,
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 2,
+                                textAlign: TextAlign.left,
+                                style: TextStyle(
+                                  height: 1.2,
+                                  fontSize:
+                                      MediaQuery.sizeOf(context).width < 360
+                                      ? 14
+                                      : 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: _customerInk,
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16,
+                              color: _customerMuted,
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
+
                 if (!host) ...[
+                  if (shell != null)
+                    IconButton(
+                      tooltip: 'Bản đồ',
+                      icon: const Icon(
+                        Icons.map_outlined,
+                        color: _customerGreen,
+                        size: 22,
+                      ),
+                      onPressed: () => shell.catalogKey.currentState?.openMap(),
+                    ),
                   _HeaderIcon(
                     icon: Icons.shopping_bag_outlined,
                     label: cart == 0

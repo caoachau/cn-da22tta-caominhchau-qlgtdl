@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { offerConfigSchema, quantityRules, tokenSchema } from './schemas.js';
-import { databaseIdSchema } from '../shared/validation.js';
+import { bookingLineLimit, databaseIdSchema } from '../shared/validation.js';
 
 export const json = value => typeof value === 'string' ? JSON.parse(value) : value;
 export const timestamp = value => value ? (value instanceof Date ? value : new Date(value)).toISOString() : null;
@@ -11,11 +11,14 @@ const strings = value => Array.isArray(value) ? value.filter(item=>typeof item==
 
 export function offerConfiguration(row) {
   const terms=json(row.terms)??{},addons=json(row.addons)?.items??[];
+  const menuDetails=new Map((terms.menu_details??[]).map(({key,...info})=>[key,info]));
   return {
     name:row.name,participationMode:row.participation_mode,pricingType:row.pricing_type,unitPriceVnd:Number(row.unit_price_vnd),unitLabel:row.unit_label,
     minParticipants:row.min_participants,maxParticipants:row.max_participants,maxUnits:row.max_units,participantsPerUnit:row.participants_per_unit,
     terms:{scopeDescription:typeof terms.scope_description==='string'?terms.scope_description:'',includedItems:strings(terms.included_items),excludedItems:strings(terms.excluded_items)},
-    addons:addons.map(item=>({key:item.key,name:item.name,unitPriceVnd:item.unit_price_vnd,maxQuantity:item.max_quantity,isActive:item.is_active,resourceFree:true})),isActive:Boolean(row.is_active),
+    addons:addons.map(item=>({key:item.key,name:item.name,unitPriceVnd:item.unit_price_vnd,...(menuDetails.get(item.key)?.limitByOrder===false?{}:{maxQuantity:item.max_quantity}),
+      ...Object.fromEntries(['unit','description','note','photoKey'].flatMap(k=>menuDetails.get(item.key)?.[k]?[ [k,menuDetails.get(item.key)[k]] ]:[])),isActive:item.is_active,resourceFree:true})),isActive:Boolean(row.is_active),
+    ...(terms.rental_period?{rentalPeriod:terms.rental_period}:{}),
     ...(['MENU','HOST_CHOICE'].includes(terms.meal_mode)?{mealMode:terms.meal_mode}:{}),
   };
 }
@@ -39,9 +42,14 @@ export function offerOf(row) {
 export const offersToken = rows => digest(rows.map(row=>{const offer=offerOf(row);return {id:offer.id,token:offer.token};}));
 export const snapshotOf = row => { const {token,quantityRule,createdAt,...snapshot}=offerOf(row);return snapshot; };
 export function encodeOffer(config,{ownerPublished=false}={}) {
+  // ck_offers_addons requires a numeric ceiling. Without a household cap, store
+  // the API's actual line limit and explicitly mark the absence of an order cap.
+  // Keep optional data in the same versioned offer, keyed by the stable dish id.
+  const menu_details=config.addons.filter(a=>a.maxQuantity==null||a.unit||a.description||a.note||a.photoKey)
+    .map(({key,maxQuantity,unit,description,note,photoKey})=>({key,limitByOrder:maxQuantity!=null,unit,description,note,photoKey}));
   return {
-    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,meal_mode:config.mealMode,_structure_token:structureToken(config),...(ownerPublished?{_owner_published:true}:{})}),
-    addons:JSON.stringify({schema_version:1,items:config.addons.map(item=>({key:item.key,name:item.name,unit_price_vnd:item.unitPriceVnd,max_quantity:item.maxQuantity,is_active:item.isActive}))}),
+    terms:JSON.stringify({scope_description:config.terms.scopeDescription,included_items:config.terms.includedItems,excluded_items:config.terms.excludedItems,meal_mode:config.mealMode,rental_period:config.rentalPeriod,...(menu_details.length?{menu_details}:{}),_structure_token:structureToken(config),...(ownerPublished?{_owner_published:true}:{})}),
+    addons:JSON.stringify({schema_version:1,items:config.addons.map(item=>({key:item.key,name:item.name,unit_price_vnd:item.unitPriceVnd,max_quantity:item.maxQuantity??bookingLineLimit,is_active:item.isActive}))}),
   };
 }
 export function snapshotsOf(revision) {
@@ -84,7 +92,8 @@ export function profileInput(revision, root) {
   return {title:revision.title,body:revision.body,categoryId:String(details.category_id??root.category_id),
     defaultPlaceId:Object.hasOwn(details,'default_place_id')?details.default_place_id:root.default_place_id?String(root.default_place_id):null,
     defaultDurationMinutes:details.default_duration_minutes??root.default_duration_minutes,
-    details:{participationConditions:strings(details.participation_conditions),preparationNotes:strings(details.preparation_notes)}};
+    details:{...(details.session_capacity?{sessionCapacity:details.session_capacity}:{}),
+      ...(details.service_group?{serviceGroup:details.service_group}:{}),participationConditions:strings(details.participation_conditions),preparationNotes:strings(details.preparation_notes)}};
 }
 export function profileOf(revision, root) {
   return revision ? {revisionId:String(revision.id),version:revision.version,...profileInput(revision,root),offerSnapshots:snapshotsOf(revision),schemaVersion:revision.schema_version,

@@ -1,6 +1,0 @@
-- button "Quay lại"
-- heading "Tài chính và giải ngân" [level=2]
-- group:
-  - text: Số dư trên Nếp. tại 2026-12-16 07:35 · Mô phỏng Chờ phục vụ xong 920.000đ Chờ quyết toán 0đ Đủ điều kiện giải ngân 0đ Đã dành để giải ngân 0đ Đã nhận mô phỏng 0đ Đang tranh chấp 0đ Phí giao dịch 0đ Công nợ cần hoàn trả 0đ Bảng kê giải ngân Lọc theo ngày lập lệnh. Giờ Việt Nam.
-  - button "Chọn khoảng ngày"
-  - text: Chưa có lệnh giải ngân.

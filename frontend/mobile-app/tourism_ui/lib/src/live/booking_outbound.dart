@@ -10,6 +10,7 @@ import 'api.dart';
 import 'calendar.dart' show calendarTime;
 import 'common.dart';
 import 'realtime.dart';
+import 'host_cooperation.dart' show HostCooperationPage;
 
 int number(dynamic value) =>
     value is num ? value.toInt() : int.tryParse('$value') ?? 0;
@@ -44,6 +45,9 @@ class BookingOutboundPanel extends StatefulWidget {
     super.key,
     required this.api,
     required this.bookingId,
+    this.verified = false,
+    this.paidVnd,
+    this.closed = false,
     required this.data,
     required this.host,
     required this.reload,
@@ -51,6 +55,8 @@ class BookingOutboundPanel extends StatefulWidget {
 
   final TourismApi api;
   final String bookingId;
+  final bool verified, closed;
+  final int? paidVnd;
   final Json data;
   final bool host;
   final Future<void> Function() reload;
@@ -64,56 +70,114 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
   Object? error;
   Json? debtClaim;
 
-  String get offsetPath => '/households/me/bookings/${widget.bookingId}/debt/offset-consent';
+  String get offsetPath =>
+      '/households/me/bookings/${widget.bookingId}/debt/offset-consent';
 
   Future<void> offsetDecision(String action, {String? earningId}) async {
-    final labels = {'DECLINE':'Từ chối bù trừ','REVOKE':'Thu hồi chấp thuận','REPORT':'Báo sai lệch công nợ'};
+    final labels = {
+      'DECLINE': 'Từ chối bù trừ',
+      'REVOKE': 'Thu hồi chấp thuận',
+      'REPORT': 'Báo sai lệch công nợ',
+    };
     final title = labels[action]!;
-    final form = await Navigator.of(context).push<Json>(MaterialPageRoute(builder: (_) => DataForm(
-      api: widget.api,
-      title: title,
-      action: title,
-      description: 'Hệ thống chỉ thay đổi quyền sử dụng chấp thuận chưa thực hiện. Lịch sử bù trừ đã ghi được giữ nguyên.',
-      fields: [
-        if(earningId==null&&action!='REPORT')
-          const FieldSpec('earningBookingId','Mã đơn được đề nghị bù trừ',required:true),
-        const FieldSpec('reason','Lý do',kind:InputKind.paragraph,required:true,maxLength:2000),
-      ],
-      save:(input) {
-        final raw=(earningId??input['earningBookingId'])?.toString().trim().toUpperCase();
-        final normalized=raw?.replaceFirst(RegExp(r'^DC-'),'').replaceFirst(RegExp(r'^0+'),'');
-        return widget.api.request('POST','$offsetPath/action',body:{
-          'action':action,'reason':input['reason'],
-          if(normalized!=null&&normalized.isNotEmpty) 'earningBookingId':normalized,
-        });
-      },
-    )));
-    if(mounted&&form!=null)await widget.reload();
+    final form = await Navigator.of(context).push<Json>(
+      MaterialPageRoute(
+        builder: (_) => DataForm(
+          api: widget.api,
+          title: title,
+          action: title,
+          description: 'Hệ thống chỉ thay đổi quyền sử dụng chấp thuận chưa thực hiện. Lịch sử bù trừ đã ghi được giữ nguyên.',
+          fields: [
+            if (earningId == null && action != 'REPORT')
+              const FieldSpec(
+                'earningBookingId',
+                'Mã đơn được đề nghị bù trừ',
+                required: true,
+              ),
+            const FieldSpec(
+              'reason',
+              'Lý do',
+              kind: InputKind.paragraph,
+              required: true,
+              maxLength: 2000,
+            ),
+          ],
+          save: (input) {
+            final raw = (earningId ?? input['earningBookingId'])
+                ?.toString()
+                .trim()
+                .toUpperCase();
+            final normalized = raw
+                ?.replaceFirst(RegExp(r'^DC-'), '')
+                .replaceFirst(RegExp(r'^0+'), '');
+            return widget.api.request(
+              'POST',
+              '$offsetPath/action',
+              body: {
+                'action': action,
+                'reason': input['reason'],
+                if (normalized != null && normalized.isNotEmpty)
+                  'earningBookingId': normalized,
+              },
+            );
+          },
+        ),
+      ),
+    );
+    if (mounted && form != null) await widget.reload();
   }
 
   Future<void> manageOffsets() async {
     try {
-      final data=await widget.api.request('GET',offsetPath);
-      if(!mounted)return;
-      final choice=await showDialog<String>(context:context,builder:(dialog)=>SimpleDialog(
-        title:const Text('Chấp thuận bù trừ đã gửi'),
-        children:[
-          if(records(data['items']).isEmpty)
-            const Padding(padding:EdgeInsets.all(16),child:Text('Chưa có chấp thuận bù trừ.')),
-          for (final item in records(data['items']))
-            ListTile(
-              title:Text('Đơn DC-${item['earningBookingId'].toString().padLeft(6,'0')} · ${money(number(item['amountVnd']))}'),
-              subtitle:Text(const {'ACTIVE':'Đã đồng ý','USED':'Đã thực hiện','REVOKED':'Đã thu hồi','DECLINED':'Đã từ chối','REPORTED':'Đang kiểm tra sai lệch'}[item['status']]??''),
-              trailing: ['ACTIVE','REPORTED'].contains(item['status'])
-                ? TextButton(onPressed:()=>Navigator.pop(dialog,item['earningBookingId'].toString()),child:const Text('Thu hồi'))
-                : null,
+      final data = await widget.api.request('GET', offsetPath);
+      if (!mounted) return;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (dialog) => SimpleDialog(
+          title: const Text('Chấp thuận bù trừ đã gửi'),
+          children: [
+            if (records(data['items']).isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Chưa có chấp thuận bù trừ.'),
+              ),
+            for (final item in records(data['items']))
+              ListTile(
+                title: Text(
+                  'Đơn DC-${item['earningBookingId'].toString().padLeft(6, '0')} · ${money(number(item['amountVnd']))}',
+                ),
+                subtitle: Text(
+                  const {
+                        'ACTIVE': 'Đã đồng ý',
+                        'USED': 'Đã thực hiện',
+                        'REVOKED': 'Đã thu hồi',
+                        'DECLINED': 'Đã từ chối',
+                        'REPORTED': 'Đang kiểm tra sai lệch',
+                      }[item['status']] ??
+                      '',
+                ),
+                trailing: ['ACTIVE', 'REPORTED'].contains(item['status'])
+                    ? TextButton(
+                        onPressed: () => Navigator.pop(
+                          dialog,
+                          item['earningBookingId'].toString(),
+                        ),
+                        child: const Text('Thu hồi'),
+                      )
+                    : null,
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('Đóng'),
             ),
-          TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Đóng')),
-        ],
-      ));
-      if(mounted&&choice!=null)await offsetDecision('REVOKE',earningId:choice);
-    } catch(failure) {
-      if(mounted)setState(()=>error=failure);
+          ],
+        ),
+      );
+      if (mounted && choice != null) {
+        await offsetDecision('REVOKE', earningId: choice);
+      }
+    } catch (failure) {
+      if (mounted) setState(() => error = failure);
     }
   }
 
@@ -271,13 +335,8 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
       (order) =>
           ['RECONCILING', 'UNKNOWN', 'MISMATCH'].contains(order['status']),
     );
-    final refundStep = refundPaid >= refund
-        ? 6
-        : awaitingReconciliation
-        ? 5
-        : target['verifiedAt'] != null
-        ? 4
-        : 3;
+    final refundStep = refundPaid >= refund ? 3 : awaitingReconciliation ||
+        activeRefunds.any((row) => row['status'] == 'EXECUTING') ? 2 : 1;
     if (!widget.host && refund == 0) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,22 +355,30 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.host ? 'Quyết toán của đơn' : 'Khoản hoàn của bạn',
+            widget.host ? 'Chốt tiền của đơn' : 'Khoản hoàn của bạn',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          const Text('Số liệu mô phỏng'),
+          if (!widget.verified) const Text('Số liệu mô phỏng'),
           if (widget.host) ...[
             _AmountLine(
-              'Chờ hoàn thành hoặc quyết toán',
+              'Chờ hoàn thành hoặc chốt tiền',
               number(view['pendingVnd']),
             ),
-            _AmountLine('Đủ điều kiện giải ngân', number(view['payoutDueVnd'])),
             _AmountLine(
-              'Đã dành để giải ngân',
+              'Đủ điều kiện chuyển cho hộ',
+              number(view['payoutDueVnd']),
+            ),
+            _AmountLine(
+              'Đã dành để chuyển cho hộ',
               number(view['payoutReservedVnd']),
             ),
-            _AmountLine('Đã giải ngân mô phỏng', number(view['payoutSentVnd'])),
+            _AmountLine(
+              widget.verified
+                  ? 'Đã chuyển cho hộ'
+                  : 'Đã chuyển cho hộ (mô phỏng)',
+              number(view['payoutSentVnd']),
+            ),
             if (settlement.isNotEmpty) ...[
               _AmountLine(
                 'Giá trị dịch vụ trước phí',
@@ -323,7 +390,7 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
               _AmountLine('Đang tranh chấp', number(view['disputedVnd'])),
             if (debt > 0) ...[
               _AmountLine('Công nợ phải hoàn trả', debt),
-              OutlinedButton(
+              if (!widget.verified) OutlinedButton(
                 onPressed: busy
                     ? null
                     : () => send(
@@ -334,15 +401,27 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
                       ),
                 child: const Text('Lấy mã thanh toán thử'),
               ),
-              TextButton(
+              if (!widget.verified) TextButton(
                 onPressed: busy ? null : () => consentOffset(debt),
                 child: const Text('Đồng ý bù vào một đơn khác'),
               ),
-              Wrap(spacing:8,children:[
-                TextButton(onPressed:busy?null:manageOffsets,child:const Text('Chấp thuận đã gửi')),
-                TextButton(onPressed:busy?null:()=>offsetDecision('DECLINE'),child:const Text('Từ chối bù trừ')),
-                TextButton(onPressed:busy?null:()=>offsetDecision('REPORT'),child:const Text('Báo sai lệch')),
-              ]),
+              if (!widget.verified) Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: busy ? null : manageOffsets,
+                    child: const Text('Chấp thuận đã gửi'),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : () => offsetDecision('DECLINE'),
+                    child: const Text('Từ chối bù trừ'),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : () => offsetDecision('REPORT'),
+                    child: const Text('Báo sai lệch'),
+                  ),
+                ],
+              ),
             ],
             if (debtClaim case final claim? when debt > 0) ...[
               SelectableText('Mã thanh toán thử ${claim['referenceCode']}'),
@@ -357,8 +436,18 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
             ],
           ],
           if (refund > 0) ...[
+            if (widget.paidVnd case final int paid when !widget.host)
+              _AmountLine('Đã thanh toán qua Nếp', paid),
             _AmountLine('Khoản được hoàn', refund),
-            _AmountLine('Đã hoàn mô phỏng', refundPaid),
+            if (widget.paidVnd case final int paid when !widget.host && widget.closed && paid>refund &&
+                (view['refundReasons'] as List? ?? const []).any(_refundReasons.containsKey))
+              _AmountLine('Không hoàn theo quyết định của đơn', paid-refund),
+            _AmountLine(
+              widget.verified
+                  ? 'Đã thực hoàn qua Nếp'
+                  : 'Đã hoàn mô phỏng',
+              refundPaid,
+            ),
             if (!widget.host) _RefundProgress(refundStep),
             if (!widget.host &&
                 activeRefunds.any(
@@ -407,9 +496,13 @@ class _BookingOutboundPanelState extends State<BookingOutboundPanel> {
           for (final order in orders) ...[
             const Divider(),
             Text(
-              '${order['kind'] == 'PAYOUT' ? 'Giải ngân' : 'Hoàn tiền'} · ${money(number(order['amountVnd']))}',
+              '${order['kind'] == 'PAYOUT' ? 'Chuyển tiền cho hộ' : 'Hoàn tiền'} · ${money(number(order['amountVnd']))}',
             ),
-            Text(outboundLabels[order['status']] ?? 'Đang xử lý'),
+            Text(
+              widget.host && widget.verified && order['status'] == 'COMPLETED'
+                  ? 'Đã đối soát'
+                  : outboundLabels[order['status']] ?? 'Đang xử lý',
+            ),
             if (!['COMPLETED', 'CANCELLED', 'FAILED'].contains(order['status']))
               Text('Hạn dự kiến ${calendarTime(order['dueAt'])}'),
             SelectableText(order['code'].toString()),
@@ -430,12 +523,9 @@ class _RefundProgress extends StatelessWidget {
   const _RefundProgress(this.step);
   final int step;
   static const steps = [
-    'Tiếp nhận',
-    'Xác định khoản hoàn',
-    'Xác minh người nhận',
-    'Chờ thực hiện',
-    'Chờ đối soát',
-    'Hoàn tất',
+    'Đang xử lý',
+    'Đang chuyển tiền',
+    'Đã hoàn tiền',
   ];
 
   @override
@@ -487,9 +577,14 @@ class _StatementDialogState extends State<_StatementDialog> {
   bool saving = false;
   String csvTime(dynamic value) {
     final utc = DateTime.tryParse(value?.toString() ?? '')?.toUtc();
-    return utc == null ? '' : utc.add(const Duration(hours: 7))
-        .toIso8601String().replaceFirst('Z', '+07:00');
+    return utc == null
+        ? ''
+        : utc
+              .add(const Duration(hours: 7))
+              .toIso8601String()
+              .replaceFirst('Z', '+07:00');
   }
+
   String cell(dynamic value) {
     var text = '${value ?? ''}';
     if (RegExp(r'^\s*[+=@-]').hasMatch(text) &&
@@ -569,10 +664,16 @@ class _StatementDialogState extends State<_StatementDialog> {
             const Text('Chưa có khoản tài chính được ghi nhận.'),
           for (final row in records(widget.data['rows'])) ...[
             const Divider(),
-            Text('${row['kindLabel'] ?? row['kind']} · ${money(number(row['amountVnd']))}'),
-            Text('${row['reference']} · ${row['timeLabel'] ?? 'Thời điểm'} ${calendarTime(row['at'])}'),
-            if(row['basisAt']!=null) Text('Căn cứ tính hoàn ${calendarTime(row['basisAt'])}'),
-            if(row['reconciledAt']!=null) Text('Đã đối soát lúc ${calendarTime(row['reconciledAt'])}'),
+            Text(
+              '${row['kindLabel'] ?? row['kind']} · ${money(number(row['amountVnd']))}',
+            ),
+            Text(
+              '${row['reference']} · ${row['timeLabel'] ?? 'Thời điểm'} ${calendarTime(row['at'])}',
+            ),
+            if (row['basisAt'] != null)
+              Text('Căn cứ tính hoàn ${calendarTime(row['basisAt'])}'),
+            if (row['reconciledAt'] != null)
+              Text('Đã đối soát lúc ${calendarTime(row['reconciledAt'])}'),
           ],
           if (error != null) ErrorPanel(error!),
         ],
@@ -610,104 +711,58 @@ class _AmountLine extends StatelessWidget {
   );
 }
 
-class HostOutboundEntry extends StatefulWidget {
-  const HostOutboundEntry({
+const hostOutboundPath = '/households/me/finance/outbound';
+
+class HostOutboundPage extends StatefulWidget {
+  const HostOutboundPage({
     super.key,
     required this.api,
     required this.openBooking,
+    this.initial,
+    this.orderId,
   });
+  final String? orderId;
   final TourismApi api;
-  final Widget Function(String) openBooking;
-
-  @override
-  State<HostOutboundEntry> createState() => _HostOutboundEntryState();
-}
-
-class _HostOutboundEntryState extends State<HostOutboundEntry> {
-  static const path = '/households/me/finance/outbound';
-  late Future<Json> current = widget.api.request('GET', path);
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<Json>(
-    future: current,
-    builder: (context, snapshot) {
-      if (snapshot.data case final data?) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Panel(
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: const Text('Tài chính và giải ngân'),
-              subtitle: Text(
-                'Chờ giải ngân ${money(number(data['payoutDueVnd']))}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => _HostOutboundPage(
-                      api: widget.api,
-                      initial: data,
-                      openBooking: widget.openBooking,
-                    ),
-                  ),
-                );
-                if (mounted) {
-                  setState(() => current = widget.api.request('GET', path));
-                }
-              },
-            ),
-          ),
-        );
-      }
-      return const SizedBox.shrink();
-    },
-  );
-}
-
-class _HostOutboundPage extends StatefulWidget {
-  const _HostOutboundPage({
-    required this.api,
-    required this.initial,
-    required this.openBooking,
-  });
-  final TourismApi api;
-  final Json initial;
+  final Json? initial;
   final Widget Function(String) openBooking;
   @override
-  State<_HostOutboundPage> createState() => _HostOutboundPageState();
+  State<HostOutboundPage> createState() => _HostOutboundPageState();
 }
 
-class _HostOutboundPageState extends State<_HostOutboundPage>
-    with RefreshOnChanges<_HostOutboundPage> {
-  late Json data = widget.initial;
+class _HostOutboundPageState extends State<HostOutboundPage>
+    with RefreshOnChanges<HostOutboundPage> {
+  late Json data = widget.initial ?? {};
+  late final epoch = widget.api.epoch;
   Object? error;
   DateTimeRange? orderRange;
+  late String? focusedOrder = widget.orderId;
+  String? openingStatement;
   final List<String> previous = [];
   bool loading = false;
   @override
   void initState() {
     super.initState();
-    watchChanges(widget.api, {'bookings'}, reload);
+    if (widget.initial == null) reload();
+    watchChanges(widget.api, {'bookings', 'householdWorkspace'}, reload);
   }
 
   Future<void> reload() async {
-    if (loading) return;
+    if (loading || widget.api.epoch != epoch) return;
     setState(() => loading = true);
     try {
-      final cursor = previous.lastOrNull;
+      final target = BigInt.tryParse(focusedOrder ?? '');
+      final cursor = target == null ? previous.lastOrNull : (target + BigInt.one).toString();
       final range = orderRange;
       final refreshed = await widget.api.request(
         'GET',
-        _HostOutboundEntryState.path,
+        hostOutboundPath,
         query: {
           'before': ?cursor,
           if (range != null) 'from': dateKey(range.start),
           if (range != null) 'to': dateKey(range.end),
         },
       );
-      if (mounted) {
+      if (mounted && widget.api.epoch == epoch) {
         setState(() {
           data = refreshed;
           error = null;
@@ -730,130 +785,252 @@ class _HostOutboundPageState extends State<_HostOutboundPage>
       helpText: 'Chọn khoảng ngày lập lệnh',
     );
     if (mounted && picked != null) {
-      setState(() {orderRange = picked;previous.clear();});
+      setState(() {
+        orderRange = picked;
+        previous.clear();
+      });
       await reload();
     }
   }
 
   String orderDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
+  Future<void> showBookingStatement(String id) async {
+    if (openingStatement != null || widget.api.epoch != epoch) return;
+    setState(() => openingStatement = id);
+    try {
+      final document = await widget.api.request(
+        'GET', '/households/me/bookings/$id/finance-statement',
+      );
+      if (!mounted || widget.api.epoch != epoch) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _StatementDialog(document),
+      );
+    } catch (_) {
+      if (mounted && widget.api.epoch == epoch) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chưa tải được chứng từ. Vui lòng thử lại.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => openingStatement = null);
+    }
+  }
   String dateKey(DateTime date) => date.toIso8601String().substring(0, 10);
 
   @override
   Widget build(BuildContext context) {
-    final orders = records(data['orders']);
+    final orders = records(data['orders']).where(
+      (row) => focusedOrder == null || row['id'].toString() == focusedOrder,
+    ).toList();
+    final account = object(data['payoutAccount']);
     return Scaffold(
-      appBar: AppBar(title: const Text('Tài chính và giải ngân')),
-      body: RefreshIndicator(
-        onRefresh: reload,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text('Số dư trên Nếp. tại ${calendarTime(data['asOf'])} · Mô phỏng'),
-            if (error != null) ErrorPanel(error!),
-            Panel(
-              child: Column(
+      appBar: AppBar(title: const Text('Tiền Nếp chuyển')),
+      body: data.isEmpty
+          ? (error != null
+                ? ErrorPanel(error!, retry: reload)
+                : const Center(child: CircularProgressIndicator()))
+          : RefreshIndicator(
+              onRefresh: reload,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
                 children: [
-                  for (final entry in const {
-                    'pendingServiceVnd': 'Chờ phục vụ xong',
-                    'pendingSettlementVnd': 'Chờ quyết toán',
-                    'payoutDueVnd': 'Đủ điều kiện giải ngân',
-                    'payoutReservedVnd': 'Đã dành để giải ngân',
-                    'payoutSentVnd': 'Đã nhận mô phỏng',
-                    'disputedVnd': 'Đang tranh chấp',
-                    'feeVnd': 'Phí giao dịch',
-                    'debtVnd': 'Công nợ cần hoàn trả',
-                  }.entries)
-                    _AmountLine(entry.value, number(data[entry.key])),
+                  Text(
+                    'Số dư trên Nếp. tại ${dateLabel(data['asOf'])}${data['source'] == 'PLATFORM_VERIFIED' ? '' : ' · Mô phỏng'}',
+                  ),
+                  if (error != null) ErrorPanel(error!),
+                  Panel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Có thể nhận'),
+                        Text(money(number(data['payoutDueVnd'])),
+                          style: Theme.of(context).textTheme.headlineMedium),
+                        if (data['nextPayoutReviewAt'] case final String next)
+                          Text('Kỳ tổng hợp dự kiến ${dateLabel(next)}'),
+                        const SizedBox(height: 12),
+                        for (final entry in const {
+                          'pendingServiceVnd': 'Chờ hoàn thành đơn',
+                          'pendingSettlementVnd': 'Đang kiểm tra',
+                          'payoutReservedVnd': 'Đang chuyển tiền',
+                          'disputedVnd': 'Đang tranh chấp',
+                          'debtVnd': 'Công nợ cần hoàn trả',
+                        }.entries)
+                          if (number(data[entry.key])>0) _AmountLine(entry.value, number(data[entry.key])),
+                      ],
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.account_balance_outlined),
+                    title: const Text('Tài khoản nhận tiền'),
+                    subtitle: Text(account.isEmpty ? 'Chưa thiết lập' :
+                      '${account['bank']} · •••• ${account['last4']} · ${account['verified']==true?'Đã xác minh':'Chưa xác minh'}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.push<void>(context, MaterialPageRoute(
+                        builder: (_) => HostCooperationPage(api: widget.api, accountOnly: true),
+                      ));
+                      if (mounted) await reload();
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Lịch sử nhận tiền',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  if (focusedOrder != null)
+                    TextButton(
+                      onPressed: loading ? null : () {
+                        setState(() => focusedOrder = null);
+                        reload();
+                      },
+                      child: const Text('Xem tất cả các lần nhận tiền'),
+                    )
+                  else ...[
+                  const Text('Lọc theo ngày lập lệnh. Giờ Việt Nam.'),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: loading ? null : filterOrders,
+                        icon: const Icon(Icons.date_range_outlined),
+                        label: Text(switch (orderRange) {
+                          final range? =>
+                            '${orderDate(range.start)} – ${orderDate(range.end)}',
+                          null => 'Chọn khoảng ngày',
+                        }),
+                      ),
+                      if (orderRange != null)
+                        TextButton(
+                          onPressed: loading
+                              ? null
+                              : () {
+                                  setState(() {
+                                    orderRange = null;
+                                    previous.clear();
+                                  });
+                                  reload();
+                                },
+                          child: const Text('Bỏ lọc'),
+                        ),
+                    ],
+                  ),
+                  ],
+                  if (loading) const LinearProgressIndicator(),
+                  if (!loading && orders.isEmpty)
+                    Text(
+                      focusedOrder != null ? 'Không tìm thấy lệnh chuyển này.' : orderRange == null
+                          ? 'Chưa có lệnh giải ngân.'
+                          : 'Khoảng ngày này chưa có lệnh giải ngân.',
+                    ),
+                  for (final order in loading ? const <Json>[] : orders)
+                    Panel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            '${money(number(order['amountVnd']))} · ${data['source'] == 'PLATFORM_VERIFIED' && order['status'] == 'COMPLETED' ? 'Đã đối soát' : outboundLabels[order['status']] ?? 'Đang xử lý'}',
+                          ),
+                          Text('${records(order['lines']).length} đơn · Lập ngày ${calendarTime(order['createdAt'])}'),
+                          if (order['completedAt'] != null)
+                            Text('Đối soát lúc ${calendarTime(order['completedAt'])}'),
+                          if (![
+                            'COMPLETED',
+                            'CANCELLED',
+                            'FAILED',
+                          ].contains(order['status']))
+                            Text('Hạn ${calendarTime(order['dueAt'])}'),
+                          for (final line in records(order['lines']))
+                            ExpansionTile(
+                              tilePadding: EdgeInsets.zero,
+                              title: Text(
+                                'Đơn DC-${line['bookingId'].toString().padLeft(6, '0')}',
+                              ),
+                              subtitle: Text(
+                                'Trong lệnh ${money(number(line['amountVnd']))}',
+                              ),
+                              children: [
+                                SelectableText('Mã lệnh ${order['code']}'),
+                                _AmountLine(
+                                  'Giá trị trước phí',
+                                  number(line['grossVnd']),
+                                ),
+                                _AmountLine(
+                                  'Phí giao dịch',
+                                  number(line['feeVnd']),
+                                ),
+                                if (number(line['adjustmentVnd']) != 0)
+                                  _AmountLine(
+                                    'Thay đổi so với quyết toán đầu',
+                                    number(line['adjustmentVnd']),
+                                  ),
+                                if (number(line['offsetVnd']) != 0)
+                                  _AmountLine(
+                                    'Đã bù trừ trước khi lập lệnh',
+                                    number(line['offsetVnd']),
+                                  ),
+                                _AmountLine(
+                                  data['source'] == 'PLATFORM_VERIFIED'
+                                      ? 'Thực nhận'
+                                      : 'Thực nhận mô phỏng',
+                                  number(line['receivedVnd']),
+                                ),
+                                TextButton.icon(
+                                  onPressed: openingStatement != null
+                                      ? null
+                                      : () => showBookingStatement(line['bookingId'].toString()),
+                                  icon: const Icon(Icons.receipt_long_outlined),
+                                  label: Text(openingStatement == line['bookingId'].toString()
+                                      ? 'Đang tải…' : 'Chứng từ của đơn'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => widget.openBooking(
+                                        '${line['bookingId']}',
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text('Mở chi tiết đơn'),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (focusedOrder == null && (previous.isNotEmpty || data['nextBefore'] != null))
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (previous.isNotEmpty)
+                          OutlinedButton(
+                            onPressed: loading
+                                ? null
+                                : () {
+                                    setState(previous.removeLast);
+                                    reload();
+                                  },
+                            child: const Text('Trang trước'),
+                          ),
+                        if (data['nextBefore'] != null)
+                          OutlinedButton(
+                            onPressed: loading
+                                ? null
+                                : () {
+                                    setState(
+                                      () => previous.add(
+                                        data['nextBefore'].toString(),
+                                      ),
+                                    );
+                                    reload();
+                                  },
+                            child: const Text('Trang sau'),
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              'Bảng kê giải ngân',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const Text(
-              'Lọc theo ngày lập lệnh. Giờ Việt Nam.',
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: loading?null:filterOrders,
-                  icon: const Icon(Icons.date_range_outlined),
-                  label: Text(switch (orderRange) {
-                    final range? =>
-                      '${orderDate(range.start)} – ${orderDate(range.end)}',
-                    null => 'Chọn khoảng ngày',
-                  }),
-                ),
-                if (orderRange != null)
-                  TextButton(
-                    onPressed: loading?null:() {
-                      setState(() {orderRange = null;previous.clear();});
-                      reload();
-                    },
-                    child: const Text('Bỏ lọc'),
-                  ),
-              ],
-            ),
-            if (loading) const LinearProgressIndicator(),
-            if (!loading && orders.isEmpty)
-              Text(
-                orderRange == null
-                    ? 'Chưa có lệnh giải ngân.'
-                    : 'Khoảng ngày này chưa có lệnh giải ngân.',
-              ),
-            for (final order in loading?const <Json>[]:orders)
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      '${money(number(order['amountVnd']))} · ${outboundLabels[order['status']] ?? 'Đang xử lý'}',
-                    ),
-                    Text(order['code'].toString()),
-                    Text('Lập ngày ${calendarTime(order['createdAt'])}'),
-                    if (![
-                      'COMPLETED',
-                      'CANCELLED',
-                      'FAILED',
-                    ].contains(order['status']))
-                      Text('Hạn ${calendarTime(order['dueAt'])}'),
-                    for (final line in records(order['lines']))
-                      ExpansionTile(
-                        tilePadding: EdgeInsets.zero,
-                        title: Text('Đơn DC-${line['bookingId'].toString().padLeft(6, '0')}'),
-                        subtitle: Text('Trong lệnh ${money(number(line['amountVnd']))}'),
-                        children: [
-                          _AmountLine('Giá trị trước phí',number(line['grossVnd'])),
-                          _AmountLine('Phí giao dịch',number(line['feeVnd'])),
-                          _AmountLine('Thay đổi so với quyết toán đầu',number(line['adjustmentVnd'])),
-                          _AmountLine('Đã bù trừ trước khi lập lệnh',number(line['offsetVnd'])),
-                          _AmountLine('Thực nhận mô phỏng',number(line['receivedVnd'])),
-                          TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder:(_)=>widget.openBooking('${line['bookingId']}'))),child:const Text('Mở chi tiết đơn')),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            if(previous.isNotEmpty||data['nextBefore']!=null)
-              Wrap(spacing:8,children:[
-                if(previous.isNotEmpty)
-                  OutlinedButton(onPressed:loading?null:(){
-                    setState(previous.removeLast);
-                    reload();
-                  },child:const Text('Trang trước')),
-                if(data['nextBefore']!=null)
-                  OutlinedButton(onPressed:loading?null:(){
-                    setState(()=>previous.add(data['nextBefore'].toString()));
-                    reload();
-                  },child:const Text('Trang sau')),
-              ]),
-          ],
-        ),
-      ),
     );
   }
 }

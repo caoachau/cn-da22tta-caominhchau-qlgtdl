@@ -1,9 +1,0 @@
-- button "Quay lại"
-- heading "Lịch phục vụ" [level=2]
-- button "Tải lại lịch"
-- button "Tùy chọn danh sách"
-- group:
-  - textbox "Tên hoặc mã tài nguyên"
-  - button "Tìm tài nguyên"
-  - button "Thêm đồ dùng"
-  - text: Chưa có đồ dùng. Thêm xe, thuyền hoặc dụng cụ để chọn khi sắp lịch.

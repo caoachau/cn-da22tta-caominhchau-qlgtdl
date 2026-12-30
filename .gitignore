@@ -101,3 +101,16 @@ temp/
 /backend/storage/
 *.mwb.bak
 *.mwb.cache
+
+# Local Nếp review exports and generated evidence.
+/Nep-Task2-Data-*.zip
+/Nep-Task2-Data-*.sha256
+/docs/Nep-*.zip
+/docs/ux-audit/screenshots/
+/docs/ux-audit/evidence/
+/docs/ui-ux-*/screenshots/
+/docs/ui-ux-*/evidence/
+/final-product-acceptance/evidence/
+/task2-data-review/screenshots/
+/task2-data-review/evidence/
+/UX_REFACTOR_REPORT.md

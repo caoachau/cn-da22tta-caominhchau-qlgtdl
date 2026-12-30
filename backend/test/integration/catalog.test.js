@@ -55,6 +55,18 @@ async function opened(fixture,input=profile){
   fixture??=await household();const result=await request('/households/me/places',{token:fixture.owner.accessToken,method:'POST',body:input});assert.equal(result.status,201);return {...fixture,data:result.data};
 }
 async function submitted(fixture){fixture??=await opened();const result=await request(`${ownerPath(fixture.data)}/submissions`,{token:fixture.owner.accessToken,method:'POST',body:ref(fixture.data)});assert.equal(result.status,200);return {...fixture,data:result.data};}
+// Older pending revisions remain reviewable after owner publication was introduced.
+async function legacyPending(fixture){
+  fixture??=await opened();
+  await repository.transaction(async tx=>{
+    const revision=await tx.latest(fixture.data.place.id,true);
+    assert.equal(revision.status,'DRAFT');
+    await tx.submit(revision.id);
+  });
+  const response=await request(ownerPath(fixture.data),{token:fixture.owner.accessToken});
+  assert.equal(response.status,200);assert.equal(response.data.profile.status,'PENDING');
+  return {...fixture,data:response.data};
+}
 async function published(fixture){fixture??=await submitted();const result=await request(reviewPath(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}});assert.equal(result.status,200);return {...fixture,data:result.data};}
 async function category(code='AGRICULTURE',kind='SERVICE'){
   const result=await request('/admin/categories',{token:admin.accessToken,method:'POST',body:{kind,code:`${code}_${++sequence}`,name:'Du lịch nông nghiệp',isActive:true,reason:'Thêm danh mục nền tảng'}});assert.equal(result.status,201);return result.data.category;
@@ -104,14 +116,14 @@ test('creating a category rolls back if its audit cannot be written',async()=>{
   await sql(async c=>{const [[r]]=await c.execute('SELECT COUNT(*) n FROM categories WHERE code=?',[code]);assert.equal(Number(r.n),0);});
 });
 
-test('an approved household creates/submits a place; only ADMIN approval makes it public to guests',async()=>{
+test('an approved household can publish its place and ADMIN can inspect the published revision',async()=>{
   const fixture=await opened();let {data}=fixture;const token=fixture.owner.accessToken;
   assert.equal(data.profile.status,'DRAFT');assert.equal(data.publishedProfile,null);assert.equal(data.place.householdId,fixture.householdId);
   assert.equal((await request(`/public/places/${data.place.id}`)).status,404);
-  let result=await submitted(fixture);data=result.data;assert.equal((await request(`/public/places/${data.place.id}`)).status,404);
-  const queue=await request(`/admin/place-submissions?householdId=${fixture.householdId}`,{token:admin.accessToken});assert.equal(queue.status,200);assert.ok(queue.data.items.some(r=>r.revisionId===data.profile.revisionId));
+  const result=await submitted(fixture);data=result.data;
+  const queue=await request(`/admin/place-submissions?householdId=${fixture.householdId}&status=APPROVED`,{token:admin.accessToken});assert.equal(queue.status,200);assert.ok(queue.data.items.some(r=>r.revisionId===data.profile.revisionId));
   assert.equal((await request(`/admin/place-submissions/${data.profile.revisionId}`,{token:admin.accessToken})).status,200);
-  result=await published(result);data=result.data;assert.equal(data.profile.status,'APPROVED');assert.equal(data.place.publishedRevisionId,data.profile.revisionId);
+  assert.equal(data.profile.status,'APPROVED');assert.equal(data.place.publishedRevisionId,data.profile.revisionId);
   const guest=await request(`/public/places/${data.place.id}`);assert.equal(guest.status,200);assert.equal(guest.data.place.title,profile.title);assert.equal(guest.data.place.details.contactPhone,profile.details.contactPhone);assert.deepEqual(guest.data.place.details.coordinates,profile.details.coordinates);
   assert.equal((await request(`/households/me/places/${data.place.id}`,{token})).status,200);
   const ownList=await request('/households/me/places',{token});assert.ok(ownList.data.items.some(row=>row.place.id===data.place.id));
@@ -139,7 +151,7 @@ test('foreign and missing place IDs give the same denial for every owner operati
 });
 
 test('rejection preserves its reason/history and resubmission uses a new version',async()=>{
-  const fixture=await submitted();const token=fixture.owner.accessToken;
+  const fixture=await legacyPending();const token=fixture.owner.accessToken;
   assert.equal((await request(reviewPath(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'REJECTED'}})).status,422);
   const rejected=await request(reviewPath(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'REJECTED',reason:'Cần hướng dẫn đường đến'}});assert.equal(rejected.status,200);assert.equal(rejected.data.profile.reviewNote,'Cần hướng dẫn đường đến');
   assert.equal((await request(`${ownerPath(fixture.data)}/submissions`,{token,method:'POST',body:ref(rejected.data)})).status,409);
@@ -153,7 +165,7 @@ test('guests always see the old approved snapshot during draft/pending/rejected 
   let saved=await request(`${ownerPath(fixture.data)}/profile`,{token,method:'PUT',body:{...profile,title:'SECRET_DRAFT_TITLE',...ref(fixture.data)}});assert.equal(saved.status,200);
   let guest=await request(`/public/places/${fixture.data.place.id}`);assert.equal(guest.data.place.title,original.title);
   const search=await request(`/public/places?q=SECRET_DRAFT_TITLE&householdId=${fixture.householdId}`);assert.equal(search.data.total,0);
-  const pending=await submitted({...fixture,data:saved.data});
+  const pending=await legacyPending({...fixture,data:saved.data});
   assert.equal((await request(`${ownerPath(fixture.data)}/profile`,{token,method:'PUT',body:{...profile,...ref(pending.data)}})).status,409);
   const rejected=await request(reviewPath(pending.data),{token:admin.accessToken,method:'POST',body:{version:pending.data.profile.version,decision:'REJECTED',reason:'PRIVATE_REVIEW_REASON'}});assert.equal(rejected.status,200);
   guest=await request(`/public/places/${fixture.data.place.id}`);assert.equal(guest.data.place.title,original.title);assert.doesNotMatch(JSON.stringify(guest.data),/SECRET_DRAFT_TITLE|PRIVATE_REVIEW_REASON|reviewNote|reviewedBy|submittedBy|ownerUserId|password|email|profile/);
@@ -220,8 +232,9 @@ test('concurrent saves and submit/edit races have a single valid revision winner
 });
 
 test('repeat submit/review is idempotent while two conflicting reviewers produce one decision',async()=>{
-  const fixture=await submitted();const token=fixture.owner.accessToken;
-  const repeated=await request(`${ownerPath(fixture.data)}/submissions`,{token,method:'POST',body:ref(fixture.data)});assert.equal(repeated.status,200);assert.equal(repeated.data.changed,false);
+  const current=await submitted();const token=current.owner.accessToken;
+  const repeated=await request(`${ownerPath(current.data)}/submissions`,{token,method:'POST',body:ref(current.data)});assert.equal(repeated.status,200);assert.equal(repeated.data.changed,false);
+  const fixture=await legacyPending();
   const results=await Promise.all([
     request(reviewPath(fixture.data),{token:admin.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'APPROVED'}}),
     request(reviewPath(fixture.data),{token:admin2.accessToken,method:'POST',body:{version:fixture.data.profile.version,decision:'REJECTED',reason:'Cần xác minh địa điểm'}}),
@@ -240,7 +253,7 @@ test('review cannot target a wrong content type or an outdated revision/version'
 });
 
 test('failed notification rolls back publication, review and audit as one transaction',async()=>{
-  const fixture=await submitted();const broken=createCatalogService({repository:{...repository,transaction:work=>repository.transaction(tx=>work({...tx,notifyReview:async()=>{throw new Error('notification fixture');}}))}});
+  const fixture=await legacyPending();const broken=createCatalogService({repository:{...repository,transaction:work=>repository.transaction(tx=>work({...tx,notifyReview:async()=>{throw new Error('notification fixture');}}))}});
   await assert.rejects(broken.reviewPlace(await authService.authenticate(admin.accessToken),fixture.data.profile.revisionId,{version:fixture.data.profile.version,decision:'APPROVED'},correlation()));
   const mine=await request(ownerPath(fixture.data),{token:fixture.owner.accessToken});assert.equal(mine.data.profile.status,'PENDING');assert.equal(mine.data.publishedProfile,null);assert.equal((await request(`/public/places/${fixture.data.place.id}`)).status,404);
   await sql(async c=>{const [[r]]=await c.execute("SELECT COUNT(*) n FROM activity_events WHERE entity_type='CONTENT_REVISION' AND entity_id=? AND event_type='CONTENT_REVIEW'",[fixture.data.profile.revisionId]);assert.equal(Number(r.n),0);});
@@ -248,7 +261,7 @@ test('failed notification rolls back publication, review and audit as one transa
 });
 
 test('revoked households keep private history but cannot create/submit/approve new publication',async()=>{
-  const fixture=await submitted();await sql(c=>c.execute("UPDATE households SET approval_status='REVOKED' WHERE id=?",[fixture.householdId]));const token=fixture.owner.accessToken;
+  const fixture=await legacyPending();await sql(c=>c.execute("UPDATE households SET approval_status='REVOKED' WHERE id=?",[fixture.householdId]));const token=fixture.owner.accessToken;
   assert.equal((await request(ownerPath(fixture.data),{token})).status,200);
   assert.equal((await request('/households/me/places',{token,method:'POST',body:profile})).status,403);
   assert.equal((await request(`${ownerPath(fixture.data)}/submissions`,{token,method:'POST',body:ref(fixture.data)})).status,403);

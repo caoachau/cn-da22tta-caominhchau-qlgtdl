@@ -29,11 +29,13 @@ class BookingCount extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.animate = false,
     this.min = 1,
     this.max = 1000,
   });
 
   final String label;
+  final bool animate;
   final int value, min, max;
   final ValueChanged<int>? onChanged;
 
@@ -50,7 +52,16 @@ class BookingCount extends StatelessWidget {
       ),
       Semantics(
         label: label,
-        child: Text(value.toString(), textAlign: TextAlign.center),
+        child: animate && !MediaQuery.disableAnimationsOf(context)
+            ? AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                child: Text(
+                  '$value',
+                  key: ValueKey(value),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : Text(value.toString(), textAlign: TextAlign.center),
       ),
       IconButton(
         tooltip: 'Tăng ${label.toLowerCase()}',

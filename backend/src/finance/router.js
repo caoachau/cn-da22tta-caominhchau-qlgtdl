@@ -5,8 +5,8 @@ import { authenticate, requireRoles } from '../auth/middleware.js';
 import { databaseIdSchema as id, validate } from '../shared/validation.js';
 import { sendSuccess } from '../shared/http.js';
 import { demoTransfer } from '../bookings/schemas.js';
-import { cooperationTermsInput, cooperationAcceptInput, payoutInput, payoutVerifyInput, feeInput, cooperationOperationInput } from './cooperation.js';
-import { settlementInput, orderInput, queueInput, orderCommands, refundRecipientInput, refundVerification, householdOutboundFilters } from './outbound-orders.js';
+import { cooperationTermsInput, cooperationAcceptInput, payoutInput, payoutVerifyInput, payoutSupplementInput, feeInput, cooperationOperationInput } from './cooperation.js';
+import { settlementInput, orderInput, queueInput, orderCommands, refundRecipientInput, refundVerification, householdOutboundFilters, payoutScheduleInput } from './outbound-orders.js';
 import { reserveFinanceInput, debtConsentInput, debtConsentAction, debtOffsetInput } from './debt.js';
 import { financeSource, platformExpenseFilters, platformExpenseInput, platformExpenseOperation, reportCsv, reportFilters } from './reporting.js';
 import { bookingFinanceCsv } from './documents.js';
@@ -35,6 +35,12 @@ export function createFinanceRouter(service,authService,cooperation){
     $((actor,{params,body},requestId)=>service.paymentAttempt(actor,params.bookingId,body,requestId)));
   router.get('/admin/finance/receipts',auth,admin,validate({query:z.strictObject({before:id.optional(),needsReview:z.enum(['true','false']).optional()})}),
     $((actor,{query})=>service.paymentReceipts(actor,query)));
+  const receiptParams=z.strictObject({receiptId:id});
+  router.get('/admin/finance/receipts/:receiptId/notes',auth,admin,validate({params:receiptParams,query:z.strictObject({before:id.optional()})}),
+    $((actor,{params,query})=>service.paymentReceiptNotes(actor,params.receiptId,query)));
+  router.post('/admin/finance/receipts/:receiptId/notes',auth,admin,validate({params:receiptParams,
+    body:z.strictObject({note:z.string().trim().min(5).max(2000),idempotencyKey:z.uuid()})}),
+    $((actor,{params,body},requestId)=>service.recordReceiptNote(actor,params.receiptId,body,requestId)));
   router.post('/admin/finance/reconcile',auth,admin,validate({body:z.strictObject({transactionId:z.uuid()})}),
     $((actor,{body})=>service.reconcilePayment(actor,body.transactionId)));
   router.get('/admin/finance/report',auth,admin,validate({query:reportFilters}),$((actor,{query})=>service.financeReport(actor,query)));
@@ -66,6 +72,10 @@ export function createFinanceRouter(service,authService,cooperation){
   }
   router.get('/admin/finance/settlements',auth,admin,validate({query:z.strictObject({before:id.optional()})}),
     $((actor,{query})=>service.outboundQueue(actor,query,true)));
+  router.get('/admin/finance/payout-overview',auth,admin,validate({query:z.strictObject({period:z.literal('LATEST').optional()})}),
+    $((actor,{query})=>service.payoutOverview(actor,query)));
+  router.put('/admin/finance/payout-schedule',auth,admin,validate({body:payoutScheduleInput}),
+    $((actor,{body},requestId)=>service.savePayoutSchedule(actor,body,requestId)));
   router.get('/households/me/finance/outbound',auth,host,validate({query:householdOutboundFilters}),$((actor,{query})=>service.outboundHousehold(actor,query)));
   router.get('/admin/finance/outbound-balances/:kind',auth,admin,validate({params:z.strictObject({kind:z.enum(['payout','refund','debt'])}),
     query:z.strictObject({before:id.optional(),householdId:id.optional()})}),$((actor,{query,params})=>service.outboundBalances(actor,query,params.kind)));
@@ -107,6 +117,8 @@ export function createFinanceRouter(service,authService,cooperation){
   router.put(`${mine}/payout-account`,auth,host,validate({body:payoutInput}),$((actor,{body},ref)=>cooperation.saveAccount(actor,body,ref)));
   router.post(`${mine}/invoices`,auth,host,validate({body:feeInput}),$((actor,{body},ref)=>cooperation.invoice(actor,body,ref)));
   router.get('/admin/cooperation/revenue',auth,admin,$(actor=>cooperation.revenue(actor)));
+  router.get('/admin/cooperation/payout-verifications',auth,admin,validate({query:z.strictObject({before:id.optional()})}),
+    $((actor,{query})=>cooperation.payoutVerificationQueue(actor,query.before)));
   router.get('/admin/cooperation',auth,admin,validate({query:z.strictObject({before:id.optional(),q:z.string().trim().min(1).max(120).optional(),
     status:z.enum(['ACTIVE','EXPIRING','EXPIRED','NOT_ACTIVATED','PAUSED','SUSPENDED','TERMINATED']).optional(),renewBefore:z.iso.date().optional()})}),
     $((actor,{query})=>cooperation.list(actor,query)));
@@ -117,6 +129,8 @@ export function createFinanceRouter(service,authService,cooperation){
     $((actor,{params,body},ref)=>cooperation.verifyAccount(actor,params.householdId,body,ref)));
   router.patch(`${owned}/operation`,auth,admin,validate({params:hid,body:cooperationOperationInput}),
     $((actor,{params,body},ref)=>cooperation.changeOperation(actor,params.householdId,body,ref)));
+  router.post(`${owned}/payout-supplement`,auth,admin,validate({params:hid,body:payoutSupplementInput}),
+    $((actor,{params,body},ref)=>cooperation.requestPayoutSupplement(actor,params.householdId,body,ref)));
   router.post('/admin/finance/demo-fees/:intentId',auth,admin,validate({params:z.strictObject({intentId:id}),body:demoTransfer}),
     $((actor,{params,body})=>service.simulateFee(actor,params.intentId,body)));
   return router;
