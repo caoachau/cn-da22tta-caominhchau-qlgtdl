@@ -10,7 +10,7 @@ The root [`render.yaml`](../render.yaml) defines one Web Service:
 
 | Setting | Value |
 | --- | --- |
-| Repository | `caocahau/CN-community-tourism` |
+| Repository | `caoachau/cn-da22tta-caominhchau-qlgtdl` |
 | Branch | `master` |
 | Name | `community-tourism-api` |
 | Runtime | Node.js 22, Express, JavaScript ESM |
@@ -53,7 +53,7 @@ Do not set `PORT` manually on Render. The server binds `0.0.0.0` and reads Rende
 ## Create via the Git Blueprint
 
 1. Review, commit and push these changes to `master`. This work did not commit or push them.
-2. In Render, connect GitHub and grant access to `caocahau/CN-community-tourism`.
+2. In Render, connect GitHub and grant access to `caoachau/cn-da22tta-caominhchau-qlgtdl`.
 3. Choose **New → Blueprint**, select the repository and `master`, and use the root `render.yaml`.
 4. Review that the only resource is `community-tourism-api`, **Free**, Singapore. Fill the three prompted values above. Confirm configuration and costs before choosing the final create/deploy action.
 5. If Aiven restricts client IPs, copy this service's **Connect → Outbound** CIDR ranges into the Aiven allowed IP list. Use the listed outbound ranges, not the service's public web IP. Retry deployment if the first attempt occurred before allowlisting. [Render outbound IPs](https://render.com/docs/outbound-ip-addresses)

@@ -1,0 +1,6 @@
+# Preserve the original submission files on checkout, including ASCII-encoded PDFs.
+thesis/**/*.pdf binary
+thesis/**/*.docx binary
+thesis/**/*.pptx binary
+progress-report/*.doc binary
+progress-report/*.docx binary

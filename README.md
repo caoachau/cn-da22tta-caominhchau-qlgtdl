@@ -10,7 +10,7 @@
 ![Express](https://img.shields.io/badge/Express-303B39?style=flat-square&logo=express&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-166085?style=flat-square&logo=mysql&logoColor=white)
 
-[Người dùng](#nguoi-dung) · [Đặt chỗ](#dat-cho) · [Kiến trúc](#kien-truc) · [Dữ liệu](#du-lieu) · [Cài đặt](#cai-dat) · [API](#api) · [Kiểm thử](#kiem-thu)
+[Hồ sơ đồ án](#ho-so) · [Người dùng](#nguoi-dung) · [Đặt chỗ](#dat-cho) · [Kiến trúc](#kien-truc) · [Dữ liệu](#du-lieu) · [Cài đặt](#cai-dat) · [API](#api) · [Kiểm thử](#kiem-thu)
 
 </div>
 
@@ -31,12 +31,24 @@ Ví dụ, một buổi ăn ghép có 8 chỗ. Khi hộ ghi đơn trực tiếp c
   </tr>
 </table>
 
+<a id="ho-so"></a>
+
+## Hồ sơ đồ án
+
+| Tài liệu | Liên kết |
+| --- | --- |
+| Báo cáo đồ án | [Đọc bản PDF](thesis/pdf/BaoCao_DoAn.pdf) · [Tải bản Word](thesis/doc/BaoCao_DoAn.docx) |
+| Bảo vệ đồ án | [Slide PowerPoint](thesis/abs/BaoCao_BaoVe.pptx) · [Poster PDF](thesis/abs/Poster.pdf) |
+| Báo cáo tiến độ | [Tuần 1](progress-report/BCTD_Tuan_1_Cao_A_Chau.doc) · [Bổ sung tuần 1](progress-report/BCTD_Tuan1_Bo_sung_Cao_A_Chau.docx) · [Tuần 2](progress-report/BCTD_Tuan2_Cao_A_Chau.doc) · [Tuần 3](progress-report/BCTD_Tuan3_Cao_A_Chau.doc) |
+| Chạy hệ thống | [Cài đặt và dữ liệu thử](setup/) · [Tra cứu mã nguồn](scr/) · [MySQL kiểm thử bằng Docker](docker/) |
+
 <details>
 <summary><strong>Thông tin đồ án và khảo sát tại Cồn Chim</strong></summary>
 
 | Nội dung | Thông tin |
 | --- | --- |
-| Sinh viên thực hiện | Cao Á Châu · DA23TTA |
+| Sinh viên thực hiện | Cao Á Châu · MSSV 110123206 · DA23TTA |
+| Liên hệ sinh viên | [Chaucao4325@gmail.com](mailto:Chaucao4325@gmail.com) · 0385 447 367 |
 | Giảng viên hướng dẫn | TS. Thạch Kọng Saoane |
 | Đơn vị | Khoa Công nghệ thông tin, Trường Kỹ thuật và Công nghệ, Đại học Trà Vinh |
 | Địa bàn khảo sát | Điểm du lịch cộng đồng Cồn Chim, xã Hòa Minh, tỉnh Vĩnh Long |
@@ -107,8 +119,14 @@ flowchart TB
     S -.->|Webhook khi đã cấu hình| API
 ```
 
-| Thư mục | Nội dung |
+Kho mã dùng npm workspaces tại thư mục gốc. [Mục lục mã nguồn](scr/) dẫn đến các thư mục mà npm, Flutter và Render sử dụng trực tiếp.
+
+| Đường dẫn | Nội dung |
 | --- | --- |
+| [setup](setup/) | Hướng dẫn cấu hình, chạy ba giao diện và chuẩn bị dữ liệu thử |
+| [scr](scr/) | Điểm vào của từng ứng dụng và thư viện dùng chung |
+| [progress-report](progress-report/) | Báo cáo tiến độ theo tuần |
+| [thesis](thesis/) | Báo cáo Word trong `doc/`, PDF trong `pdf/`, slide và poster trong `abs/` |
 | [backend/src](backend/src/) | Xác thực, hồ sơ hộ, danh mục, phòng, lịch, đặt chỗ, sản phẩm, tài chính và REST API |
 | [backend/migrations](backend/migrations/) | Các phiên bản cấu trúc MySQL theo thứ tự áp dụng |
 | [frontend/mobile-app/flutter_khach](frontend/mobile-app/flutter_khach/) | Ứng dụng Khách, mở thẳng trang Khám phá |
@@ -117,6 +135,10 @@ flowchart TB
 | [frontend/admin-web](frontend/admin-web/) | Website quản trị và kiểm thử Playwright |
 | [scripts](scripts/) | Công cụ build Flutter Web và Android |
 | [backend/test](backend/test/) | Kiểm thử backend, MySQL cô lập và máy chủ cho kiểm thử trình duyệt |
+| [docker](docker/) · [render.yaml](render.yaml) | Hướng dẫn Docker Compose cho MySQL kiểm thử và cấu hình triển khai API trên Render |
+| [docs](docs/) | Hình minh họa, sơ đồ dữ liệu và tài liệu kỹ thuật |
+| [showcase](showcase/) · [task2-data-design](task2-data-design/) · [task2-data-implementation](task2-data-implementation/) | Kịch bản trình diễn, thiết kế và chuẩn bị dữ liệu mẫu |
+| [.github/workflows](.github/workflows/) | Quy trình kiểm thử tự động trên GitHub |
 
 [Sơ đồ kiến trúc trong báo cáo](docs/images/kien-truc.png) minh họa cấu hình kiểm thử với tài chính mô phỏng. Máy chủ ứng dụng chính có thể kết nối SePay khi được cấu hình riêng.
 
@@ -149,6 +171,13 @@ Sơ đồ mức quan niệm trình bày **24 thực thể cốt lõi và 42 mố
 ## Cài đặt và chạy trên Windows
 
 Cần Git, Node.js **22.12 trở lên**, npm **10 trở lên**, MySQL **8.4**, Flutter SDK đi kèm Dart **`^3.13.5`** và Chrome. Các lệnh dưới đây dùng PowerShell tại thư mục gốc của kho mã. Đảm bảo có thể gọi `flutter.bat` từ terminal.
+
+Khi tải mã nguồn lần đầu, dùng địa chỉ kho đồ án và chuyển vào thư mục vừa tải.
+
+```powershell
+git clone https://github.com/caoachau/cn-da22tta-caominhchau-qlgtdl.git
+Set-Location cn-da22tta-caominhchau-qlgtdl
+```
 
 Nếu đã có database và cấu hình đang sử dụng, giữ nguyên các tệp `.env`, kiểm tra kết nối ở bước 3 rồi chuyển đến bước 5.
 

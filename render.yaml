@@ -5,7 +5,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    repo: https://github.com/caocahau/CN-community-tourism
+    repo: https://github.com/caoachau/cn-da22tta-caominhchau-qlgtdl
     branch: master
     rootDir: backend
     buildCommand: npm ci --omit=dev --no-audit --no-fund
