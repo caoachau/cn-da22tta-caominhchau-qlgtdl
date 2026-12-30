@@ -108,16 +108,9 @@ Khoản chuyển thẳng cho hộ được ghi vào sổ thu của hộ. Chỉ k
 
 Hai ứng dụng Flutter dùng chung thư viện `tourism_ui`. Website quản trị dùng React và Vite. Cả ba gọi cùng một REST API viết bằng Node.js và Express. Backend kiểm tra quyền, giá và sức chứa trước khi ghi dữ liệu vào MySQL.
 
-```mermaid
-flowchart TB
-    K["Khách du lịch · Flutter"] --> API["REST API · Express"]
-    H["Hộ dân · Flutter"] --> API
-    A["Quản trị · React"] --> API
-    API --> DB[("MySQL 8.4")]
-    API --> MEDIA["Ảnh và chứng từ · Local / S3"]
-    API -->|Truy vấn giao dịch| S["SePay"]
-    S -.->|Webhook khi đã cấu hình| API
-```
+[![Kiến trúc tổng thể hệ thống Nếp gồm ba tầng giao diện, xử lý nghiệp vụ và dữ liệu](docs/images/kien-truc.png)](docs/images/kien-truc.png)
+
+Sơ đồ minh họa cấu hình kiểm thử với tài chính mô phỏng. Máy chủ ứng dụng chính có thể kết nối SePay khi được cấu hình riêng.
 
 Kho mã dùng npm workspaces tại thư mục gốc. [Mục lục mã nguồn](scr/) dẫn đến các thư mục mà npm, Flutter và Render sử dụng trực tiếp.
 
@@ -139,8 +132,6 @@ Kho mã dùng npm workspaces tại thư mục gốc. [Mục lục mã nguồn](s
 | [docs](docs/) | Hình minh họa, sơ đồ dữ liệu và tài liệu kỹ thuật |
 | [showcase](showcase/) · [task2-data-design](task2-data-design/) · [task2-data-implementation](task2-data-implementation/) | Kịch bản trình diễn, thiết kế và chuẩn bị dữ liệu mẫu |
 | [.github/workflows](.github/workflows/) | Quy trình kiểm thử tự động trên GitHub |
-
-[Sơ đồ kiến trúc trong báo cáo](docs/images/kien-truc.png) minh họa cấu hình kiểm thử với tài chính mô phỏng. Máy chủ ứng dụng chính có thể kết nối SePay khi được cấu hình riêng.
 
 <a id="du-lieu"></a>
 
